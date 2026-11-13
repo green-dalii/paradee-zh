@@ -145,6 +145,15 @@ class ParadeeZhEn:
         parts = [self._run(ps, speed, voice)[0] for s in self._sentences(text) for ps in self._split(s and self.phonemize(s, voice)[0])]
         return np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
 
+    def synth_phonemes(self, phonemes, voice=None, speed=1.0):
+        """Waveform for an already-phonemised string. Used by the golden check to feed the SAME phonemes
+        to every voice row: that is the only way to test "does voice=k really select style row k"
+        without the G2P language getting in the way (Chinese text through an English G2P is empty)."""
+        voice = voice or self.voices[0]
+        self.assert_vocab(phonemes)
+        parts = [self._run(ps, speed, voice)[0] for ps in self._split(phonemes)]
+        return np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
+
     def with_timestamps(self, text, voice=None, speed=1.0):
         """(waveform, [(text, start, end)]) -- English is word-accurate (misaki tokens), Mandarin is
         per-character approximate because ZHG2P returns no per-word tokens."""

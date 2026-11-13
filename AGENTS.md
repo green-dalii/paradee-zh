@@ -105,6 +105,8 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_m4_vhead.sh` | M4：20k 谱损失 + 10k 对抗，前置检查空闲内存 ≥14 GB | vhead |
 | `g2p_consistency.py` | **G4 端侧 G2P 一致性门**：训练期 KPipeline vs 部署期运行时，逐字符比对 | 已 PASS |
 | `plot_training.py` | 训练看板：解析 stdout → `out/reports/dashboard/index.html`（损失/分量/评测/style 梯度），`--watch 300` 实时刷新 | 看曲线 |
+| `golden_check.py` + `golden_zh_en.json` | **G4 金句回归**：20 句（中/英/混读/数字/多音字/儿化）× G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频；`--with-asr` 加 CER/召回 | 每次导出必跑 |
+| `zh_seg.py` | 中文分词韵律：`merge_single_syllable_runs()`（M5 推理期 A/B 用） | 见 data-eval §G.1b |
 
 ### 5.1 命令
 
@@ -175,6 +177,8 @@ run_m2_corpus.sh → run_m2_m3_chain.sh（等 M2 → 归并 → G0b → M3 8000 
                  → run_g1_then_m4.sh（等链 → G1 报告 → M4 两阶段 → G2 报告）
 ```
 看日志：`.tmp/logs/chain.log`、`.tmp/logs/g1_then_m4.log`、`.tmp/logs/m2_*.log`
+
+**G4 金句回归**：`$PY scripts/golden_check.py --onnx models/paradee_zh_en/paradee_int8.onnx`（20 句、2 音色、秒级）。
 
 ⚠️ **不要并发跑重活**：M2 期间 4 进程占 8.8 GB；M4 期间语料常驻 **9.1 GiB**（`load_rows` 保留
 audio+t_en 全库）。两者叠加必爆 swap（实测吞吐从 2.7× 掉到 1×）。`run_m4_vhead.sh` 会先检查
