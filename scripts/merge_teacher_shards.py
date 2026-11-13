@@ -50,10 +50,18 @@ def plan(raw, out, order=None):
         for part, d in parts:
             srcs += [(p, part) for p in sorted(glob.glob(os.path.join(d, "shard_*.pt")))]
         assert srcs, f"{target}: no shards"
+        # RESUME: this script MOVES raw shards into the merged dir, so a merge that was interrupted
+        # halfway leaves only the tail in raw/. Numbering from 0 again would then overwrite the
+        # already-merged shards with the tail's content (silent data corruption). Continue from the
+        # number of shards already present -- moves happen in plan order, so what is left corresponds
+        # exactly to indices [have:].
+        have = len(glob.glob(os.path.join(out, target, "shard_*.pt")))
+        if have:
+            print(f"  note: {target} already has {have} merged shard(s); resuming numbering at {have}")
         dsts = []
         for k, (p, part) in enumerate(srcs):
-            dsts.append((p, part, os.path.join(out, target, f"shard_{k:04d}.pt")))
-        result.append((target, dsts))
+            dsts.append((p, part, os.path.join(out, target, f"shard_{have + k:04d}.pt")))
+        result.append((target, dsts, have))
     return result
 
 
@@ -71,9 +79,17 @@ def main():
         print(f"nothing to merge: no raw directories under {A.raw}; {n} shard(s) already in {A.out}")
         return
     total_rows = 0
-    for target, dsts in plan_:
+    for target, dsts, have in plan_:
         rows = 0
+        # row offset too, so meta start/end stay correct when resuming
         start = 0
+        if have:
+            last = os.path.join(A.out, target, f"shard_{have - 1:04d}.pt.meta.json")
+            try:
+                start = int(json.load(open(last, encoding="utf-8"))["end"])
+            except Exception:
+                print(f"  WARN: {target}: could not read {last}; meta start/end restarts at 0 "
+                      f"(the shard files themselves are unaffected)")
         print(f"\n{target}: {len(dsts)} shard(s) -> {os.path.join(A.out, target)}")
         for src, part, dst in dsts:
             n = len(torch.load(src, map_location="cpu"))

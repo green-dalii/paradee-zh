@@ -66,11 +66,24 @@ grep -E "^EVAL |STYLE_GRAD " "$L/m4_stage2.log" | tail -6 | tee -a "$L/m4.log"
 [ "$RC" -ne 0 ] && { say "ABORT: stage 2 failed (see $L/m4_stage2.log)"; exit 1; }
 
 say "building G2 eval set (vhead path, 200 utterances/bucket)"
+# These used to run without checking a return code, so a failed G2 still printed "M4 + G2 done" and
+# the operator saw the *previous* report.md (or nothing). Audit finding H4.
+# NB: capture rc first -- inside `if ! cmd; then`, $? is the negated status (always 0), not cmd's.
 $PY scripts/make_eval_set.py --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt \
-    --dec checkpoints/vh_zh_en_gan/last.pt --n 200 --held-rows 200 --out out/eval/g2 > "$L/g2_make_eval.log" 2>&1
+    --dec checkpoints/vh_zh_en_gan/last.pt --n 200 --held-rows 200 --out out/eval/g2 \
+    > "$L/g2_make_eval.log" 2>&1
+RC=$?; say "G2 eval set exit=$RC"
+if [ "$RC" -ne 0 ]; then say "ABORT: G2 make_eval_set failed -- see $L/g2_make_eval.log"; exit 1; fi
+
 say "running G2 metrics"
 $PY scripts/eval_report.py --set out/eval/g2 --gate G2 \
     --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt --shards "$ZH_SHARDS" \
     --train-log "$L/m4_stage2.log" > "$L/g2_report.log" 2>&1
-sed -n '1,80p' out/eval/g2/report.md 2>/dev/null | tee -a "$L/m4.log"
-say "M4 + G2 done"
+RC=$?; say "G2 metrics exit=$RC"
+if [ "$RC" -ne 0 ]; then say "ABORT: G2 eval_report failed -- see $L/g2_report.log"; exit 1; fi
+if [ ! -f out/eval/g2/report.md ]; then
+  say "ABORT: G2 report.md missing although eval_report exited 0"; exit 1
+fi
+sed -n '1,80p' out/eval/g2/report.md | tee -a "$L/m4.log"
+if grep -qE "^\*\*G2: PASS" out/eval/g2/report.md; then say "M4 + G2 done (G2 PASS)"; else
+  say "M4 + G2 done, but G2 FAILED -- see out/eval/g2/report.md"; exit 1; fi

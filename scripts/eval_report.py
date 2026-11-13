@@ -199,6 +199,13 @@ def main():
     if A.gate in ("G1", "G2") and "dtw" in rep:
         verdict["dtw_le"] = dict(value=rep["dtw"]["dtw_l1"], max=G.get("dtw_max"),
                                  ok=rep["dtw"]["dtw_l1"] <= G.get("dtw_max", 9e9))
+    if A.gate == "G2":
+        # GATES["G2"]["utmos_en_min"] had no consumer: G2 could only fail on G1-style criteria,
+        # never on its own naturalness target, so "G2: PASS" was possible with UTMOS far below 4.2.
+        u = (rep.get("utmos_student") or {}).get("en")
+        verdict["utmos_en"] = dict(value=(u or {}).get("mos_mean"), max=G["utmos_en_min"],
+                                   ok=bool(u) and (u.get("mos_mean") or 0) >= G["utmos_en_min"],
+                                   note="" if u else "MISSING: no en UTMOS rows in the eval set")
     if A.gate == "G3":
         for b in ("zh",):
             s = (rep.get("cer_student") or {}).get(b); t = (rep.get("cer_teacher") or {}).get(b)
@@ -218,12 +225,25 @@ def main():
                                         ok=(s.get("latin_recall_mean") or 0) >= base - G["recall_slack"])
             verdict["cs_cer"] = dict(student=s["cer_mean"], teacher=(t or {}).get("cer_mean"),
                                      ok=s["cer_mean"] <= ((t or {}).get("cer_mean", 0) + G["wer_slack"]))
-    # a gate that measured nothing must never look like a gate that passed
+    # a gate that measured nothing must never look like a gate that passed.
+    # G1: the trainer log is truncated at the start of every run, and a killed M3 may never print an
+    # EVAL line at all -- and even when it does, dur_mae_ms can be absent. Cover both cases here rather
+    # than inline, so "field missing" and "log missing" fail the same way.
+    if A.gate == "G1" and "dur_mae_ms" not in verdict:
+        verdict["dur_mae_ms"] = dict(value=None, max=G["dur_mae_ms_max"], ok=False,
+                                     note="MISSING: no dur_mae_ms in --train-log (M3 died or wrote nowhere)")
     if A.gate == "G3":
         for b in [x for x in A.buckets_tone.split(",") if x]:
             if f"tone_{b}" not in verdict:
                 verdict[f"tone_{b}"] = dict(value=None, max=G["tone_err_max"], ok=False,
                                             note="MISSING: tone metric was not produced (see errors)")
+    # Q3 from the audit: nothing gated the sample size, so a 9-utterance set could print a confident
+    # PASS. Metrics over a handful of sentences are not evidence; require a floor for the gated runs.
+    MIN_N = 50
+    if A.gate in ("G2", "G3"):
+        verdict["sample_size"] = dict(value=len(manifest), min=MIN_N, ok=len(manifest) >= MIN_N,
+                                      note="" if len(manifest) >= MIN_N else
+                                      f"only {len(manifest)} utterances: too few to gate on")
     rep["gate"] = A.gate
     rep["verdict"] = verdict
     ok_all = (all(v["ok"] for v in verdict.values()) if verdict else None)

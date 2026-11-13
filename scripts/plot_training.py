@@ -82,11 +82,13 @@ def parse(path):
                 if k in ("step",):
                     continue
                 d["comps"].setdefault(k, []).append((step, fnum(v)))
+            # s/step lives on the SAME line as the loss ("step 50 loss 1.2 ... 2.4s/step"), and this
+            # branch used to `continue` past the old standalone regex, so s_per_step was always empty
+            # and the dashboard could never show throughput / ETA.
+            m2 = re.search(r"([\d.]+)\s*s/step", rest)
+            if m2:
+                d["s_per_step"].append((step, fnum(m2.group(1))))
             continue
-        m = re.search(r"([\d.]+)s/step", line)
-        if m and d["steps"]:
-            d["steps"][-1:] = d["steps"][-1:]
-            d["s_per_step"].append((d["steps"][-1], fnum(m.group(1))))
     return d
 
 
@@ -137,9 +139,12 @@ def main():
         ax.set_title("training loss"); ax.grid(alpha=.3); ax.legend()
         imgs["losses"] = to_png(fig)
 
-        # 2) loss components
+        # 2) loss components -- take the two runs with the most data, not the first two in dict order
+        # (that was always the M0 format reference, so during M4 the panel showed the wrong run at all).
+        comp_runs = sorted(parsed.items(), key=lambda kv: -len(kv[1]["steps"]))[:2]
+        comp_runs.sort(key=lambda kv: kv[0])          # stable left-to-right order for the reader
         fig, axes = plt.subplots(1, 2, figsize=(12, 4))
-        for ax, (name, d) in zip(axes, list(parsed.items())[:2]):
+        for ax, (name, d) in zip(axes, comp_runs):
             for comp, pts in d["comps"].items():
                 if comp in ("s/step",) or len(pts) < 2:
                     continue

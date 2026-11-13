@@ -162,13 +162,22 @@ def main():
                 print(f"  note: {b} has {d['rows']} rows, expected {expect[b]} ({dev*100:+.2f}%, within "
                       f"+/-{A.expect_tol*100:.0f}% tolerance)")
         if b in rate_buckets and summary[b]["rate_out_of_gate"]:
-            print(f"  ! {b}: {summary[b]['rate_out_of_gate']} rows outside {RATE_LO}-{RATE_HI} hanzi/s")
+            # this used to be a print-only note: the docstring calls the body-rate check a hard gate,
+            # and AGENTS #13 exists because the whole-file rate misjudges "rushed speech", so a
+            # violation here must fail G0b rather than scroll past in the log.
+            problems.append((b, f"body rate outside {RATE_LO}-{RATE_HI} hanzi/s",
+                             summary[b]["rate_out_of_gate"], d["rows"]))
         print(f"{b:4s} rows {d['rows']:6d}  audio {summary[b]['audio_h']:6.2f} h  body {summary[b]['body_h']:5.2f} h  "
               f"disk {summary[b]['disk_gb']:5.2f} GB  rate p5/p50/p95 "
               f"{summary[b]['rate_hanzi_per_s']['p05']}/{summary[b]['rate_hanzi_per_s']['p50']}/"
               f"{summary[b]['rate_hanzi_per_s']['p95']}  phon/s "
               f"{summary[b]['phon_per_s']['p50']}  ps {summary[b]['ps']}  "
               f"oov {d['oov']}  voice {summary[b]['voice_ids']}")
+    # an entire bucket can be missing from the glob (a failed synthesis process) without any row-level
+    # problem firing; compare the bucket SET against --expect, not just the counts of the buckets seen.
+    missing = sorted(set(expect) - set(per))
+    if missing:
+        problems.append(("missing bucket(s)", missing, sorted(per)))
     n_total = sum(d["rows"] for d in per.values())
     print(f"\nTOTAL rows {n_total}  audio {total_audio if total_audio else ''}"
           f"{sum(d['audio_s'] for d in per.values())/3600:.2f} h  disk {total_bytes/1e9:.2f} GB  "

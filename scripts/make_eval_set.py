@@ -122,7 +122,7 @@ def main():
     if missing:
         print(f"WARN: buckets with no rows (metrics will be missing): {missing}")
 
-    manifest, n_written = [], 0
+    manifest, n_written, n_clamped = [], 0, 0
     with torch.no_grad():
         for b, rs in rows.items():
             voice = bv.get(b, 0)
@@ -131,7 +131,12 @@ def main():
                 L = torch.tensor([len(r["ids"])], device=DEV)
                 vo = torch.tensor([voice], device=DEV)
                 pd, _, _, pasr = ts(ids, L, voice=vo)
-                pred_dur = torch.round(pd[0]).clamp(min=1).long()
+                # clamp the upper bound too: train_text.py fits 1..32 frames for exactly this reason.
+                # An unbounded prediction would decode minutes of audio and dtw_l1 (an [n,m,80] float
+                # matrix plus a Python O(n*m) loop) would then OOM or run for hours, with no report.
+                pred_dur = torch.round(pd[0]).clamp(min=1, max=32).long()
+                if int((torch.round(pd[0]) > 32).sum()):
+                    n_clamped += int((torch.round(pd[0]) > 32).sum())
                 aln = alignment(pred_dur)[None]
                 _, pF0, pN, _ = ts(ids, L, aln, voice=vo)
                 if A.dec == "teacher":
@@ -144,8 +149,10 @@ def main():
                 sw = os.path.join(out, "wavs", f"{b}_{i:03d}_student.wav")
                 tw = os.path.join(out, "wavs", f"{b}_{i:03d}_teacher.wav")
                 sf.write(sw, audio, SR)
-                if not os.path.exists(tw):
-                    sf.write(tw, r["audio"].float().numpy() / 32767.0, SR)
+                # always rewrite the teacher reference. Skipping it when the file exists meant that
+                # after a corpus/voice change the student wavs were fresh but the reference was the
+                # OLD voice, so DTW/CAM++ silently measured a voice swap (audit finding M6).
+                sf.write(tw, r["audio"].float().numpy() / 32767.0, SR)
                 manifest.append(dict(bucket=b, idx=i, voice=voice, text=r["text"], ps=r["ps"],
                                      ref=r["text"], ref_norm=r.get("ref_norm") or r["text"],
                                      student_wav=os.path.abspath(sw), teacher_wav=os.path.abspath(tw),
@@ -154,6 +161,9 @@ def main():
                                      tokens=len(r["ids"]), pred_frames=int(pred_dur.sum())))
                 n_written += 1
             print(f"{b}: {len(rs)} utterances", flush=True)
+    if n_clamped:
+        print(f"WARN: clamped {n_clamped} per-token durations to 32 frames (pathological predictions); "
+              f"check the text checkpoint before trusting DTW")
 
     # ref_norm must be the text the G2P actually spoke (AGENTS #12): convert digits the same way
     import cn2an
