@@ -33,7 +33,7 @@
 | 10 | **不入库**语料/权重/日志/venv（见 `.gitignore`）；不改写 `reference/research/` 的历史结论（只追加） | 仓库膨胀、证据被污染 | 每次 commit 前 `git status` 检查 |
 | 11 | 热启动拷贝 embedding **= 105 个同 id 符号行 + pad 行 0**；73 行必须保持随机 | pad 行是学出来的非零向量（v1.3 `text_encoder.embedding` row0 norm 12.4），丢它等于丢真实参数；多拷那 9 个被声调复用的 v1.0 id 会污染声调 | `scripts/hotstart.py` 的 self-check + `data/vocab_map.json` |
 | 12 | 评测的参考文本必须**先过 `cn2an.transform(text,'an2cn')`**（即 G2P 实际读的那段） | 用原始数字当参考，"2024" 会给**所有**系统凭空加 14.3% CER | `manifest` 里同时存 `ref` 与 `ref_norm`；`asr_zh_cer.py` 优先用 `ref_norm` |
-| 13 | 语料"字/秒"门按**正文**（能量裁剪后）算，不按整文件 | 教师每条自带 0.30 s 头 + 0.76 s 尾静音，整文件算 3.07–3.49（会误判为抢拍），正文 3.80–4.51 才对 | `scripts/voice_ab.py` 的 `body_trim()` |
+| 13 | 语料"字/秒"门按**正文**（能量裁剪后）算，不按整文件；且**判分布（p5/p95）不判每一行**（分桶带：zh 3.60–5.00、cs 2.60–4.20） | 整文件算会误判抢拍（含 0.30 s 头 + 0.76 s 尾）；**按行判会误杀合法语料**——cs 是术语密度分层语料，短句多，实测 37% 的行天然低于 3.2 字/秒 | `scripts/voice_ab.py` 的 `body_trim()`；`corpus_gate.py` 的 `RATE_BAND` |
 
 > 另：**不要引入新训练框架**（Unsloth / MLX 都不适用，理由见方案 §5.1）；**不要整段解码**做中文 CER（必须逐句，方案 §10）。
 

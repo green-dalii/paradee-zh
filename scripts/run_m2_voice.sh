@@ -6,6 +6,7 @@
 #
 # Writes the same .tmp/logs/m2_driver.log "done" line and m2_status.txt exit lines that
 # scripts/run_m2_m3_chain.sh polls, so the downstream merge -> G0b -> M3 chain works unchanged.
+# CONTRACT: m2_driver.log must contain a line that STARTS with "done " (the chain greps "^done ").
 set -u
 cd "$(dirname "$0")/.."
 export HF_HUB_OFFLINE=1
@@ -46,6 +47,10 @@ for _ in $(seq 1 240); do
 done
 wait
 say "zh+cs synth finished"
+# NB: the exit summary must end with a newline. It used to be appended with `tr '\n' ' '` and no
+# terminator, so `echo "done ..."` landed on the SAME line ("exit=0 cs ... done 2026-...") and the
+# chain's `grep -q "^done "` never matched -- the whole night would have waited 12 h and then aborted.
 grep -E "^exit=" "$L/m2_status.txt" | tr '\n' ' ' >> "$L/m2_driver.log"
+echo >> "$L/m2_driver.log"                 # <- keeps "done" at the start of its own line
 echo "done $(date '+%F %T')" >> "$L/m2_driver.log"
 cat "$L/m2_driver.log"
