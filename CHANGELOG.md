@@ -21,6 +21,12 @@
 - `scripts/paradee_zh.py` 加 `phonemize_only()`（不建 InferenceSession 的纯 G2P 构造，供上面的门使用）
 - `scripts/run_g1_then_m4.sh` / `run_m4_vhead.sh`：看门狗链，M3 结束 → G1 报告 → M4 两阶段 → G2 报告；M4 前置检查空闲内存 ≥14 GB
 
+### Added（验收工具的自检，2026-11-13）
+- `tone_check.py --self-test`：正控制（教师 vs 教师 → 方向一致率 1.000）+ 负控制（教师 vs 时间反转 → 掉到 0.04），证明声调门能真的判错
+- `golden_check.py`：G4 20 句回归，含空音频/电平/时长/逐音色不同音频检查。**第一版抓到自己的假绿**——k=0（空音频）时比较被跳过直接打印 PASS，已修
+- `merge_teacher_shards.py`：幂等 + 清理遗留 `.partial`（fake 2-part 目录实测）
+- `eval_report.py`：G1/G2 判定补 trainer 侧证据（`dur_mae_ms ≤15`、每行 style 梯度 >0 且不等），两个看门狗已接 `--train-log`
+
 ### Planned
 - M2：24k 句语料合成 + 归并 + G0b
 - M3/M4：文本端与 vhead 训练
