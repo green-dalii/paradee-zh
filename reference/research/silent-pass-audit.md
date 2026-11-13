@@ -103,3 +103,22 @@ $PY scripts/eval_report.py --set <set> --gate G1 --text-ckpt checkpoints/hotstar
    要么集中到一处，要么从 config 推导。
 4. **断言要放在能最早失败的位置**（导出顺序的断言放在 `torch.load` 之前：1 秒失败 vs 加载完才失败）。
 5. 换音色、换桶、换语种这类"看起来只改一个参数"的操作，**是**一次契约压力测试，值得专门跑一遍审计。
+
+## 6. 夜间链路预检清单（2026-11-13 18:45–19:00，全部在真实数据上跑过）
+
+无人值守的长夜链是 `M2 收尾 → 归并 → G0b → M3 → G1 → M4 → G2`。**每一步现在都至少真跑过一次**，
+而不是"写完就当它能用"：
+
+| 步骤 | 预检方式 | 结果 |
+|---|---|---|
+| 归并 | `--dry-run` 看全局重编号计划；再用 2 个真实分片（symlink）走一遍**写入**路径 | 计划正确（zh p0→0000-0003、p1→0004-0007）；输出 `shard_0000/0001` + meta 重写（`shard/start/end`）+ `source_shard`/`source_part` provenance 齐全，`torch.load` 可读 |
+| G0b | 三桶真实分片各跑一次 | zh 正文 4.31 字/秒、cs 3.32、en 0 problems；OOV=0；voice 行正确；故意传错行号 → 断言秒失败 |
+| M3 训练 | 12 步冒烟（新音色 + 新参考音色） | `row1=zh_zf_002`、eval teacher `zh=zf_002`、`VOICE_PROBE` 路由证明、两行 style 梯度在动且不同、2.42 s/step |
+| G1 评测集 | `make_eval_set --dec teacher` 真跑 | cs/en/zh 各 3 句；cs 桶解析到 zh 教师包（修法 #1 的通路） |
+| G1 报告 | `eval_report --gate G1` 真跑 | DTW / tone / verdict 全部产出；`report.md` 正常 |
+| tone 门 | 用 `checkpoints/hotstart_pair` + 真实 zh 分片 | summary 5 个键与 `eval_report` markdown 索引完全对齐（缺键会 KeyError） |
+| M4 | 12 个命令行开关逐一在 `train_vhead.py` 验存在；内存门 abort 路径实测 | 全 OK；内存门已改为 10×60 s 重试 + 点名占用者 |
+| **M3 内存画像** | 读 `load_rows()`：`lean()` 在非 `--through-decoder` 时会 **drop `audio`** | 24k 行约 **2.8 GB**（不是 M4 的 9.1 GiB），21:30 起跑内存无风险 |
+| G2/G3 依赖 | conda `ai` 环境逐模块 import + 三份权重文件 | `sherpa_onnx`/`whisper`/`onnxruntime`/`opencc` 全 OK；Paraformer/CAM++/UTMOS 权重在位 |
+
+另外产出了新音色的教师试听包 `out/listen/zf_002_corpus/`（10 条 + `montage.wav`），换音色的人耳验收有了文件。
