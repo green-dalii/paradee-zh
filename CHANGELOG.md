@@ -70,6 +70,21 @@
   `checkpoints/hotstart_pair` + 真实 zh 分片跑通，且 `summary` 的 5 个键与 `eval_report` markdown 的索引完全对齐
   （缺键会 KeyError 让报告崩）；M4 的 12 个命令行开关逐一在 `train_vhead.py` 里验存在
 
+### Added（P3 判定器，2026-11-13 18:45）
+- **`scripts/seg_ab.py`**（909 行）：回答 P3「推理期是否启用分词合并」。同一批句子跑两臂（A=音素原样，
+  B=`zh_seg.merge_single_syllable_runs()`），输出 `dip_frac`/`smoothness`/`f0_jump_sep_st`/总时长/
+  方向一致性/CER 六类门，按**预注册阈值**给 `DECISION: ENABLE / DISABLE / INCONCLUSIVE`，
+  并出 `montage_A/B` + `montage_pairs.wav` 供人耳（用户不能常听，所以把"听"这一步也做成一条 wav）
+- 设计要点：**"测不到"不等于"通过"**（`UNKNOWN`/`INVALID` 与 `PASS` 严格区分，`--skip-asr` 时结论上限
+  `INCONCLUSIVE`）；合并必须只删 `/` 分隔符，动到任何音素立即 `MergeCorruption`；样本无分隔符时判
+  `INVALID` 而不是给一个自信的 DISABLE
+- 阈值依据：0.5 pp CER = 工具噪声地板（16 音色同音频 2.26–2.68%）；10%/5% 高于 G.1b 已测的 −6.8% 凹陷
+  改善，所以不会因噪声翻转；3% 时长是"分隔符变真停顿"的护栏（G.1b 实测 +0.5%）
+- 验收：`--self-test` 17 项全 PASS（含 4 个负控制：改音素/丢符号/重复音节/截断都被抓；无声 tone 无凹陷；
+  F0 跳到 175¢ 能被检出），`--help`/`--self-test` 均**不加载** torch/onnxruntime/kokoro/misaki
+  （实测 `sys.modules` 为空）；`--self-test` 自己暴露并修掉 2 个逻辑 bug（平滑度标量让 5% 门不可达、
+  空分隔符样本给出自信的 DISABLE）。**模型相关路径未执行**（等 M5 有学生权重再跑）
+
 ### Added（音色口径单一化，2026-11-13 18:10）
 - **`scripts/voices.py`**：音色 / 风格行 / 教师仓库 / 语料目录的**唯一口径**（torch-free），
   `voice_spec()` / `teacher_refs()` / `bucket_glob()` / `bucket_lang()`；`--selftest` 用"假想换音色 zf_078"重写临时 config，

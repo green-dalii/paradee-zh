@@ -108,6 +108,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `plot_training.py` | 训练看板：解析 stdout → `out/reports/dashboard/index.html`（损失/分量/评测/style 梯度），`--watch 300` 实时刷新 | 看曲线 |
 | `golden_check.py` + `golden_zh_en.json` | **G4 金句回归**：20 句（中/英/混读/数字/多音字/儿化）× G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频；`--with-asr` 加 CER/召回 | 每次导出必跑 |
 | `zh_seg.py` | 中文分词韵律：`merge_single_syllable_runs()`（M5 推理期 A/B 用） | 见 data-eval §G.1b |
+| `seg_ab.py` | **P3 的判定器**：同一批句子「音素原样」vs「合并单音节连续段」两臂，出 dip/平滑度/F0 连续/时长/方向一致性/CER 六类门 + 预注册阈值 → `DECISION: ENABLE / DISABLE / INCONCLUSIVE`；出 `montage_pairs.wav` 供人耳 | `--self-test` 零重依赖（不加载 onnx/torch）；M5 用，见 ROADMAP M5 playbook |
 
 ### 5.1 命令
 
