@@ -352,3 +352,61 @@ stage2 一开跑就是 **3.6 s/步**（stage1 是 0.33 s/步，慢 11 倍）。�
 
 **教训**：配方里的步数是"参考实现机器上的时间"，换机器后**先测吞吐再定预算**；
 把预算做成参数并写下理由，比悄悄改 magico 数字强。
+
+## 14. M6 预演抓到两个 bug（2026-11-14 06:20–06:35）
+
+在 stage2 还在跑的时候，用 **stage1 的解码器**（结构相同、只是弱一点）把整条 M6 交付链预演了一遍：
+导出 → int8 → G4 金句 → G4 G2P 一致性 → 单线程 RTF。抓到两个问题：
+
+### 14.1 导出成功却 exit 139（"假失败"）
+
+`export_paradee_zh_en.py` 打完全部产物后**在收尾时 SIGSEGV**：
+
+```
+af_heart: export vs training code, max abs diff 2.62e-04 (...)
+exported models/smoke_m6/paradee.onnx: 34.8 MB
+int8 weights for 105 tensors, ... -> models/smoke_m6/paradee_int8.onnx: 8.46 MB
+paradee_int8.onnx: 57.0s audio in 1.57s -> 36.4x realtime
+Segmentation fault: 11        # exit 139, AFTER all work was done
+```
+
+这是仓库里已知的 macOS 静态析构崩溃（`g2p_consistency.py` 早就用 `os._exit()` 绕过并写在注释里）。
+但 `run_m6_export.sh` 把它当失败 → **一次完美的导出被判失败**。
+修法：导出脚本末尾 `sys.stdout.flush(); sys.stderr.flush(); os._exit(0)`（与 G2P 门同款）。
+
+**教训**：同一个平台坑，一处修了不代表别处没有；**"成功但退出码非零"** 是流水线最阴的一种失败。
+
+### 14.2 英文参考也被 `cn2an` 转换 → 英文 CER 虚高
+
+`make_eval_set.py` 对所有行无条件 `cn2an.transform(ref,'an2cn')`（AGENTS #12 的要求）。
+但 #12 的理由是**中文前端的数字读法**（"2024"→"二零二四"）；**英文前端相反**——它把 "2015" 读作
+"twenty fifteen"。于是参考被写成 `asofaugust二千零一十五...`，而 ASR 转写是
+`asofaugusttwentyfifteen...`，**一句完全正确的话被算成 48.5% CER**。
+
+实测证据（导出模型的 held wav）：
+```
+ref_norm (错的): asofaugust二千零一十五therewere一百六十九proposedtargets...
+hyp           : asofaugusttwentyfifteentherewereonehundredsixtynineproposedtargets...
+-> "CER" 0.485   （句子其实读对了）
+```
+修法：`cn2an` 只对 `zh`/`cs` 桶应用，英文桶保持原文。
+
+**顺带确认一个口径限制**：英文 CER 用 **Paraformer-zh** 测（`asr_zh_cer.py`）本身就不准（它认不出英文），
+所以英文 CER 只能做**学生 vs 教师**的相对比较；要绝对 WER 得用 Whisper。
+
+### 14.3 预演的正面结论（重要）
+
+用这份 **stage1 解码器**（还没上 GAN）导出的 int8 模型：
+
+| 检查 | 结果 |
+|---|---|
+| int8 体积 | **8.46 MB**（门 ≤9） |
+| fp32 导出 vs 训练代码 | max abs diff 2.6e-04 / 1.7e-04（两音色） |
+| durations 自洽 | `sum(durations)*600 == len(wave)` ✅ |
+| **G4 金句回归** | **PASS**（20 句 × 2 音色，G2P 全一致） |
+| **G4 端侧 G2P 一致性** | **PASS**（zh 113/113、en 110/110、cs 109/109，OOV=0） |
+| **中文可懂度**（金句 5 句，导出后的 int8） | **CER 0.00%** |
+| UTMOS（导出时 8 条 held wav） | **4.20–4.49** |
+| 单线程 RTF | 35.9–36.5×（**非空闲机器**上测；门 40×，需空闲复测） |
+
+也就是说：**交付链路已经能用**，GAN 阶段只是把自然度再往上推。

@@ -167,13 +167,22 @@ def main():
         print(f"WARN: clamped {n_clamped} per-token durations to 32 frames (pathological predictions); "
               f"check the text checkpoint before trusting DTW")
 
-    # ref_norm must be the text the G2P actually spoke (AGENTS #12): convert digits the same way
+    # ref_norm must be the text the G2P actually spoke (AGENTS #12) -- but ONLY for the Mandarin path.
+    # The Mandarin frontend reads digits after an2cn ("2024" -> "二零二四"), so the raw digits would
+    # count as errors against every system. The ENGLISH frontend does the opposite: it reads "2015" as
+    # "twenty fifteen", so converting the reference to hanzi numerals makes the reference unreadable and
+    # inflates English CER for the student AND the teacher alike (measured on the exported model:
+    # "asofaugust二千零一十五..." vs the ASR's "asofaugusttwentyfifteen..." -> 48.5% "CER" on a correct
+    # utterance). Applying cn2an to English rows is therefore a measurement bug, not a safety net.
     import cn2an
     for m in manifest:
-        try:
-            m["ref_norm"] = cn2an.transform(m["ref"], "an2cn")
-        except Exception:
-            m["ref_norm"] = m["ref"]
+        if m.get("bucket") in ("zh", "cs"):
+            try:
+                m["ref_norm"] = cn2an.transform(m["ref"], "an2cn")
+            except Exception:
+                m["ref_norm"] = m["ref"]
+        else:
+            m["ref_norm"] = m["ref"]        # English: the G2P reads the digits itself
     with open(os.path.join(out, "manifest.jsonl"), "w", encoding="utf-8") as f:
         for m in manifest:
             f.write(json.dumps(m, ensure_ascii=False) + "\n")

@@ -222,3 +222,11 @@ for p in (path, qpath):
         y2 = sess.run(None, {'input_ids': held[0]['ids'][None].numpy(), 'speed': np.ones(1, np.float32), 'voice': np.array([vi], np.int64)})
     print(f"{os.path.basename(p)} {v}: length {y2[0].shape[1]} vs torch {yt.shape[0]} | durations {y2[1].reshape(-1).tolist()} sum {int(y2[1].sum())} (== length/600: {int(y2[1].sum()) * 600 == y2[0].shape[1]})")
     print(f"{os.path.basename(p)}: {secs:.1f}s audio in {tot:.2f}s -> {secs / tot:.1f}x realtime on 1 thread")
+
+# Hard exit on success, exactly like scripts/g2p_consistency.py: with onnxruntime AND espeak-ng loaded in
+# one process this macOS/torch stack has been seen to abort in static destructors AFTER all work and all
+# artifacts are on disk (measured here: SIGSEGV exit 139 on an otherwise complete export). A pipeline
+# that treats a non-zero exit code as failure would then throw away a perfect export -- that is exactly
+# what happened on the first M6 dry run on 2026-11-14 06:20. Flush explicitly and skip the teardown.
+sys.stdout.flush(); sys.stderr.flush()
+os._exit(0)

@@ -15,6 +15,16 @@
 
 ## [Unreleased]
 
+### fix + eval（M6 预演：交付链跑通，抓到 2 个 bug，2026-11-14 06:35）
+- **`export_paradee_zh_en.py` 导出成功后 exit 139**（macOS 静态析构 SIGSEGV，与 G2P 门是同一个平台坑）
+  → 加 `os._exit(0)`；否则 `run_m6_export.sh` 会把一次完美导出判成失败
+- **`make_eval_set.py` 对英文参考也做 `cn2an`** → 英文 CER 虚高（实测一句读对的话被算 48.5%）；
+  改为只对 zh/cs 应用。顺带确认：英文 CER 用 Paraformer-zh 测本身不准，只能做相对比较
+- **预演结论（用 stage1 解码器导出的 int8）**：8.46 MB、fp32 等价性 1.7e-04、durations 自洽、
+  **G4 金句 PASS**、**G4 G2P 一致性 PASS**（zh 113/113 en 110/110 cs 109/109）、
+  **中文可懂度 CER 0.00%**（5 句金句）、UTMOS 4.20–4.49、单线程 RTF 35.9–36.5×（非空闲机器）
+
+
 ### eval（M4 stage1 完成；stage2 GAN 按实测重定预算，2026-11-14 06:15）
 - **M4 stage1（20k 步谱损失）完成**（05:58:22，exit=0）：DTW 单调 0.5982→0.5784→0.5598→0.5487→**0.5452**
   （对照论文完整学生 0.81），`STYLE_GRAD_ASSERT ok`

@@ -20,9 +20,9 @@ cd "$(dirname "$0")/.."
 export HF_HUB_OFFLINE=1
 PY=vendor/paradee/training/.venv/bin/python
 L=.tmp/logs
-TEXT=checkpoints/text_s+mlp_zh_en/last.pt
-DEC=checkpoints/vh_zh_en_gan/last.pt
-OUT=${OUT:-models/paradee_zh_en}
+TEXT=${TEXT:-checkpoints/text_s+mlp_zh_en/last.pt}
+DEC=${DEC:-checkpoints/vh_zh_en_gan/last.pt}   # override to dry-run with stage 1's decoder
+OUT=${OUT:-models/paradee_zh_en}   # override to keep a smoke export out of the deliverable dir
 mkdir -p "$L" out/reports
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/m6_export.log"; }
 
