@@ -15,6 +15,13 @@
 
 ## [Unreleased]
 
+### Added（交付验收一条命令 `scripts/verify_artifact.sh`，2026-11-14 07:20）
+- 六道检查串成一条命令：体积门 ≤9 MB → G4 金句 → G4 端侧 G2P 一致性 → **中文 CER（真的说出字了吗）**
+  → UTMOS → 单线程 RTF；任一失败即非零退出。`ONNX=` 可指向任意产物
+- 用它验 stage1 的 smoke 产物：**中文 CER 0.96%**（8 句金句，含混读）、G4 两项 PASS、体积 8.46 MB
+- 诚实记录：**RTF 36.4–38.0× < 40× 门**，但这是在 stage2 训练占用 MPS 时测的，**必须空载复测**
+- 写脚本时自己踩了两个刚清理过的坑（`cmd | tee` 吞掉退出码、`_` 当累加器），都被实测抓出并修掉
+
 ### fix + eval（M6 预演：交付链跑通，抓到 2 个 bug，2026-11-14 06:35）
 - **`export_paradee_zh_en.py` 导出成功后 exit 139**（macOS 静态析构 SIGSEGV，与 G2P 门是同一个平台坑）
   → 加 `os._exit(0)`；否则 `run_m6_export.sh` 会把一次完美导出判成失败
