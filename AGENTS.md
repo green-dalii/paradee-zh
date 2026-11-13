@@ -172,7 +172,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
-## 8. 当前状态（2026-11-13 20:30 · **M2 完成 + G0b 通过，M3 训练中**）
+## 8. 当前状态（2026-11-13 22:30 · **M3 训练中（第 7 次起跑，已稳定）**）
 
 ### 8.0 用户已拍板的两个决策
 
@@ -188,9 +188,10 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | M0 / M1 | ✅（G0 / 证据齐全） |
 | **M2 语料** | ✅ **完成**（20:14）：zh 12000 / en 8022 / cs 4000 = **24022 行 / 45.46 h / 10.41 GB**，全部 exit=0；归并后 49 片在 `data/teacher/{zh_zf_002,en_af_heart,cs_zf_002}/` |
 | **G0b** | ✅ **PASS（0 problems）**：行数在 ±1% 内、OOV=0、voice 行正确、语速分布带内（见 §8.7 的语速门口径） |
-| **M3 文本端** | 🔄 **20:24:10 起跑**（`train_text.py` 8000 步 bs 32，MPS）：23422 train / 600 held-out、3 桶、hotstart 202 张量 / 106 共享行 / 72 随机、`VOICE_PROBE` 路由正确、实测 2.0–2.3 s/step（step 100 时 loss 1.964→1.149） |
-| G1 / M4 | 🔜 `run_g1_then_m4.sh` 在等 `chain.log` 的 `chain complete`：G1 会**先验 ckpt 的 step==8000**（否则判 NOT MEASURED），然后 M4 两阶段 → G2 |
-| 看板 | ✅ `plot_training.py --watch 300` 在跑（pid 69482），M3 起后自动出现 `text_side (M3)` 曲线 |
+| **M3 文本端** | 🔄 **21:56 起跑（第 7 次）**，此前 6 次全部因环境问题夭折（见 §8.3）：现在 8000 步 bs 32、23422 train / 600 held-out、hotstart 202 张量 / 106 共享行 / 72 随机、`VOICE_PROBE` 路由正确、**2.05–2.31 s/步**、loss 1.72→**0.497**（step 750）；checkpoint 每 500 步（已有 step 500，50 MB，含 optimizer + style 证据） |
+| **自动续跑** | ✅ `scripts/watch_m3.sh`（pid 83666）：M3 若被 OS 杀掉，60 s 内**从最近 checkpoint 自动重启**（最多 6 次），最多丢 500 步 ≈17 min |
+| G1 / M4 | 🔜 M3 到 8000 步后：G1 报告（**先验 ckpt step==8000**，否则 NOT MEASURED）→ M4 两阶段 → G2。**M3 完成前不要起 M4**（两者共享显存，曾因此互相打死） |
+| 看板 | ✅ `plot_training.py --watch 300`（pid 69482），已有 `text_side (M3)` 曲线 |
 
 **恢复后第一件事**：`tail -5 .tmp/logs/m2_voice.log .tmp/logs/chain.log`，确认 zh/cs 还在合成或已进入 M3。**不要**再启动第二份合成（会打满 swap）。
 
@@ -238,10 +239,17 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **20:14:11** | **zh 收尾** → `m2_driver.log` 打 `done`；合成全部结束（zh 后段提速到 **5.21× RT**，因为 cs/en 让出了核） |
 | 20:17 | 第一次链：merge ✅ → **G0b FAILED**（我当天新加的语速门按行判，误杀 cs 的合法短混读句），链中止；G1 watcher 误以为该跑 M4，已立即杀掉并轮转日志（`*.attempt1.log` 留证） |
 | **20:23:55** | 修好语速门（改判 p5/p95 分布）+ 修 `done` 行契约后重挂链：merge 幂等 → **G0b PASS** → M3 起跑 |
-| **20:24:10** | **M3 开始**（8000 步，≈2.2 s/步 ⇒ ≈4.9 h）→ 预计 **01:15±** 收 |
-| ~01:30 | G1 报告（先验 step==8000）→ M4 stage1 20k + stage2 GAN 10k（≈3.3 h）→ G2 |
-| ~05:30 | G2 报告（含 UTMOS/DTW/混读/声调） |
+| **20:24 / 20:39** | M3 第 1、2 次起跑：均在 step ~130 撞 **MPS OOM**（预算被"系统级统一内存占用"吃光） |
+| **20:51** | 第 3 次（解除 MPS 上限后）：跑到 step 350 被 OS **SIGKILL**（swap 85 GB） |
+| **21:25** | 第 4 次：205 步后同样被 SIGKILL |
+| **21:41** | 第 5 次（仍无上限）：内存被吃光（compressed 13.5 GB / swap 60 GB）主动停止 |
+| **21:56** | **第 6→7 次：恢复默认 watermark（1.7）+ 每 100 步 `empty_cache()`**，稳定至今（2.05–2.31 s/步） |
+| **~02:40** | M3 8000 步收 → G1 报告 → M4 stage1 20k + stage2 GAN 10k（≈3.3 h） |
+| **~06:30** | G2 报告（DTW / UTMOS / 混读召回 / 声调） |
 
+> 六次夭折的复盘见 [silent-pass-audit §8–§10](reference/research/silent-pass-audit.md)：
+> ① `done` 行契约（链白等 12 h）② 语速门按行判（误杀 cs）③ watcher 把 ABORT 当"该跑 M4"
+> ④⑤ 两个吃显存的进程并行 → OOM ⑥⑦ `watermark=0.0` 让缓存池无约束增长 → 被 OS 杀。
 > 事故复盘（`done` 行契约 + 语速门按行判 + watcher 把 ABORT 当跳出条件）写在
 > [silent-pass-audit §8](reference/research/silent-pass-audit.md)，三条都已修并加注释契约。
 
