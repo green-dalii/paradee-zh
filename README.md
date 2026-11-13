@@ -74,6 +74,34 @@ curl -L -o utmos22_strong.onnx https://hf-mirror.com/TigreGotico/utmos-onnx/reso
 CER 依赖 `sherpa-onnx`，装在 conda 的 `ai` 环境（不是训练 venv）：
 `~/miniconda3/envs/ai/bin/python scripts/asr_zh_cer.py --manifest M.jsonl`
 
+## 怎么用（交付后的端侧用法）
+
+产物是一个 **int8 ONNX（≈8.5 MB）+ 一份 config.json**，只需要 `onnxruntime` 和 `misaki`（G2P）。
+不需要 torch，不需要 GPU：
+
+```python
+# 中英双语 + 句内混读，一个模型一把搞定
+import sys; sys.path.insert(0, "scripts")
+from paradee_zh import ParadeeZhEn
+
+tts = ParadeeZhEn("models/paradee_zh_en/paradee_int8.onnx", "data/config_zh.json")
+
+tts("今天天气很好，我们一起去公园散步吧。", voice="zh")   # 中文（voice 也可写逻辑标签）
+tts("The weather was terrible, so we stayed inside.", voice="en")
+tts("这个 PR 我下午再 review 一下，merge 之前记得把 debug 日志删掉。", voice="zh")  # 句内混读
+
+wav, words = tts.with_timestamps("hello there", voice="en")   # 词级时间戳
+```
+
+要点（都由代码强制执行，不靠自觉）：
+
+- **音色**：`voice=` 接受音色名或逻辑标签 `zh`/`cs`/`en`，从包内 `config.json` 解析；未知名字**抛错**而不是
+  静默回落到第 0 行（AGENTS #7）。
+- **OOV**：推理期对音素做词表断言，缺字直接抛 `OOVError`——宁可报错，也不要生成"静默丢字"的音频。
+- **长句**：按音素边界切块（≤510），不会截断。
+- **自检**：每次导出必跑 `bash scripts/run_m6_export.sh`，它把体积门（≤9 MB）、G4 金句回归、
+  G4 端侧 G2P 一致性、单线程 RTF 四道检查串起来，任一失败即中止——**半成品模型不允许出厂**。
+
 ## 当前进度一句话
 
 M0/M1 已收口（560 句闭环、热启动 strict load、voice 路由证明、fp32/int8 导出 + ONNX↔PyTorch 逐字节等价 +
