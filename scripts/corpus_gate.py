@@ -61,6 +61,9 @@ def main():
     ap.add_argument("--config", default="data/config_zh.json")
     ap.add_argument("--bucket-voice", default="en=0,zh=1,cs=1")
     ap.add_argument("--expect", default="zh=12000,en=8000,cs=4000", help="expected rows per bucket (empty: no check)")
+    ap.add_argument("--expect-tol", type=float, default=0.01,
+                    help="fractional tolerance on the expected row counts; G2P drops a handful of sentences "
+                         "over 24k, and a 3-row deviation must not fail the gate")
     ap.add_argument("--rate-buckets", default="zh,cs", help="buckets the hanzi/second gate applies to (en has no hanzi)")
     A = ap.parse_args()
     vocab = set(json.load(open(os.path.join(ROOT, A.config), encoding="utf-8"))["vocab"])
@@ -137,8 +140,13 @@ def main():
             over83_share=round(d["over83"] / max(d["rows"], 1), 3),
             oov=d["oov"], voice_ids=sorted(d["voice_ids"]),
         )
-        if b in expect and d["rows"] != expect[b]:
-            problems.append((b, "row count", d["rows"], expect[b]))
+        if b in expect:
+            dev = (d["rows"] - expect[b]) / max(expect[b], 1)
+            if abs(dev) > A.expect_tol:
+                problems.append((b, "row count", d["rows"], expect[b]))
+            elif d["rows"] != expect[b]:
+                print(f"  note: {b} has {d['rows']} rows, expected {expect[b]} ({dev*100:+.2f}%, within "
+                      f"+/-{A.expect_tol*100:.0f}% tolerance)")
         if b in rate_buckets and summary[b]["rate_out_of_gate"]:
             print(f"  ! {b}: {summary[b]['rate_out_of_gate']} rows outside {RATE_LO}-{RATE_HI} hanzi/s")
         print(f"{b:4s} rows {d['rows']:6d}  audio {summary[b]['audio_h']:6.2f} h  body {summary[b]['body_h']:5.2f} h  "

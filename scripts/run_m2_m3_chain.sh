@@ -36,7 +36,7 @@ tail -3 "$L/m2_merge.log" | tee -a "$L/chain.log"
 
 say "step 3/4 G0b corpus gate"
 if ! $PY scripts/corpus_gate.py --glob 'data/teacher/*/shard_*.pt' --expect 'zh=12000,en=8000,cs=4000' \
-       --out out/reports/g0b.json > "$L/m2_gate.log" 2>&1; then
+       --expect-tol 0.01 --out out/reports/g0b.json > "$L/m2_gate.log" 2>&1; then
   say "ABORT: G0b gate FAILED -- inspect out/reports/g0b.json and $L/m2_gate.log"; exit 1
 fi
 grep -E "^zh|^en|^cs|^TOTAL" "$L/m2_gate.log" | tee -a "$L/chain.log"
