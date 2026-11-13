@@ -50,7 +50,11 @@ grep -E "^zh|^en|^cs|^TOTAL" "$L/m2_gate.log" | tee -a "$L/chain.log"
 # memory pressure (a killed 10 GiB trainer had not been reclaimed yet), not a property of our process:
 # on a fresh process torch.mps.driver_allocated_memory() is 0 and the full 42.43 GiB is available.
 # Real stabiliser: the trainers flush the MPS cache every 100 steps, and nothing else may run alongside.
-export PYTORCH_MPS_HIGH_WATERMARK_RATIO=${PYTORCH_MPS_HIGH_WATERMARK_RATIO:-1.7}
+# 2.0 x recommended_max = 49.9 GiB of total budget. Why not the default 1.7 (=42.43 GiB): the driver
+# reports "other allocations" ~37 GiB on this machine, leaving only ~5.4 GiB, and the in-training eval
+# (teacher iSTFTNet decoder) needs 5.40 GiB -- it failed twice at exactly that point. Our live usage
+# stays around 6 GiB, so the higher guard only adds headroom; it does not change steady-state memory.
+export PYTORCH_MPS_HIGH_WATERMARK_RATIO=${PYTORCH_MPS_HIGH_WATERMARK_RATIO:-2.0}
 say "step 4/4 M3 text-side training (8000 steps, bs 32, hot start, 2 voices; MPS watermark ratio=$PYTORCH_MPS_HIGH_WATERMARK_RATIO)"
 $PY scripts/train_text.py s+mlp --steps 8000 --bs 32 \
     --data-glob 'data/teacher/*/shard_*.pt' --voices "$VOICES" \

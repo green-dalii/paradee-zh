@@ -66,6 +66,13 @@
   （adv/fm/d）正常下降，ckpt 键 `['D','model','opt','optD','step','style_used','style_win','voices']`
   → **可续跑**（M1 的修复生效）
 
+### Fixed（评测期的 MPS 尖峰，2026-11-13 23:30）
+- 训练步张量很小，但**训练中的评测**要用冻结的教师解码器（Kokoro iSTFTNet）渲染整句，峰值 ≈5.4 GiB；
+  而 1.7× 上限在 `other allocations≈37 GiB` 时只剩 ~5.4 GiB → **两次死在第一次评测（step 2000）**。
+  修法：`evaluate()` 前后各 `empty_cache()`，并把水位上限 1.7→**2.0**（护栏抬高，用量不变）
+- 这次死亡顺带验证了 `watch_m3.sh`：60 s 内自动从 step 2000 续跑，且 `style_used=[2000,2000]`
+  正确恢复（M8 的 ckpt 持久化在生产里生效）——"被杀→自动续跑"已是**已验证路径**
+
 ### Fixed（MPS 内存：撤销 watermark=0.0，改定期 flush，2026-11-13 22:00）
 - **撤销** `PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0`：它是应急手段不是修复。实测显示解除上限后
   PyTorch 缓存分配器无约束增长（进程 RSS 仅 1 GB，但系统压缩 13.5 GB、swap 60 GB、free 0.1 GB），

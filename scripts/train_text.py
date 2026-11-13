@@ -295,6 +295,8 @@ def evaluate(n_audio=None, save=False):
     decoder, whose *reference voice follows the sentence's own bucket* (en -> af_heart, zh/cs -> zf_001)."""
     n_audio = A.eval_rows if n_audio is None else n_audio
     n_audio = max(n_audio, len({bucket_key(r) for r in held}))   # never leave a bucket unmeasured
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()      # hand the training cache back before the teacher decoder spikes
     model.eval(); acc = None; nb = 0
     for i in range(0, len(held), 32):
         ls = np.array([l.item() for l in losses(model, collate(held[i:i + 32]))]); acc = ls if acc is None else acc + ls; nb += 1
@@ -323,6 +325,8 @@ def evaluate(n_audio=None, save=False):
         if save:
             sf.write(f"{RUN}/held_{len(outs)}_student.wav", audio.numpy(), 24000); sf.write(f"{RUN}/held_{len(outs)}_teacher.wav", refs[-1].numpy(), 24000)
     raw, dtw, ld = compare(refs, outs) if outs else (float("nan"),) * 3
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()      # and release the decoder's working set again
     model.train()
     ev = dict(step=step, l_dur=float(acc[0]) if nb else None, l_f0=float(acc[1]) if nb else None,
               l_n=float(acc[2]) if nb else None, l_asr=float(acc[3]) if nb else None,

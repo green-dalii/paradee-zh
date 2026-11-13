@@ -257,3 +257,26 @@ PyTorch 的缓存分配器**无约束增长**，把系统推进压缩/换页，�
 
 **教训**：报错信息自己给的建议（"use PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0"）是**应急手段不是修复**。
 先用 `torch.mps.*` 三个查询函数把"谁在占、还剩多少"量出来，再决定是限流还是减少需求。
+
+## 11. 训练中的评测是内存尖峰（2026-11-13 23:20，第三次死亡）
+
+M3 跑到 step 2050（首次评测之后）又崩一次。原文这次指向了**评测**，不是训练步：
+
+```
+File ".../kokoro/istftnet.py", line 369, in _residual
+RuntimeError: MPS backend out of memory
+  (MPS allocated: 5.40 GiB, other allocations: 37.08 GiB, max allowed: 42.43 GiB)
+```
+
+**为什么是评测**：训练步张量很小（4.2M 模型、bs 32、短序列），但 `evaluate()` 要用**冻结的教师解码器**
+（Kokoro 的 iSTFTNet）渲染整句；它把 80 维特征上采样到 24 kHz，是全流程里最大的单次分配，峰值 ≈5.4 GiB。
+而 1.7× 上限（42.43 GiB）在 `other allocations` ≈37 GiB 时只剩 ~5.4 GiB —— **正好卡在边界上**，
+所以两次都死在第一次评测（step 2000）。
+
+**修法（两件一起）**：
+1. `evaluate()` 前后各 `torch.mps.empty_cache()`：把训练缓存先还给系统，再给解码器；
+2. 水位上限 1.7 → **2.0**（49.9 GiB 总额）。我们的常驻用量只有 ~6 GiB，抬高的是**护栏**不是用量。
+
+**副产物**：这次死亡证明了 `watch_m3.sh` 的价值 —— 它 60 秒内自动从 step 2000 续跑，
+并正确恢复了 `style_used=[2000, 2000]`（M8 的 ckpt 持久化在生产里验证通过）。
+"被杀 → 自动续跑"现在是一个**已验证的路径**，不再是纸面设计。
