@@ -59,6 +59,13 @@
 - MED 一并修：`corpus_gate.py` 只校验行号不校验**音色名**（现按 config 推导并断言名↔行一致）、
   `tone_check.py` 未映射桶**静默回落 row 0**（现报错）、`make_eval_set.py` 用 `v=="af_heart"` 当语言判别器（改用 `config['languages']`）
 
+### Added（`--init-from` 的自述，2026-11-13 20:00）
+- `train_vhead.py` 在 `--init-from` 时打印**它到底带了什么、重置了什么**：只读 `ck["model"]`，优化器/
+  判别器/step 全部从零开始。原来的日志只有两行，把"继续对抗训练"悄悄变成"重新开始对抗训练"是看不见的
+- 实测 M4 stage-2 的真实配置（`--gan --mel-weight 3 --init-from <stage1 风格 ckpt>`）：GAN 损失
+  （adv/fm/d）正常下降，ckpt 键 `['D','model','opt','optD','step','style_used','style_win','voices']`
+  → **可续跑**（M1 的修复生效）
+
 ### Fixed（恢复路径与外观，2026-11-13 19:50）
 - `train_text.py` / `train_vhead.py`：**续跑时 style 梯度证据丢失**。`style_used`/`style_win` 不进 ckpt，
   续跑后 `--assert-style-grads` 只覆盖续跑那一小段 → 可能**误 FAIL 一个正确的模型**，也可能只用 20 步

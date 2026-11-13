@@ -196,6 +196,13 @@ elif A.init_from:
     assert not _res.unexpected_keys and all("out_mod" in k or "out_b" in k for k in _res.missing_keys), _res
     if any("out_b" in k for k in _res.missing_keys): model.head.burst = False
     print(f"initialised from {A.init_from}", flush=True)
+    # Say exactly what is and is not carried over: only ["model"] is read here, so the optimiser, the
+    # discriminator and the step counter restart from zero. Silently turning "continue adversarial
+    # training" into "start adversarial training again" is the kind of thing that must be visible.
+    _carried = [k for k in ("opt", "D", "optD") if k in _ckd]
+    print(f"  --init-from carries model weights only; reset: optimizer, step->0, gan_D. "
+          f"(The checkpoint also held {_carried or ['model']}, ignored except 'model'.) "
+          f"To continue a run exactly, use the resume path: same --tag and no --init-from.", flush=True)
 else:
     raise SystemExit("vhead must be hot-started (AGENTS.md #6): pass --init-hot hf/paradee13/decoder.pt "
                      "or --init-from <vhead ckpt>. The old --trunk path cannot work at n_voices>1: "
