@@ -189,7 +189,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **M2 语料** | ✅ **完成**（20:14）：zh 12000 / en 8022 / cs 4000 = **24022 行 / 45.46 h / 10.41 GB**，全部 exit=0；归并后 49 片在 `data/teacher/{zh_zf_002,en_af_heart,cs_zf_002}/` |
 | **G0b** | ✅ **PASS（0 problems）**：行数在 ±1% 内、OOV=0、voice 行正确、语速分布带内（见 §8.7 的语速门口径） |
 | **M3 文本端** | 🔄 **21:56 起跑（第 7 次）**，此前 6 次全部因环境问题夭折（见 §8.3）：现在 8000 步 bs 32、23422 train / 600 held-out、hotstart 202 张量 / 106 共享行 / 72 随机、`VOICE_PROBE` 路由正确、**2.05–2.31 s/步**、loss 1.72→**0.497**（step 750）；checkpoint 每 500 步（已有 step 500，50 MB，含 optimizer + style 证据） |
-| **自动续跑** | ✅ `scripts/watch_m3.sh`（pid 83666）：M3 若被 OS 杀掉，60 s 内**从最近 checkpoint 自动重启**（最多 6 次），最多丢 500 步 ≈17 min |
+| **自动续跑** | ✅ `scripts/watch_m3.sh`（pid 84358）：M3 若被 OS 杀掉，60 s 内**从最近 checkpoint 自动重启**（最多 6 次），最多丢 500 步 ≈17 min；**M3 完成后会自动拉起 G1→M4→G2 的看门狗**，整夜无需人工 |
 | G1 / M4 | 🔜 M3 到 8000 步后：G1 报告（**先验 ckpt step==8000**，否则 NOT MEASURED）→ M4 两阶段 → G2。**M3 完成前不要起 M4**（两者共享显存，曾因此互相打死） |
 | 看板 | ✅ `plot_training.py --watch 300`（pid 69482），已有 `text_side (M3)` 曲线 |
 
@@ -250,8 +250,6 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 > 六次夭折的复盘见 [silent-pass-audit §8–§10](reference/research/silent-pass-audit.md)：
 > ① `done` 行契约（链白等 12 h）② 语速门按行判（误杀 cs）③ watcher 把 ABORT 当"该跑 M4"
 > ④⑤ 两个吃显存的进程并行 → OOM ⑥⑦ `watermark=0.0` 让缓存池无约束增长 → 被 OS 杀。
-> 事故复盘（`done` 行契约 + 语速门按行判 + watcher 把 ABORT 当跳出条件）写在
-> [silent-pass-audit §8](reference/research/silent-pass-audit.md)，三条都已修并加注释契约。
 
 ### 8.4 待决策（恢复后要用户拍板）
 

@@ -34,7 +34,15 @@ say "supervisor start: horizon=$STEPS steps, max restarts=$MAX_RESTARTS"
 restarts=0
 while true; do
   # 1) finished?
-  if grep -q "chain complete" "$L/chain.log" 2>/dev/null; then say "chain complete -- supervisor exiting"; exit 0; fi
+  if grep -q "chain complete" "$L/chain.log" 2>/dev/null; then
+    # hand over to the G1 -> M4 -> G2 watcher, so the rest of the night needs no human either
+    if ! pgrep -f "run_g1_then_m4.sh" >/dev/null; then
+      say "chain complete -> starting the G1 -> M4 -> G2 watcher"
+      nohup bash scripts/run_g1_then_m4.sh >> "$L/g1_then_m4_driver.log" 2>&1 &
+    fi
+    say "supervisor exiting"
+    exit 0
+  fi
   STEP=$(ckpt_step)
   if [ "$STEP" = "$STEPS" ]; then say "M3 checkpoint at step $STEP == horizon -- supervisor exiting"; exit 0; fi
   # 2) is anything already working on it?
