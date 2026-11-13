@@ -45,6 +45,32 @@
 - `make_configs.py --zh-voice`、`make_eval_set.py`/两个看门狗改为**从 config 自动推导音色**，换音色不再需要改脚本
 - Qwen3-TTS：用户决定**暂不使用**（模型 1.69 GB 已在 `hf/qwen3tts/` 备用，结论见 teacher-swap-analysis）
 
+### Fixed（换音色暴露的 4 处"静默通过"，2026-11-13 18:10）
+> 换音色是一次契约压力测试。让 subagent 只读全仓穷举硬编码音色/行号后，发现 4 处**不报错但结论错**：
+> 详见 [reference/research/silent-pass-audit.md](reference/research/silent-pass-audit.md)（含失败模式表 + 复现命令）。
+- `make_eval_set.py`：`cs` 桶取教师 style pack 时回落 `ref_voice["en"]` → **G1 的混读句全部用英文教师音色渲染**。
+  改按 `voices.bucket_lang(b)`（cs→zh）
+- `eval_report.py`：子进程返回码被丢弃 + 空 verdict 使 `all_ok=None` → **G3 可以不测声调仍打印 PASS**。
+  现在失败记 `errors`、缺指标显式 `ok=False`、有 errors 则 `all_ok=False`（行为已验证：全指标 skip 时输出 `tone_zh … FAIL`）
+- `g2p_consistency.py`：磁盘缺 shard 时打印 `skipped` 却不改 `all_pass` → **G4 缺唯一落盘证据仍 exit 0**；顺带把写死的
+  `zf_001` 改成逻辑标签 `zh`（否则换音色后该门直接因未知音色崩）
+- `export_paradee_zh_en.py`：`--voices` 默认是 v1.3 的 4 音色，docstring 声称的"asserted against the config"**并不存在**；
+  现默认取 config，并在**加载模型之前**断言导出顺序 == `config['voices']`（错序导出会静默交换语种，ONNX 图里没有名字可查）
+- MED 一并修：`corpus_gate.py` 只校验行号不校验**音色名**（现按 config 推导并断言名↔行一致）、
+  `tone_check.py` 未映射桶**静默回落 row 0**（现报错）、`make_eval_set.py` 用 `v=="af_heart"` 当语言判别器（改用 `config['languages']`）
+
+### Added（音色口径单一化，2026-11-13 18:10）
+- **`scripts/voices.py`**：音色 / 风格行 / 教师仓库 / 语料目录的**唯一口径**（torch-free），
+  `voice_spec()` / `teacher_refs()` / `bucket_glob()` / `bucket_lang()`；`--selftest` 用"假想换音色 zf_078"重写临时 config，
+  验证 6 项派生值全部跟随（实测 PASS）
+- 把 16 个脚本/驱动的音色默认值改为从 `data/config_zh.json` 推导（`train_text` 的 `--voices` **与 `--eval-ref-voice`**、
+  `train_vhead`、`gen_teacher_multi` 的 BUCKETS、`g2p_consistency`、`listen_pack`、`save_hotstart_pair`、`tone_check`、
+  `make_eval_set`、`eval_report`、`corpus_gate`、`export`、`hotstart.REPO_FOR_LANG`、4 个 `run_*.sh`、`make_configs` 的 note）。
+  其中 `--eval-ref-voice` 最隐蔽：参考音色写死时 `load_voice()` 不报错，**音色差被算成学生误差**直接判错 G1 的 `dtw_le`
+- `paradee_zh.py` 新增 `resolve_voice()`：部署运行时可用逻辑标签（`zh`/`cs`/`en`）而非教师音色名，未知名字仍抛错（不回落 row 0）；
+  `golden_zh_en.json` 的 `voice` 字段改为逻辑标签，**换音色不再作废 G4 夹具**
+- 两个看门狗在改脚本后**重启**（bash 惰性读脚本，原地改写正在运行的 .sh 不安全）
+
 ### Planned
 - M2：24k 句语料合成 + 归并 + G0b
 - M3/M4：文本端与 vhead 训练

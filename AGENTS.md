@@ -14,7 +14,7 @@
 ## 1. 项目一句话
 
 把 Kokoro 系教师蒸馏成 **8M / int8 ≈8.5 MB / 中英双语（含句内混读）** 的端侧 TTS。
-主线 **R2**：双教师语料（zh `v1.1-zh/zf_001` + en `v1.0/af_heart`）+ 从 Paradee v1.3 两半**热启动**继续训练。
+主线 **R2**：双教师语料（zh `v1.1-zh/zf_002` + en `v1.0/af_heart`）+ 从 Paradee v1.3 两半**热启动**继续训练。
 
 <a id="invariants"></a>
 ## 2. 硬约束（不可违反）
@@ -27,7 +27,7 @@
 | 4 | 中文路径**必须传 `en_callable`** | 句内英文全丢（同 #2），混读能力归零 | 用"帮我 check 一下 latency"做金句回归 |
 | 5 | 教师波形**一律 CPU 一遍合成**；不要"MPS 合成 + `regen_audio.py` 重渲染" | 两倍机时，且 MPS 与 CPU 波形有相位差（DTW ≈0.3） | `--device cpu` |
 | 6 | vhead **只热启动**（`--init-hot hf/paradee13/decoder.pt`），**不从零训**（R1 对照实验除外） | 从零训 vhead 上游自己都没端到端验证过，可能白跑 4 h | 走 `hotstart.load_vdec`，它打印 hotstart report |
-| 7 | **音色行顺序 == 导出 `--voices` 顺序 == `config.json` 的 `voices` 顺序** | 音色/语言串位（中文音色读英文） | 导出后逐 voice 跑金句 |
+| 7 | **音色行顺序 == 导出 `--voices` 顺序 == `config.json` 的 `voices` 顺序**；**任何脚本都不得写死音色名/行号**，一律经 `scripts/voices.py` 从 `data/config_zh.json` 推导 | 音色/语言串位（中文音色读英文），且多为**静默**错（如 `make_eval_set` 把 cs 桶按英文教师渲染） | `$PY scripts/voices.py --selftest`；`export_paradee_zh_en.py` 在加载模型前断言顺序 |
 | 8 | 文本端**禁止**用"过教师解码器的音频损失"训练 | 论文实测 UTMOS 4.52→3.78（特征过拟合到教师解码器） | 只用 dur/F0/N/t_en 的 L1 |
 | 9 | 量化：**只量化权重** int8、**Snake 参数保持 fp32**、用 `ConvSTFT`、保留内部张量 `/Clip_output_0` | NaN / 掉 ~0.5 UTMOS / `with_timestamps` 静默失效 | fp32 vs int8 对比；ONNX 输出 vs PyTorch 逐字节 |
 | 10 | **不入库**语料/权重/日志/venv（见 `.gitignore`）；不改写 `reference/research/` 的历史结论（只追加） | 仓库膨胀、证据被污染 | 每次 commit 前 `git status` 检查 |
@@ -80,7 +80,8 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 
 | 脚本 | 职责 | 备注 |
 |---|---|---|
-| `make_configs.py` | 从两份教师 config 生成 `data/config_zh.json` / `config_en.json` / `vocab_map.json` | 幂等，先跑它 |
+| `make_configs.py` | 从两份教师 config 生成 `data/config_zh.json` / `config_en.json` / `vocab_map.json` | 幂等，先跑它；`--zh-voice X` 换中文音色 |
+| `voices.py` | **音色/风格行/教师仓库的唯一口径**（torch-free）：`voice_spec()` / `teacher_refs()` / `bucket_glob()` / `bucket_lang()` | 换音色后跑 `--selftest`；见 §8.6 |
 | `prepare_corpus.py` | 句源：zh 12k / en 8k / cs 4k → `data/sents/*.json` | `--all` 或 `--zh/--en/--cs` |
 | `gen_teacher_multi.py` | 教师合成 → 分片；OOV 断言 + 按音素切句 + 断点续跑 | 唯一允许的语料合成器 |
 | `merge_teacher_shards.py` | 并行进程的局部 shard → `data/teacher/<bucket>_<voice>/` 全局连续编号 | 合成后必跑 |
@@ -126,12 +127,14 @@ $PY scripts/merge_teacher_shards.py --raw data/teacher_raw --out data/teacher
 
 # 3) 文本端（热启动 + 双音色；G0/G1 必带两个断言开关）
 $PY scripts/train_text.py s+mlp --steps 10000 --bs 32 \
-    --voices en_af_heart,zh_zf_001 --init-hot hf/paradee13/text_side.pt \
+    --voices "$($PY scripts/voices.py | awk '/^--voices/{print $2}')" \
+    --init-hot hf/paradee13/text_side.pt \
     --probe-voices --assert-style-grads --tag _zh_en
 
 # 4) vhead（热启动 + GAN）
 $PY scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft \
-    --harm-weight 2 --mod-weight 5 --voices en_af_heart,zh_zf_001 \
+    --harm-weight 2 --mod-weight 5 \
+    --voices "$($PY scripts/voices.py | awk '/^--voices/{print $2}')" \
     --init-hot hf/paradee13/decoder.pt --steps 20000 --tag _zh_en
 
 # 5) 试听 / 评测
@@ -167,7 +170,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
-## 8. 当前状态（2026-11-13 17:30，compact 交接点 · **换音色进行中**）
+## 8. 当前状态（2026-11-13 18:05 · **M2 按 `zf_002` 重跑中，链路无人值守**）
 
 ### 8.0 用户已拍板的两个决策
 
@@ -234,15 +237,41 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | ~02:30 | M3 完成 → G1 报告 |
 | ~06:30 | M4 两阶段 → G2 报告 |
 
-> 若 zh 比预期快/慢，以 `.tmp/logs/m2_zh_p0.log` 里每片的 `x RT` 为准（历史值 2.6–2.9×）。
+> 若 zh 比预期快/慢，以 `.tmp/logs/m2_zh_p0.log` 里每片的 `x RT` 为准。
+> **18:00 实测**：`zh_zf_002__p0` 首片 500 句用 1102 s = **3.14× RT**（历史 2.6–2.9×），12 片/进程仍在 21:20 前后收尾。
 
 ### 8.4 待决策（恢复后要用户拍板）
 
 | # | 事项 | 建议 | 成本 |
 |---|---|---|---|
-| P1 | **最终选哪个音色** | 从 `zf_059 / zf_023 / zf_003 / zf_002` 里取"难料 + 平滑料都在前 3"的那个（数据见 §8.2；`zf_078` 因 padding 偏长排除）；把 `out/voice_screen/*/montage` 给用户听一次再定 | 0（已测完） |
+| ~~P1~~ | ~~最终选哪个音色~~ | **已定 `zf_002`**（用户拍板方案 A，数据见 §8.2），已按新音色重跑 | — |
 | P2 | Qwen3-TTS | **用户已决定暂不用**。已下载 1.69 GB 在 `hf/qwen3tts/`，需要时可直接跑"质量上界基准" | 30–60 min |
 | P3 | 分词合并是否在 M5 推理期启用 | M5 拿到学生后再 A/B（分隔符 −27%、能量凹陷 −6.8%、UTMOS 无变化） | 半天 |
 | P4 | 教师能否换更好的模型 | **已出结论：不可换**（详见 teacher-swap-analysis） | — |
 
 ### 8.5 目录速查
+
+| 路径 | 是什么 |
+|---|---|
+| `data/config_zh.json` | **唯一真源**：`voices`（行顺序）+ `languages` + 171 符号词表 |
+| `scripts/voices.py` | 从上面那份 config 推导所有音色相关默认值 |
+| `data/sents/{zh,en,cs}.json` | 句源（12000 / 8000 / 4000） |
+| `data/teacher_raw/<bucket>_<voice>__p<N>/` | 并行合成的局部 shard（合成中在这里看进度） |
+| `data/teacher/<bucket>_<voice>/` | 归并后的全局连续分片（训练读这里） |
+| `.tmp/logs/` | `m2_voice.log`（合成驱动）/ `chain.log`（归并→G0b→M3）/ `g1_then_m4.log`（G1→M4→G2）/ `m3_train.log` / `m4_stage*.log` |
+| `out/reports/` | `g0b.json`、`dashboard/index.html`（训练看板） |
+| `out/eval/g1|g2|g3/` | 各门评测集 + `report.md` / `report.json` |
+| `checkpoints/text_s+mlp_zh_en/` | M3 文本端；`checkpoints/vh_zh_en{,_gan}/` M4 两阶段 |
+
+### 8.6 换音色暴露的一类"静默通过"缺陷（本轮已修，务必保持）
+
+换音色像一次契约压力测试，照出 4 处**不报错但结论错**的地方（全部已修，证据与复现命令见
+[silent-pass-audit](reference/research/silent-pass-audit.md)）：
+
+1. `make_eval_set.py`：`cs` 桶曾回落到**英文教师** style pack（`ref_voice.get(b, ref_voice["en"])`）→ G1 的混读句用错音色渲染。现按 `voices.bucket_lang(b)` 取（cs→zh）。
+2. `eval_report.py`：`run()` 返回码被丢弃 + 空 verdict 使 `all_ok=None` → **G3 可以不测声调还打印 PASS**。现：失败记 `errors`、缺指标显式 `ok=False`、有 errors 则 `all_ok=False`。
+3. `g2p_consistency.py`：磁盘缺 shard 时 `skipped` 不改变 `all_pass` → **G4 缺唯一落盘证据仍 exit 0**。现 `present=False` 判 FAIL。
+4. `export_paradee_zh_en.py`：`--voices` 默认是 v1.3 的 4 音色，且 docstring 声称的"asserted against the config"**并不存在** → 错序导出会静默交换语种。现默认取 config，并在**加载模型之前**断言顺序（1 秒失败）。
+
+**保持原则**：门禁必须能区分"通过"和"没测"；子进程返回码是证据的一部分；默认值就是契约，集中到
+`scripts/voices.py`；断言放在能最早失败的位置。

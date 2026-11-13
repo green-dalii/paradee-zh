@@ -13,7 +13,7 @@
 | 中文 TTS | CER ≤8%（Paraformer-zh int8）；声调错误 ≤3%；人耳无倒字 | 方案 §10 |
 | 英文 TTS | WER ≤ 教师 +2 pp；UTMOS ≥4.2 | 方案 §10 |
 | 句内中英混读 | "帮我 check 一下 latency" 可懂、边界自然（v1.3 做不到） | 方案 §6 |
-| 音色 | 2 行 style：`af_heart`(en, row0) / `zf_001`(zh, row1) | 决策 D3 |
+| 音色 | 2 行 style：`af_heart`(en, row0) / `zf_002`(zh, row1) | 决策 D3 |
 | 体积/速度 | ≤9 MB；int8；单核 ≥40× 实时 | 方案 §6 |
 
 ## 1. 状态图例
@@ -66,7 +66,7 @@
 | 0.3 | 词表交集验证（105 同 id / 英文 OOV=0） | ✅ | 方案 §4.2（脚本 `.tmp/bench/vocab_overlap.py`） |
 | 0.4 | v1.3 权重热启动 shape 校验（201/202、139/139） | ✅ | 方案 §4.3（脚本 `.tmp/bench/hotstart.py`） |
 | 0.5 | 教师吞吐与 MPS/CPU 对比 | ✅ | 方案 §2.4 |
-| 0.6 | **音色 A/B**：6 个中文音色 × 20 句，CER + UTMOS + F0 | ✅ | 定稿 `zf_001`（[证据](reference/research/data-eval.md) §F，试听 `out/voice_ab/montage_*.wav`） |
+| 0.6 | **音色 A/B**：6 个中文音色 × 20 句 → 扩到 16 × 10 句"难料" | ✅ | 2026-11-13 **改定 `zf_002`**（[证据](reference/research/data-eval.md) §F，试听 `out/voice_ab/montage_*.wav`、`out/voice_screen*/`） |
 | 0.7 | **560 句最小闭环**：`gen_teacher_multi`（3 桶）→ 200 步训练 → 8 对 student/teacher wav | ✅ | 走 R2（[证据](reference/research/m0-baseline.md) §4，试听 `out/listen/m0/`） |
 
 **验收门 G0 ✅**：`OOV=0`（560/560 行）；教师音频自洽（`audio==600*F` 560/560、电平无削波，人耳抽检待做）；200 步 loss 下降；**「voice 切换有可听差异」在热启动权重下无意义**（两行 style 只差 0.02），改用更强的证据：扰动 style row k 只有该 voice 的输出变化（`perturb_row0_moves [143.3, 0.0]`）。
@@ -93,9 +93,9 @@
 
 | 桶 | 句数 | 教师/音色 | 数据源 | 指针 |
 |---|---|---|---|---|
-| zh | 12,000 | v1.1-zh `zf_001` | zhwiki（126.8 MB 分片即可）+ zhwikinews + Wikisource + AISHELL-3 转录 | 方案 §8.1 |
+| zh | 12,000 | v1.1-zh `zf_002` | zhwiki（126.8 MB 分片即可）+ zhwikinews + Wikisource + AISHELL-3 转录 | 方案 §8.1 |
 | en | 8,000 | v1.0 `af_heart` | 仓库自带 `wikitext_sents.json`（需清残句/去重） | 方案 §8.1 |
-| cs 混读 | 4,000 | v1.1-zh `zf_001` + `en_callable` | 2,400 模板 + 1,600 LLM，四条硬 gate | 方案 §8.1 |
+| cs 混读 | 4,000 | v1.1-zh `zf_002` + `en_callable` | 2,400 模板 + 1,600 LLM，四条硬 gate | 方案 §8.1 |
 
 **验收门 G0b**：三桶句数/时长达标；每条 `assert 无 OOV`；混读句通过"字/秒 3.2–6.8 + ASR 回环 + 英文词召回 1.0"；磁盘 ≈10–12 GB。
 
@@ -138,8 +138,8 @@ int8 权重-only 导出（Snake 保持 fp32、`ConvSTFT`、保留 `/Clip_output_
 | 5 | **M6** int8 导出 + 部署 → **G4**（含 `golden_check.py`） | ⬜ |
 
 **待用户决策**（详见 AGENTS §8.4）：
-1. **中文音色**是否换成 `zf_002`（UTMOS 4.106 vs `zf_001` 3.694）或多音色 —— 先听 10 分钟"硬料" A/B；
-   若换，删 `data/teacher_raw/{zh,cs}_*` 重跑两路 ≈2.5 h（**en 桶可复用**）。
+1. ~~中文音色是否换成 `zf_002`~~ → **已定（用户拍板方案 A）**：换 `zf_002`，zh+cs 两桶已按新音色重跑，
+   en 桶复用；脚本默认值已集中到 `scripts/voices.py`，再换音色只需 `make_configs.py --zh-voice X`。
 2. **是否用 Qwen3-TTS 做质量上界基准**（0.6B-4bit 已下载到 `hf/qwen3tts/`）—— 30–60 min，用来量化"换赛道值不值"。
 3. 分词合并是否在 M5 推理期启用。
 
