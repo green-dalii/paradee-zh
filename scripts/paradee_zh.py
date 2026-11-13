@@ -51,6 +51,26 @@ class ParadeeZhEn:
         self._out_names = [o.name for o in self.session.get_outputs()]
         self._g2p = {}
 
+    @classmethod
+    def phonemize_only(cls, config_path="data/config_zh.json"):
+        """Config + G2P only, NO onnxruntime session -- for the G4 G2P parity gate.
+
+        Deploy-time G2P has to match the G2P that produced the distillation corpus character for
+        character (plan risk "风9": a mismatch took WER from 2% to 31%), and that parity can be
+        checked without a graph, because everything `phonemize()` touches is the config plus
+        misaki: `vocab` / `voices` / `languages` / `_g2p`. `session` and `_out_names` stay unset, so
+        synthesis methods are unusable on such an instance -- by design (see scripts/g2p_consistency.py).
+        `__init__` is deliberately left untouched, so nothing about the deployment path changes.
+        """
+        self = cls.__new__(cls)
+        cfg = json.load(open(config_path, encoding="utf-8"))
+        self.vocab = cfg["vocab"]
+        self.voices = cfg["voices"]
+        self.languages = cfg.get("languages", {})
+        self.sample_rate = cfg.get("sample_rate", SAMPLE_RATE)
+        self._g2p = {}
+        return self
+
     # ---------------------------------------------------------------- G2P
     def g2p(self, voice):
         lang = self.voice_lang(voice)

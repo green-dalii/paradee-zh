@@ -15,6 +15,12 @@
 
 ## [Unreleased]
 
+### Added（无人值守流水线 + 可视化，2026-11-13）
+- **训练看板** `scripts/plot_training.py`：解析训练器 stdout（每 50 步一行 + EVAL/STYLE_GRAD 行）→ `out/reports/dashboard/index.html`（总损失、损失分量、DTW/dur_mae/UTMOS 曲线、逐音色 style 梯度），`--watch 300` 每 5 分钟自动刷新，已挂后台（pid 常驻）
+- **G4 的端侧 G2P 一致性门** `scripts/g2p_consistency.py`：训练期 `KPipeline.g2p` vs 部署期 `ParadeeZhEn.phonemize` 逐字符比对 + OOV 断言 + 落盘形态交叉验证。**实测 PASS**：zh 113/113、en 110/110、cs 109/109 全部逐字符相同、OOV=0，且 `stored ps == A == B`（1000 行落盘行）；脚本自带注入漂移自检（去掉重音符号 → 立即 FAIL），证明门不是空转
+- `scripts/paradee_zh.py` 加 `phonemize_only()`（不建 InferenceSession 的纯 G2P 构造，供上面的门使用）
+- `scripts/run_g1_then_m4.sh` / `run_m4_vhead.sh`：看门狗链，M3 结束 → G1 报告 → M4 两阶段 → G2 报告；M4 前置检查空闲内存 ≥14 GB
+
 ### Planned
 - M2：24k 句语料合成 + 归并 + G0b
 - M3/M4：文本端与 vhead 训练

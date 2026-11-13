@@ -101,6 +101,10 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `paradee_zh.py` | 纯 onnxruntime 中英运行时（中文 G2P + en_callable + 推理期 OOV 断言 + 时间戳） | 部署 |
 | `make_eval_set.py` | 用 held-out 句合成 student/teacher 对 + `manifest.jsonl`（`--dec teacher` 走 G1，`--dec CKPT` 走 G2/G3） | 每个门先跑它 |
 | `eval_report.py` | 一把跑完 DTW/CER/UTMOS/CAM++/Whisper-混读/声调，输出 `report.md` + 逐项 PASS/FAIL | G1/G3 验收 |
+| `run_g1_then_m4.sh` | 看门狗：M3 结束 → G1 报告 → M4（vhead 两阶段）+ G2 报告 | 无人值守主链 |
+| `run_m4_vhead.sh` | M4：20k 谱损失 + 10k 对抗，前置检查空闲内存 ≥14 GB | vhead |
+| `g2p_consistency.py` | **G4 端侧 G2P 一致性门**：训练期 KPipeline vs 部署期运行时，逐字符比对 | 已 PASS |
+| `plot_training.py` | 训练看板：解析 stdout → `out/reports/dashboard/index.html`（损失/分量/评测/style 梯度），`--watch 300` 实时刷新 | 看曲线 |
 
 ### 5.1 命令
 
@@ -163,8 +167,15 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 
 ## 8. 当前状态
 
-✅ **M0**（G0，证据 [m0-baseline](reference/research/m0-baseline.md)）｜✅ **M1**（证据 [m1-code-evidence](reference/research/m1-code-evidence.md)）｜🔄 **M2**（4 进程合成中，实测 2.7×/进程，ETA ≈3.9 h）
+✅ **M0**（G0）｜✅ **M1**（[m1-code-evidence](reference/research/m1-code-evidence.md)）｜🔄 **M2**（4 进程合成，实测 2.8–3.1×/进程）｜⬜ **M3/M4**
 
-下一步动作只看 [ROADMAP §5](ROADMAP.md)：M2 收尾（`corpus_gate.py` 过 G0b）→ M3。
+**无人值守链已挂好**：
+```
+run_m2_corpus.sh → run_m2_m3_chain.sh（等 M2 → 归并 → G0b → M3 8000 步）
+                 → run_g1_then_m4.sh（等链 → G1 报告 → M4 两阶段 → G2 报告）
+```
+看日志：`.tmp/logs/chain.log`、`.tmp/logs/g1_then_m4.log`、`.tmp/logs/m2_*.log`
 
-⚠️ **M2 期间不要跑并发重活**（ONNX 导出/评测/训练）：4 个合成进程占 8.8 GB，再加重活会把 15 GB swap 打满，吞吐从 2.7× 掉到 1×。
+⚠️ **不要并发跑重活**：M2 期间 4 进程占 8.8 GB；M4 期间语料常驻 **9.1 GiB**（`load_rows` 保留
+audio+t_en 全库）。两者叠加必爆 swap（实测吞吐从 2.7× 掉到 1×）。`run_m4_vhead.sh` 会先检查
+空闲内存 ≥14 GB，不够就拒绝启动。
