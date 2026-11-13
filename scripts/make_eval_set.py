@@ -160,6 +160,8 @@ def main():
                                      ref_dur=round(len(r["audio"]) / SR, 3),
                                      tokens=len(r["ids"]), pred_frames=int(pred_dur.sum())))
                 n_written += 1
+                if n_written % 20 == 0 and torch.backends.mps.is_available():
+                    torch.mps.empty_cache()      # the decoder's cache would otherwise creep to the cap
             print(f"{b}: {len(rs)} utterances", flush=True)
     if n_clamped:
         print(f"WARN: clamped {n_clamped} per-token durations to 32 frames (pathological predictions); "

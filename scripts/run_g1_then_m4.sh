@@ -9,6 +9,9 @@
 set -u
 cd "$(dirname "$0")/.."
 PY=vendor/paradee/training/.venv/bin/python
+# Same guard as M3/M4: on this machine the driver reports ~37 GiB of "other allocations", so the
+# default 1.7x cap leaves only ~5.4 GiB -- not enough for a step that renders audio (G1 renders 600).
+export PYTORCH_MPS_HIGH_WATERMARK_RATIO=${PYTORCH_MPS_HIGH_WATERMARK_RATIO:-2.0}
 # the teacher reference bucket follows the config, not a hardcoded voice name (AGENTS.md #7)
 ZH_SHARDS=$($PY scripts/voices.py | awk '/zh glob/{print $3}')
 L=.tmp/logs
