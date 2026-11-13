@@ -100,6 +100,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `tone_check.py` | 声调：F0 轮廓斜率方向一致率 + 轮廓相关（ASR 测不出声调） | 需要训练过的 text 端 |
 | `save_hotstart_pair.py` | 用热启动两半造 2 音色 checkpoint，用于**训练前**验证导出链路 | M1.4 去风险 |
 | `export_paradee_zh_en.py` | 导出 fp32 + int8 ONNX（`durations` 为显式第二输出） | M6 |
+| `run_m6_export.sh` | **M6 一把过**：导出 → 体积门(≤9 MB) → G4 金句 → G4 G2P 一致性 → 单线程 RTF；任一门失败即中止 | 交付用；`NO_INT8=1` 只出 fp32 |
 | `paradee_zh.py` | 纯 onnxruntime 中英运行时（中文 G2P + en_callable + 推理期 OOV 断言 + 时间戳） | 部署 |
 | `make_eval_set.py` | 用 held-out 句合成 student/teacher 对 + `manifest.jsonl`（`--dec teacher` 走 G1，`--dec CKPT` 走 G2/G3） | 每个门先跑它 |
 | `eval_report.py` | 一把跑完 DTW/CER/UTMOS/CAM++/Whisper-混读/声调，输出 `report.md` + 逐项 PASS/FAIL | G1/G3 验收 |
