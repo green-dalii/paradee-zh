@@ -1,0 +1,36 @@
+# ---- macOS ----
+.DS_Store
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+.venvs/
+
+# ---- 上游代码（按 README「快速开始」重建：git clone --depth 1 .../paradee vendor/paradee）----
+vendor/
+
+# ---- 权重 / 模型 / 语料 / 训练产物 ----
+hf/
+data/
+checkpoints/
+models/
+out/
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.wav
+*.npy
+*.npz
+
+# ---- 实验与临时 ----
+.tmp/
+*.log
+logs/
+
+# ---- 编辑器 ----
+.idea/
+.vscode/
