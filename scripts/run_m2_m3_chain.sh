@@ -14,7 +14,7 @@ export HF_HUB_OFFLINE=1
 PY=vendor/paradee/training/.venv/bin/python
 L=.tmp/logs
 # row order comes from the config so a voice switch never needs a script edit (AGENTS #7)
-VOICES=$(vendor/paradee/training/.venv/bin/python -c "import json;v=json.load(open('data/config_zh.json'))['voices'];print(\"en_%s,zh_%s\" % (v[0], v[1]))")
+VOICES=$($PY scripts/voices.py | awk '/^--voices/{print $2}')
 mkdir -p "$L" out/reports
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/chain.log"; }
 

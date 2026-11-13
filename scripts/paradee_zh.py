@@ -20,7 +20,7 @@ editing vendor/. Differences that matter:
 usage:
   from paradee_zh import ParadeeZhEn
   tts = ParadeeZhEn("models/paradee_zh_en/paradee_int8.onnx", "data/config_zh.json")
-  wav = tts("帮我 check 一下 latency。", voice="zf_001")
+  wav = tts("帮我 check 一下 latency。", voice="zh")   # any voice of the package, or omit it
   wav, words = tts.with_timestamps("hello there", voice="af_heart")
 """
 import json, re
@@ -85,7 +85,27 @@ class ParadeeZhEn:
                                          fallback=espeak.EspeakFallback(british=str(lang).endswith("gb")), unk="")
         return self._g2p[lang]
 
+    def resolve_voice(self, voice):
+        """Accept a voice name or a logical language tag.
+
+        'zh' / 'cs' -> the package's Mandarin voice, 'en' -> its English voice, so deployment code
+        never has to hardcode a teacher voice name (AGENTS.md #7: a renamed voice must not require
+        an app change). An unknown name still raises instead of silently falling back to row 0.
+        """
+        if voice in self.voices:
+            return voice
+        if not voice:
+            raise ValueError(f"empty voice; this model has {self.voices}")
+        want = "zh" if voice == "cs" else str(voice)
+        for v in self.voices:
+            tag = str(self.languages.get(v, "")).lower()
+            if tag.startswith(want) or (want == "zh" and tag == "z"):
+                return v
+        raise ValueError(f"no voice {voice!r}; this model has {self.voices} "
+                         f"(languages {self.languages})")
+
     def voice_lang(self, voice):
+        voice = self.resolve_voice(voice)
         if voice not in self.voices:
             raise ValueError(f"no voice {voice!r}; this model has {self.voices}")
         tag = self.languages.get(voice, "")
@@ -127,6 +147,7 @@ class ParadeeZhEn:
             yield ps
 
     def _run(self, phonemes, speed, voice):
+        voice = self.resolve_voice(voice)
         ids = [0] + [self.vocab[c] for c in phonemes] + [0]
         feed = {"input_ids": np.array([ids], dtype=np.int64),
                 "speed": np.array([speed], dtype=np.float32)}
@@ -141,7 +162,7 @@ class ParadeeZhEn:
         return wave, durs, ids
 
     def __call__(self, text, voice=None, speed=1.0):
-        voice = voice or self.voices[0]
+        voice = self.resolve_voice(voice or self.voices[0])
         parts = [self._run(ps, speed, voice)[0] for s in self._sentences(text) for ps in self._split(s and self.phonemize(s, voice)[0])]
         return np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
 
@@ -149,7 +170,7 @@ class ParadeeZhEn:
         """Waveform for an already-phonemised string. Used by the golden check to feed the SAME phonemes
         to every voice row: that is the only way to test "does voice=k really select style row k"
         without the G2P language getting in the way (Chinese text through an English G2P is empty)."""
-        voice = voice or self.voices[0]
+        voice = self.resolve_voice(voice or self.voices[0])
         self.assert_vocab(phonemes)
         parts = [self._run(ps, speed, voice)[0] for ps in self._split(phonemes)]
         return np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
@@ -157,7 +178,7 @@ class ParadeeZhEn:
     def with_timestamps(self, text, voice=None, speed=1.0):
         """(waveform, [(text, start, end)]) -- English is word-accurate (misaki tokens), Mandarin is
         per-character approximate because ZHG2P returns no per-word tokens."""
-        voice = voice or self.voices[0]
+        voice = self.resolve_voice(voice or self.voices[0])
         lang = self.voice_lang(voice)
         parts, words, offset = [], [], 0.0
         for sentence in self._sentences(text):

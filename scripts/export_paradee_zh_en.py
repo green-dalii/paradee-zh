@@ -13,7 +13,8 @@ Differences from upstream (both are deliberate):
 Usage (repo root):
   python scripts/export_paradee_zh_en.py checkpoints/vh_zh_en/last.pt \
       --text checkpoints/text_s+mlp_zh_en/last.pt --config data/config_zh.json \
-      --voices af_heart,zf_001 --out models/paradee_zh_en
+      --voices "$(python scripts/voices.py | awk '/^voices/{print $2}' | tr -d "[]'\" ")" \
+      --out models/paradee_zh_en
 
 Original header follows.
 --- Export Paradee 1.2 (four voices) as ONE ONNX graph: input_ids [1,T] int64, speed [1] float, voice [1] int64 (row of
@@ -29,13 +30,30 @@ warnings.filterwarnings("ignore")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "vendor/paradee/training/scripts"))
 from student import TextStudent, alignment
 import json
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+import voices as voices_cfg   # export order must equal data/config_zh.json voices order (AGENTS.md #7)
 from vhead import VDecoder, SR, FHOP
 from torch.nn.utils import remove_weight_norm
 from torch.nn.utils.parametrize import is_parametrized, remove_parametrizations
 ap = argparse.ArgumentParser(); ap.add_argument("dec"); ap.add_argument("--text", required=True); ap.add_argument("--out", default="models/paradee_v1.2")
 ap.add_argument("--config", help="config.json with the phoneme vocab (default: the one next to the folder that holds --text)")
-ap.add_argument("--voices", default="af_heart,bf_isabella,am_puck,bm_fable", help="style-table order used in training")
-A = ap.parse_args(); os.makedirs(A.out, exist_ok=True); VOICES = A.voices.split(",")
+ap.add_argument("--voices", default="", help="style-table order used in training (default: derived from "
+                                              "data/config_zh.json; asserted against that config below)")
+A = ap.parse_args(); os.makedirs(A.out, exist_ok=True)
+_cfg = json.load(open(A.config or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(A.text))), "config.json")))
+# AGENTS #7: a permuted --voices exports a silently swapped style table and NOTHING downstream can
+# detect it (the ONNX graph carries no names), so the order is asserted here -- the only place that
+# sees both the export order and the config the runtime will be given -- and before any model loads.
+if not A.voices:
+    A.voices = ",".join(voices_cfg.voices())
+VOICES = A.voices.split(",")
+if VOICES != voices_cfg.voices():
+    raise SystemExit(f"export --voices {VOICES} != {voices_cfg.ZH_CFG}['voices'] {voices_cfg.voices()} "
+                     f"(AGENTS.md #7: the deployed config.json must list the same voices in the same "
+                     f"order, or the runtime swaps languages)")
+if _cfg.get("voices") and list(_cfg["voices"]) != VOICES:
+    raise SystemExit(f"config {A.config} lists voices {_cfg['voices']} but --voices is {VOICES}: "
+                     f"the runtime would index the style table with the wrong rows")
 
 def strip(m):
     for x in m.modules():
@@ -127,7 +145,7 @@ vd = VDecoder(head="v2", dim=160, blocks=4, n_voices=len(VOICES)).eval(); vd.loa
 ts0 = TextStudent("s+mlp", n_voices=len(VOICES)).eval(); ts0.load_state_dict(ts.state_dict())   # unstripped copies for the check
 vd0 = VDecoder(head="v2", dim=160, blocks=4, n_voices=len(VOICES)).eval(); vd0.load_state_dict(vd.state_dict())
 strip(ts); strip(vd); m = Paradee2(ts, vd).eval()
-vocab = json.load(open(A.config or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(A.text))), "config.json")))["vocab"]
+vocab = _cfg["vocab"]
 held = [json.loads(l) for l in open("data/heldout_200.jsonl")][:4]   # the first held-out sentences, already in phonemes
 for r in held: r["ids"] = torch.LongTensor([0, *[vocab[c] for c in r["phonemes"] if c in vocab], 0])
 

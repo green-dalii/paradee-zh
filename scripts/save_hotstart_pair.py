@@ -11,7 +11,7 @@ Output: checkpoints/hotstart_pair/{text_side.pt,decoder.pt}, same {"model", "voi
 released files, so it is a drop-in argument for scripts/export_paradee_v1_2.py.
 
 usage:
-  python scripts/save_hotstart_pair.py --out checkpoints/hotstart_pair --voices en_af_heart,zh_zf_001
+  python scripts/save_hotstart_pair.py --out checkpoints/hotstart_pair   # --voices from data/config_zh.json
 """
 import argparse, json, os, sys
 import torch
@@ -19,12 +19,13 @@ import torch
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 from hotstart import load_text_side, load_vdec, parse_voices, describe_voices   # noqa: E402
+import voices as voicecfg   # voice names come from data/config_zh.json (AGENTS.md #7)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="checkpoints/hotstart_pair")
-    ap.add_argument("--voices", default="en_af_heart,zh_zf_001")
+    ap.add_argument("--voices", default=voicecfg.voice_spec())
     ap.add_argument("--text", default="hf/paradee13/text_side.pt")
     ap.add_argument("--dec", default="hf/paradee13/decoder.pt")
     ap.add_argument("--preset", default="s+mlp")

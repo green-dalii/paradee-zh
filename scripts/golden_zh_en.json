@@ -1,25 +1,105 @@
 {
-  "note": "G4 golden regression set. Every released build must pass all of these: phonemes identical to the training-time G2P, no OOV, Chinese CER <= teacher+2pp, English word recall == teacher baseline. Kept tiny so it runs in seconds.",
+  "note": "G4 golden regression set. Every released build must pass all of these: phonemes identical to the training-time G2P, no OOV, Chinese CER <= teacher+2pp, English word recall == teacher baseline. Kept tiny so it runs in seconds. The \"voice\" field is a LOGICAL language tag (zh/en), resolved against the exported package's voice table by golden_check.py, so swapping the Mandarin voice never invalidates this fixture (AGENTS.md #7).",
   "sentences": [
-    {"id": "zh_plain",        "voice": "zf_001",   "text": "今天天气很好，我们一起去公园散步吧。"},
-    {"id": "zh_question",     "voice": "zf_001",   "text": "你能帮我把窗户关一下吗？外面风很大。"},
-    {"id": "zh_digits",       "voice": "zf_001",   "text": "根据2024年的统计，全国共有约三千二百万人参加了这项调查。"},
-    {"id": "zh_date",         "voice": "zf_001",   "text": "会议定在下周三下午三点，地点是十二楼的会议室。"},
-    {"id": "zh_polyphone",    "voice": "zf_001",   "text": "银行的行长说，重要的事情要重新考虑。"},
-    {"id": "zh_erhua",        "voice": "zf_001",   "text": "花儿开得正好，一点儿也不怕冷。"},
-    {"id": "zh_idiom",        "voice": "zf_001",   "text": "一年之计在于春，一日之计在于晨。"},
-    {"id": "zh_long",         "voice": "zf_001",   "text": "他一边听音乐一边写作业，结果把数学题算错了两道。"},
-    {"id": "zh_proper",       "voice": "zf_001",   "text": "我姐姐在北京大学读研究生，专业是计算机科学。"},
-    {"id": "cs_one_term",     "voice": "zf_001",   "text": "这个 PR 我下午再 review 一下，merge 之前记得把 debug 日志删掉。"},
-    {"id": "cs_two_terms",    "voice": "zf_001",   "text": "帮我 check 一下 latency，如果超过两百毫秒就先回滚。"},
-    {"id": "cs_three_terms",  "voice": "zf_001",   "text": "训练的时候 batch size 设成十六，跑完记得存 checkpoint。"},
-    {"id": "cs_term_start",   "voice": "zf_001",   "text": "seller 我早上已经测过了，流程是通的。"},
-    {"id": "cs_term_end",     "voice": "zf_001",   "text": "组里先问一下师兄，其他的事等明天再 withdraw。"},
-    {"id": "cs_acronym",      "voice": "zf_001",   "text": "KPI 那边我不熟，你直接找财务对接人。"},
-    {"id": "en_plain",        "voice": "af_heart", "text": "The quick brown fox jumps over the lazy dog."},
-    {"id": "en_digits",       "voice": "af_heart", "text": "In 1998, the company reported revenue of 4.2 billion dollars, up 17 percent."},
-    {"id": "en_question",     "voice": "af_heart", "text": "Would you rather read the article now, or should I save it for later?"},
-    {"id": "en_long",         "voice": "af_heart", "text": "Despite its size, it survives harsh winters by caching thousands of seeds and remembering where each one is hidden."},
-    {"id": "en_proper",       "voice": "af_heart", "text": "Dr. Smith arrived at 3 p.m. on Tuesday, carrying an umbrella and a laptop."}
+    {
+      "id": "zh_plain",
+      "voice": "zh",
+      "text": "今天天气很好，我们一起去公园散步吧。"
+    },
+    {
+      "id": "zh_question",
+      "voice": "zh",
+      "text": "你能帮我把窗户关一下吗？外面风很大。"
+    },
+    {
+      "id": "zh_digits",
+      "voice": "zh",
+      "text": "根据2024年的统计，全国共有约三千二百万人参加了这项调查。"
+    },
+    {
+      "id": "zh_date",
+      "voice": "zh",
+      "text": "会议定在下周三下午三点，地点是十二楼的会议室。"
+    },
+    {
+      "id": "zh_polyphone",
+      "voice": "zh",
+      "text": "银行的行长说，重要的事情要重新考虑。"
+    },
+    {
+      "id": "zh_erhua",
+      "voice": "zh",
+      "text": "花儿开得正好，一点儿也不怕冷。"
+    },
+    {
+      "id": "zh_idiom",
+      "voice": "zh",
+      "text": "一年之计在于春，一日之计在于晨。"
+    },
+    {
+      "id": "zh_long",
+      "voice": "zh",
+      "text": "他一边听音乐一边写作业，结果把数学题算错了两道。"
+    },
+    {
+      "id": "zh_proper",
+      "voice": "zh",
+      "text": "我姐姐在北京大学读研究生，专业是计算机科学。"
+    },
+    {
+      "id": "cs_one_term",
+      "voice": "zh",
+      "text": "这个 PR 我下午再 review 一下，merge 之前记得把 debug 日志删掉。"
+    },
+    {
+      "id": "cs_two_terms",
+      "voice": "zh",
+      "text": "帮我 check 一下 latency，如果超过两百毫秒就先回滚。"
+    },
+    {
+      "id": "cs_three_terms",
+      "voice": "zh",
+      "text": "训练的时候 batch size 设成十六，跑完记得存 checkpoint。"
+    },
+    {
+      "id": "cs_term_start",
+      "voice": "zh",
+      "text": "seller 我早上已经测过了，流程是通的。"
+    },
+    {
+      "id": "cs_term_end",
+      "voice": "zh",
+      "text": "组里先问一下师兄，其他的事等明天再 withdraw。"
+    },
+    {
+      "id": "cs_acronym",
+      "voice": "zh",
+      "text": "KPI 那边我不熟，你直接找财务对接人。"
+    },
+    {
+      "id": "en_plain",
+      "voice": "en",
+      "text": "The quick brown fox jumps over the lazy dog."
+    },
+    {
+      "id": "en_digits",
+      "voice": "en",
+      "text": "In 1998, the company reported revenue of 4.2 billion dollars, up 17 percent."
+    },
+    {
+      "id": "en_question",
+      "voice": "en",
+      "text": "Would you rather read the article now, or should I save it for later?"
+    },
+    {
+      "id": "en_long",
+      "voice": "en",
+      "text": "Despite its size, it survives harsh winters by caching thousands of seeds and remembering where each one is hidden."
+    },
+    {
+      "id": "en_proper",
+      "voice": "en",
+      "text": "Dr. Smith arrived at 3 p.m. on Tuesday, carrying an umbrella and a laptop."
+    }
   ]
 }

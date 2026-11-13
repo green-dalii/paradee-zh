@@ -24,17 +24,21 @@ export HF_HUB_OFFLINE=1
 PY=vendor/paradee/training/.venv/bin/python
 G=scripts/gen_teacher_multi.py
 RAW=data/teacher_raw
+# the Mandarin voice and its style row come from data/config_zh.json, so this runner can never build a
+# corpus whose dir name disagrees with the trainers' --voices order (AGENTS.md #7)
+ZV=$($PY -c "import sys;sys.path.insert(0,'scripts');import voices;print(voices.voice_for_lang('zh'))")
+ZR=$($PY -c "import sys;sys.path.insert(0,'scripts');import voices;print(voices.voices().index(voices.voice_for_lang('zh')))")
 EXTRA=""; [ "${1:-}" = "--dry-run" ] && EXTRA="--dry-run"
 
 mkdir -p "$RAW" .tmp/logs
 : > .tmp/logs/m2_status.txt
 echo "start $(date '+%F %T')"
 
-( $PY $G --bucket zh --sents data/sents/zh.json --out "$RAW/zh_zf_001__p0" \
+( $PY $G --bucket zh --sents data/sents/zh.json --out "$RAW/zh_${ZV}__p0" --voice "$ZV" --voice-row "$ZR" \
       --offset 0 --limit 6000 --shard 500 --threads 2 $EXTRA > .tmp/logs/m2_zh_p0.log 2>&1
   echo "exit=$? zh_p0" >> .tmp/logs/m2_status.txt ) &
 
-( $PY $G --bucket zh --sents data/sents/zh.json --out "$RAW/zh_zf_001__p1" \
+( $PY $G --bucket zh --sents data/sents/zh.json --out "$RAW/zh_${ZV}__p1" --voice "$ZV" --voice-row "$ZR" \
       --offset 6000 --limit 6000 --shard 500 --threads 2 $EXTRA > .tmp/logs/m2_zh_p1.log 2>&1
   echo "exit=$? zh_p1" >> .tmp/logs/m2_status.txt ) &
 
@@ -45,7 +49,7 @@ echo "start $(date '+%F %T')"
 ( $PY $G --bucket en --sents data/sents/en.json --out "$RAW/en_af_heart__p1" \
       --offset 5300 --limit 2700 --shard 500 --threads 2 $EXTRA > .tmp/logs/m2_en_p1.log 2>&1
   echo "exit=$? en_p1" >> .tmp/logs/m2_status.txt
-  $PY $G --bucket cs --sents data/sents/cs.json --out "$RAW/cs_zf_001__p0" \
+  $PY $G --bucket cs --sents data/sents/cs.json --out "$RAW/cs_${ZV}__p0" --voice "$ZV" --voice-row "$ZR" \
       --shard 500 --threads 2 $EXTRA > .tmp/logs/m2_cs.log 2>&1
   echo "exit=$? cs" >> .tmp/logs/m2_status.txt ) &
 

@@ -52,13 +52,16 @@ def main():
     only = ParadeeZhEn.phonemize_only(os.path.join(ROOT, A.config))
     fails, rows = [], []
     for s in gold:
-        lang = "zh" if s["voice"].startswith("z") else "en"
+        # "voice" is a LOGICAL language tag (zh/en/cs) resolved against the package, so the fixture
+        # survives a teacher-voice swap (AGENTS.md #7); an explicit voice name still passes through.
+        voice = tts.resolve_voice(s["voice"])
+        lang = "zh" if tts.voice_lang(voice).startswith("zh") else "en"
         ps_a = train_time_phonemes(s["text"], lang)
-        ps_b, _ = only.phonemize(s["text"], s["voice"])
+        ps_b, _ = only.phonemize(s["text"], voice)
         ok_g2p = ps_a == ps_b
         if not ok_g2p:
             fails.append((s["id"], "g2p mismatch", ps_a[:40], ps_b[:40]))
-        wav = tts(s["text"], voice=s["voice"])
+        wav = tts(s["text"], voice=voice)
         dur = len(wav) / 24000.0
         per_phon = dur / max(len(ps_a), 1)
         peak = float(np.abs(wav).max()) if len(wav) else 0.0
@@ -72,7 +75,7 @@ def main():
             fails.append((s["id"], "level", round(peak, 3), round(rms, 4)))
         path = os.path.join(ROOT, A.out, f"{s['id']}.wav")
         sf.write(path, wav, 24000)
-        rows.append(dict(id=s["id"], voice=s["voice"], text=s["text"], ref=s["text"], wav=os.path.abspath(path),
+        rows.append(dict(id=s["id"], voice=voice, text=s["text"], ref=s["text"], wav=os.path.abspath(path),
                          phonemes=len(ps_a), dur=round(dur, 3), s_per_phoneme=round(per_phon, 3),
                          peak=round(peak, 3), rms=round(rms, 4), g2p_identical=ok_g2p))
         print(f"  {s['id']:16s} {s['voice']:9s} {len(ps_a):4d} ph  {dur:5.2f}s  peak {peak:.2f}  "

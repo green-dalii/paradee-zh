@@ -36,6 +36,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))   # hotstart.py
 import torch, torch.nn.functional as F, numpy as np, soundfile as sf
 from student import TextStudent, alignment
 import hotstart
+import voices as voicecfg   # voice names / refs come from data/config_zh.json (AGENTS.md #7)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("preset")
@@ -50,16 +51,18 @@ ap.add_argument("--asr-weight", type=float, default=1.0)
 ap.add_argument("--through-student-decoder", default="", help="checkpoint of a StudentDecoder to use as the frozen decoder (preset from --dec-preset) instead of the teacher decoder")
 ap.add_argument("--dec-preset", default="A")
 # ---- bilingual / multi-voice --------------------------------------------------------------
-ap.add_argument("--voices", default="en_af_heart,zh_zf_001",
+ap.add_argument("--voices", default=voicecfg.voice_spec(),
                 help="style-row order (== export --voices order == config.json voices order, AGENTS.md #7). "
-                     "Each entry is <lang>_<teacher_voice>.")
+                     "Each entry is <lang>_<teacher_voice>. Default is derived from data/config_zh.json.")
 ap.add_argument("--init-hot", default="", help="hot-start from Paradee v1.3's text half, e.g. hf/paradee13/text_side.pt")
 ap.add_argument("--data-glob", default="data/teacher/*/shard_*.pt",
                 help="one directory per bucket; held-out = each bucket's shard_0000.pt first --held-rows rows")
 ap.add_argument("--held-rows", type=int, default=200, help="held-out rows per bucket (upstream fixed 200)")
 ap.add_argument("--eval-ref-voice", "--eval_ref_voice", dest="eval_ref_voice",
-                default="en=hexgrad/Kokoro-82M:af_heart,zh=hexgrad/Kokoro-82M-v1.1-zh:zf_001",
-                help="bucket=repo:voice for the free-running teacher comparison (cs falls back to zh)")
+                default=voicecfg.teacher_refs(),
+                help="bucket=repo:voice for the free-running teacher comparison (cs falls back to zh). "
+                     "Default comes from data/config_zh.json: the reference MUST be the voice the corpus "
+                     "was synthesized with, or the eval scores a voice swap as student error.")
 ap.add_argument("--eval-rows", type=int, default=8, help="held-out sentences in the free-running eval (spread over buckets)")
 ap.add_argument("--allow-voice-mismatch", action="store_true", help="do not enforce bucket -> voice-row consistency")
 ap.add_argument("--style-grad-window", type=int, default=200, help="steps averaged for the per-row style gradient norms (风1 gate uses 200)")

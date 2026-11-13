@@ -19,14 +19,17 @@ Gates (plan sections 3/12; thresholds are the ones written into ROADMAP):
       cs: student recall >= teacher recall - 0.05 and CER <= teacher CER + 2 pp
 
 usage:
-  python scripts/eval_report.py --set out/eval/g3 --gate G3 [--text-ckpt ...] [--shards 'data/teacher/zh_zf_001/shard_*.pt']
+  python scripts/eval_report.py --set out/eval/g3 --gate G3 [--text-ckpt ...] [--shards GLOB]
+  (an omitted --shards derives the teacher-shard glob per bucket from data/config_zh.json)
 """
 import argparse, json, os, subprocess, sys, warnings
 warnings.filterwarnings("ignore")
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "vendor/paradee/training/scripts"))
+import voices as voicecfg   # teacher-shard globs follow data/config_zh.json (AGENTS.md #7)
 AI = os.path.expanduser("~/miniconda3/envs/ai/bin/python")
 PY = os.path.join(ROOT, "vendor/paradee/training/.venv/bin/python")
 
@@ -77,7 +80,10 @@ def main():
     ap.add_argument("--set", required=True)
     ap.add_argument("--gate", default="G3", choices=list(GATES))
     ap.add_argument("--text-ckpt", default="")
-    ap.add_argument("--shards", default="")
+    ap.add_argument("--shards", default="",
+                    help="teacher-shard glob for the tone metric (an int COUNT in the trainers: same name, "
+                         "different meaning). Empty -> derive per bucket from data/config_zh.json. "
+                         "Use {bucket} as a placeholder to pass one template for several buckets.")
     ap.add_argument("--buckets-tone", default="zh")
     ap.add_argument("--skip", default="", help="comma list: whisper,tone,spk,utmos,cer,dtw")
     ap.add_argument("--train-log", default="", help="training stdout log; its last EVAL gives dur_mae_ms and its "
@@ -135,12 +141,23 @@ def main():
         rep["cs_teacher"] = (load(os.path.join(out, "cs_teacher.json")) or {}).get("summary")
 
     # ---- tone: F0 contour agreement (needs the text checkpoint + the corpus shards)
-    if "tone" not in skip and A.text_ckpt and A.shards:
+    # A failed tone_check used to be invisible: run()'s return code was discarded, the JSON never
+    # appeared, the metric became None and the G3 verdict simply omitted it -- a report could print
+    # PASS with no tone measurement at all. Now a failure is recorded and fails the gate.
+    if "tone" not in skip and A.text_ckpt:
         for b in [x for x in A.buckets_tone.split(",") if x]:
-            run([PY, "scripts/tone_check.py", "--bucket", b, "--text-ckpt", A.text_ckpt,
-                 "--shards", A.shards, "--out", os.path.join(out, f"tone_{b}.json")],
-                os.path.join(logdir, f"tone_{b}.log"))
+            glob_b = (A.shards.replace("{bucket}", b) if A.shards
+                      else voicecfg.bucket_glob(b))
+            rc = run([PY, "scripts/tone_check.py", "--bucket", b, "--text-ckpt", A.text_ckpt,
+                      "--shards", glob_b, "--out", os.path.join(out, f"tone_{b}.json")],
+                     os.path.join(logdir, f"tone_{b}.log"))
             rep[f"tone_{b}"] = (load(os.path.join(out, f"tone_{b}.json")) or {}).get("summary")
+            if rc != 0 or not rep[f"tone_{b}"]:
+                rep.setdefault("errors", []).append(
+                    dict(metric=f"tone_{b}", exit=rc, shards=glob_b,
+                         hint=f"see {logdir}/tone_{b}.log"))
+                print(f"WARN: tone_{b} FAILED (exit={rc}, shards={glob_b}); see "
+                      f"{os.path.relpath(os.path.join(logdir, f'tone_{b}.log'), ROOT)}")
 
     # ---- DTW
     if "dtw" not in skip:
@@ -201,9 +218,18 @@ def main():
                                         ok=(s.get("latin_recall_mean") or 0) >= base - G["recall_slack"])
             verdict["cs_cer"] = dict(student=s["cer_mean"], teacher=(t or {}).get("cer_mean"),
                                      ok=s["cer_mean"] <= ((t or {}).get("cer_mean", 0) + G["wer_slack"]))
+    # a gate that measured nothing must never look like a gate that passed
+    if A.gate == "G3":
+        for b in [x for x in A.buckets_tone.split(",") if x]:
+            if f"tone_{b}" not in verdict:
+                verdict[f"tone_{b}"] = dict(value=None, max=G["tone_err_max"], ok=False,
+                                            note="MISSING: tone metric was not produced (see errors)")
     rep["gate"] = A.gate
     rep["verdict"] = verdict
-    rep["all_ok"] = all(v["ok"] for v in verdict.values()) if verdict else None
+    ok_all = (all(v["ok"] for v in verdict.values()) if verdict else None)
+    if rep.get("errors"):
+        ok_all = False
+    rep["all_ok"] = ok_all
     json.dump(rep, open(os.path.join(out, "report.json"), "w"), indent=1, ensure_ascii=False)
 
     # ---- markdown

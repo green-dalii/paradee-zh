@@ -48,17 +48,20 @@ STYLE_JITTER = 0.02
 # the two embedding matrices of TextStudent that index the vocabulary (see student.py)
 EMB_KEYS = ("bert.embeddings.word_embeddings.weight", "text_encoder.embedding.weight")
 
-# candidate teacher repos. A voice name is "<lang>_<teacher_voice>", e.g. en_af_heart /
-# zh_zf_001. "cs" (Chinese sentences with English words) is read by the zh voice: the sentence
-# is Chinese, the English words are just phonemes in the middle of it.
-REPO_EN = "hexgrad/Kokoro-82M"
-REPO_ZH = "hexgrad/Kokoro-82M-v1.1-zh"
-REPO_FOR_LANG = {"en": REPO_EN, "zh": REPO_ZH, "cs": REPO_ZH}
+# candidate teacher repos, owned by scripts/voices.py so this table cannot drift from the config.
+# A voice name is "<lang>_<teacher_voice>", e.g. en_af_heart / zh_zf_002. "cs" (Chinese sentences
+# with English words) is read by the zh voice: the sentence is Chinese, the English words are
+# just phonemes in the middle of it.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import voices as _voicecfg                                   # noqa: E402
+REPO_FOR_LANG = dict(_voicecfg.REPO_FOR_LANG)
+REPO_EN = REPO_FOR_LANG["en"]
+REPO_ZH = REPO_FOR_LANG["zh"]
 
 
 # --------------------------------------------------------------------------- voice bookkeeping
 def parse_voices(spec):
-    """'en_af_heart,zh_zf_001' -> [('en', 'af_heart'), ('zh', 'zf_001')].
+    """'en_af_heart,zh_zf_002' -> [('en', 'af_heart'), ('zh', 'zf_002')].
 
     The order of this list IS the style-row order of both models and MUST equal the export
     `--voices` order and `config.json`'s `voices` order (AGENTS.md #7: otherwise a language
@@ -70,7 +73,7 @@ def parse_voices(spec):
             continue
         lang = name.split("_", 1)[0]
         if lang not in REPO_FOR_LANG or not name.startswith(lang + "_") or len(name) == len(lang) + 1:
-            raise SystemExit(f"--voices entry {name!r} must look like en_af_heart / zh_zf_001 "
+            raise SystemExit(f"--voices entry {name!r} must look like en_af_heart / zh_<zh-voice> "
                              f"(prefix one of {sorted(REPO_FOR_LANG)})")
         out.append((lang, name[len(lang) + 1:]))
     if not out:
@@ -99,7 +102,7 @@ def bucket_voice_map(voices):
 
 
 def bucket_of(path_or_name):
-    """'data/teacher/zh_zf_001/shard_0000.pt' -> 'zh' (the corpus bucket is the dir name)."""
+    """'data/teacher/zh_zf_002/shard_0000.pt' -> 'zh' (the corpus bucket is the dir name)."""
     base = os.path.basename(os.path.normpath(path_or_name))
     parent = os.path.basename(os.path.dirname(os.path.normpath(path_or_name)))
     for cand in (base, parent):
@@ -331,8 +334,8 @@ if __name__ == "__main__":
     assert drep["kept_random"]["embedding_rows"] == 0 and drep["copied"]["tensors"] == 139
     assert trep["copied"]["tensors"] == 202
 
-    print("\nvoices:", describe_voices(parse_voices("en_af_heart,zh_zf_001")))
-    print("buckets -> style row:", bucket_voice_map(parse_voices("en_af_heart,zh_zf_001")))
+    print("\nvoices:", describe_voices(parse_voices(_voicecfg.voice_spec())))
+    print("buckets -> style row:", bucket_voice_map(parse_voices(_voicecfg.voice_spec())))
     print("\nreport(text_side) = " + json.dumps(trep, indent=1))
     print("\nreport(decoder) = " + json.dumps(drep, indent=1))
     assert not torch.equal(text.style[0].detach(), text.style[1].detach())

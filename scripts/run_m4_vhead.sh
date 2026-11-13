@@ -17,7 +17,8 @@ export HF_HUB_OFFLINE=1
 PY=vendor/paradee/training/.venv/bin/python
 L=.tmp/logs
 # row order comes from the config so a voice switch never needs a script edit (AGENTS #7)
-VOICES=$(vendor/paradee/training/.venv/bin/python -c "import json;v=json.load(open('data/config_zh.json'))['voices'];print(\"en_%s,zh_%s\" % (v[0], v[1]))")
+VOICES=$($PY scripts/voices.py | awk '/^--voices/{print $2}')
+ZH_SHARDS=$($PY scripts/voices.py | awk '/zh glob/{print $3}')   # teacher reference for the G2 report
 mkdir -p "$L" out/reports
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/m4.log"; }
 
@@ -53,7 +54,7 @@ $PY scripts/make_eval_set.py --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt \
     --dec checkpoints/vh_zh_en_gan/last.pt --n 200 --held-rows 200 --out out/eval/g2 > "$L/g2_make_eval.log" 2>&1
 say "running G2 metrics"
 $PY scripts/eval_report.py --set out/eval/g2 --gate G2 \
-    --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt --shards 'data/teacher/zh_zf_001/shard_*.pt' \
+    --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt --shards "$ZH_SHARDS" \
     --train-log "$L/m4_stage2.log" > "$L/g2_report.log" 2>&1
 sed -n '1,80p' out/eval/g2/report.md 2>/dev/null | tee -a "$L/m4.log"
 say "M4 + G2 done"

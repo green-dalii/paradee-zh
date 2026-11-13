@@ -51,11 +51,18 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-# Must mirror scripts/gen_teacher_multi.py BUCKETS -- that dict is the source of truth for the corpus.
+# Must mirror scripts/gen_teacher_multi.py BUCKETS -- both derive the voice from data/config_zh.json
+# through scripts/voices.py, so a voice switch cannot desynchronize this gate from the corpus.
+try:
+    import voices as voicecfg
+except ImportError:  # pragma: no cover - when SYSPATH was edited before ROOT was known
+    import sys as _sys
+    _sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import voices as voicecfg
 BUCKETS = {
-    "zh": dict(repo="hexgrad/Kokoro-82M-v1.1-zh", lang="z", voice="zf_001", sents="data/sents/zh.json"),
-    "en": dict(repo="hexgrad/Kokoro-82M", lang="a", voice="af_heart", sents="data/sents/en.json"),
-    "cs": dict(repo="hexgrad/Kokoro-82M-v1.1-zh", lang="z", voice="zf_001", sents="data/sents/cs.json"),
+    b: dict(repo=voicecfg.REPO_FOR_LANG[b], lang=lg, voice=voicecfg.voice_for_lang(b),
+            sents=f"data/sents/{b}.json")
+    for b, lg in (("zh", "z"), ("en", "a"), ("cs", "z"))
 }
 # gen_teacher_multi.make_g2p(): the en_callable for the zh path is the en G2P of a "quiet" pipeline
 # built with THIS repo_id. (For lang_code='a' repo_id only affects the voice download, never the G2P,
@@ -405,15 +412,18 @@ def main(argv=None):
 
     # ---- golden sentences first: they are the G4 金句集 proper, and they must pass even if sampling misses them.
     if not A.no_golden:
-        print("\n=== 金句回归 (forced, zh construction: lang=z voice=zf_001; cs uses the same object) ===")
+        print(f"\n=== 金句回归 (forced, zh construction: lang=z voice={voicecfg.voice_for_lang('zh')}; "
+              f"cs uses the same object) ===")
         g2p_a = path_a.g2p("zh")
         gold = []
         for text in GOLDEN:
             ps_a = g2p_a(text)[0]
             try:
-                ps_b = rt.phonemize(text, "zf_001")[0]
-            except AssertionError as e:          # OOVError on the deploy path: a real G4 failure
-                ps_b = f"<OOVError: {e}>"
+                # logical tag: the package resolves it to its own Mandarin voice, so this gate keeps
+                # working after a teacher-voice swap instead of asking for a voice it no longer has
+                ps_b = rt.phonemize(text, "zh")[0]
+            except (AssertionError, ValueError) as e:   # OOVError / unknown voice -> a real G4 failure
+                ps_b = f"<error: {e}>"
             ok = ps_a == ps_b
             oov = [c for c in ps_a if c not in vocab] + [c for c in ps_b if c not in vocab]
             gold.append(dict(text=text, a=ps_a, b=ps_b, identical=ok, len=len(ps_a), oov=oov))
@@ -452,6 +462,13 @@ def main(argv=None):
             report["shard"][bucket] = st
             if st.get("present"):
                 all_pass &= (st["a_hit"] == st["n"] and not st.get("bad") and not st.get("oov"))
+            else:
+                # a missing corpus directory used to leave all_pass untouched (a silent PASS). The
+                # cross-check is the only on-disk evidence that the stored phonemes are the corpus
+                # form, so its absence must fail the gate rather than vanish.
+                print(f"  shard cross-check [{bucket}]: FAIL -- no shard on disk (--shard-rows "
+                      f"{A.shard_rows} was requested); cannot prove stored ps == A == B")
+                all_pass = False
     else:
         print("\n  shard cross-check: disabled (--shard-rows 0)")
 

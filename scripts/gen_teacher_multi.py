@@ -50,11 +50,26 @@ import torch  # noqa: E402
 from kokoro import KPipeline  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import voices as voicecfg  # noqa: E402
 
-BUCKETS = {  # bucket -> teacher defaults (spec §M1.2; row order == config_zh.json voices order)
-    "zh": dict(repo="hexgrad/Kokoro-82M-v1.1-zh", lang="z", voice="zf_001", row=1),
-    "en": dict(repo="hexgrad/Kokoro-82M", lang="a", voice="af_heart", row=0),
-    "cs": dict(repo="hexgrad/Kokoro-82M-v1.1-zh", lang="z", voice="zf_001", row=1),
+# bucket -> teacher defaults (spec §M1.2). The voice AND its style row come from
+# data/config_zh.json, so switching the Mandarin voice never requires editing this file and the
+# generator can never disagree with `--voices` about the row order (AGENTS.md #7).
+_ROW_OF = {v: i for i, v in enumerate(voicecfg.voices())}
+
+
+def _bucket(lang_code, bucket):
+    v = voicecfg.voice_for_lang(bucket)
+    if v not in _ROW_OF:
+        raise SystemExit(f"voice {v!r} for bucket {bucket!r} is not in {voicecfg.ZH_CFG}['voices']")
+    return dict(repo=voicecfg.REPO_FOR_LANG[bucket], lang=lang_code, voice=v, row=_ROW_OF[v])
+
+
+BUCKETS = {
+    "zh": _bucket("z", "zh"),
+    "en": _bucket("a", "en"),
+    "cs": _bucket("z", "cs"),
 }
 SENT_END = "。！？!?…\n"      # sentence-level split points
 CLAUSE_END = "，,、；;：:—"    # clause-level split points

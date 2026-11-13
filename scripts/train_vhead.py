@@ -31,6 +31,7 @@ import torch, torch.nn.functional as F, numpy as np, soundfile as sf, torchaudio
 from vhead import VDecoder
 from student import alignment
 import hotstart
+import voices as voicecfg   # voice names come from data/config_zh.json (AGENTS.md #7)
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--steps", type=int, default=5000)
@@ -51,7 +52,7 @@ ap.add_argument("--device", default="mps")
 ap.add_argument("--shards", type=int, default=999, help="shards taken PER BUCKET directory (upstream default 8 trains only ~4k sentences, AGENTS.md 坑1)")
 ap.add_argument("--tag", default="")
 # ---- bilingual / multi-voice --------------------------------------------------------------
-ap.add_argument("--voices", default="en_af_heart,zh_zf_001",
+ap.add_argument("--voices", default=voicecfg.voice_spec(),
                 help="style-row order (== export --voices order == config.json voices order, AGENTS.md #7)")
 ap.add_argument("--init-hot", default="", help="hot-start trunk+head from Paradee v1.3's decoder half, e.g. hf/paradee13/decoder.pt")
 ap.add_argument("--data-glob", default="data/teacher/*/shard_*.pt",

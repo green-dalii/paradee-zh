@@ -73,7 +73,8 @@ VOICES = ["af_heart", _A.zh_voice]
 LANGS = {"af_heart": "en-us", _A.zh_voice: "zh"}
 
 zh = cfg("1.3-zh-en", "hexgrad/Kokoro-82M-v1.1-zh", v11, VOICES, LANGS,
-         "student vocab = Kokoro-82M-v1.1-zh (171 symbols / 178 slots); row0 en v1.0 af_heart, row1 zh zf_001")
+         f"student vocab = Kokoro-82M-v1.1-zh (171 symbols / 178 slots); "
+         f"row0 en v1.0 af_heart, row1 zh {_A.zh_voice}")
 en = cfg("1.0-ref", "hexgrad/Kokoro-82M", v10, VOICES, LANGS,
          "Kokoro-82M v1.0 vocab, reference only")
 

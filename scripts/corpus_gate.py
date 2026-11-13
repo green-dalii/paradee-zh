@@ -20,6 +20,7 @@ import cn2an
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import voices as voices_cfg   # bucket -> voice row follows data/config_zh.json (AGENTS.md #7)
 
 SR = 24000
 HOP = 240          # 10 ms
@@ -59,7 +60,9 @@ def main():
     ap.add_argument("--glob", default="data/teacher/*/shard_*.pt")
     ap.add_argument("--out", default="out/reports/g0b.json")
     ap.add_argument("--config", default="data/config_zh.json")
-    ap.add_argument("--bucket-voice", default="en=0,zh=1,cs=1")
+    ap.add_argument("--bucket-voice", default="",
+                    help="bucket=style-row. Empty -> derived from data/config_zh.json (AGENTS.md #7). "
+                         "The row index is additionally checked against the config's voice NAME below.")
     ap.add_argument("--expect", default="zh=12000,en=8000,cs=4000", help="expected rows per bucket (empty: no check)")
     ap.add_argument("--expect-tol", type=float, default=0.01,
                     help="fractional tolerance on the expected row counts; G2P drops a handful of sentences "
@@ -67,7 +70,18 @@ def main():
     ap.add_argument("--rate-buckets", default="zh,cs", help="buckets the hanzi/second gate applies to (en has no hanzi)")
     A = ap.parse_args()
     vocab = set(json.load(open(os.path.join(ROOT, A.config), encoding="utf-8"))["vocab"])
-    bv = {k: int(v) for k, v in (x.split("=") for x in A.bucket_voice.split(",") if x)}
+    # the row index alone cannot catch a wrong voice: this gate also proves that each bucket's rows
+    # carry the style row of the voice the config puts there (invariant #7 in the shape that bites).
+    if A.bucket_voice:
+        bv = {k: int(v) for k, v in (x.split("=") for x in A.bucket_voice.split(",") if x)}
+    else:
+        _vs = voices_cfg.voices()
+        bv = {b: _vs.index(voices_cfg.voice_for_lang(b)) for b in ("en", "zh", "cs")}
+    bad_rows = {b: (r, voices_cfg.voice_for_lang(b))
+                for b, r in bv.items()
+                if r >= len(voices_cfg.voices()) or voices_cfg.voices()[r] != voices_cfg.voice_for_lang(b)}
+    assert not bad_rows, (f"--bucket-voice {bv} disagrees with {voices_cfg.ZH_CFG}['voices']="
+                         f"{voices_cfg.voices()}: {bad_rows} (AGENTS.md #7)")
     expect = {k: int(v) for k, v in (x.split("=") for x in A.expect.split(",") if x)}
     rate_buckets = set(x for x in A.rate_buckets.split(",") if x)
     files = sorted(glob.glob(os.path.join(ROOT, A.glob)))

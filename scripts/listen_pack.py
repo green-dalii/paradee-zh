@@ -20,6 +20,8 @@ import argparse, glob, json, os, random, sys
 import numpy as np, soundfile as sf, torch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import voices as voicecfg   # voice names come from data/config_zh.json (AGENTS.md #7)
 SR = 24000
 GAP = int(0.45 * SR)
 
@@ -137,7 +139,7 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="out/listen")
     ap.add_argument("--sents", default="", help="json list of zh sentences for --voice-switch")
-    ap.add_argument("--voices", default="en_af_heart,zh_zf_001")
+    ap.add_argument("--voices", default=voicecfg.voice_spec())
     ap.add_argument("--text-ckpt", default="hf/paradee13/text_side.pt")
     ap.add_argument("--dec-ckpt", default="hf/paradee13/decoder.pt")
     ap.add_argument("--hotstart-checkpoint", action="store_true",

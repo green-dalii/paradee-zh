@@ -1,0 +1,82 @@
+# 静默通过（silent PASS）缺陷审计 — 换音色暴露的一类 bug
+
+> 触发点：2026-11-13 把中文教师音色从 `zf_001` 换成 `zf_002`。换音色本身只改一个 CLI 参数，
+> 但它像一次"契约压力测试"——把所有**硬编码音色/行号**的地方照出来了，其中 4 处会让门禁
+> **在没有任何报错的情况下通过**。本文件记录审计方法、发现的缺陷、修法与验证命令（可复现）。
+
+## 1. 为什么换音色能测出 silent PASS
+
+项目硬约束 #7：`音色行顺序 == 导出 --voices 顺序 == config.json voices 顺序`。
+一旦某个脚本自己写死 `zf_001`，而语料已按 `zf_002` 合成，比较的两边就不是同一个东西。
+危险的不是"报错"，而是**不报错**：`zf_001` 与 `zf_002` 都在 `hexgrad/Kokoro-82M-v1.1-zh` 里，
+`load_voice()` 会成功，于是错音色被当成学生误差算进 DTW/CER，或者某个指标干脆消失。
+
+审计方式：让一个 subagent 只读全仓（禁写、禁重活），按 `zf_|af_heart|voice-row|voices|row=`
+穷举，逐条分类 A 运行期默认值 / B 换音色后不存在的路径 / C 测试夹具 / D 注释 / E 历史证据，
+并标注 HIGH（静默改变数字）/ MED（响亮失败）/ LOW（纯文案）。对每条再读代码确认**失败模式**
+（静默 0 / NaN / 崩 / 指标消失），而不是只看字面。
+
+## 2. 四个 HIGH：修正前都是"看起来 PASS"
+
+| # | 位置 | 缺陷 | 失败模式 | 修法 |
+|---|---|---|---|---|
+| 1 | `make_eval_set.py` `load_teacher_decoder(..., {b: ref_voice.get(b, ref_voice["en"])})` | `ref_voice` 只有 `en`/`zh` 两个键，**`cs` 桶回落到英文教师**（`af_heart`）的 style pack | G1 里每条混读句都用错音色渲染，**静默**（DTW/音色只是"偏了"） | 按桶取语言键：`ref_voice.get(b) or ref_voice[voices.bucket_lang(b)]`（`cs`→`zh`） |
+| 2 | `eval_report.py` tone 分支 | `run()` 返回码被丢弃；`tone_check` 崩了 → JSON 不存在 → `.get("summary")` = None → G3 verdict 里**根本没有 tone 项** | 报告可以**完全不测声调还打印 PASS**（`all_ok` 对空 verdict 是 `None`） | 检查返回码并记录 `rep["errors"]`；G3 缺 tone 时显式写 `ok=False, note=MISSING`；有 errors 时 `all_ok=False` |
+| 3 | `g2p_consistency.py` shard 交叉校验 | 磁盘上没有 shard 时打印 `-> skipped`，`all_pass` **不变** | G4 门禁在缺少唯一"落盘音素 == 训练期 A == 部署期 B"证据时仍 exit 0 | `--shard-rows>0` 时 `present=False` 判 FAIL 并说明原因 |
+| 4 | `export_paradee_zh_en.py` `--voices` | 默认值还是 v1.3 的 4 音色 `af_heart,bf_isabella,am_puck,bm_fable`；docstring 声称"asserted against the config"，实际**零个 assert** | 4≠2 行会 `size mismatch` 响亮失败；但**换成同样 2 个错序**（`zf_002,af_heart`）能加载、能导出，**静默交换语种**，且 ONNX 图里没有名字，部署期无法发现 | 默认改为 `voices.voices()`；在**加载任何模型之前**断言 `--voices == config['voices']`，并按 `--config` 再校验一次 |
+
+另 3 个 MED 也一并修了：`corpus_gate.py` 只校验行号不校验**音色名**（现在按 config 推导并断言名↔行一致）；
+`tone_check.py` 未映射的桶**静默回落 row 0**（英文音色去对中文 F0）；`make_eval_set.py` 用 `v=="af_heart"`
+当"语言判别器"（改用 `config['languages']`）。
+
+## 3. 单一口径：`scripts/voices.py`
+
+修法的根子是**消灭各自为政的默认值**，而不是把 16 个文件的 `zf_001` 改成 `zf_002`（下次换音色再犯一遍）。
+新增 torch-free 的 `scripts/voices.py`，`data/config_zh.json` 是唯一真源：
+
+```
+$ python scripts/voices.py
+voices     ['af_heart', 'zf_002']
+--voices   en_af_heart,zh_zf_002
+refs       en=hexgrad/Kokoro-82M:af_heart,zh=hexgrad/Kokoro-82M-v1.1-zh:zf_002
+zh glob    data/teacher/zh_zf_002/shard_*.pt
+```
+
+被改造的调用点：`train_text`（`--voices`/`--eval-ref-voice`）、`train_vhead`、`gen_teacher_multi`（BUCKETS
+的 voice 与 row）、`g2p_consistency`、`listen_pack`、`save_hotstart_pair`、`tone_check`、`make_eval_set`、
+`eval_report`、`corpus_gate`、`export_paradee_zh_en`、`hotstart`（`REPO_FOR_LANG`）、四个 `run_*.sh`
+（`VOICES`/`ZH_SHARDS`/`ZV`/`ZR`）、`make_configs`（`note` 字段）。
+
+其中 **`--eval-ref-voice`** 是最隐蔽的一处：它决定训练期自由跑评测用哪个教师音色渲染参考。
+默认还写死 `zf_001` 时，`load_voice()` 成功、不报错，但学生音频被渲染成错音色后与真 `zf_002`
+语料音频比 DTW —— **音色差被算成学生误差**，G1 的 `dtw_le` 直接判错。
+
+部署运行时 `paradee_zh.py` 不再需要音色名：新增 `resolve_voice()` 接受逻辑标签
+（`zh`/`cs`/`en`，从包内 `config.json` 的 `languages` 解析），未知名字仍抛 `ValueError`
+（**不回落 row 0**）；`golden_zh_en.json` 的 `voice` 字段也改成逻辑标签，换音色不再作废 G4 夹具。
+
+## 4. 验证（可复现）
+
+```bash
+PY=vendor/paradee/training/.venv/bin/python
+$PY scripts/voices.py --selftest          # 用"假想换音色 zf_078"重写临时 config，验证 6 项派生值全部跟随
+$PY -m py_compile scripts/*.py            # 全脚本编译
+for f in scripts/*.sh; do bash -n $f; done
+$PY scripts/export_paradee_zh_en.py /nope.pt --text /nope.pt --voices zf_002,af_heart
+#   -> 1 秒内 SystemExit：export --voices [...] != ...['voices'] [...]（AGENTS.md #7），
+#      证明"错序导出"在加载模型之前就被拦住
+$PY scripts/eval_report.py --set <set> --gate G3 --skip whisper,tone,spk,utmos,cer,dtw
+#   -> | tone_zh | None | {... 'MISSING: tone metric was not produced'} | FAIL |   （修法 #2 的行为证据）
+```
+
+`voices.py --selftest` 的输出（本次实测）：live 3 项 PASS + 假想换音色 6 项 PASS → `SELFTEST: PASS`。
+
+## 5. 教训（写进流程，不只写在纸上）
+
+1. **门禁必须能区分"通过"和"没测"**。`all_ok = all(...) if verdict else None` 这种写法在"指标消失"时
+   等于放行；缺指标要显式 `ok=False`。
+2. **`run()` 的返回码是证据的一部分**，丢弃它等于允许子进程崩了还出报告。
+3. **默认值就是契约**。同一个概念（教师音色/风格行）在 N 个脚本里各有一份默认值，就必然漂移；
+   要么集中到一处，要么从 config 推导。
+4. **断言要放在能最早失败的位置**（导出顺序的断言放在 `torch.load` 之前：1 秒失败 vs 加载完才失败）。
+5. 换音色、换桶、换语种这类"看起来只改一个参数"的操作，**是**一次契约压力测试，值得专门跑一遍审计。

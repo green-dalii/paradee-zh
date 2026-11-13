@@ -17,7 +17,7 @@ tone digit (1-5), so splitting after each digit gives syllable -> phoneme-count 
 
 usage:
   python scripts/tone_check.py --bucket zh --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt \\
-      --shards 'data/teacher/zh_zf_001/shard_*.pt' [--n 200] [--out out/reports/tone.json]
+      --shards "$(python scripts/voices.py | awk '/zh glob/{print $3}')" [--n 200]
 """
 import argparse, glob, json, os, sys
 import numpy as np, torch
@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "vendor/paradee/training/scripts"))
 from student import TextStudent, alignment   # noqa: E402
 import hotstart                                # noqa: E402
+import voices as voicecfg   # voice names come from data/config_zh.json (AGENTS.md #7)
 
 TONES = set("12345")
 
@@ -84,7 +85,7 @@ def main():
     ap.add_argument("--text-ckpt", required=True)
     ap.add_argument("--shards", required=True)
     ap.add_argument("--preset", default="s+mlp")
-    ap.add_argument("--voices", default="en_af_heart,zh_zf_001")
+    ap.add_argument("--voices", default=voicecfg.voice_spec())
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--out", default="")
@@ -103,7 +104,12 @@ def main():
     files = sorted(glob.glob(os.path.join(ROOT, A.shards)))
     rows = [r for f in files for r in torch.load(f, map_location="cpu") if r.get("bucket") == A.bucket][:A.n]
     assert rows, f"no {A.bucket} rows under {A.shards}"
-    voice = hotstart.bucket_voice_map(V).get(A.bucket, 0)
+    bmap = hotstart.bucket_voice_map(V)
+    if A.bucket not in bmap:
+        # a silent row-0 fallback here would score the English voice against Chinese F0 (AGENTS.md #7)
+        raise SystemExit(f"bucket {A.bucket!r} has no style row in --voices {A.voices!r} "
+                         f"(bucket_voice_map={bmap})")
+    voice = bmap[A.bucket]
 
     res = []
     ctrl = {"pos": [], "neg": []}

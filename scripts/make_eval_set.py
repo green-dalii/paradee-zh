@@ -33,6 +33,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "vendor/paradee/training/scripts"))
 from student import TextStudent, alignment        # noqa: E402
 import hotstart                                    # noqa: E402
+import voices as voicecfg                          # noqa: E402  (data/config_zh.json is the source of truth)
 
 SR = 24000
 
@@ -65,13 +66,11 @@ def main():
     A = ap.parse_args()
     DEV = A.device
     BUCKETS = [x.strip() for x in A.buckets.split(",") if x.strip()]
-    _cfg = json.load(open(os.path.join(ROOT, "data/config_zh.json"), encoding="utf-8"))
     if not A.voices:      # row order IS the config's voices list (AGENTS #7)
-        A.voices = ",".join(("en_" if v == "af_heart" else "zh_") + v for v in _cfg["voices"])
+        A.voices = voicecfg.voice_spec()
     if not A.eval_ref_voice:
-        A.eval_ref_voice = ",".join(
-            f"en=hexgrad/Kokoro-82M:{v}" if v == "af_heart" else f"zh=hexgrad/Kokoro-82M-v1.1-zh:{v}"
-            for v in _cfg["voices"])
+        # the reference MUST be the voice the corpus was made with, and cs is read by the zh voice
+        A.eval_ref_voice = voicecfg.teacher_refs()
     V = hotstart.parse_voices(A.voices)
     bv = hotstart.bucket_voice_map(V)
     ref_voice = {}
@@ -88,7 +87,10 @@ def main():
     teacher_packs = None
     vd = None
     if A.dec == "teacher":
-        teacher_packs = load_teacher_decoder(DEV, {b: ref_voice.get(b, ref_voice["en"]) for b in BUCKETS})
+        # the cs bucket is Mandarin-with-English-words: it must use the ZH style pack. Falling back
+        # to ref_voice["en"] silently rendered every cs row in the English teacher's timbre.
+        teacher_packs = load_teacher_decoder(
+            DEV, {b: ref_voice.get(b) or ref_voice[voicecfg.bucket_lang(b)] for b in BUCKETS})
     else:
         from vhead import VDecoder
         vd = VDecoder(head="v2", dim=160, blocks=4, n_voices=len(V)).to(DEV).eval()
