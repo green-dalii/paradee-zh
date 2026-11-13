@@ -25,6 +25,15 @@
 | 3 | `g2p_consistency.py` shard 交叉校验 | 磁盘上没有 shard 时打印 `-> skipped`，`all_pass` **不变** | G4 门禁在缺少唯一"落盘音素 == 训练期 A == 部署期 B"证据时仍 exit 0 | `--shard-rows>0` 时 `present=False` 判 FAIL 并说明原因 |
 | 4 | `export_paradee_zh_en.py` `--voices` | 默认值还是 v1.3 的 4 音色 `af_heart,bf_isabella,am_puck,bm_fable`；docstring 声称"asserted against the config"，实际**零个 assert** | 4≠2 行会 `size mismatch` 响亮失败；但**换成同样 2 个错序**（`zf_002,af_heart`）能加载、能导出，**静默交换语种**，且 ONNX 图里没有名字，部署期无法发现 | 默认改为 `voices.voices()`；在**加载任何模型之前**断言 `--voices == config['voices']`，并按 `--config` 再校验一次 |
 
+预检阶段又抓到**第 5 处同类**（不是 subagent 发现的，而是"真跑一遍"发现的）：
+
+| # | 位置 | 缺陷 | 失败模式 | 修法 |
+|---|---|---|---|---|
+| 5 | `make_eval_set.py` `--data-glob` 匹配不到文件 | 写出一份 `utterances=0` 的空评测集并 **exit 0**，G1 日志照样说 "eval set ok" | `eval_report` 在空 manifest 上把每个指标算成 `None`，报告可以"没有分母地通过" | 无行即 `SystemExit` + 可操作提示；单桶缺行只 WARN |
+
+这也是"门禁可以什么都没测"的变体：**空的输入**同样能骗过下游。所以验收工具除了"指标缺失要判失败"，
+还要"**输入为空要判失败**"。
+
 另 3 个 MED 也一并修了：`corpus_gate.py` 只校验行号不校验**音色名**（现在按 config 推导并断言名↔行一致）；
 `tone_check.py` 未映射的桶**静默回落 row 0**（英文音色去对中文 F0）；`make_eval_set.py` 用 `v=="af_heart"`
 当"语言判别器"（改用 `config['languages']`）。
@@ -70,6 +79,20 @@ $PY scripts/eval_report.py --set <set> --gate G3 --skip whisper,tone,spk,utmos,c
 ```
 
 `voices.py --selftest` 的输出（本次实测）：live 3 项 PASS + 假想换音色 6 项 PASS → `SELFTEST: PASS`。
+
+预检阶段（真跑真实分片）另外验证了今晚链路会走到的四段：
+
+```bash
+# G0b 对三个桶的真实分片都跑过：zh 正文 4.31 字/秒、OOV=0、voice 行正确；cs 3.32 字/秒、OOV=0；en 0 problems
+$PY scripts/corpus_gate.py --glob 'data/teacher_raw/zh_zf_002__p0/shard_0000.pt' --expect '' --out /tmp/g0b.json
+#   故意传错行号 --bucket-voice 'en=1,zh=1,cs=1' -> AssertionError 点名 'en': (1, 'af_heart')（秒失败）
+# M3 训练通路 12 步冒烟（新音色 + 新参考音色）：row1=zh_zf_002、eval teachers zh=zf_002、
+#   VOICE_PROBE 证明 row0 扰动只动 row0、两行 style 梯度都在动且不同、2.42 s/step
+# G1 评测集通路（含 cs 教师包修法）：cs/en/zh 各 3 句；再跑 eval_report --gate G1 出 DTW/tone/verdict
+$PY scripts/eval_report.py --set <set> --gate G1 --text-ckpt checkpoints/hotstart_pair/text_side.pt \
+    --shards 'data/teacher_raw/zh_zf_002__p0/shard_0000.pt' --skip whisper,spk,utmos,cer
+```
+
 
 ## 5. 教训（写进流程，不只写在纸上）
 
