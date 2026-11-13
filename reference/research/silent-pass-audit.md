@@ -228,3 +228,32 @@ RuntimeError: MPS backend out of memory
    M4 与文本端虽然解耦，但**它们共享同一台机器的显存**，所以"失败后自动跑另一半"不是免费的。
 2. **杀掉一个吃 10 GiB 显存的训练进程后，要等内存真的回来再起下一个**，并且要检查它留下的
    checkpoint（`checkpoints/vh_zh_en` 留在 step 500/1000，会让真 M4 走 resume 而不是热启动——已删）。
+
+## 10. MPS 内存：`watermark=0.0` 是错的方向（2026-11-13 21:20–22:00）
+
+§9 里为了绕过 OOM 把 `PYTORCH_MPS_HIGH_WATERMARK_RATIO` 设成 0.0（解除上限）。**这是错的方向**，
+跑起来之后立刻显形：M3 进程 RSS 只有 1 GB，但系统被压缩了 13.5 GB、swap 涨到 60 GB、free 掉到 0.1 GB，
+最后被系统 SIGKILL。
+
+**关键实测**（新进程里查 PyTorch 自己的账）：
+
+```
+torch.mps.recommended_max_memory() = 24.96 GiB
+torch.mps.driver_allocated_memory() = 0.00 GiB      # 干净进程里"other"就是 0
+默认 1.7x 上限 = 42.43 GiB -> 可用 42.43 GiB
+```
+
+所以之前那条 `other allocations: 38.24 GiB` **是系统级内存压力的症状，不是我们进程的属性** ——
+当时有一个被误杀未回收的 10 GiB trainer + 4 进程合成的页缓存。解除上限并不能解决它，只会让
+PyTorch 的缓存分配器**无约束增长**，把系统推进压缩/换页，再被 OS 杀掉。
+
+**最终配置**（三件一起才稳）：
+1. `PYTORCH_MPS_HIGH_WATERMARK_RATIO=1.7`（**默认值，显式写出来当文档**）；
+2. 训练循环里每 100 步 `torch.mps.empty_cache()`（`train_text.py` / `train_vhead.py`）——
+   这是压制缓存放大的关键；
+3. **同一时间只跑一个吃显存的进程**（不要与 synth / 另一个 trainer 并行）。
+
+实测效果：step 2.06 s/步、swap 从 85 GB 回落到 ~10 GB 且增长明显变缓。
+
+**教训**：报错信息自己给的建议（"use PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0"）是**应急手段不是修复**。
+先用 `torch.mps.*` 三个查询函数把"谁在占、还剩多少"量出来，再决定是限流还是减少需求。

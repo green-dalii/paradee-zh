@@ -43,13 +43,14 @@ if ! $PY scripts/corpus_gate.py --glob 'data/teacher/*/shard_*.pt' --expect 'zh=
 fi
 grep -E "^zh|^en|^cs|^TOTAL" "$L/m2_gate.log" | tee -a "$L/chain.log"
 
-# The MPS allocator's budget is (max allowed) - (other allocations), and on this machine "other
-# allocations" sits at ~38 GiB because it counts system-wide unified memory, leaving only ~4.2 GiB for
-# our tensors no matter how much RAM is actually free. M3 peaks at ~4.19 GiB -> it died twice at
-# ~step 130 with "MPS allocated 4.19 GiB, other allocations 38.24 GiB, max allowed 42.43 GiB" while the
-# system still had 18 GB free. The error message's own advice is to drop the cap; our real need is small
-# (~5 GB) and 18 GB is free, so raising it cannot thrash the machine.
-export PYTORCH_MPS_HIGH_WATERMARK_RATIO=${PYTORCH_MPS_HIGH_WATERMARK_RATIO:-0.0}
+# MPS memory: keep the DEFAULT high-watermark (1.7 x recommended). Disabling the cap (ratio 0.0) is
+# the wrong fix -- it was tried and it makes things worse: with no cap PyTorch's caching allocator grew
+# to ~20 GiB (measured: process RSS 1 GB, machine compressed 13.5 GB + swap 60 GB) and the run was
+# SIGKILLed by the OS. The "other allocations 38 GiB" in the earlier OOM was a SYMPTOM of system-wide
+# memory pressure (a killed 10 GiB trainer had not been reclaimed yet), not a property of our process:
+# on a fresh process torch.mps.driver_allocated_memory() is 0 and the full 42.43 GiB is available.
+# Real stabiliser: the trainers flush the MPS cache every 100 steps, and nothing else may run alongside.
+export PYTORCH_MPS_HIGH_WATERMARK_RATIO=${PYTORCH_MPS_HIGH_WATERMARK_RATIO:-1.7}
 say "step 4/4 M3 text-side training (8000 steps, bs 32, hot start, 2 voices; MPS watermark ratio=$PYTORCH_MPS_HIGH_WATERMARK_RATIO)"
 $PY scripts/train_text.py s+mlp --steps 8000 --bs 32 \
     --data-glob 'data/teacher/*/shard_*.pt' --voices "$VOICES" \

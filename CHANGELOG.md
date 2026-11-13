@@ -66,6 +66,15 @@
   （adv/fm/d）正常下降，ckpt 键 `['D','model','opt','optD','step','style_used','style_win','voices']`
   → **可续跑**（M1 的修复生效）
 
+### Fixed（MPS 内存：撤销 watermark=0.0，改定期 flush，2026-11-13 22:00）
+- **撤销** `PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0`：它是应急手段不是修复。实测显示解除上限后
+  PyTorch 缓存分配器无约束增长（进程 RSS 仅 1 GB，但系统压缩 13.5 GB、swap 60 GB、free 0.1 GB），
+  最终被 OS SIGKILL。查询证实干净进程里 `driver_allocated_memory()=0`、默认 1.7x 上限就有 42.43 GiB，
+  之前那条 `other allocations 38 GiB` 是**系统级压力**的症状
+- `train_text.py` / `train_vhead.py`：每 100 步 `torch.mps.empty_cache()` —— 压制缓存放大的关键
+- 效果：step 2.06 s/步、swap 85 GB → 约 10 GB 且增长显著变缓
+- 复盘见 [silent-pass-audit §10](reference/research/silent-pass-audit.md)
+
 ### Fixed（M3 连续两次 MPS OOM，2026-11-13 20:57）
 - `run_m2_m3_chain.sh` 在 M3 前 `export PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0`。两次 OOM 的原文是
   `MPS allocated 4.19 GiB, other allocations 38.24 GiB, max allowed 42.43 GiB` —— 预算被"系统级统一

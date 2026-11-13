@@ -437,6 +437,11 @@ while step < A.steps:
     if gn is not None:
         style_win.append(gn); style_used += np.array([int(x > 0) for x in gn])
     opt.step(); step += 1
+    if step % 100 == 0 and torch.backends.mps.is_available():
+        # keep the MPS caching allocator from ballooning (see the note next to
+        # PYTORCH_MPS_HIGH_WATERMARK_RATIO in run_m2_m3_chain.sh)
+        torch.mps.empty_cache()
+
     if step % 50 == 0 or step == A.steps:
         print(f"step {step} loss {loss.item():.4f} dur {ls[0].item():.4f} f0 {ls[1].item():.4f} n {ls[2].item():.4f} asr {ls[3].item():.4f}" + (f" td {ls[4].item():.4f}" if len(ls) > 4 else "") + f" {(time.time()-t0)/max(step-s0,1):.2f}s/step", flush=True)
         if gn is not None: log_step("  ")

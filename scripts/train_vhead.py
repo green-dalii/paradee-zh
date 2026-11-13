@@ -392,6 +392,11 @@ while step < A.steps:
     if gn is not None:
         style_win.append(gn); style_used += np.array([int(x > 0) for x in gn])
     opt.step(); step += 1
+    if step % 100 == 0 and torch.backends.mps.is_available():
+        # keep the MPS caching allocator from ballooning (see the note next to
+        # PYTORCH_MPS_HIGH_WATERMARK_RATIO in run_m2_m3_chain.sh)
+        torch.mps.empty_cache()
+
     if step % 50 == 0 or step == A.steps:
         print(f"step {step} loss {loss.item():.4f} mel {lm.item():.4f} stft {ls.item():.4f}" + (f" adv {adv.item():.3f} fm {fm.item():.3f} d {ld.item():.3f}" if A.gan else "") + (f" phase {lp.item():.4f}" if A.phase_weight > 0 else "") + (f" flat {lf.item():.4f}" if A.flat_weight > 0 else "") + (f" harm {lh.item():.4f}" if A.harm_weight > 0 else "") + (f" mod {lmod.item():.4f}" if A.mod_weight > 0 else "") + f" {(time.time() - t0) / max(step - s0, 1):.2f}s/step", flush=True)
         if gn is not None: print("  " + " ".join(f"style_grad[{i}]={v:.3e}" for i, v in enumerate(gn)), flush=True)
