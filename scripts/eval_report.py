@@ -80,6 +80,8 @@ def main():
     ap.add_argument("--shards", default="")
     ap.add_argument("--buckets-tone", default="zh")
     ap.add_argument("--skip", default="", help="comma list: whisper,tone,spk,utmos,cer,dtw")
+    ap.add_argument("--train-log", default="", help="training stdout log; its last EVAL gives dur_mae_ms and its "
+                                                  "STYLE_GRAD_SUMMARY gives the per-voice gradient proof")
     A = ap.parse_args()
     skip = {x for x in A.skip.split(",") if x}
     out = os.path.join(ROOT, A.set)
@@ -144,9 +146,39 @@ def main():
     if "dtw" not in skip:
         rep["dtw"] = dtw_compare(manifest)
 
+    # ---- trainer-side evidence: dur error and the per-voice gradient proof live in the training log
+    if A.train_log:
+        tl = os.path.join(ROOT, A.train_log)
+        if os.path.exists(tl):
+            ev = sgs = None
+            for line in open(tl, encoding="utf-8", errors="ignore"):
+                if line.startswith("EVAL "):
+                    try: ev = json.loads(line[5:])
+                    except Exception: pass
+                elif line.startswith("STYLE_GRAD_SUMMARY "):
+                    try: sgs = json.loads(line[18:])
+                    except Exception: pass
+            if ev:
+                rep["trainer_last_eval"] = ev
+            if sgs:
+                rep["style_grad_summary"] = sgs
+
     # ---- gate verdicts
     G = GATES[A.gate]
     verdict = {}
+    tev = rep.get("trainer_last_eval") or {}
+    if A.gate == "G1" and tev:
+        dms = tev.get("dur_mae_ms")
+        if dms is None and tev.get("dur_mae_frames") is not None:
+            dms = tev["dur_mae_frames"] * 25.0        # one frame = 600 samples @24 kHz = 25 ms
+        if dms is not None:
+            verdict["dur_mae_ms"] = dict(value=round(float(dms), 2), max=G["dur_mae_ms_max"],
+                                         ok=float(dms) <= G["dur_mae_ms_max"])
+    sgs = rep.get("style_grad_summary") or {}
+    if A.gate in ("G1", "G2") and sgs:
+        rows = sgs.get("row_norms") or {}
+        ok = bool(rows) and all(v > 0 for v in rows.values()) and sgs.get("distinct", False)
+        verdict["style_rows_learning"] = dict(value=rows, threshold="every row >0 and distinct", ok=ok)
     if A.gate in ("G1", "G2") and "dtw" in rep:
         verdict["dtw_le"] = dict(value=rep["dtw"]["dtw_l1"], max=G.get("dtw_max"),
                                  ok=rep["dtw"]["dtw_l1"] <= G.get("dtw_max", 9e9))
@@ -217,6 +249,16 @@ def main():
             lines += [f"**tone ({b})**: syllables {t['syllables']}, slope agreement {t['slope_agree']:.3f}, "
                       f"tone error {t['tone_error_rate']:.3f}, contour r {t['contour_r_mean']}, "
                       f"rms {t['rms_st']} st", ""]
+    if rep.get("trainer_last_eval"):
+        tev = rep["trainer_last_eval"]
+        lines += ["**trainer-side**", "", "| step | dur_mae_ms | dtw_l1 (train eval) | l_dur | l_f0 | l_n | l_asr |",
+                  "|---|---|---|---|---|---|---|",
+                  f"| {tev.get('step')} | {tev.get('dur_mae_ms')} | {tev.get('dtw_l1')} | {tev.get('l_dur')} | "
+                  f"{tev.get('l_f0')} | {tev.get('l_n')} | {tev.get('l_asr')} |", ""]
+    if rep.get("style_grad_summary"):
+        sg = rep["style_grad_summary"]
+        lines += [f"**style gradients** (cumulative used_steps {sg.get('used_steps')}): "
+                  + ", ".join(f"{k} {v:.4f}" for k, v in (sg.get("row_norms") or {}).items()), ""]
     lines += ["## gate verdict", "", "| check | value | threshold | result |", "|---|---|---|---|"]
     for k, v in verdict.items():
         thr = {kk: vv for kk, vv in v.items() if kk not in ("value", "student", "teacher", "ok")}

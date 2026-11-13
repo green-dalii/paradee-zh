@@ -28,7 +28,8 @@ if [ -f "$CKPT" ]; then
     && say "G1 eval set ok" || say "WARN: G1 make_eval_set failed"
   say "G1: metrics"
   HF_HUB_OFFLINE=1 vendor/paradee/training/.venv/bin/python scripts/eval_report.py --set out/eval/g1 --gate G1 \
-      --text-ckpt "$CKPT" --shards 'data/teacher/zh_zf_001/shard_*.pt' > "$L/g1_report.log" 2>&1 \
+      --text-ckpt "$CKPT" --shards 'data/teacher/zh_zf_001/shard_*.pt' \
+      --train-log "$L/m3_train.log" > "$L/g1_report.log" 2>&1 \
     && say "G1 report written" || say "WARN: G1 eval_report failed"
   sed -n '1,40p' out/eval/g1/report.md 2>/dev/null | tee -a "$L/g1_then_m4.log"
 else

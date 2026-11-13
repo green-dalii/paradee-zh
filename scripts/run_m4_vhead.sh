@@ -51,6 +51,7 @@ $PY scripts/make_eval_set.py --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt \
     --dec checkpoints/vh_zh_en_gan/last.pt --n 200 --held-rows 200 --out out/eval/g2 > "$L/g2_make_eval.log" 2>&1
 say "running G2 metrics"
 $PY scripts/eval_report.py --set out/eval/g2 --gate G2 \
-    --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt --shards 'data/teacher/zh_zf_001/shard_*.pt' > "$L/g2_report.log" 2>&1
+    --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt --shards 'data/teacher/zh_zf_001/shard_*.pt' \
+    --train-log "$L/m4_stage2.log" > "$L/g2_report.log" 2>&1
 sed -n '1,80p' out/eval/g2/report.md 2>/dev/null | tee -a "$L/m4.log"
 say "M4 + G2 done"
