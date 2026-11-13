@@ -1,0 +1,158 @@
+"""Build the evaluation set for G1/G3: synthesize the held-out sentences with the trained student
+and pair each one with its teacher audio + the text it must be understood as.
+
+Held-out convention (same as train_text.py): each bucket's shard_0000.pt, first --held-rows rows.
+Those rows never entered training, so every metric on them is honest.
+
+Two decoder modes:
+  --dec teacher     the frozen teacher decoder (G1: judges the TEXT side alone, which is the only way
+                    to score dur/F0/asr before the vhead exists -- and the only comparison where the
+                    teacher's own timbre is the reference)
+  --dec CKPT        our vhead (G2/G3: the real deliverable path)
+
+Noise in the vhead is seeded, so the same sentence always yields the same waveform (comparable runs).
+
+Outputs (under --out):
+  wavs/<bucket>_<i>_student.wav / _teacher.wav
+  manifest.jsonl   one row per utterance: ref, ref_norm, bucket, voice, student_wav, teacher_wav, ps
+  pairs.jsonl      same but also usable by listen_pack --pairs style montages
+  set.json         summary (buckets, counts, audio hours)
+
+usage (repo root, training venv):
+  python scripts/make_eval_set.py --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt --dec teacher \\
+      --n 200 --out out/eval/g1
+  python scripts/make_eval_set.py --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt \\
+      --dec checkpoints/vh_zh_en_gan/last.pt --n 200 --out out/eval/g3
+"""
+import argparse, glob, json, os, sys, warnings
+warnings.filterwarnings("ignore")
+import numpy as np, soundfile as sf, torch
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+sys.path.insert(0, os.path.join(ROOT, "vendor/paradee/training/scripts"))
+from student import TextStudent, alignment        # noqa: E402
+import hotstart                                    # noqa: E402
+
+SR = 24000
+
+
+def load_teacher_decoder(device, repo_for_bucket):
+    """The frozen Kokoro decoder plus one voice pack per bucket (the same objects train_text uses)."""
+    from common import load_teacher, cpu_source_stft
+    from kokoro import KPipeline
+    packs = {}
+    for bucket, (repo, voice) in repo_for_bucket.items():
+        p = KPipeline(lang_code="a" if repo.endswith("Kokoro-82M") else "z", device=device, repo_id=repo)
+        packs[bucket] = (cpu_source_stft(p.model.decoder).eval().requires_grad_(False), p.load_voice(voice))
+    return packs
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--text-ckpt", required=True)
+    ap.add_argument("--dec", default="teacher", help="'teacher' or a vhead checkpoint path")
+    ap.add_argument("--preset", default="s+mlp")
+    ap.add_argument("--voices", default="en_af_heart,zh_zf_001")
+    ap.add_argument("--data-glob", default="data/teacher/*/shard_*.pt")
+    ap.add_argument("--held-rows", type=int, default=200)
+    ap.add_argument("--n", type=int, default=200, help="utterances per bucket")
+    ap.add_argument("--buckets", default="zh,en,cs")
+    ap.add_argument("--eval-ref-voice", default="en=hexgrad/Kokoro-82M:af_heart,zh=hexgrad/Kokoro-82M-v1.1-zh:zf_001")
+    ap.add_argument("--device", default="mps")
+    ap.add_argument("--out", default="out/eval/g3")
+    ap.add_argument("--seed", type=int, default=0)
+    A = ap.parse_args()
+    DEV = A.device
+    BUCKETS = [x.strip() for x in A.buckets.split(",") if x.strip()]
+    V = hotstart.parse_voices(A.voices)
+    bv = hotstart.bucket_voice_map(V)
+    ref_voice = {}
+    for item in A.eval_ref_voice.split(","):
+        b, spec = item.split("=")
+        repo, voice = spec.split(":")
+        ref_voice[b.strip()] = (repo.strip(), voice.strip())
+    out = os.path.join(ROOT, A.out)
+    os.makedirs(os.path.join(out, "wavs"), exist_ok=True)
+
+    ts = TextStudent(A.preset, n_token=178, n_voices=len(V)).to(DEV).eval()
+    ck = torch.load(os.path.join(ROOT, A.text_ckpt), map_location="cpu")
+    ts.load_state_dict(ck["model"] if "model" in ck else ck)
+    teacher_packs = None
+    vd = None
+    if A.dec == "teacher":
+        teacher_packs = load_teacher_decoder(DEV, {b: ref_voice.get(b, ref_voice["en"]) for b in BUCKETS})
+    else:
+        from vhead import VDecoder
+        vd = VDecoder(head="v2", dim=160, blocks=4, n_voices=len(V)).to(DEV).eval()
+        dck = torch.load(os.path.join(ROOT, A.dec), map_location="cpu")
+        vd.load_state_dict(dck["model"] if "model" in dck else dck)
+
+    # held-out rows, one directory per bucket (the merged layout)
+    dirs = {}
+    for p in sorted(glob.glob(os.path.join(ROOT, A.data_glob))):
+        dirs.setdefault(os.path.dirname(p), []).append(p)
+    rows = {}
+    for d, shards in dirs.items():
+        b = hotstart.bucket_of(d)
+        if b not in BUCKETS:
+            continue
+        first = torch.load(sorted(shards)[0], map_location="cpu")
+        rows.setdefault(b, []).extend(first[:A.held_rows])
+    for b in rows:
+        rows[b] = rows[b][:A.n]
+
+    manifest, n_written = [], 0
+    with torch.no_grad():
+        for b, rs in rows.items():
+            voice = bv.get(b, 0)
+            for i, r in enumerate(rs):
+                ids = r["ids"][None].to(DEV)
+                L = torch.tensor([len(r["ids"])], device=DEV)
+                vo = torch.tensor([voice], device=DEV)
+                pd, _, _, pasr = ts(ids, L, voice=vo)
+                pred_dur = torch.round(pd[0]).clamp(min=1).long()
+                aln = alignment(pred_dur)[None]
+                _, pF0, pN, _ = ts(ids, L, aln, voice=vo)
+                if A.dec == "teacher":
+                    dec, pack = teacher_packs[b]
+                    T = len(r["ids"])
+                    audio = dec(pasr @ aln, pF0, pN, pack[T - 3][:, :128].to(DEV)).squeeze().cpu().numpy()
+                else:
+                    torch.manual_seed(A.seed + i)          # deterministic noise -> reproducible metric
+                    audio = vd(pasr @ aln, pF0, pN, voice=vo).squeeze().cpu().numpy()
+                sw = os.path.join(out, "wavs", f"{b}_{i:03d}_student.wav")
+                tw = os.path.join(out, "wavs", f"{b}_{i:03d}_teacher.wav")
+                sf.write(sw, audio, SR)
+                if not os.path.exists(tw):
+                    sf.write(tw, r["audio"].float().numpy() / 32767.0, SR)
+                manifest.append(dict(bucket=b, idx=i, voice=voice, text=r["text"], ps=r["ps"],
+                                     ref=r["text"], ref_norm=r.get("ref_norm") or r["text"],
+                                     student_wav=os.path.abspath(sw), teacher_wav=os.path.abspath(tw),
+                                     dur=round(len(audio) / SR, 3),
+                                     ref_dur=round(len(r["audio"]) / SR, 3),
+                                     tokens=len(r["ids"]), pred_frames=int(pred_dur.sum())))
+                n_written += 1
+            print(f"{b}: {len(rs)} utterances", flush=True)
+
+    # ref_norm must be the text the G2P actually spoke (AGENTS #12): convert digits the same way
+    import cn2an
+    for m in manifest:
+        try:
+            m["ref_norm"] = cn2an.transform(m["ref"], "an2cn")
+        except Exception:
+            m["ref_norm"] = m["ref"]
+    with open(os.path.join(out, "manifest.jsonl"), "w", encoding="utf-8") as f:
+        for m in manifest:
+            f.write(json.dumps(m, ensure_ascii=False) + "\n")
+    setd = dict(text_ckpt=A.text_ckpt, dec=A.dec, n_per_bucket=A.n,
+                buckets={b: len(v) for b, v in rows.items()}, utterances=n_written,
+                student_audio_h=round(sum(m["dur"] for m in manifest) / 3600, 3),
+                teacher_audio_h=round(sum(m["ref_dur"] for m in manifest) / 3600, 3),
+                voices=A.voices.split(","), out=A.out)
+    json.dump(setd, open(os.path.join(out, "set.json"), "w"), indent=1, ensure_ascii=False)
+    print(json.dumps(setd, indent=1, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
