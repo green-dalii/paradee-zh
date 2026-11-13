@@ -13,7 +13,7 @@ Outputs (data/ is gitignored; regenerate with `python scripts/make_configs.py`):
 Invariants checked here (AGENTS.md #1): n_token == 178 for all three, student vocab has
 exactly 171 symbols, no symbol maps to two different ids between v1.0 and v1.1-zh.
 """
-import json, os, sys
+import argparse, json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HF = os.path.join(ROOT, "hf")
@@ -63,9 +63,14 @@ def cfg(version, teacher, vocab, voices, languages, note):
         "note": note,
     }
 
-# voice row order == training style row order == export --voices order (AGENTS.md #7)
-VOICES = ["af_heart", "zf_001"]
-LANGS = {"af_heart": "en-us", "zf_001": "zh"}
+# voice row order == training style row order == export --voices order (AGENTS.md #7).
+# The zh voice is a CLI choice: the 2026-11-13 screen picked zf_002 (see reference/research/data-eval.md
+# section H) -- row 1 is whatever --zh-voice says, and it must match every corpus dir / --voices spec.
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--zh-voice", default="zf_002", help="row-1 Mandarin voice (must exist in the v1.1-zh repo)")
+_A, _ = _ap.parse_known_args()
+VOICES = ["af_heart", _A.zh_voice]
+LANGS = {"af_heart": "en-us", _A.zh_voice: "zh"}
 
 zh = cfg("1.3-zh-en", "hexgrad/Kokoro-82M-v1.1-zh", v11, VOICES, LANGS,
          "student vocab = Kokoro-82M-v1.1-zh (171 symbols / 178 slots); row0 en v1.0 af_heart, row1 zh zf_001")

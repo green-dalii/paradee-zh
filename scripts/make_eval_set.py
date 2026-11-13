@@ -53,18 +53,25 @@ def main():
     ap.add_argument("--text-ckpt", required=True)
     ap.add_argument("--dec", default="teacher", help="'teacher' or a vhead checkpoint path")
     ap.add_argument("--preset", default="s+mlp")
-    ap.add_argument("--voices", default="en_af_heart,zh_zf_001")
+    ap.add_argument("--voices", default="")   # empty -> derive from data/config_zh.json row order
     ap.add_argument("--data-glob", default="data/teacher/*/shard_*.pt")
     ap.add_argument("--held-rows", type=int, default=200)
     ap.add_argument("--n", type=int, default=200, help="utterances per bucket")
     ap.add_argument("--buckets", default="zh,en,cs")
-    ap.add_argument("--eval-ref-voice", default="en=hexgrad/Kokoro-82M:af_heart,zh=hexgrad/Kokoro-82M-v1.1-zh:zf_001")
+    ap.add_argument("--eval-ref-voice", default="")  # empty -> derive from config_zh.json voices
     ap.add_argument("--device", default="mps")
     ap.add_argument("--out", default="out/eval/g3")
     ap.add_argument("--seed", type=int, default=0)
     A = ap.parse_args()
     DEV = A.device
     BUCKETS = [x.strip() for x in A.buckets.split(",") if x.strip()]
+    _cfg = json.load(open(os.path.join(ROOT, "data/config_zh.json"), encoding="utf-8"))
+    if not A.voices:      # row order IS the config's voices list (AGENTS #7)
+        A.voices = ",".join(("en_" if v == "af_heart" else "zh_") + v for v in _cfg["voices"])
+    if not A.eval_ref_voice:
+        A.eval_ref_voice = ",".join(
+            f"en=hexgrad/Kokoro-82M:{v}" if v == "af_heart" else f"zh=hexgrad/Kokoro-82M-v1.1-zh:{v}"
+            for v in _cfg["voices"])
     V = hotstart.parse_voices(A.voices)
     bv = hotstart.bucket_voice_map(V)
     ref_voice = {}

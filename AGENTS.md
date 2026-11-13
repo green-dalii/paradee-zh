@@ -167,73 +167,82 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
-## 8. 当前状态（2026-11-13 17:00，compact 交接点）
+## 8. 当前状态（2026-11-13 17:30，compact 交接点 · **换音色进行中**）
 
-### 8.1 阶段
+### 8.0 用户已拍板的两个决策
 
-| 阶段 | 状态 | 证据 |
-|---|---|---|
-| M0 基线 | ✅ G0 | [m0-baseline](reference/research/m0-baseline.md) |
-| M1 代码改造（1.1–1.5） | ✅ | [m1-code-evidence](reference/research/m1-code-evidence.md) |
-| **M2 语料合成** | 🔄 **18/31 片（4.2 GB）**，4 进程各 2.6–2.9× RT | `.tmp/logs/m2_*.log` |
-| M3 文本端 / M4 vhead | ⬜ 已挂自动接力 | 见 8.2 |
-| G4 的 G2P 一致性门 | ✅ 已提前 PASS（zh 113/113、en 110/110、cs 109/109 逐字符相同） | `scripts/g2p_consistency.py` |
-| 风2（中文特征域偏移） | **降级为可控**：vhead 400 步试点把 DTW 1.05→0.727 | [m1-code-evidence](reference/research/m1-code-evidence.md) §9 |
+| 决策 | 内容 |
+|---|---|
+| **P1 = 换更好的中文音色**（方案 A） | 用户明确同意。**M2 的 zh + cs 两桶要按新音色重做**；en 桶（v1.0 `af_heart`）**完全不受影响，已完成的 12 片保留** |
+| **P2 = 暂不用 Qwen3-TTS** | 用户明确说"先不用"。模型已下载在 `hf/qwen3tts/`（1.69 GB）与 `.venvs/qwen3tts/`（mlx-audio 已装），**只作备用，不进入任何流程**。可行性结论见 [teacher-swap-analysis](reference/research/teacher-swap-analysis.md) |
 
-### 8.2 现在正在跑的进程（**不要在它们跑的时候开重活**）
+### 8.1 阶段与"停在哪一刀"
 
-```
-4 × gen_teacher_multi.py        合成 M2 语料（CPU，共 8.8 GB，各 2 线程）
-run_m2_m3_chain.sh              等 M2 完成 → 归并 shard → G0b 门 → M3（8000 步 bs 32，MPS）
-run_g1_then_m4.sh               等上面这条链 → G1 报告 → M4（20k + GAN 10k，MPS）→ G2 报告
-plot_training.py --watch 300    每 5 分钟刷新训练看板 out/reports/dashboard/index.html
-```
+| 项 | 状态 |
+|---|---|
+| M0 / M1 | ✅（G0 / 证据齐全） |
+| **M2 语料** | 🔄 **已按新音色 `zf_002` 重启**（17:35）：`run_m2_voice.sh zf_002` 在跑 —— zh p0/p1（各 6000 句）+ cs（4000 句）3 个进程；en 桶（v1.0 `af_heart`，与音色无关）保留：`en_af_heart__p0` 6/11 片、`en_af_heart__p1` 6/6，1 个进程还在补 p0 |
+| M3 / M4 | 🔜 **两个看门狗已重挂**（17:36）：`run_m2_m3_chain.sh` 等 `m2_driver.log` 的 `done` → 归并 → G0b → M3；`run_g1_then_m4.sh` 紧接 → G1 报告 → M4 → G2 报告。两者都从 `data/config_zh.json` **自动推导 `--voices`**，换音色不用再改脚本 |
+| 看板 | ✅ `plot_training.py --watch 300` 在跑 |
 
-**恢复后的前三件事**（按顺序）：
+**恢复后第一件事**：`tail -5 .tmp/logs/m2_voice.log .tmp/logs/chain.log`，确认 zh/cs 还在合成或已进入 M3。**不要**再启动第二份合成（会打满 swap）。
 
-```bash
-cd /Users/greener/project/paradee-zh
-date                                                        # 1. 看现在几点
-tail -5 .tmp/logs/chain.log .tmp/logs/g1_then_m4.log .tmp/logs/dashboard.log
-grep -h "x RT | cum" .tmp/logs/m2_*.log | wc -l             # 2. M2 完成几片（目标 31）
-du -sh data/teacher_raw; ls data/teacher 2>/dev/null        # 3. 是否已归并（data/teacher 出现=归并完成）
-```
+### 8.2 选音色的实测数据（`out/voice_screen/`，10 句"最难料"；`out/voice_screen_smooth/`，20 句平滑料）
 
-| 现象 | 含义 | 动作 |
-|---|---|---|
-| `.tmp/logs/chain.log` 有 `chain complete` | M3 已跑完 | 看 `out/eval/g1/report.md` 判 G1 |
-| `.tmp/logs/chain.log` 有 `ABORT` | G0b 门或 M3 失败 | 看 `.tmp/logs/m2_gate.log` / `.tmp/logs/m3_train.log` |
-| `.tmp/logs/g1_then_m4.log` 有 `M4 + G2 done` | M4 完成 | 看 `out/eval/g2/report.md` 判 G2 |
-| 进程全没了但链没推进 | 被 kill / 机器睡眠 | 重跑对应脚本即可（全部幂等、可续跑） |
+难料（语料里数字/长句最多产的 10 句，`--hard`）排序：
 
-### 8.3 预计时间线（实测外推）
+| voice | UTMOS | CER | 全长 padding |
+|---|---|---|---|
+| **zf_059** | **3.629** | 2.30% | 0.39+0.85 s |
+| zf_078 | 3.626 | 2.68% | 0.74+0.98 s（偏长，不选） |
+| **zf_023** | **3.616** | 2.29% | 0.29+0.74 s |
+| zf_003 | 3.587 | 2.47% | 0.32+0.75 s |
+| zf_002 | 3.552 | 2.26% | 0.29+0.73 s |
+| … | | | |
+| ``zf_001``（现用） | **3.065** | 2.47% | 0.33+0.76 s |
+| zf_021 | 2.716 | 2.47% | |
+
+平滑料（20 句）单独测过：`zf_002` 4.106 > `zf_003` 4.016 > `zf_001` 3.694 > `zf_021` 3.357（16 音色的完整表见 `out/voice_screen/utmos.json` + `cer2.json`）。
+
+**判读**：CER 在所有音色上都在 2.1–2.7%（噪声级，不具区分度）；**UTMOS 区分度很大**（1.9–3.6），且"难料"是更贴近语料的场景。`zf_001` 在两套料上都处于中下（3.065 / 3.694），换掉它是有依据的。
+**交叉确认已完成（两套料都测）→ 最终选 `zf_002`**：
+
+| voice | 难料 UTMOS | 平滑 UTMOS | 均值 | CER | padding | jitter |
+|---|---|---|---|---|---|---|
+| zf_078 | 3.626 | 4.064 | 3.845 | 2.68% | 1.77 s（最差） | 0.088 |
+| zf_023 | 3.616 | 4.065 | 3.841 | 2.29% | 1.01 s | 0.076 |
+| **zf_002** | 3.552 | **4.119** | 3.835 | **2.26%** | **0.98 s（最好）** | **0.054（最好）** |
+| zf_059 | 3.629 | 4.025 | 3.827 | 2.30% | 1.20 s | 0.075 |
+| zf_003 | 3.587 | 4.012 | 3.799 | 2.47% | 1.04 s | 0.080 |
+| `zf_001`（原） | 3.065 | 3.695 | **3.380** | 2.47% | 1.06 s | 0.064 |
+
+前四名在自然度上统计不可分（±0.02），所以按**次要指标裁决**：`zf_002` 的 CER 最低、padding 最短、jitter 最低、voiced 比例最高 → **选 `zf_002`**（比原 `zf_001` 在两套料上分别 +0.49 / +0.42 MOS）。
+证据：`out/voice_screen/{utmos,cer2}.json`（16 音色 × 10 难料）、`out/voice_screen_smooth/utmos.json`（6 音色 × 20 平滑料）。
+
+### 8.3 换音色重跑的进度与时间线（已启动，无需再手动执行）
+
+已完成：`make_configs.py --zh-voice zf_002` → `data/config_zh.json` 的 `voices = ["af_heart","zf_002"]`；
+旧 `zh_zf_001__*`、`cs_zf_001__*` 目录已删除；`run_m2_voice.sh` 已拉起 3 个合成进程。
 
 | 时刻 | 事件 |
 |---|---|
-| ~19:30 | M2 完成（en_p0 是长杆：11 片 × 21 min） |
-| ~19:40 | 归并 + G0b 门通过 → M3 自动开跑 |
-| ~00:40 | M3 8000 步完成（实测 2.2–2.75 s/步，bs 32 混合长度） |
-| ~01:10 | G1 报告（`out/eval/g1/report.md`，含 DTW/CER/UTMOS/CAM++/声调 + trainer 侧 dur_mae_ms） |
-| ~01:15 → ~05:00 | M4 两阶段 → G2 报告（`out/eval/g2/report.md`） |
-| 之后 | M5 评测迭代（G3）→ M6 导出部署（G4） |
+| 17:35 | zh×2 + cs 开始合成（+ en 的那 1 个进程 = 4 个，不再加） |
+| ~19:00 | en 桶完成（11+6 片） |
+| ~19:20 | cs 完成（4k 句 ≈1.6 h） |
+| ~21:20 | zh 完成（2×6000 句 ≈3.7 h）→ `m2_driver.log` 打 `done` |
+| ~21:30 | 链自动：归并 → G0b → M3（8000 步，≈5 h） |
+| ~02:30 | M3 完成 → G1 报告 |
+| ~06:30 | M4 两阶段 → G2 报告 |
 
-### 8.4 待决策（compact 后要问用户或按建议执行）
+> 若 zh 比预期快/慢，以 `.tmp/logs/m2_zh_p0.log` 里每片的 `x RT` 为准（历史值 2.6–2.9×）。
+
+### 8.4 待决策（恢复后要用户拍板）
 
 | # | 事项 | 建议 | 成本 |
 |---|---|---|---|
-| P1 | **中文音色是否换成 `zf_002`（UTMOS 4.106 vs 3.694）或加多音色** | 先做 10 分钟"硬料"人耳 A/B（长句/数字/多术语混读），再定。若换：删 `data/teacher_raw/{zh,cs}_*` 重跑对应两路（**en 桶 8k 可复用**，与中文音色无关），≈2.5 h | 2.5 h |
-| P2 | **是否用 Qwen3-TTS 做"质量上界"基准** | 推荐做：同一批句子比 UTMOS/CER + 人耳。若只高 0.2–0.4 MOS 就留在 A | 30–60 min |
-| P3 | 分词合并（`zh_seg.merge_single_syllable_runs`）是否在 M5 推理期启用 | M5 拿到学生后用非监督 A/B 再定（实测分隔符 −27%、能量凹陷 −6.8%、UTMOS 无变化） | 半天 |
-| P4 | 教师能否换更好的模型 | **结论已出：不可换**（除 Kokoro 家族，且目前无中文新检查点）。见 [teacher-swap-analysis](reference/research/teacher-swap-analysis.md) | — |
+| P1 | **最终选哪个音色** | 从 `zf_059 / zf_023 / zf_003 / zf_002` 里取"难料 + 平滑料都在前 3"的那个（数据见 §8.2；`zf_078` 因 padding 偏长排除）；把 `out/voice_screen/*/montage` 给用户听一次再定 | 0（已测完） |
+| P2 | Qwen3-TTS | **用户已决定暂不用**。已下载 1.69 GB 在 `hf/qwen3tts/`，需要时可直接跑"质量上界基准" | 30–60 min |
+| P3 | 分词合并是否在 M5 推理期启用 | M5 拿到学生后再 A/B（分隔符 −27%、能量凹陷 −6.8%、UTMOS 无变化） | 半天 |
+| P4 | 教师能否换更好的模型 | **已出结论：不可换**（详见 teacher-swap-analysis） | — |
 
 ### 8.5 目录速查
-
-| 想找什么 | 在哪 |
-|---|---|
-| 训练看板（含损失曲线） | `out/reports/dashboard/index.html`（`losses.png` / `components.png` / `evals.png` / `style.png`） |
-| 各门报告 | `out/reports/g0b.json`、`out/eval/g1/report.md`、`out/eval/g2/report.md` |
-| 试听包 | `out/listen/m0/`（教师）、`out/listen/seg_ab/`（分词 A/B）、`out/voice_ab/`（6 音色） |
-| 训练日志 | `.tmp/logs/m3_train.log`、`m4_stage1.log`、`m4_stage2.log`、`chain.log`、`g1_then_m4.log` |
-| 评测权重 | `models/eval/`（Paraformer 234 MB、CAM++ 28 MB、UTMOS 411 MB） |
-| Qwen3-TTS（MLX 4-bit，只作参照） | `hf/qwen3tts/` |
-| 教师兼容性体检 | `python scripts/check_teacher.py --repo <id> --load` |

@@ -13,6 +13,8 @@ cd "$(dirname "$0")/.."
 export HF_HUB_OFFLINE=1
 PY=vendor/paradee/training/.venv/bin/python
 L=.tmp/logs
+# row order comes from the config so a voice switch never needs a script edit (AGENTS #7)
+VOICES=$(vendor/paradee/training/.venv/bin/python -c "import json;v=json.load(open('data/config_zh.json'))['voices'];print(\"en_%s,zh_%s\" % (v[0], v[1]))")
 mkdir -p "$L" out/reports
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/chain.log"; }
 
@@ -43,7 +45,7 @@ grep -E "^zh|^en|^cs|^TOTAL" "$L/m2_gate.log" | tee -a "$L/chain.log"
 
 say "step 4/4 M3 text-side training (8000 steps, bs 32, hot start, 2 voices)"
 $PY scripts/train_text.py s+mlp --steps 8000 --bs 32 \
-    --data-glob 'data/teacher/*/shard_*.pt' --voices en_af_heart,zh_zf_001 \
+    --data-glob 'data/teacher/*/shard_*.pt' --voices "$VOICES" \
     --init-hot hf/paradee13/text_side.pt --probe-voices --assert-style-grads \
     --eval-rows 12 --tag _zh_en > "$L/m3_train.log" 2>&1
 RC=$?

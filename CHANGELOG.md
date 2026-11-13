@@ -36,6 +36,15 @@
   HF 上没有中文 StyleTTS2）；Qwen3-TTS-0.6B-4bit 不能当教师，但可做"质量上界参照"（已下载到 `hf/qwen3tts/`）
 - AGENTS §8 重写为 **compact 交接页**：在跑进程、恢复后前三件事、现象→动作对照表、时间线、待决策、目录速查
 
+### Changed（2026-11-13 17:35 用户决策：换中文音色）
+- **D3 中文音色 `zf_001` → `zf_002`**。依据：16 音色 × 10 句"难料"（数字/长句）+ 6 音色 × 20 句平滑料，
+  `zf_002` 在难料/平滑两套上调 UTMOS 分别为 3.552/4.119（原 `zf_001` 3.065/3.695，**+0.49/+0.42**），
+  且 CER 最低 2.26%、静音 padding 最短 0.98 s、jitter 最低 0.054。前四名（zf_078/023/059/002）自然度
+  统计不可分（±0.02），按次要指标裁决。证据 `out/voice_screen/`、`out/voice_screen_smooth/`
+- 已按新音色重启 M2 的 zh+cs 两桶（en 桶与音色无关，12 片保留）：`scripts/run_m2_voice.sh zf_002`
+- `make_configs.py --zh-voice`、`make_eval_set.py`/两个看门狗改为**从 config 自动推导音色**，换音色不再需要改脚本
+- Qwen3-TTS：用户决定**暂不使用**（模型 1.69 GB 已在 `hf/qwen3tts/` 备用，结论见 teacher-swap-analysis）
+
 ### Planned
 - M2：24k 句语料合成 + 归并 + G0b
 - M3/M4：文本端与 vhead 训练

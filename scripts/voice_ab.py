@@ -138,9 +138,27 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="only first N sentences")
     ap.add_argument("--out", default="out/voice_ab")
     ap.add_argument("--repo", default="hexgrad/Kokoro-82M-v1.1-zh")
+    ap.add_argument("--sents-file", default="", help="JSON [{'text'}] to probe with instead of the built-in 20")
+    ap.add_argument("--hard", action="store_true",
+                    help="with --sents-file: keep the hardest sentences first (digits, long, mixed) instead of "
+                         "the file order -- naturalness problems show up on hard material, not on smooth prose")
+    ap.add_argument("--n-sents", type=int, default=0)
     ap.add_argument("--skip-audio-exists", action="store_true")
     A = ap.parse_args()
-    sents = SENTS[:A.limit] if A.limit else SENTS
+    if A.sents_file:
+        raw = json.load(open(A.sents_file, encoding="utf-8"))
+        pool = [r["text"] if isinstance(r, dict) else r for r in raw]
+        if A.hard:
+            def hardness(t):
+                d = sum(c.isdigit() for c in t)
+                h = sum(1 for c in t if "\u4e00" <= c <= "\u9fff")
+                la = sum(c.isascii() and c.isalpha() for c in t)
+                return d * 3 + h * 0.2 + la * 1.5
+            pool = sorted(pool, key=hardness, reverse=True)
+        k = A.n_sents or (A.limit if A.limit else 20)
+        sents = pool[:k]
+    else:
+        sents = SENTS[:A.limit] if A.limit else SENTS
     os.makedirs(A.out, exist_ok=True)
 
     # English G2P for the in-sentence English word (AGENTS #4: zh path must pass en_callable)

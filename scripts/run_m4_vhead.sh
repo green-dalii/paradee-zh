@@ -16,6 +16,8 @@ cd "$(dirname "$0")/.."
 export HF_HUB_OFFLINE=1
 PY=vendor/paradee/training/.venv/bin/python
 L=.tmp/logs
+# row order comes from the config so a voice switch never needs a script edit (AGENTS #7)
+VOICES=$(vendor/paradee/training/.venv/bin/python -c "import json;v=json.load(open('data/config_zh.json'))['voices'];print(\"en_%s,zh_%s\" % (v[0], v[1]))")
 mkdir -p "$L" out/reports
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/m4.log"; }
 
@@ -28,7 +30,7 @@ fi
 
 say "M4 stage 1/2: 20k steps, bs 16"
 $PY scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft \
-    --harm-weight 2 --mod-weight 5 --voices en_af_heart,zh_zf_001 \
+    --harm-weight 2 --mod-weight 5 --voices "$VOICES" \
     --init-hot hf/paradee13/decoder.pt --steps 20000 --bs 16 --shards 999 \
     --data-glob 'data/teacher/*/shard_*.pt' --eval-every 2500 --eval-rows 8 \
     --assert-style-grads --device mps --tag _zh_en > "$L/m4_stage1.log" 2>&1
@@ -38,7 +40,7 @@ grep -E "^EVAL |STYLE_GRAD " "$L/m4_stage1.log" | tail -6 | tee -a "$L/m4.log"
 
 say "M4 stage 2/2: 10k adversarial steps, bs 8"
 $PY scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft \
-    --harm-weight 2 --mod-weight 5 --voices en_af_heart,zh_zf_001 --gan --mel-weight 3 --bs 8 \
+    --harm-weight 2 --mod-weight 5 --voices "$VOICES" --gan --mel-weight 3 --bs 8 \
     --init-from checkpoints/vh_zh_en/last.pt --steps 10000 --shards 999 \
     --data-glob 'data/teacher/*/shard_*.pt' --eval-every 2000 --eval-rows 8 \
     --assert-style-grads --device mps --tag _zh_en_gan > "$L/m4_stage2.log" 2>&1
