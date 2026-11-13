@@ -6,7 +6,7 @@
 ## 0. 上下文恢复（compact / 新会话先做这三步，预算 <5 分钟）
 
 1. 读 [README.md](README.md)（1 屏）→ 项目是什么、文档地图。
-2. 读 [ROADMAP.md](ROADMAP.md) 的 §3 阶段总览 + §5「现在要做的五件事」→ 现在该干什么。
+2. 读 [ROADMAP.md](ROADMAP.md) 的 §3 阶段总览 + §5「现在要做的」+ §6「实测常数」→ 现在该干什么、别再重算什么。
 3. 读本文件 **§2 硬约束** + **§4 环境** → 再动手。
 
 **不要**一上来读 575 行的方案全文；用指针按需查。
@@ -26,11 +26,14 @@
 | 3 | 切句按**音素**：单段 ≤250（硬上限 510），>83 音素套 `speed_callable` | >510 被静默截断（中文 300 字≈980 音素，丢 48%）；长句"抢拍" | `assert len(ps) <= 250`；日志打印 `len(ps)` 分布 |
 | 4 | 中文路径**必须传 `en_callable`** | 句内英文全丢（同 #2），混读能力归零 | 用"帮我 check 一下 latency"做金句回归 |
 | 5 | 教师波形**一律 CPU 一遍合成**；不要"MPS 合成 + `regen_audio.py` 重渲染" | 两倍机时，且 MPS 与 CPU 波形有相位差（DTW ≈0.3） | `--device cpu` |
-| 6 | vhead **只热启动**（`hf/paradee13/decoder.pt`），**不从零训**（R1 对照实验除外） | 从零训 vhead 上游自己都没端到端验证过，可能白跑 4 h | `--init-from` + `--trunk` 都指向 v1.3 权重 |
+| 6 | vhead **只热启动**（`--init-hot hf/paradee13/decoder.pt`），**不从零训**（R1 对照实验除外） | 从零训 vhead 上游自己都没端到端验证过，可能白跑 4 h | 走 `hotstart.load_vdec`，它打印 hotstart report |
 | 7 | **音色行顺序 == 导出 `--voices` 顺序 == `config.json` 的 `voices` 顺序** | 音色/语言串位（中文音色读英文） | 导出后逐 voice 跑金句 |
 | 8 | 文本端**禁止**用"过教师解码器的音频损失"训练 | 论文实测 UTMOS 4.52→3.78（特征过拟合到教师解码器） | 只用 dur/F0/N/t_en 的 L1 |
 | 9 | 量化：**只量化权重** int8、**Snake 参数保持 fp32**、用 `ConvSTFT`、保留内部张量 `/Clip_output_0` | NaN / 掉 ~0.5 UTMOS / `with_timestamps` 静默失效 | fp32 vs int8 对比；ONNX 输出 vs PyTorch 逐字节 |
 | 10 | **不入库**语料/权重/日志/venv（见 `.gitignore`）；不改写 `reference/research/` 的历史结论（只追加） | 仓库膨胀、证据被污染 | 每次 commit 前 `git status` 检查 |
+| 11 | 热启动拷贝 embedding **= 105 个同 id 符号行 + pad 行 0**；73 行必须保持随机 | pad 行是学出来的非零向量（v1.3 `text_encoder.embedding` row0 norm 12.4），丢它等于丢真实参数；多拷那 9 个被声调复用的 v1.0 id 会污染声调 | `scripts/hotstart.py` 的 self-check + `data/vocab_map.json` |
+| 12 | 评测的参考文本必须**先过 `cn2an.transform(text,'an2cn')`**（即 G2P 实际读的那段） | 用原始数字当参考，"2024" 会给**所有**系统凭空加 14.3% CER | `manifest` 里同时存 `ref` 与 `ref_norm`；`asr_zh_cer.py` 优先用 `ref_norm` |
+| 13 | 语料"字/秒"门按**正文**（能量裁剪后）算，不按整文件 | 教师每条自带 0.30 s 头 + 0.76 s 尾静音，整文件算 3.07–3.49（会误判为抢拍），正文 3.80–4.51 才对 | `scripts/voice_ab.py` 的 `body_trim()` |
 
 > 另：**不要引入新训练框架**（Unsloth / MLX 都不适用，理由见方案 §5.1）；**不要整段解码**做中文 CER（必须逐句，方案 §10）。
 
@@ -40,13 +43,17 @@
 |---|---|---|
 | `README.md` / `ROADMAP.md` / `AGENTS.md` / `CHANGELOG.md` | 项目元文档（本文件四件套） | ✅ |
 | `reference/paradee_zh_en_feasibility_v2.md` | 方案主文档（唯一"为什么 + 细节"来源） | ✅ |
-| `reference/research/*.md` | 证据：`repo-audit` / `kokoro-zh` / `unsloth` / `data-eval` | ✅ |
+| `reference/research/*.md` | 证据：`repo-audit` / `kokoro-zh` / `unsloth` / `data-eval` / **`m0-baseline`**（G0 证据） | ✅ |
 | `reference/paradee_zh_en_distillation_plan.md` | 旧方案（历史，勘误见方案 §14） | ✅ |
-| `scripts/`（M1 新建） | 自研代码：`gen_teacher_multi.py`、`hotstart.py`、评测脚本、训练补丁 | ✅ |
+| `scripts/` | 自研代码（清单见 §5.0） | ✅ |
 | `vendor/paradee/` | 上游 clone（不改上游代码，改动放 `scripts/` 或 patch 文件） | ❌ |
 | `hf/` | 已下载的 v1.3 两半权重 + 两份教师 config | ❌ |
 | `.tmp/bench/` | 可行性实测脚本（证据可复现） | ❌ |
-| `data/ checkpoints/ models/ out/` | 语料 / 训练产物 / 导出 ONNX / 试听 wav | ❌ |
+| `data/` | `sents/`（句源）、`config_*.json`、`vocab_map.json`、`teacher/`（语料分片）、`teacher_raw/`（并行合成的临时目录） | ❌ |
+| `checkpoints/` | 训练产物（`text_*` / `vh_*`） | ❌ |
+| `models/eval/` | 评测权重：Paraformer-zh int8（234 MB）、CAM++（28 MB）、`utmos22_strong.onnx`（411 MB） | ❌ |
+| `out/` | 试听包（`voice_ab/`、`listen/`）与评测报告 | ❌ |
+| `hf/paradee13/` | v1.3 两半权重 + config（丢失后的重下命令见 §4） | ❌ |
 
 <a id="env"></a>
 ## 4. 环境
@@ -65,48 +72,88 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | **MPS** | 可用（complex64 stft/istft/polar OK），**float64 不支持** | `vhead` 的 `sine_bank` 已 `.cpu().double()`，勿改 |
 | **Paradee v1.3 两半权重** | `hf/paradee13/{text_side.pt,decoder.pt,config.json}` | 丢失后：`hf download sahilmahendrakar/Paradee-8M-v1.3 config.json pytorch/text_side.pt pytorch/decoder.pt --local-dir hf/paradee13` |
 
-## 5. 常用命令（骨架；完整参数见方案 §9.2）
+<a id="scripts"></a>
+## 5. 脚本清单与常用命令
+
+<a id="scripts-list"></a>
+### 5.0 `scripts/` 一览（全部从**仓库根**启动，`export HF_HUB_OFFLINE=1`）
+
+| 脚本 | 职责 | 备注 |
+|---|---|---|
+| `make_configs.py` | 从两份教师 config 生成 `data/config_zh.json` / `config_en.json` / `vocab_map.json` | 幂等，先跑它 |
+| `prepare_corpus.py` | 句源：zh 12k / en 8k / cs 4k → `data/sents/*.json` | `--all` 或 `--zh/--en/--cs` |
+| `gen_teacher_multi.py` | 教师合成 → 分片；OOV 断言 + 按音素切句 + 断点续跑 | 唯一允许的语料合成器 |
+| `merge_teacher_shards.py` | 并行进程的局部 shard → `data/teacher/<bucket>_<voice>/` 全局连续编号 | 合成后必跑 |
+| `run_m2_corpus.sh` | M2 驱动：4 进程 × 2 线程，按音频时长均衡 | 后台跑 ≈3.7 h |
+| `hotstart.py` | 热启动加载器 + 自检 | 训练脚本 import 它 |
+| `train_text.py` | 文本端训练（多音色/多桶/热启动/`--probe-voices`/`--assert-style-grads`） | 主训练 |
+| `train_vhead.py` | vhead 训练（同上 + GAN/`--fine-stft`/`--harm-weight`/`--mod-weight`） | 主训练 |
+| `voice_ab.py` | 音色 A/B 客观指标（字/秒、F0、jitter、正文裁剪） | 换音色时先跑 |
+| `asr_zh_cer.py` | 中文 CER（sherpa-onnx Paraformer-zh，**用 conda ai 环境跑**） | `~/miniconda3/envs/ai/bin/python` |
+| `utmos_score.py` | UTMOS22 ONNX 打分（训练 venv 即可） | 中文只做相对比较 |
+| `listen_pack.py` | 试听包（教师抽样 / student-teacher 对 / 同文本切换音色） | 每个门都产出音频 |
+
+### 5.1 命令
 
 ```bash
-# 语料（三遍，CPU，可并行）
-uv run python scripts/gen_teacher_multi.py --lang z --repo hexgrad/Kokoro-82M-v1.1-zh --voice zf_001 \
-    --sents data/zh_sents.json --voice-row 1 --out data/teacher/zh_zf_001 --device cpu
-# 文本端（热启动 + 双音色）
-uv run python scripts/train_text.py s+mlp --steps 10000 --voices en_af_heart,zh_zf_001 \
-    --init-hot hf/paradee13/text_side.pt --tag _zh_en
-# vhead（热启动 + GAN）
-uv run python scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft \
-    --harm-weight 2 --mod-weight 5 --shards 999 --voices en_af_heart,zh_zf_001 \
-    --init-from hf/paradee13/decoder.pt --trunk hf/paradee13/decoder.pt --steps 20000 --tag _zh_en_full
-# 导出
-uv run python scripts/export_paradee_v1_2.py checkpoints/vh_zh_en_gan/last.pt \
-    --text checkpoints/text_s+mlp_zh_en/last.pt --config data/config_zh.json --voices af_heart,zf_001
+export HF_HUB_OFFLINE=1
+PY=vendor/paradee/training/.venv/bin/python
+
+# 0) 配置（幂等）
+$PY scripts/make_configs.py
+
+# 1) 句源
+$PY scripts/prepare_corpus.py --all
+
+# 2) 语料（M2；4 进程 × 2 线程，断点续跑）
+bash scripts/run_m2_corpus.sh                 # 加 --dry-run 只做 G2P/OOV/长度统计
+$PY scripts/merge_teacher_shards.py --raw data/teacher_raw --out data/teacher
+
+# 3) 文本端（热启动 + 双音色；G0/G1 必带两个断言开关）
+$PY scripts/train_text.py s+mlp --steps 10000 --bs 32 \
+    --voices en_af_heart,zh_zf_001 --init-hot hf/paradee13/text_side.pt \
+    --probe-voices --assert-style-grads --tag _zh_en
+
+# 4) vhead（热启动 + GAN）
+$PY scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft \
+    --harm-weight 2 --mod-weight 5 --voices en_af_heart,zh_zf_001 \
+    --init-hot hf/paradee13/decoder.pt --steps 20000 --tag _zh_en
+
+# 5) 试听 / 评测
+$PY scripts/listen_pack.py --pairs checkpoints/text_s+mlp_zh_en --out out/listen/g1
+~/miniconda3/envs/ai/bin/python scripts/asr_zh_cer.py --manifest M.jsonl --out R.json
+$PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 ```
 
-## 6. 已知坑（Top 10，完整 12 条见方案 §11 / `reference/research/repo-audit.md` §11）
+<a id="pitfalls"></a>
+## 6. 已知坑（按踩坑频率排序）
 
 | 坑 | 现象 | 解法 |
 |---|---|---|
-| `train_vhead.py --shards` 默认 **8** | 只训 4,000 句，白跑 | 显式 `--shards 999` |
-| `train_decoder.py --mel-weight` 默认 **45** | UTMOS 卡 3.0、机器人声 | 显式 `--mel-weight 10 → 3` |
-| `gen_teacher.py` 写死 mps/lang/voice | 无法多语料 | 用 `scripts/gen_teacher_multi.py` |
+| **从 `/tmp` 跑脚本** | `import h2` 被 `/tmp/h2.py` 顶替 → `httpcore`/`huggingface_hub` 崩 | 临时脚本一律放 `.tmp/bench/`，不要在 `/tmp` 里 `python x.py` |
+| `train_vhead.py --shards` 默认 **8** | 只训 4,000 句，白跑 | 显式 `--shards 999`（自研版已改默认） |
+| `--mel-weight` 默认 **45** | UTMOS 卡 3.0、机器人声 | 显式 `--mel-weight 3`（自研版已改默认） |
+| `gen_teacher.py` 写死 mps/lang/voice | 无法多语料 | 用 `gen_teacher_multi.py` |
 | `d` 张量落盘但从不被读 | 语料虚胖 ~19% | 自研生成器不落 `d` |
-| `regen_audio.py` 部分重算会整片重写 | 波形不一致 | 直接 CPU 一遍合成（约束 #5） |
 | `onnx_eval.py` 缺 `voice` 入参 | v1.2/v1.3 ONNX 直接报错 | 补 `"voice": np.array([vi], np.int64)` |
-| `wer.py` 归一化 `[a-z0-9 ]` | 中文被抹成空串，CER=0/NaN | 用方案 §10 的 `norm_zh()` |
+| `wer.py` 归一化 `[a-z0-9 ]` | 中文被抹成空串，CER=0/NaN | 用 `asr_zh_cer.py` 的 `norm_zh()` |
 | 整段解码做中文 CER | CER 20.5%（真实 3.2%） | 一句一个 wav |
 | `tts.py` 依赖内部张量名 `/Clip_output_0` | `with_timestamps` 静默失效 | 导出图保持该节点名 |
 | 音色行顺序与导出顺序不一致 | 串语种 | 约束 #7 |
+| **`torchaudio.functional.detect_pitch_frequency`** | torchaudio 2.11 对任意长度都崩（内部 `unfold` 尺寸断言） | 用 `voice_ab.py` 的 numpy 自相关跟踪（含倍频抑制） |
+| **`--out ../xxx` 写成相对父目录** | shard 落到仓库外 | `--out` 用 `data/...` 形式；合成后检查 `ls data/teacher_raw` |
+| **think "热启动就能出中文试听"** | v1.3 解码器对中文 phonemes 输出的是"英语腔"，CER>100% | M4 必须真训 head；试听只在 M4 后才有意义 |
 
 ## 7. 文档纪律（docs-first）
 
-1. **每个阶段结束**必须更新两处：[ROADMAP.md](ROADMAP.md) 状态/验收门 + [CHANGELOG.md](CHANGELOG.md) 一条记录。没更新 = 阶段没结束。
+1. **每个阶段结束**必须：更新 [ROADMAP.md](ROADMAP.md) 状态/验收门 → 追加 [CHANGELOG.md](CHANGELOG.md) 一条 → 证据写进 `reference/research/` → **立即 commit，再进下一阶段**。阶段没写文档/没 commit = 阶段没结束。
 2. **新结论**写进 `reference/research/`（追加小节，保留历史结论；若推翻，在 CHANGELOG 记 `Fixed` 并注明）。
 3. **方案主文档不轻易改**；确需变更决策时，改 [ROADMAP.md](ROADMAP.md) 的「关键决策」并在此留痕，而不是散落各处。
-4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/`。
-5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或未来 `scripts/`）。
+4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
+5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
 ## 8. 当前状态
 
-🔄 **M0**：环境/G2P/词表/热启动/吞吐均已验证 ✅；**待做**：音色 A/B + 500 句闭环（详见 [ROADMAP §5](ROADMAP.md)）。
-下一步动作**只做 ROADMAP §5 的五件事**，做完再进 M1。
+✅ **M0**（G0 通过，证据 [m0-baseline](reference/research/m0-baseline.md)）｜🔄 **M1**（1.1–1.3 ✅，缺 1.4 导出/部署、1.5 评测补齐）｜🔄 **M2**（语料合成中，`scripts/run_m2_corpus.sh`）
+
+下一步动作只看 [ROADMAP §5](ROADMAP.md)：M2 收尾 → M1 收尾 → M3。

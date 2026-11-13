@@ -5,8 +5,8 @@
 | 版本 | 对应阶段 | 含义 |
 |---|---|---|
 | `0.0.x` | M0 之前 | 调研、方案、环境、可行性验证 |
-| `0.1.0` | M0 | 基线打通（音色定稿 + 500 句闭环） |
-| `0.2.0` | M1 | 自研代码就绪（可正式跑训练） |
+| `0.1.0` | M0 | 基线打通（音色定稿 + 500 句闭环）+ M1 主体代码（1.1–1.3，M0.7 的前置） |
+| `0.2.0` | M1 | 自研代码全就绪（含导出/部署与评测，可正式跑长训练） |
 | `0.3.x` | M2–M4 | 语料 / 文本端 / vhead 迭代 |
 | `0.4.x` | M5 | 可评测的中英模型（首个有指标的版本） |
 | `1.0.0` | M6 | int8 ONNX 交付版 |
@@ -16,9 +16,46 @@
 ## [Unreleased]
 
 ### Planned
-- M0：中文音色 A/B（`zf_001/002/003/017/021`、`zm_010`）
-- M0：`gen_teacher_multi.py` 最小版 + 500 句闭环 + 200 步冒烟训练
-- M1：多音色训练补丁、`hotstart.py`、导出/评测脚本
+- M1：评测脚本补齐（CAM++ 说话人、声调比对、混读专项）+ 导出/部署（`export_paradee_v1_2.py --voices`、`paradee/tts.py` 中文分支）
+- M2：24k 句语料合成 + 归并 + G0b
+- M3/M4：文本端与 vhead 训练
+
+---
+
+## [0.1.0] - 2026-11-13
+
+### Added（M0 收口 + M1 的 1.1–1.3；`scripts/` 共 11 个脚本 + 1 个驱动 shell）
+- `make_configs.py` — 从两份教师 config 生成 `data/config_zh.json`（171 符号/178 槽/2 音色）、`config_en.json`、`vocab_map.json`（105 共享 id + pad_id）。
+- `prepare_corpus.py`（1835 行）— zh 12k（中文维基 → opencc t2s → 标点切句 → 6–45 汉字 → 精确+3-gram MinHash 去重 → 多音字/数字/儿化专项抽样 → G2P OOV 门）、en 8k、cs 4k（800 条手写模板 ×3 + 程序化组合，8 类场景；四条硬 gate）。
+- `gen_teacher_multi.py` — 取代上游写死 mps/lang/voice 的 `gen_teacher.py`：多教师/多音色/混读（`en_callable`）/OOV 硬断言/按音素切句（≤250，硬上限 510）/官方 `speed_callable`/断点续跑 + `.meta.json` 指纹校验/不落 `d` 张量/`--offset --limit` 支持并行分片。
+- `merge_teacher_shards.py` — 把并行进程的局部 shard 归并成 `data/teacher/<bucket>_<voice>/` 的全局连续编号。
+- `hotstart.py` — 热启动加载器：**105 符号行 + pad 行 0** 的行级嵌入拷贝、style 表 8→2 行（row0=af_heart，row1=row0+0.02 固定种子抖动破对称）、strict load 断言；`parse_voices`/`bucket_voice_map` 供训练脚本做归属硬校验。
+- `train_text.py` / `train_vhead.py` — 上游训练循环改造：`--voices` + voice 张量全链路贯通（collate→losses→model→evaluate 两处 free-running）、多桶语料 glob（每桶 shard_0000 前 N 行作 held-out）、`--init-hot`、按桶选教师 ref、`--probe-voices`（扰动 style row k 只动该 voice 输出）、`--assert-style-grads`；修掉上游 `--shards 8` / `--mel-weight 45` 两个默认坑，并把 `--init-from` 在 n_voices>1 时的 style 尺寸崩溃修好。
+- `voice_ab.py` / `asr_zh_cer.py` / `utmos_score.py` — 音色 A/B 与评测三件套（自写 numpy 自相关基频跟踪，含倍频抑制；字符级 CER + `cn2an` 参考归一化；UTMOS ONNX）。
+- `listen_pack.py` — 试听包生成（教师抽样 / student-teacher 对 / 同文本切换音色三种模式 + montage）。
+- `run_m2_corpus.sh` — 4 进程 × 2 线程的 M2 驱动（按**音频时长**而非句数均衡四路）。
+
+### 验证（M0 收口，全部可复现；详见 `reference/research/m0-baseline.md`）
+- **音色 A/B**（6 音色 × 20 句，CER + UTMOS + F0）：`zf_001` CER 0.77%/UTMOS 3.694、`zf_002` 1.17%/4.106、`zf_003` 1.44%/4.016、`zf_017` 0.38%/3.046、`zf_021` 0.00%/3.357、`zm_010` 1.44%/3.646 → **定稿 `zf_001`**（模型卡官方展示音色；6 候选 CER 全 ≤1.5%，该轴无区分度；`zf_002`/`zf_021` 记为备选）。
+- **句源**：zh 12000 / en 8000 / cs 4000，去重后 0 重复；独立抽检 300+300+300 句 **OOV=0**；cs 英文占比 0.100–0.333、英文词位置 句首 704 / 句中 2477 / 句尾 819。
+- **合成器**：560 行冒烟（zh 300 / en 200 / cs 60），`oov=0`、`skipped=0`；字段契约 560/560 通过（`t_en` 恒 `(512,T)`、`audio==600*F` 恒成立、voice 行 en→0/zh→1/cs→1）。
+- **并行度实测**：1 进程 4.4×、3 进程 8.4×聚合、**4 进程×2 线程 11.0×**、8 进程 8.3× → M2 用 4×2。24k 句 = **42.4 h 音频**、**≈9.9 GB**，预计 3.7 h。
+- **热启动**：strict load `text_side` 202/202 + `decoder` 139/139；嵌入拷贝 **106 行**（105 符号 + pad 行）、72 行保持随机；style 8→2 行抖动量 0.0712 / 0.0555。
+- **200 步冒烟训练**（470 train / 90 held-out）：loss 1.237→0.97–1.23，`STYLE_GRAD row0 0.279 / row1 0.426 distinct`；扰动探针 `perturb_row0_moves [143.3, 0.0]` / `perturb_row1_moves [0.0, 144.4]`；1.45–1.75 s/步。
+- **G0 通过**（唯一未闭合：人耳抽检，音频在 `out/listen/m0/`）。
+
+### Fixed（本轮实测推翻/修正的既有结论）
+1. **热启动的解码器完全不会说中文**：热启动两半 + 中文音素，CER 1.10–1.24（>100%，ASR 听到"英语腔"）。→ 风险"风2 中文特征域偏移"从"中"升级为"确认严重"，**M4 必须真训 head**，不能靠微调。
+2. **教师音频带固定 0.30 s 头 + 0.76 s 尾静音**，且 `len(audio)==600*F` 严格成立 → 是时长模型行为而非 iSTFT 伪影；语料"字/秒"门必须按正文算（整文件 3.07–3.49 会误判，正文 3.80–4.51 才对）。
+3. **CER 参考必须过 `cn2an(an2cn)`**：G2P 先把 "2024" 读成"二零二四"，用原始数字当参考会给**所有**音色凭空加 14.3% CER。
+4. **`text_encoder.embedding` 的 pad 行 0 是学出来的非零向量**（v1.3 里 norm 12.4，且该嵌入没有 `padding_idx`），必须一起热启动；`bert.embeddings` 的 row0 则恒为 0（拷贝是空操作）。原计划"只拷 105 行"会丢掉真实参数。
+5. **`detect_pitch_frequency` 在 torchaudio 2.11 对任意长度都崩**（内部 `unfold` 尺寸断言）→ 改自写 numpy 自相关，并加倍频抑制（否则低男声假抖动 12 半音）。
+6. 教师吞吐 6.15–7.64×（含 G2P）远好于方案记录的 2.74×（那次含冷启动）→ M2 预算按 11× 聚合重算。
+
+### Known limitations
+- M0 的"voice 切换有可听差异"门在热启动权重下不可达（两行 style 只差 0.02），已改用扰动探针；真正的音色分离要等 M3/M4。
+- 人耳抽检（G0 的最后一项）尚未做，音频已备好：`out/listen/m0/montage.wav`、`out/voice_ab/montage_same_sentence.wav`。
+- vhead 训练若 `--shards 999` 全量载入，24k 句的音频张量约 7–8 GB 常驻，32 GB 机器可跑但需要盯着；必要时改为惰性分片加载。
 
 ---
 

@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | 🔄 **M0 进行中**：可行性已验证，音色选型 + 500 句闭环待做（见 [ROADMAP](ROADMAP.md#m0)） |
+| 状态 | ✅ **M0 完成**（G0 通过）｜🔄 **M1** 缺导出/部署与评测补齐｜🔄 **M2** 24k 句语料合成中 —— 见 [ROADMAP](ROADMAP.md) |
 | 主线路线 | **R2 热启动**：双教师语料 + 从 Paradee v1.3 权重继续训练（不是从零） |
-| 目标产物 | `models/paradee_zh_en_int8.onnx`，≈8.5 MB，2 音色：`af_heart`(en) / `zf_001`(zh) |
+| 目标产物 | `models/paradee_zh_en_int8.onnx`，≈8.5 MB，2 音色：`af_heart`(en, 行0) / `zf_001`(zh, 行1) |
 | 词表 | 直接沿用 `Kokoro-82M-v1.1-zh` 的 178 槽位（中英共用，无需并集） |
 | 上游 | [sahilmahendrakar/paradee](https://github.com/sahilmahendrakar/paradee) v1.3（Apache-2.0）+ [hexgrad/Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（Apache-2.0） |
 
@@ -19,7 +19,7 @@
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（约束/环境/坑/纪律） | 每次动手前 |
 | [CHANGELOG.md](CHANGELOG.md) | 已经发生了什么 | 接手 / 复盘 |
 | [reference/paradee_zh_en_feasibility_v2.md](reference/paradee_zh_en_feasibility_v2.md) | 为什么这么做、全部细节与数据 | 设计 / 遇阻 |
-| [reference/research/](reference/research/) | 证据：代码审计、教师内核、Unsloth、数据与评测 | 质疑某结论时 |
+| [reference/research/](reference/research/) | 证据：代码审计、教师内核、Unsloth、数据与评测、**M0 基线/G0** | 质疑某结论时 |
 | [reference/paradee_zh_en_distillation_plan.md](reference/paradee_zh_en_distillation_plan.md) | 旧版方案（已被 v2 取代） | 只查勘误（v2 §14） |
 
 ## 目录结构
@@ -28,13 +28,15 @@
 paradee-zh/
 ├── README.md / ROADMAP.md / AGENTS.md / CHANGELOG.md   # 项目元文档（git 跟踪）
 ├── reference/                    # 方案与证据（git 跟踪）
-│   ├── paradee_zh_en_feasibility_v2.md    # ★ 方案主文档（575+ 行）
-│   └── research/{repo-audit,kokoro-zh,unsloth,data-eval}.md
+│   ├── paradee_zh_en_feasibility_v2.md    # ★ 方案主文档（612 行）
+│   └── research/{repo-audit,kokoro-zh,unsloth,data-eval,m0-baseline}.md
+├── scripts/                      # 自研代码 11 个（git 跟踪，清单见 AGENTS §5.0）
 ├── vendor/paradee/               # 上游代码 clone（不入库）
 ├── hf/                           # 已下载的 v1.3 两半权重 + 两份教师 config（不入库）
 ├── .tmp/bench/                   # 可行性实测脚本（不入库）
 ├── .venvs/g2p/                   # G2P 实验环境（不入库）
-├── data/  checkpoints/  models/  out/    # 后续产物（不入库）
+├── data/                         # 句源 + 配置 + 教师语料分片（不入库）
+├── checkpoints/  models/  out/   # 训练产物 / 评测权重与导出 ONNX / 试听包（不入库）
 └── .gitignore
 ```
 
@@ -60,10 +62,26 @@ export HF_HUB_OFFLINE=1
 教师权重（`hexgrad/Kokoro-82M`、`hexgrad/Kokoro-82M-v1.1-zh`）已在 `~/.cache/huggingface` 缓存；
 Paradee v1.3 两半权重的下载命令见 [AGENTS.md](AGENTS.md#env)。
 
+```bash
+# 4) 评测权重（已落盘 models/eval/；丢失后重下）
+mkdir -p models/eval && cd models/eval
+curl -LO https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-paraformer-zh-2023-09-14.tar.bz2
+tar xf sherpa-onnx-paraformer-zh-2023-09-14.tar.bz2
+curl -LO https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx
+curl -L -o utmos22_strong.onnx https://hf-mirror.com/TigreGotico/utmos-onnx/resolve/main/utmos22_strong.onnx
+```
+
+CER 依赖 `sherpa-onnx`，装在 conda 的 `ai` 环境（不是训练 venv）：
+`~/miniconda3/envs/ai/bin/python scripts/asr_zh_cer.py --manifest M.jsonl`
+
 ## 当前进度一句话
 
-调研与可行性验证已完成（含本机实测、词表交集验证、v1.3 权重热启动验证）；
-**下一步是 M0 的音色 A/B + 500 句最小闭环** → 见 [ROADMAP.md](ROADMAP.md#m0)。
+M0 已收口（音色定稿 `zf_001`、560 句闭环、热启动 strict load、voice 路由证明，证据见
+[m0-baseline](reference/research/m0-baseline.md)）；M2 正在合成 24k 句语料（4 进程，≈3.7 h）。
+**下一步**：M2 收尾 → M1 导出/评测补齐 → M3 文本端训练。详见 [ROADMAP §5](ROADMAP.md)。
+
+> ⚠️ 实测提醒：热启动的 v1.3 解码器**完全不会说中文**（中文 CER >100%，听到的是英语腔），
+> 所以 M4 不是"微调"而是"重学中文音色"。不要拿热启动权重出试听给用户。
 
 ## 硬约束（先记住这五条，完整 10 条在 [AGENTS.md §2](AGENTS.md#invariants)）
 
