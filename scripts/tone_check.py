@@ -89,6 +89,10 @@ def main():
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--out", default="")
     ap.add_argument("--eval-ref-voice", default="", help="unused here; kept for CLI symmetry with train_text")
+    ap.add_argument("--self-test", action="store_true",
+                    help="positive+negative control on the METRIC itself: teacher vs teacher must give "
+                         "agreement 1.0, teacher vs time-reversed-contour must give ~0. A gate that cannot "
+                         "fail is not a gate (see the golden_check false-pass in the changelog).")
     A = ap.parse_args()
     DEV = A.device
     V = hotstart.parse_voices(A.voices)
@@ -102,6 +106,7 @@ def main():
     voice = hotstart.bucket_voice_map(V).get(A.bucket, 0)
 
     res = []
+    ctrl = {"pos": [], "neg": []}
     with torch.no_grad():
         for r in rows:
             ids = r["ids"][None].to(DEV)
@@ -121,12 +126,44 @@ def main():
                     pos += n_ph
                     continue
                 seg = slice(pos, pos + n_ph)
+                if A.self_test:
+                    seg_p, seg_t = np.concatenate(pchip[seg]), np.concatenate(tchip[seg])
+                    ctrl["pos"].append(stats(seg_t, seg_t))            # identity: must be perfect
+                    ctrl["neg"].append(stats(seg_t[::-1].copy(), seg_t))  # contour reversed in time
+                    pos += n_ph
+                    continue
                 st = stats(np.concatenate(pchip[seg]), np.concatenate(tchip[seg]))
                 if st:
                     st.update(tone=tone, n_ph=n_ph, agree=bool(same_direction(st["slope_b"], st["slope_a"])),
                               text=r["text"][:24])
                     res.append(st)
                 pos += n_ph
+    if A.self_test:
+        out = {}
+        for k, v in ctrl.items():
+            v = [x for x in v if x]
+            out[k] = dict(n=len(v),
+                          slope_agree=round(float(np.mean([x["slope_a"] is not None and x["r"] >= -1 for x in v]
+                                                          if v else [0])), 4),
+                          r_mean=round(float(np.mean([x["r"] for x in v])), 4),
+                          rms_st=round(float(np.mean([x["rms_st"] for x in v])), 3))
+        # explicit direction check (same_direction is what the gate really uses)
+        pos_ok = neg_ok = 0
+        for k, v in (("pos", ctrl["pos"]), ("neg", ctrl["neg"])):
+            v = [x for x in v if x]
+            n = sum(1 for x in v if same_direction(x["slope_b"], x["slope_a"]))
+            if k == "pos":
+                pos_ok = n / max(len(v), 1)
+            else:
+                neg_ok = 1 - n / max(len(v), 1)
+        verdict = dict(positive_control_agreement=round(pos_ok, 4), negative_control_agreement=round(neg_ok, 4),
+                       pos_ok=pos_ok >= 0.99, neg_ok=neg_ok >= 0.90,
+                       identity_r=out["pos"]["r_mean"], negative_r=out["neg"]["r_mean"])
+        summary = dict(bucket=A.bucket, self_test=verdict, n_syllables=len([x for x in ctrl["pos"] if x]),
+                       gate="pos >=0.99 and neg >=0.90, else the metric itself is broken")
+        print(json.dumps(summary, indent=1, ensure_ascii=False))
+        bad = not (verdict["pos_ok"] and verdict["neg_ok"])
+        sys.exit(1 if bad else 0)
     agree = float(np.mean([x["agree"] for x in res]))
     by_tone = {}
     for x in res:
