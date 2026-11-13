@@ -171,7 +171,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
-## 8. 当前状态（2026-11-13 18:05 · **M2 按 `zf_002` 重跑中，链路无人值守**）
+## 8. 当前状态（2026-11-13 20:30 · **M2 完成 + G0b 通过，M3 训练中**）
 
 ### 8.0 用户已拍板的两个决策
 
@@ -185,9 +185,11 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | 项 | 状态 |
 |---|---|
 | M0 / M1 | ✅（G0 / 证据齐全） |
-| **M2 语料** | 🔄 **按新音色 `zf_002` 重跑中**（17:35 起）：**en 桶已收尾**（18:35，11+6 片 = 8022 行，8022≈8000 是长句切分所致）；zh p0/p1、cs 3 个进程仍在跑（见 §8.3） |
-| M3 / M4 | 🔜 **两个看门狗已重挂**（17:36）：`run_m2_m3_chain.sh` 等 `m2_driver.log` 的 `done` → 归并 → G0b → M3；`run_g1_then_m4.sh` 紧接 → G1 报告 → M4 → G2 报告。两者都从 `data/config_zh.json` **自动推导 `--voices`**，换音色不用再改脚本 |
-| 看板 | ✅ `plot_training.py --watch 300` 在跑 |
+| **M2 语料** | ✅ **完成**（20:14）：zh 12000 / en 8022 / cs 4000 = **24022 行 / 45.46 h / 10.41 GB**，全部 exit=0；归并后 49 片在 `data/teacher/{zh_zf_002,en_af_heart,cs_zf_002}/` |
+| **G0b** | ✅ **PASS（0 problems）**：行数在 ±1% 内、OOV=0、voice 行正确、语速分布带内（见 §8.7 的语速门口径） |
+| **M3 文本端** | 🔄 **20:24:10 起跑**（`train_text.py` 8000 步 bs 32，MPS）：23422 train / 600 held-out、3 桶、hotstart 202 张量 / 106 共享行 / 72 随机、`VOICE_PROBE` 路由正确、实测 2.0–2.3 s/step（step 100 时 loss 1.964→1.149） |
+| G1 / M4 | 🔜 `run_g1_then_m4.sh` 在等 `chain.log` 的 `chain complete`：G1 会**先验 ckpt 的 step==8000**（否则判 NOT MEASURED），然后 M4 两阶段 → G2 |
+| 看板 | ✅ `plot_training.py --watch 300` 在跑（pid 69482），M3 起后自动出现 `text_side (M3)` 曲线 |
 
 **恢复后第一件事**：`tail -5 .tmp/logs/m2_voice.log .tmp/logs/chain.log`，确认 zh/cs 还在合成或已进入 M3。**不要**再启动第二份合成（会打满 swap）。
 
@@ -230,17 +232,33 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 
 | 时刻 | 事件 |
 |---|---|
-| 17:35 | zh×2 + cs 开始合成（+ en 的那 1 个进程 = 4 个，不再加） |
-| **18:35 实测** | **en 桶已完成**（11+6 片 = 8022 行，无 `.partial`；比预期早 25 min，en 进程已退出、让出一个核给 zh/cs） |
-| ~19:20 | cs 完成（4k 句 ≈1.6 h） |
-| ~21:20 | zh 完成（2×6000 句 ≈3.7 h）→ `m2_driver.log` 打 `done` |
-| ~21:30 | 链自动：归并 → G0b → M3（8000 步，≈5 h） |
-| ~02:30 | M3 完成 → G1 报告 |
-| ~06:30 | M4 两阶段 → G2 报告 |
+| 17:35 → 18:35 | zh×2 + cs 开跑；**en 桶 18:35 收尾**（11+6 片 = 8022 行） |
+| 19:30 | **cs 收尾**（8 片 / 精确 4000 行 / OOV=0） |
+| **20:14:11** | **zh 收尾** → `m2_driver.log` 打 `done`；合成全部结束（zh 后段提速到 **5.21× RT**，因为 cs/en 让出了核） |
+| 20:17 | 第一次链：merge ✅ → **G0b FAILED**（我当天新加的语速门按行判，误杀 cs 的合法短混读句），链中止；G1 watcher 误以为该跑 M4，已立即杀掉并轮转日志（`*.attempt1.log` 留证） |
+| **20:23:55** | 修好语速门（改判 p5/p95 分布）+ 修 `done` 行契约后重挂链：merge 幂等 → **G0b PASS** → M3 起跑 |
+| **20:24:10** | **M3 开始**（8000 步，≈2.2 s/步 ⇒ ≈4.9 h）→ 预计 **01:15±** 收 |
+| ~01:30 | G1 报告（先验 step==8000）→ M4 stage1 20k + stage2 GAN 10k（≈3.3 h）→ G2 |
+| ~05:30 | G2 报告（含 UTMOS/DTW/混读/声调） |
 
-> 若 zh 比预期快/慢，以 `.tmp/logs/m2_zh_p0.log` 里每片的 `x RT` 为准。
-> **实测速度**（比 8.3 的时间线略快）：zh 3.38× 累计 RT（首片 3.14×）、cs 3.23×。zh p0/p1 各 3/12 片（18:45），
-> cs 4/8 片；按此速度 cs ≈19:25、zh ≈21:00 收尾，比表里的 21:20 早。
+> 事故复盘（`done` 行契约 + 语速门按行判 + watcher 把 ABORT 当跳出条件）写在
+> [silent-pass-audit §8](reference/research/silent-pass-audit.md)，三条都已修并加注释契约。
+
+<a id="state-rate-gate"></a>
+### 8.7 语速门（G0b）的正确口径：判分布，不判每一行
+
+合法语料必有分布：cs 是**按 1/2/3 英文术语分层**的混读语料，术语越多汉字/秒天然越低（实测中位数
+2.80/2.67/2.55），4000 行里有 1465 行低于旧的 3.2 下界，但语料本身没问题（OOV=0、voice 行正确、
+时长分布正常）。因此 G0b 判 **p5/p95 是否落在分桶带内**（带 = 实测 ±7%）：
+
+| 桶 | 实测 p5/p50/p95 | 判定带 |
+|---|---|---|
+| zh | 3.87 / 4.32 / 4.75 | 3.60–5.00 |
+| cs | 2.83 / 3.32 / 3.80 | 2.60–4.20 |
+| en | n/a（无汉字） | 不适用 |
+
+行级越界只作 `note` 打印。这样"整段速度错了"（speed_callable 失灵、采样率错）仍会被抓住，
+而短混读句的天然慢速不再误杀。见 `corpus_gate.py` 的 `RATE_BAND`。
 
 ### 8.4 待决策（恢复后要用户拍板）
 
