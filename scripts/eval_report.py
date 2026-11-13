@@ -262,10 +262,16 @@ def main():
     lines = [f"# {A.gate} report", "", f"eval set: `{A.set}` — {len(manifest)} utterances "
              f"({', '.join(f'{b}:{len(v)}' for b, v in sorted(by_bucket.items()))})", ""]
     if rep.get("dtw"):
-        lines += ["| metric | value |", "|---|---|",
-                  f"| DTW log-mel L1 | {rep['dtw']['dtw_l1']} |",
-                  f"| raw log-mel L1 | {rep['dtw']['raw_l1']} |",
-                  f"| duration delta | {rep['dtw']['dur_delta_ms']} ms |", ""]
+        ours = rep["dtw"]["dtw_l1"]
+        # Reference anchors from the Paradee paper (same common.compare metric). Printing them here
+        # keeps a DTW-only FAIL from being misread: the G1/G2 thresholds were set before we had data
+        # and are stricter than what the reference implementation itself achieves
+        # (reference/research/silent-pass-audit.md section 12).
+        lines += ["| metric | value | reference (Paradee paper, same metric) |", "|---|---|---|",
+                  f"| DTW log-mel L1 | **{ours}** | teacher floor 0.12 · their student s+MLP 0.91 · "
+                  f"their full student 0.81 |",
+                  f"| raw log-mel L1 | {rep['dtw']['raw_l1']} | — |",
+                  f"| duration delta | {rep['dtw']['dur_delta_ms']} ms | — |", ""]
     for name in ("cer_student", "cer_teacher"):
         if rep.get(name):
             lines += [f"**{name}**", "", "| bucket | n | CER mean | median | p90 |", "|---|---|---|---|---|"]
