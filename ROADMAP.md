@@ -103,13 +103,16 @@
 
 ### M3 文本端训练 ⬜
 
-热启动 `s+mlp`，双音色，10k 步（命令见方案 §9.2）。**G1 门**：`dur_mae < 15 ms`、F0 RMSE 合理、经教师解码器 DTW ≤0.6、两音色 style 确实分离。
+热启动 `s+mlp`，双音色，8k 步（命令见方案 §9.2）。**G1 门**：`dur_mae < 15 ms`、F0 RMSE 合理、两音色 style 确实分离、
+经教师解码器 DTW ≤0.6（**注意：这个 0.6 是写方案时拍的，比论文自己学生的 0.91 还严** —— 判读时同时看论文锚点，
+见 [silent-pass-audit §12](reference/research/silent-pass-audit.md)；实测 step 4000 已到 0.709）。
 
 ---
 
 ### M4 vhead 训练 ⬜
 
-热启动 v1.3 的 `decoder.pt`，20k 步 + GAN 10k 步（`--mel-weight 3`）。**G2 门**：DTW ≤0.40（人耳可辨阈值约 0.4）、英文 UTMOS ≥4.2、**人耳无嗡嗡声/金属感**。
+热启动 v1.3 的 `decoder.pt`，20k 步 + GAN 10k 步（`--mel-weight 3`）。**G2 门**：DTW ≤0.40（**同样比论文完整学生的 0.81 严**，
+参见 [silent-pass-audit §12](reference/research/silent-pass-audit.md)）、英文 UTMOS ≥4.2、**人耳无嗡嗡声/金属感**。
 
 ---
 
