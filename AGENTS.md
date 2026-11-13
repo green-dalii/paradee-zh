@@ -167,19 +167,73 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
-## 8. 当前状态
+## 8. 当前状态（2026-11-13 17:00，compact 交接点）
 
-✅ **M0**（G0）｜✅ **M1**（[m1-code-evidence](reference/research/m1-code-evidence.md)）｜🔄 **M2**（4 进程合成，实测 2.8–3.1×/进程）｜⬜ **M3/M4**
+### 8.1 阶段
 
-**无人值守链已挂好**：
+| 阶段 | 状态 | 证据 |
+|---|---|---|
+| M0 基线 | ✅ G0 | [m0-baseline](reference/research/m0-baseline.md) |
+| M1 代码改造（1.1–1.5） | ✅ | [m1-code-evidence](reference/research/m1-code-evidence.md) |
+| **M2 语料合成** | 🔄 **18/31 片（4.2 GB）**，4 进程各 2.6–2.9× RT | `.tmp/logs/m2_*.log` |
+| M3 文本端 / M4 vhead | ⬜ 已挂自动接力 | 见 8.2 |
+| G4 的 G2P 一致性门 | ✅ 已提前 PASS（zh 113/113、en 110/110、cs 109/109 逐字符相同） | `scripts/g2p_consistency.py` |
+| 风2（中文特征域偏移） | **降级为可控**：vhead 400 步试点把 DTW 1.05→0.727 | [m1-code-evidence](reference/research/m1-code-evidence.md) §9 |
+
+### 8.2 现在正在跑的进程（**不要在它们跑的时候开重活**）
+
 ```
-run_m2_corpus.sh → run_m2_m3_chain.sh（等 M2 → 归并 → G0b → M3 8000 步）
-                 → run_g1_then_m4.sh（等链 → G1 报告 → M4 两阶段 → G2 报告）
+4 × gen_teacher_multi.py        合成 M2 语料（CPU，共 8.8 GB，各 2 线程）
+run_m2_m3_chain.sh              等 M2 完成 → 归并 shard → G0b 门 → M3（8000 步 bs 32，MPS）
+run_g1_then_m4.sh               等上面这条链 → G1 报告 → M4（20k + GAN 10k，MPS）→ G2 报告
+plot_training.py --watch 300    每 5 分钟刷新训练看板 out/reports/dashboard/index.html
 ```
-看日志：`.tmp/logs/chain.log`、`.tmp/logs/g1_then_m4.log`、`.tmp/logs/m2_*.log`
 
-**G4 金句回归**：`$PY scripts/golden_check.py --onnx models/paradee_zh_en/paradee_int8.onnx`（20 句、2 音色、秒级）。
+**恢复后的前三件事**（按顺序）：
 
-⚠️ **不要并发跑重活**：M2 期间 4 进程占 8.8 GB；M4 期间语料常驻 **9.1 GiB**（`load_rows` 保留
-audio+t_en 全库）。两者叠加必爆 swap（实测吞吐从 2.7× 掉到 1×）。`run_m4_vhead.sh` 会先检查
-空闲内存 ≥14 GB，不够就拒绝启动。
+```bash
+cd /Users/greener/project/paradee-zh
+date                                                        # 1. 看现在几点
+tail -5 .tmp/logs/chain.log .tmp/logs/g1_then_m4.log .tmp/logs/dashboard.log
+grep -h "x RT | cum" .tmp/logs/m2_*.log | wc -l             # 2. M2 完成几片（目标 31）
+du -sh data/teacher_raw; ls data/teacher 2>/dev/null        # 3. 是否已归并（data/teacher 出现=归并完成）
+```
+
+| 现象 | 含义 | 动作 |
+|---|---|---|
+| `.tmp/logs/chain.log` 有 `chain complete` | M3 已跑完 | 看 `out/eval/g1/report.md` 判 G1 |
+| `.tmp/logs/chain.log` 有 `ABORT` | G0b 门或 M3 失败 | 看 `.tmp/logs/m2_gate.log` / `.tmp/logs/m3_train.log` |
+| `.tmp/logs/g1_then_m4.log` 有 `M4 + G2 done` | M4 完成 | 看 `out/eval/g2/report.md` 判 G2 |
+| 进程全没了但链没推进 | 被 kill / 机器睡眠 | 重跑对应脚本即可（全部幂等、可续跑） |
+
+### 8.3 预计时间线（实测外推）
+
+| 时刻 | 事件 |
+|---|---|
+| ~19:30 | M2 完成（en_p0 是长杆：11 片 × 21 min） |
+| ~19:40 | 归并 + G0b 门通过 → M3 自动开跑 |
+| ~00:40 | M3 8000 步完成（实测 2.2–2.75 s/步，bs 32 混合长度） |
+| ~01:10 | G1 报告（`out/eval/g1/report.md`，含 DTW/CER/UTMOS/CAM++/声调 + trainer 侧 dur_mae_ms） |
+| ~01:15 → ~05:00 | M4 两阶段 → G2 报告（`out/eval/g2/report.md`） |
+| 之后 | M5 评测迭代（G3）→ M6 导出部署（G4） |
+
+### 8.4 待决策（compact 后要问用户或按建议执行）
+
+| # | 事项 | 建议 | 成本 |
+|---|---|---|---|
+| P1 | **中文音色是否换成 `zf_002`（UTMOS 4.106 vs 3.694）或加多音色** | 先做 10 分钟"硬料"人耳 A/B（长句/数字/多术语混读），再定。若换：删 `data/teacher_raw/{zh,cs}_*` 重跑对应两路（**en 桶 8k 可复用**，与中文音色无关），≈2.5 h | 2.5 h |
+| P2 | **是否用 Qwen3-TTS 做"质量上界"基准** | 推荐做：同一批句子比 UTMOS/CER + 人耳。若只高 0.2–0.4 MOS 就留在 A | 30–60 min |
+| P3 | 分词合并（`zh_seg.merge_single_syllable_runs`）是否在 M5 推理期启用 | M5 拿到学生后用非监督 A/B 再定（实测分隔符 −27%、能量凹陷 −6.8%、UTMOS 无变化） | 半天 |
+| P4 | 教师能否换更好的模型 | **结论已出：不可换**（除 Kokoro 家族，且目前无中文新检查点）。见 [teacher-swap-analysis](reference/research/teacher-swap-analysis.md) | — |
+
+### 8.5 目录速查
+
+| 想找什么 | 在哪 |
+|---|---|
+| 训练看板（含损失曲线） | `out/reports/dashboard/index.html`（`losses.png` / `components.png` / `evals.png` / `style.png`） |
+| 各门报告 | `out/reports/g0b.json`、`out/eval/g1/report.md`、`out/eval/g2/report.md` |
+| 试听包 | `out/listen/m0/`（教师）、`out/listen/seg_ab/`（分词 A/B）、`out/voice_ab/`（6 音色） |
+| 训练日志 | `.tmp/logs/m3_train.log`、`m4_stage1.log`、`m4_stage2.log`、`chain.log`、`g1_then_m4.log` |
+| 评测权重 | `models/eval/`（Paraformer 234 MB、CAM++ 28 MB、UTMOS 411 MB） |
+| Qwen3-TTS（MLX 4-bit，只作参照） | `hf/qwen3tts/` |
+| 教师兼容性体检 | `python scripts/check_teacher.py --repo <id> --load` |

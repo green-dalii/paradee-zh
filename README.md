@@ -19,7 +19,7 @@
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（约束/环境/坑/纪律） | 每次动手前 |
 | [CHANGELOG.md](CHANGELOG.md) | 已经发生了什么 | 接手 / 复盘 |
 | [reference/paradee_zh_en_feasibility_v2.md](reference/paradee_zh_en_feasibility_v2.md) | 为什么这么做、全部细节与数据 | 设计 / 遇阻 |
-| [reference/research/](reference/research/) | 证据：代码审计、教师内核、Unsloth、数据与评测、**M0 基线/G0** | 质疑某结论时 |
+| [reference/research/](reference/research/) | 证据：代码审计、教师内核、Unsloth、数据与评测、M0 基线、M1 代码、**能否换教师** | 质疑某结论时 |
 | [reference/paradee_zh_en_distillation_plan.md](reference/paradee_zh_en_distillation_plan.md) | 旧版方案（已被 v2 取代） | 只查勘误（v2 §14） |
 
 ## 目录结构

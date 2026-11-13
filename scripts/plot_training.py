@@ -31,6 +31,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "out/reports/dashboard")
 
 DEFAULT_RUNS = {
+    # placeholder so the page is never empty: the M0 200-step smoke run, labelled as a format reference
+    "M0 smoke 200 steps (format reference)": ".tmp/bench/m07_train.log",
     "text_side (M3)": ".tmp/logs/m3_train.log",
     "vhead (M4 stage1)": ".tmp/logs/m4_stage1.log",
     "vhead GAN (M4 stage2)": ".tmp/logs/m4_stage2.log",

@@ -27,6 +27,15 @@
 - `merge_teacher_shards.py`：幂等 + 清理遗留 `.partial`（fake 2-part 目录实测）
 - `eval_report.py`：G1/G2 判定补 trainer 侧证据（`dur_mae_ms ≤15`、每行 style 梯度 >0 且不等），两个看门狗已接 `--train-log`
 
+### Added（换教师可行性，2026-11-13）
+- `reference/research/teacher-swap-analysis.md`：为什么"换教师"不是换 repo_id（学生要回归 5 个中间量，
+  其中 N 与 `t_en` **无法从音频反推**）、候选分类矩阵（HF 实查）、Qwen3-TTS 专项判定、三条路与成本、
+  决策流程
+- `scripts/check_teacher.py`：教师兼容性体检（给 repo 就打印 5 个接口的检查结果 + 判定），下载前先跑
+- 结论：**Paradee 路线内没有可换的更好中文教师**（hexgrad 只有 2 个 Kokoro，中文仅 v1.1-zh；
+  HF 上没有中文 StyleTTS2）；Qwen3-TTS-0.6B-4bit 不能当教师，但可做"质量上界参照"（已下载到 `hf/qwen3tts/`）
+- AGENTS §8 重写为 **compact 交接页**：在跑进程、恢复后前三件事、现象→动作对照表、时间线、待决策、目录速查
+
 ### Planned
 - M2：24k 句语料合成 + 归并 + G0b
 - M3/M4：文本端与 vhead 训练

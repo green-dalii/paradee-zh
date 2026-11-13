@@ -125,17 +125,27 @@ int8 权重-only 导出（Snake 保持 fp32、`ConvSTFT`、保留 `/Clip_output_
 
 ---
 
-## 5. 现在要做的（M0 已收口，按此顺序推进）
+## 5. 现在要做的
 
-1. **M2 语料合成**（后台跑，≈3.7 h）：`scripts/run_m2_corpus.sh` → 完成后 `scripts/merge_teacher_shards.py` → **G0b**（三桶行数/时长/磁盘、OOV=0、混读 3.2–6.8 字/秒）。
-2. **M1 收尾**：1.5 评测脚本（说话人相似度 CAM++、声调比对、混读专项）+ 1.4 导出与部署（`config_zh.json` 已生成、`export_paradee_v1_2.py --voices`、`paradee/tts.py` 中文分支）。
-3. **M3 文本端训练**（10k 步）→ **G1**：`dur_mae < 15 ms`、`dtw ≤0.6`、两音色 style 分离。
-4. **M4 vhead 训练**（20k + GAN 10k）→ **G2**：`dtw ≤0.40`、英文 UTMOS ≥4.2、人耳无嗡嗡声。
-5. **M5 评测迭代** → **G3**；**M6 int8 导出部署** → **G4**。
+**紧凑交接点在 [AGENTS §8](AGENTS.md)——先读那里。**
 
-> ⚠️ 已知风险（M0 实测）：热启动的 v1.3 解码器**完全不会说中文**（热启动后中文 CER >100%），所以 M4 不是"微调"而是"重学中文音色"，G2 不放水。
+| # | 事项 | 状态 |
+|---|---|---|
+| 1 | **M2 语料合成**（18/31 片，4.2 GB，ETA ≈19:30）→ 归并 → **G0b** | 🔄 自动 |
+| 2 | **M3 文本端 8000 步** → **G1**（`out/eval/g1/report.md`） | 🔜 自动接力 |
+| 3 | **M4 vhead** 20k + GAN 10k → **G2**（`out/eval/g2/report.md`） | 🔜 自动接力 |
+| 4 | **M5** 全量评测迭代 → **G3** | ⬜ |
+| 5 | **M6** int8 导出 + 部署 → **G4**（含 `golden_check.py`） | ⬜ |
 
----
+**待用户决策**（详见 AGENTS §8.4）：
+1. **中文音色**是否换成 `zf_002`（UTMOS 4.106 vs `zf_001` 3.694）或多音色 —— 先听 10 分钟"硬料" A/B；
+   若换，删 `data/teacher_raw/{zh,cs}_*` 重跑两路 ≈2.5 h（**en 桶可复用**）。
+2. **是否用 Qwen3-TTS 做质量上界基准**（0.6B-4bit 已下载到 `hf/qwen3tts/`）—— 30–60 min，用来量化"换赛道值不值"。
+3. 分词合并是否在 M5 推理期启用。
+
+> **教师不可替换**（结论见 [teacher-swap-analysis](reference/research/teacher-swap-analysis.md)）：学生的两个半边是 Kokoro 自己的模块，
+> 必须回归教师的 5 个中间量，其中 **N（非周期包络）与 `t_en` 无法从音频反推** → 异架构教师（Qwen3-TTS/CosyVoice/MeloTTS…）不可用。
+> hexgrad 只发布过两个 Kokoro，中文只有 v1.1-zh，**没有更新的 Kokoro 中文检查点**。
 
 ## 6. 实测常数（别再重算，全部来自 [m0-baseline](reference/research/m0-baseline.md)）
 
