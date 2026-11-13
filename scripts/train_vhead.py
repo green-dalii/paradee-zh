@@ -1,0 +1,357 @@
+"""Train decoder A's trunk + the frame-rate source-filter head (vhead.py) on teacher intermediates.
+
+Derived from vendor/paradee/training/scripts/train_vhead.py (same model, losses, critics, schedule).
+What changed:
+
+  * --voices (default en_af_heart,zh_zf_001) + `n_voices=len(VOICES)`: the decoder's 8-row style
+    table becomes 2 rows and the per-sentence `voice` id is carried data -> segment() -> collate()
+    -> `model(asr, F0, N, c0=c0, voice=voice)` and into evaluate() (AGENTS.md 风1).
+  * --init-hot hf/paradee13/decoder.pt: hot-start both the trunk and the head from Paradee v1.3
+    (139/139 keys, style 8x16 -> 2x16, row1 = row0 + 0.02 jitter) via scripts/hotstart.py, so the
+    report is recorded. --trunk/--init-from stay for the non-hot-start paths.
+    AGENTS.md #6: vhead is only ever hot-started, never trained from scratch.
+  * --data-glob: one directory per bucket (zh_zf_001 / en_af_heart / cs_*). --shards counts per
+    bucket. Held-out = first --held-rows rows of each bucket's own shard_0000.pt.
+  * --shards default 999 (upstream 8 silently trains ~4k sentences, AGENTS.md 坑1) and
+    --mel-weight default 3 (upstream 45 flattens UTMOS, AGENTS.md 坑2). Both defaults are in help.
+  * per-style-row gradient norms + --probe-voices + --assert-style-grads: 风1's acceptance evidence.
+
+usage: python scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft \\
+           --harm-weight 2 --mod-weight 5 --voices en_af_heart,zh_zf_001 \\
+           --init-hot hf/paradee13/decoder.pt --steps 20000 --tag _zh_en_full
+"""
+import sys, os, glob, math, time, json, argparse, warnings, random
+from collections import deque
+warnings.filterwarnings("ignore")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VENDOR = os.path.join(ROOT, "vendor/paradee/training/scripts")
+sys.path.insert(0, VENDOR)                    # vhead.py / common.py, never chdir into vendor/
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import torch, torch.nn.functional as F, numpy as np, soundfile as sf, torchaudio
+from vhead import VDecoder
+from student import alignment
+import hotstart
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--steps", type=int, default=5000)
+ap.add_argument("--bs", type=int, default=16); ap.add_argument("--lr", type=float, default=2e-4); ap.add_argument("--seg", type=int, default=64)
+ap.add_argument("--gan", action="store_true"); ap.add_argument("--gan-weight", type=float, default=1.0); ap.add_argument("--fm-weight", type=float, default=2.0)
+ap.add_argument("--mel-weight", type=float, default=3.0,
+                help="weight of the mel+stft losses when --gan (default 3; upstream default 45 is a pit, AGENTS.md 坑2)")
+ap.add_argument("--init-from", default="", help="vhead checkpoint to start from (fresh optimiser)")
+ap.add_argument("--trunk", default="checkpoints/dec_A_gan3/last.pt", help="trunk-only checkpoint when neither resume nor --init-hot/--init-from applies")
+ap.add_argument("--phase-weight", type=float, default=0.0, help="wrapped loss between the head's phase offset and the teacher's phase relative to the sine bank, at harmonic bins")
+ap.add_argument("--fine-stft", action="store_true", help="add STFT losses with 64- and 128-sample windows, shorter than a pitch period, so the loss sees how energy pulses within each period")
+ap.add_argument("--flat-weight", type=float, default=0.0, help="match the teacher's spectral flatness (how tonal vs noise-like) per 750 Hz band and frame above 1.5 kHz; a statistic, so noise is not penalised for being random")
+ap.add_argument("--harm-weight", type=float, default=0.0, help="match the teacher's harmonicity (energy at multiples of the pitch vs halfway between them, log ratio) per 1 kHz band and voiced frame, 1-9 kHz")
+ap.add_argument("--mod-weight", type=float, default=0.0, help="match how each upper band's loudness pulses with the pitch (depth and timing, at 1x and 2x the pitch) in 50 ms windows; v2 head only")
+ap.add_argument("--head", default="v1"); ap.add_argument("--dim", type=int, default=160); ap.add_argument("--blocks", type=int, default=4)
+ap.add_argument("--utmos", action="store_true"); ap.add_argument("--eval-every", type=int, default=2500); ap.add_argument("--eval-only", action="store_true")
+ap.add_argument("--device", default="mps")
+ap.add_argument("--shards", type=int, default=999, help="shards taken PER BUCKET directory (upstream default 8 trains only ~4k sentences, AGENTS.md 坑1)")
+ap.add_argument("--tag", default="")
+# ---- bilingual / multi-voice --------------------------------------------------------------
+ap.add_argument("--voices", default="en_af_heart,zh_zf_001",
+                help="style-row order (== export --voices order == config.json voices order, AGENTS.md #7)")
+ap.add_argument("--init-hot", default="", help="hot-start trunk+head from Paradee v1.3's decoder half, e.g. hf/paradee13/decoder.pt")
+ap.add_argument("--data-glob", default="data/teacher/*/shard_*.pt",
+                help="one directory per bucket; held-out = each bucket's shard_0000.pt first --held-rows rows")
+ap.add_argument("--held-rows", type=int, default=200, help="held-out rows per bucket (upstream fixed 200)")
+ap.add_argument("--eval-rows", type=int, default=8, help="held-out sentences in the DTW eval (spread over buckets)")
+ap.add_argument("--allow-voice-mismatch", action="store_true", help="do not enforce bucket -> voice-row consistency")
+ap.add_argument("--style-grad-window", type=int, default=200, help="steps averaged for the per-row style gradient norms (风1 gate uses 200)")
+ap.add_argument("--assert-style-grads", action="store_true", help="fail at the end unless every style row has a >0 gradient and the rows are distinct")
+ap.add_argument("--probe-voices", action="store_true", help="assert voice=k really drives style row k (routing check, run before training)")
+A = ap.parse_args(); DEV = A.device; RUN = os.path.join(ROOT, f"checkpoints/vh{A.tag}"); os.makedirs(RUN, exist_ok=True)
+
+VOICES = hotstart.parse_voices(A.voices)
+BUCKET_VOICE = hotstart.bucket_voice_map(VOICES)
+print(f"voices: {hotstart.describe_voices(VOICES)}", flush=True)
+print(f"buckets -> style row: {BUCKET_VOICE}", flush=True)
+
+
+def bucket_key(r):
+    b = r.get("bucket")
+    return b if b else "en"
+
+
+def shard_list():
+    dirs = sorted({os.path.dirname(p) for p in glob.glob(os.path.join(ROOT, A.data_glob))})
+    out = []
+    for d in dirs:
+        sh = sorted(glob.glob(os.path.join(d, "shard_*.pt")))[:A.shards]
+        if sh:
+            out.append((hotstart.bucket_of(d), sh))
+    return out
+
+
+def load_rows():
+    held, train, buckets = [], [], []
+    def load(sh):
+        rows = torch.load(sh, map_location="cpu")
+        for r in rows:
+            for k in ("audio_mps", "audio_cpu", "d", "dur", "ids"): r.pop(k, None)
+        return rows
+    for bucket, shards in shard_list():
+        rows0 = load(shards[0])
+        h = rows0[:A.held_rows]; t = rows0[A.held_rows:]
+        t += [r for sh in shards[1:] for r in load(sh)]
+        for r in h + t:
+            r.setdefault("bucket", bucket)
+            r.setdefault("voice", BUCKET_VOICE.get(bucket, 0))
+        held += h; train += t; buckets.append((bucket, len(h), len(t), len(shards)))
+    return held, train, buckets
+
+
+held, train, BUCKETS = load_rows()
+for b, nh, nt, ns in BUCKETS:
+    print(f"  bucket {b:3s}: {nt:6d} train / {nh:4d} held-out rows from {ns} shard(s)  (expected voice row {BUCKET_VOICE.get(b)})", flush=True)
+print(f"{len(train)} train / {len(held)} held-out sentences from {len(BUCKETS)} buckets", flush=True)
+seen = {}
+for r in held + train:
+    seen.setdefault(bucket_key(r), set()).add(int(r["voice"]))
+for b, vs in sorted(seen.items()):
+    print(f"  voice check bucket {b}: voice ids {sorted(vs)}", flush=True)
+    if not A.allow_voice_mismatch:
+        exp = BUCKET_VOICE.get(b)
+        if exp is None:
+            raise SystemExit(f"bucket {b!r} has voice rows {sorted(vs)} but --voices {A.voices!r} has no row for it")
+        assert vs == {exp}, (f"bucket {b!r} carries voice rows {sorted(vs)} but --voices makes it row {exp}; "
+                             f"that would train the wrong timbre row (pass --allow-voice-mismatch to override)")
+if not train:
+    raise SystemExit(f"no training rows under {A.data_glob} (held-out took everything? check --shards/--held-rows)")
+
+
+def full(r):
+    aln = alignment(r["pred_dur"]); asr = r["t_en"].float() @ aln; Fr = aln.shape[1]
+    return asr, r["F0"][:2 * Fr], r["N"][:2 * Fr], r["audio"][:600 * Fr].float() / 32767
+
+
+def segment(r, seg):
+    asr, F0, N, au = full(r); Fr = asr.shape[1]
+    if Fr <= seg: pad = seg - Fr; asr = F.pad(asr, (0, pad)); F0 = F.pad(F0, (0, 2 * pad)); N = F.pad(N, (0, 2 * pad)); au = F.pad(au, (0, 600 * pad)); a = 0
+    else: a = random.randint(0, Fr - seg)
+    c0 = (F0[:2 * a].double() * 300 / 24000).sum() % 1   # bank phase accumulated before the crop
+    return asr[:, a:a + seg], F0[2 * a:2 * (a + seg)], N[2 * a:2 * (a + seg)], au[600 * a:600 * (a + seg)], c0.float(), int(r["voice"])
+
+
+def collate(rows, seg):
+    x = [segment(r, seg) for r in rows]
+    voice = torch.tensor([t[5] for t in x], dtype=torch.long, device=DEV)   # the per-row timbre id
+    return [torch.stack([t[i] for t in x]).to(DEV) for i in range(5)] + [voice]
+
+
+mel = torchaudio.transforms.MelSpectrogram(24000, n_fft=1024, hop_length=256, n_mels=80).to(DEV)
+def spec_losses(y, t):
+    lm = F.l1_loss(torch.log(mel(y).clamp_min(1e-5)), torch.log(mel(t).clamp_min(1e-5))); ls = 0
+    SZ = (64, 128, 512, 1024, 2048) if A.fine_stft else (512, 1024, 2048)
+    for n in SZ:
+        w = torch.hann_window(n, device=DEV)
+        Y = torch.stft(y, n, n // 4, window=w, return_complex=True).abs(); T = torch.stft(t, n, n // 4, window=w, return_complex=True).abs()
+        ls = ls + (T - Y).norm() / T.norm().clamp_min(1e-5) + F.l1_loss(torch.log(Y.clamp_min(1e-5)), torch.log(T.clamp_min(1e-5)))
+    return lm, ls / len(SZ)
+
+model = VDecoder(head=A.head, dim=A.dim, blocks=A.blocks, n_voices=len(VOICES))   # CPU first (hotstart compares tensors)
+HREP = None
+step = 0; last = os.path.join(RUN, "last.pt"); opt = None; D = None; optD = None
+if os.path.exists(last):
+    ck = torch.load(last, map_location=DEV); model = model.to(DEV); model.load_state_dict(ck["model"]); step = ck["step"]
+    opt = torch.optim.AdamW(model.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=0.01); opt.load_state_dict(ck["opt"])
+    if A.gan and "D" in ck:
+        from discriminators import Discriminators
+        D = Discriminators().to(DEV); D.load_state_dict(ck["D"])
+        optD = torch.optim.AdamW(D.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=0.01); optD.load_state_dict(ck["optD"])
+    print(f"resumed at {step}", flush=True)
+elif A.init_hot:
+    model, HREP = hotstart.load_vdec(A.init_hot, head=A.head, dim=A.dim, blocks=A.blocks,
+                                    n_voices=len(VOICES), model=model)
+    print(f"hot-started from {A.init_hot}: strict load, trunk+head copied {HREP['copied']['tensors']} tensors, "
+          f"style {HREP['style_rows']['src_shape']} -> {HREP['style_rows']['dst_shape']} "
+          f"(row0={HREP['style_rows']['row0_from']}, row1=row0+{HREP['style_rows']['jitter']}*randn)", flush=True)
+elif A.init_from:
+    # upstream load_ckpt() would die on shape mismatch (v1.3 has 8 style rows, we have 2), so the style
+    # table is rebuilt first with the same rule as scripts/hotstart.py; the rest is upstream's loader.
+    _ckd = torch.load(A.init_from, map_location="cpu"); st = _ckd["model"]
+    if st["style"].shape[0] != model.style.shape[0]:
+        st["style"], _srep = hotstart.style_table_for(model.style, st["style"], src_voices=_ckd.get("voices", []))
+        print(f"--init-from: style table {_srep['src_shape']} -> {_srep['dst_shape']} "
+              f"(row0={_srep['row0_from']} + {_srep['jitter']} jitter)", flush=True)
+    _res = model.load_state_dict(st, strict=False)
+    assert not _res.unexpected_keys and all("out_mod" in k or "out_b" in k for k in _res.missing_keys), _res
+    if any("out_b" in k for k in _res.missing_keys): model.head.burst = False
+    print(f"initialised from {A.init_from}", flush=True)
+else:
+    model.load_trunk(os.path.join(ROOT, A.trunk)); print(f"trunk from {A.trunk}, head from scratch", flush=True)
+
+model = model.to(DEV)
+if opt is None:
+    opt = torch.optim.AdamW(model.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=0.01)
+if A.gan:
+    from discriminators import Discriminators, d_loss, g_loss
+    if D is None:
+        D = Discriminators().to(DEV); optD = torch.optim.AdamW(D.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=0.01)
+    else:
+        D = D.to(DEV)
+sched = lambda s: min(1, s / 500) * 0.5 * (1 + math.cos(math.pi * min(s, A.steps) / A.steps))
+
+def flat_loss(y, t, n=2048, bw=64):
+    w = torch.hann_window(n, device=DEV); out = []
+    for x in (y, t):
+        P = torch.stft(x, n, n // 4, window=w, return_complex=True).abs().pow(2).clamp_min(1e-10)[:, 128:128 + 13 * bw]   # 1.5-11.25 kHz
+        P = P.reshape(P.shape[0], 13, bw, -1); out.append(torch.log(P).mean(2) - torch.log(P.mean(2)))
+    return F.l1_loss(out[0], out[1])
+def harm_loss(y, t, f0, n=2048, hop=512):
+    w = torch.hann_window(n, device=DEV); nfr = y.shape[-1] // hop + 1
+    idx = (torch.arange(nfr, device=DEV) * hop // 300).clamp(max=f0.shape[1] - 1); lo = (idx - 2).clamp(min=0); hi = (idx + 2).clamp(max=f0.shape[1] - 1)
+    f = f0[:, idx]; v = (torch.minimum(torch.minimum(f0[:, lo], f), f0[:, hi]) > 100).float()                     # steady voiced frames [B, T]
+    fr = torch.arange(n // 2 + 1, device=DEV) * 24000 / n; ratio = fr[None, :, None] / f.clamp_min(60)[:, None]; frac = (ratio - ratio.round()).abs()
+    mh, mi = (frac < 0.15).float(), ((frac - 0.5).abs() < 0.15).float(); bands = torch.stack([((fr >= 1000 * b) & (fr < 1000 * (b + 1))).float() for b in range(1, 9)])   # [8, bins]
+    out = []
+    for x in (y, t):
+        P = torch.stft(x, n, hop, window=w, return_complex=True).abs().pow(2)
+        out.append(torch.log((torch.einsum("bft,kf->bkt", P * mh, bands) + 1e-8) / (torch.einsum("bft,kf->bkt", P * mi, bands) + 1e-8)))
+    return ((out[0] - out[1]).abs() * v[:, None]).sum() / (v.sum() * 8).clamp_min(1)
+MODB = [(4, 8), (8, 12), (12, 16), (16, 21), (21, 29)]   # 375 Hz bins: 1.5-3, 3-4.5, 4.5-6, 6-8, 8-11 kHz
+def mod_loss(y, t, cyc, uv, n=64, hop=16, win=75):
+    w = torch.hann_window(n, device=DEV); k = y.shape[-1] // hop + 1
+    ph = 2 * torch.pi * F.pad(cyc, (0, hop))[:, ::hop][:, :k]; v = F.pad(uv, (0, hop))[:, ::hop][:, :k]
+    carr = torch.stack([fn(m * ph) for m in (1, 2) for fn in (torch.cos, torch.sin)], 1)                       # [B, 4, T]
+    D = []
+    for x in (y, t):
+        X = torch.stft(x, n, hop, window=w, return_complex=True).abs(); e = torch.stack([X[:, a:b].sum(1) for a, b in MODB], 1)   # [B, 5, T]
+        num = F.avg_pool1d((e[:, :, None] * carr[:, None]).flatten(1, 2), win, win // 2); den = F.avg_pool1d(e, win, win // 2).clamp_min(1e-5)
+        D.append(2 * num.view(e.shape[0], 5, 4, -1) / den[:, :, None])
+    vm = (F.avg_pool1d(v[:, None], win, win // 2) > 0.99).float()[:, :, None]                                  # [B, 1, 1, W]
+    return ((D[0] - D[1]).abs() * vm).sum() / (vm.sum() * 20).clamp_min(1)
+def phase_terms(head, au, eq=True):
+    """Wrapped losses (1 - cos) between the head's phase offset and the teacher's phase relative to the sine bank:
+    absolute, group delay (difference across 1/2/3/5 bins) and frame-to-frame change. Weights = teacher x bank
+    magnitude (only bins at voiced harmonics count), divided per bin by their average so every band counts."""
+    L = head.last; T = head.stft(au); k = min(T.shape[-1], L["E"].shape[-1]); T, E, ph = T[..., :k], L["E"][..., :k], L["ph"][..., :k]
+    w = T.abs() * E.abs(); tgt = (T * E.conj()).angle()
+    if eq: w = w / w.mean((0, 2), keepdim=True).clamp_min(1e-5)
+    err = ph - tgt; f = lambda e, ww: (ww * (1 - torch.cos(e))).sum() / ww.sum().clamp_min(1e-5)
+    gd = sum(f(err[:, d:] - err[:, :-d], (w[:, d:] * w[:, :-d]).sqrt()) for d in (1, 2, 3, 5)) / 4
+    return f(err, w), gd, f(err[..., 1:] - err[..., :-1], (w[..., 1:] * w[..., :-1]).sqrt())
+def phase_loss(au): return sum(phase_terms(model.head, au))
+
+
+def eval_rows(n):
+    by = {}
+    for r in held: by.setdefault(bucket_key(r), []).append(r)
+    lists = [by[b] for b in sorted(by)]; out, i = [], 0
+    while len(out) < n and any(i < len(l) for l in lists):
+        for l in lists:
+            if i < len(l) and len(out) < n: out.append(l[i])
+        i += 1
+    return out
+
+
+@torch.no_grad()
+def evaluate(n_audio=None):
+    n_audio = A.eval_rows if n_audio is None else n_audio
+    model.eval(); from common import compare
+    outs, refs, lp_acc = [], [], []; d = f"{RUN}/eval_{step}"; os.makedirs(d, exist_ok=True)
+    rows = eval_rows(n_audio)
+    for i, r in enumerate(rows):
+        asr, F0, N, au = full(r); torch.manual_seed(i)
+        voice = torch.tensor([int(r["voice"])], device=DEV)     # same timbre row as the row was built with
+        y = model(asr[None].to(DEV), F0[None].to(DEV), N[None].to(DEV), voice=voice).squeeze().cpu()
+        if A.phase_weight > 0: lp_acc.append(phase_loss(au[None].to(DEV)).item())
+        k = min(len(y), len(au)); outs.append(y[:k]); refs.append(au[:k]); sf.write(f"{d}/held_{i + 1}_student.wav", y.numpy(), 24000)
+    raw, dtw, _ = compare(refs, outs) if outs else (float("nan"),) * 3
+    ev = dict(step=step, dtw_l1=round(dtw, 4), raw_l1=round(raw, 4),
+              eval_buckets=sorted({bucket_key(r) for r in rows}))
+    model.train()
+    if lp_acc: ev["held_phase"] = round(sum(lp_acc) / len(lp_acc), 4)
+    if A.utmos:
+        from utmos import score; ev["utmos"] = round(float(sum(score(f"{d}/held_{i + 1}_student.wav") for i in range(len(outs))) / len(outs)), 3)
+    return ev
+
+
+@torch.no_grad()
+def probe_voices(model):
+    """Routing check (风1) for the timbre table: perturb style row k and require the output of voice k to
+    move and every other voice's output to stay bit-identical. Noise is zeroed so the head is deterministic."""
+    if len(VOICES) < 2:
+        return {"skipped": "single voice"}
+    model.eval()
+    r = held[0] if held else train[0]
+    asr, F0, N, _ = full(r); n = min(asr.shape[1], 64)
+    asr = asr[:, :n].to(DEV)[None]; F0 = F0[:2 * n].to(DEV)[None]; N = N[:2 * n].to(DEV)[None]
+    noise = torch.zeros(1, 600 * n, device=DEV); c0 = torch.zeros(1, device=DEV)
+    def run(v):
+        return model(asr, F0, N, noise=noise, c0=c0, voice=torch.tensor([v], device=DEV, dtype=torch.long))
+    base = {v: run(v) for v in range(len(VOICES))}
+    out = {"probe_bucket": r.get("bucket", "?"), "probe_voice": int(r["voice"]), "probe_frames": n,
+           "row0_vs_row1_wave_maxdiff": round(float((base[0] - base[1]).abs().max()), 6)}
+    for k in range(len(VOICES)):
+        orig = model.style.data[k].clone()
+        model.style.data[k] += torch.full_like(orig, 0.5)
+        moved = [round(float((base[v] - run(v)).abs().max()), 6) for v in range(len(VOICES))]
+        model.style.data[k].copy_(orig)
+        out[f"perturb_row{k}_moves"] = moved
+        exp, got = [i == k for i in range(len(VOICES))], [m > 0 for m in moved]
+        assert got == exp, f"voice routing broken: perturbing style row {k} moved rows {got} (expected {exp})"
+    print("VOICE_PROBE " + json.dumps(out), flush=True)
+    model.train()
+    return out
+
+
+if A.probe_voices:
+    VOICE_PROBE = probe_voices(model)
+if A.eval_only: print(json.dumps(evaluate())); sys.exit()
+print(f"{sum(p.numel() for p in model.parameters()) / 1e6:.2f}M params (head {sum(p.numel() for p in model.head.parameters()) / 1e6:.2f}M), "
+      f"{model.style.shape[0]} voices, device {DEV}", flush=True)
+model.train(); t0 = time.time(); s0 = step; log = open(os.path.join(RUN, "log.jsonl"), "a")
+style_win = deque(maxlen=max(1, A.style_grad_window)); style_used = np.zeros(len(VOICES), dtype=int)
+
+
+def style_grad_norms():
+    g = model.style.grad
+    return None if g is None else [float(g[i].norm()) for i in range(g.shape[0])]
+
+
+while step < A.steps:
+    asr, F0, N, au, c0, voice = collate(random.sample(train, min(A.bs, len(train))), A.seg)
+    for g in opt.param_groups: g["lr"] = A.lr * sched(step)
+    y = model(asr, F0, N, c0=c0, voice=voice)          # <-- per-row timbre, wired through
+    lm, ls = spec_losses(y, au)
+    if A.gan:
+        ld = d_loss(D, au, y); optD.zero_grad(); ld.backward(); optD.step()
+        adv, fm = g_loss(D, au, y); loss = A.mel_weight * (lm + ls) + A.gan_weight * adv + A.fm_weight * fm
+    else: loss = lm + ls
+    if A.phase_weight > 0: lp = phase_loss(au); loss = loss + A.phase_weight * lp
+    if A.flat_weight > 0: lf = flat_loss(y, au); loss = loss + A.flat_weight * lf
+    if A.harm_weight > 0: lh = harm_loss(y, au, F0); loss = loss + A.harm_weight * lh
+    if A.mod_weight > 0: lmod = mod_loss(y, au, model.head.last["cyc"], model.head.last["uv"]); loss = loss + A.mod_weight * lmod
+    opt.zero_grad(); loss.backward()
+    gn = style_grad_norms()                            # G0 / 风1 evidence, captured before the step
+    if gn is not None:
+        style_win.append(gn); style_used += np.array([int(x > 0) for x in gn])
+    torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0); opt.step(); step += 1
+    if step % 50 == 0 or step == A.steps:
+        print(f"step {step} loss {loss.item():.4f} mel {lm.item():.4f} stft {ls.item():.4f}" + (f" adv {adv.item():.3f} fm {fm.item():.3f} d {ld.item():.3f}" if A.gan else "") + (f" phase {lp.item():.4f}" if A.phase_weight > 0 else "") + (f" flat {lf.item():.4f}" if A.flat_weight > 0 else "") + (f" harm {lh.item():.4f}" if A.harm_weight > 0 else "") + (f" mod {lmod.item():.4f}" if A.mod_weight > 0 else "") + f" {(time.time() - t0) / max(step - s0, 1):.2f}s/step", flush=True)
+        if gn is not None: print("  " + " ".join(f"style_grad[{i}]={v:.3e}" for i, v in enumerate(gn)), flush=True)
+    if step % 500 == 0 or step == A.steps:
+        ck = {"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}
+        if A.gan: ck["D"] = D.state_dict(); ck["optD"] = optD.state_dict()
+        torch.save(ck, last)
+    if step % A.eval_every == 0 or step == A.steps:
+        means = np.mean(np.array(style_win), axis=0) if len(style_win) else np.zeros(len(VOICES))
+        print("STYLE_GRAD " + json.dumps({f"row{i}": round(float(means[i]), 8) for i in range(len(VOICES))}
+                                         | {"window": len(style_win), "used_steps": style_used.tolist()}), flush=True)
+        ev = evaluate(); print("EVAL", json.dumps(ev), flush=True); log.write(json.dumps(ev) + "\n"); log.flush()
+        torch.save({"model": model.state_dict(), "step": step}, f"{RUN}/step{step}.pt")
+
+means = np.mean(np.array(style_win), axis=0) if len(style_win) else np.zeros(len(VOICES))
+summary = {"steps": step, "window": len(style_win),
+           "row_norms": {f"row{i}": round(float(means[i]), 8) for i in range(len(VOICES))},
+           "used_steps": style_used.tolist(),
+           "distinct": bool(len(VOICES) < 2 or means[0] != means[1]), "voices": list(VOICES)}
+print("STYLE_GRAD_SUMMARY " + json.dumps(summary), flush=True)
+if A.assert_style_grads and len(VOICES) > 1:
+    assert all(m > 0 for m in means), f"a style row never got a gradient: {summary} (风1: that voice is not being trained)"
+    assert means[0] != means[1], f"style rows have identical gradient norms: {summary}"
+    print("STYLE_GRAD_ASSERT ok: every style row >0 and distinct", flush=True)
+print("done")
