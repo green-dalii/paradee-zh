@@ -110,6 +110,17 @@ def main():
         rows.setdefault(b, []).extend(first[:A.held_rows])
     for b in rows:
         rows[b] = rows[b][:A.n]
+    # An empty set used to be written with exit 0: the caller said "eval set ok", eval_report ran on
+    # a 0-utterance manifest and every metric became None. That is the same silent-pass shape as the
+    # G4/tone bugs, so refuse to produce one.
+    if not rows:
+        raise SystemExit(f"no corpus rows matched --data-glob {A.data_glob!r} (resolved under {ROOT}); "
+                         f"expected one directory per bucket named <bucket>_<voice>. If the corpus is "
+                         f"still in data/teacher_raw/, merge it first or pass "
+                         f"--data-glob 'data/teacher_raw/*/shard_0000.pt'.")
+    missing = [b for b in BUCKETS if b not in rows]
+    if missing:
+        print(f"WARN: buckets with no rows (metrics will be missing): {missing}")
 
     manifest, n_written = [], 0
     with torch.no_grad():

@@ -60,6 +60,9 @@
   `tone_check.py` 未映射桶**静默回落 row 0**（现报错）、`make_eval_set.py` 用 `v=="af_heart"` 当语言判别器（改用 `config['languages']`）
 
 ### Fixed（夜间链路预检，2026-11-13 18:15）
+- `make_eval_set.py`：`--data-glob` 匹配不到任何行时会**写出一份 0 句的空评测集并 exit 0**（G1 日志照样说
+  "eval set ok"，然后所有指标变 None）——与 G4/tone 同一类静默通过。现在直接 `SystemExit` 并提示"语料还在
+  `teacher_raw` 就先归并，或显式传 glob"；某桶缺行只 WARN。已实测：默认 glob 无合并语料 → exit 1
 - `run_m4_vhead.sh` 的内存门：原来**第一次读数**不足 14 GB 就 `exit 1`，一次瞬时抖动（M3 刚退出、页缓存未回收）
   就能把整晚 3.3 h 的 M4 白扔。改为最多重试 10 次 × 60 s，失败时打印**占用最大的进程**（实测能点名 4 个合成进程
   各 2.0–2.5 GB），阈值/次数/间隔可用 `NEED_GB`/`MEM_TRIES`/`MEM_WAIT` 覆盖；abort 路径已实测（`NEED_GB=999` → exit 1）
