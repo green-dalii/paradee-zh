@@ -1,0 +1,40 @@
+#!/bin/bash
+# G2: the first evaluation of the COMPLETE student (text side + vhead), i.e. the number that says
+# whether the thing can ship. Also the half of `run_m4_vhead.sh` after stage 2, extracted so a
+# re-budgeted stage 2 (see run_m4_stage2.sh) still produces the same gated report.
+#
+#   bash scripts/run_g2_report.sh                  # 200 utterances/bucket
+#   N=100 bash scripts/run_g2_report.sh
+set -u
+cd "$(dirname "$0")/.."
+export HF_HUB_OFFLINE=1
+export PYTORCH_MPS_HIGH_WATERMARK_RATIO=${PYTORCH_MPS_HIGH_WATERMARK_RATIO:-2.0}
+PY=vendor/paradee/training/.venv/bin/python
+L=.tmp/logs
+TEXT=checkpoints/text_s+mlp_zh_en/last.pt
+DEC=${DEC:-checkpoints/vh_zh_en_gan/last.pt}
+SET=${SET:-out/eval/g2}
+N=${N:-200}
+say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/g2_driver.log"; }
+
+for f in "$TEXT" "$DEC"; do [ -f "$f" ] || { say "ABORT: missing $f"; exit 1; }; done
+say "G2 eval set: $N per bucket, decoder=$DEC -> $SET"
+$PY scripts/make_eval_set.py --text-ckpt "$TEXT" --dec "$DEC" --n "$N" --held-rows 200 --out "$SET" \
+  > "$L/g2_make_eval.log" 2>&1
+RC=$?; say "make_eval_set exit=$RC"
+[ "$RC" -ne 0 ] && { say "ABORT: eval set build failed -- see $L/g2_make_eval.log"; exit 1; }
+
+say "G2 metrics (DTW / CER / UTMOS / CAM++ / code-switch / tone)"
+$PY scripts/eval_report.py --set "$SET" --gate G2 \
+  --text-ckpt "$TEXT" --train-log "$L/m4_stage2.log" > "$L/g2_report.log" 2>&1
+RC=$?; say "eval_report exit=$RC"
+[ "$RC" -ne 0 ] && { say "ABORT: eval_report failed -- see $L/g2_report.log"; exit 1; }
+[ -f "$SET/report.md" ] || { say "ABORT: report.md missing although eval_report exited 0"; exit 1; }
+sed -n '1,70p' "$SET/report.md" | tee -a "$L/g2_driver.log"
+
+$PY scripts/listen_pack.py --pairs "${DEC%/last.pt}" --out out/listen/g2 > "$L/g2_listen.log" 2>&1
+say "listening pack exit=$? (the verdict does not depend on it)"
+if grep -qE "^\*\*G2: PASS" "$SET/report.md"; then say "G2 PASS"; exit 0; fi
+say "G2 FAILED (read the DTW row's reference column before concluding the model is bad -- see"
+say "silent-pass-audit section 12: the 0.40 gate is stricter than the paper's own 0.81)"
+exit 1

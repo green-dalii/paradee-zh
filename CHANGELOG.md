@@ -15,6 +15,14 @@
 
 ## [Unreleased]
 
+### eval（M4 stage1 完成；stage2 GAN 按实测重定预算，2026-11-14 06:15）
+- **M4 stage1（20k 步谱损失）完成**（05:58:22，exit=0）：DTW 单调 0.5982→0.5784→0.5598→0.5487→**0.5452**
+  （对照论文完整学生 0.81），`STYLE_GRAD_ASSERT ok`
+- **stage2（GAN）实测 3.6 s/步**且**与 batch 大小无关**（bs 4 与 bs 8 都是 ~3.0–3.6 s）→ 上游 10k 步
+  配方要 **10 小时**，今晚跑不完。改由新脚本 `scripts/run_m4_stage2.sh` 以**显式参数**跑 **3000 步**
+  （≈3 h），理由写在脚本头注释与 [silent-pass-audit §13](reference/research/silent-pass-audit.md)
+- 新增 `scripts/run_g2_report.sh`：把 G2 报告从 `run_m4_vhead.sh` 抽出，重定预算后仍产出**同一套**指标
+
 ### eval（M3 训完 + G1，2026-11-14 03:31 / 04:07）
 - **M3 文本端 8000 步训完**（2.3 s/步，loss 1.72→0.30）；`STYLE_GRAD_ASSERT ok`，两音色 `used_steps=[8000,8000]`
 - **G1 报告**（`out/eval/g1/report.md`，600 句 = 3 桶 × 200）：
