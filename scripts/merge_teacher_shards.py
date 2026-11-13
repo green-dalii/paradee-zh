@@ -27,7 +27,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def plan(raw, out, order=None):
     """[(bucket_dir_name, [(src_shard, dst_shard), ...])]"""
     dirs = sorted(d for d in glob.glob(os.path.join(raw, "*")) if os.path.isdir(d))
-    assert dirs, f"no raw shard directories under {raw}"
+    if not dirs:
+        # already merged (or never synthesized): re-running must not abort an unattended chain
+        done = sorted(glob.glob(os.path.join(out, "*", "shard_*.pt")))
+        return ("already", done)
     groups = {}
     for d in dirs:
         name = os.path.basename(d)
@@ -63,6 +66,10 @@ def main():
     A = ap.parse_args()
     order = [x for x in A.order.split(",") if x] or None
     plan_ = plan(A.raw, A.out, order)
+    if isinstance(plan_, tuple) and plan_[0] == "already":
+        n = len(plan_[1])
+        print(f"nothing to merge: no raw directories under {A.raw}; {n} shard(s) already in {A.out}")
+        return
     total_rows = 0
     for target, dsts in plan_:
         rows = 0
@@ -78,12 +85,18 @@ def main():
             print(f"  {os.path.relpath(src, ROOT):48s} {n:4d} rows -> {os.path.basename(dst)}")
             if not A.dry_run:
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
-                shutil.move(src, dst)
+                if os.path.exists(src):
+                    shutil.move(src, dst)
+                elif not os.path.exists(dst):
+                    raise SystemExit(f"neither {src} nor {dst} exists -- the raw dir changed under us")
+                # re-running after a partial merge must be a no-op, not a crash
                 with open(dst + ".meta.json", "w", encoding="utf-8") as f:
                     json.dump(meta, f, indent=1)
                 if os.path.exists(meta_src):
                     os.remove(meta_src)
-                for leftover in glob.glob(src + ".partial"):
+                # an interrupted synthesizer leaves shard_NNNN.pt.partial behind; drop every partial in the
+                # source dir (they are by definition incomplete and must never be mistaken for data)
+                for leftover in glob.glob(os.path.join(os.path.dirname(src), "*.partial")):
                     os.remove(leftover)
             start += n
             rows += n
