@@ -175,7 +175,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
-## 8. 当前状态（2026-11-14 04:30 · **M3 ✅ + G1 已出，M4 stage1 训练中**）
+## 8. 当前状态（2026-11-14 07:25 · **M3✅ G1已出 M4 stage1✅，stage2 GAN 训练中**）
 
 ### 8.0 用户已拍板的两个决策
 
@@ -193,7 +193,8 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **G0b** | ✅ **PASS（0 problems）**：行数在 ±1% 内、OOV=0、voice 行正确、语速分布带内（见 §8.7 的语速门口径） |
 | **M3 文本端** | ✅ **03:31:12 训完 8000 步**（2.3 s/步，loss 1.72→0.30）：`STYLE_GRAD_ASSERT ok`、两音色 `used_steps=[8000,8000]`、12 句训练内评测 `dur_mae 3.74 ms / dtw 0.685 / f0_rmse 51 Hz` |
 | **G1（600 句 × 3 桶）** | ✅ 04:07 出报告（`out/eval/g1/report.md`）：`dur_mae` **3.74 ms PASS**、style 两行分离 **PASS**、`dtw` **0.8315 FAIL**（门 0.60；论文自己学生 0.91 → **门槛校准问题**，见 §8.6 与 [silent-pass-audit §12](reference/research/silent-pass-audit.md)）。绝对指标：UTMOS **4.12/4.46/3.83**（teacher 4.19/4.52/3.94）、说话人相似度比值 **1.06–1.08**、CER 仅高 +0.7~1.7 pp、混读召回 0.69（teacher 0.767）、**声调错误 8.6%**（G3 门 ≤3%，弱项） |
-| **M4 vhead** | 🔄 **04:07:46 起跑**（水位 2.0）：stage1 20k 步 **0.33 s/步**（很快）；step 2500 首次评测 **DTW 0.5982**（已优于论文完整学生 0.81）；ETA stage1 ≈06:00、stage2 GAN ≈07:20、G2 ≈07:40 |
+| **M4 vhead** | stage1 ✅ **05:58 完成**（20k 步，0.33 s/步）：DTW 单调 0.5982→0.5784→0.5598→0.5487→**0.5452**，`STYLE_GRAD_ASSERT ok`。stage2 GAN 🔄 **06:14 起跑**：实测 **3.16 s/步且与 batch 无关**，上游 10k 步＝10 h → 改由 `scripts/run_m4_stage2.sh` 以参数跑 **3000 步**（≈2.6 h，06:55 时 1250/3000）；step 1000 评测 DTW 0.5586（GAN 用谱距离换自然度，属预期） |
+| **M6 预演（已做）** | 用 stage1 解码器把交付链预演完：int8 **8.46 MB**、fp32 等价性 1.7e-04、G4 金句 **PASS**、G4 G2P **PASS**（113/110/109）、**中文 CER 0.96%**（8 句金句含混读）、UTMOS 4.20–4.49；单线程 RTF 36.4–38.0×（**训练占用时测，需空载复测**）。预演抓到 2 个 bug（导出 exit 139 假失败、英文参考被 cn2an 转错）已修 |
 | **自动续跑** | ✅ `scripts/watch_m3.sh`（pid 84358）：M3 若被 OS 杀掉，60 s 内**从最近 checkpoint 自动重启**（最多 6 次），最多丢 500 步 ≈17 min；**M3 完成后会自动拉起 G1→M4→G2 的看门狗**，整夜无需人工 |
 | 看板 | ✅ `plot_training.py --watch 300`（pid 69482），已有 `text_side (M3)` 曲线 |
 
@@ -248,8 +249,10 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **21:25** | 第 4 次：205 步后同样被 SIGKILL |
 | **21:41** | 第 5 次（仍无上限）：内存被吃光（compressed 13.5 GB / swap 60 GB）主动停止 |
 | **21:56** | **第 6→7 次：恢复默认 watermark（1.7）+ 每 100 步 `empty_cache()`**，稳定至今（2.05–2.31 s/步） |
-| **~02:40** | M3 8000 步收 → G1 报告 → M4 stage1 20k + stage2 GAN 10k（≈3.3 h） |
-| **~06:30** | G2 报告（DTW / UTMOS / 混读召回 / 声调） |
+| **03:31 / 04:07** | M3 8000 步收 → G1 报告（dur_mae 3.74 PASS / dtw 0.8315 FAIL 门槛问题）→ M4 自动接力 |
+| **05:58** | M4 stage1 20k 完成（dtw 0.5452）；**stage2 GAN 重定预算 3000 步**（实测 3.16 s/步） |
+| **~08:55** | stage2 完成 → **G2 报告**（`scripts/run_g2_report.sh`） |
+| **~09:15** | **M6 正式导出 + `verify_artifact.sh` 验收**（`run_m6_export.sh`，含 G4 四道门） |
 
 > 六次夭折的复盘见 [silent-pass-audit §8–§10](reference/research/silent-pass-audit.md)：
 > ① `done` 行契约（链白等 12 h）② 语速门按行判（误杀 cs）③ watcher 把 ABORT 当"该跑 M4"
