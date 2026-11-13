@@ -22,10 +22,26 @@ ZH_SHARDS=$($PY scripts/voices.py | awk '/zh glob/{print $3}')   # teacher refer
 mkdir -p "$L" out/reports
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/m4.log"; }
 
-FREE_GB=$(vm_stat | awk '/Pages free/{f=$3} /Pages inactive/{i=$3} END{gsub("\\.","",f); gsub("\\.","",i); printf "%.0f", (f+i)*16384/1073741824}')
-say "free memory (free+inactive) = ${FREE_GB} GB"
-if [ "${FREE_GB:-0}" -lt 14 ]; then
-  say "ABORT: need >=14 GB free for the ~9.1 GiB corpus (synthesis or another trainer still running?)"
+# The corpus is loaded resident (~9.1 GiB), so M4 needs room. This used to abort on the FIRST
+# reading, which risks throwing away the whole night on a transient (a page cache still draining
+# after M3 exits). Wait for up to 10 min, and on failure say WHAT is holding the memory.
+NEED_GB=${NEED_GB:-14}          # override for a smoke test of the abort path
+MEM_TRIES=${MEM_TRIES:-10}      # 10 x 60 s = 10 min of patience
+MEM_WAIT=${MEM_WAIT:-60}
+free_gb() {  # free + inactive, in GB
+  vm_stat | awk '/Pages free/{f=$3} /Pages inactive/{i=$3} END{gsub("\\.","",f); gsub("\\.","",i); \
+                          printf "%.0f", (f+i)*16384/1073741824}'
+}
+for i in $(seq 1 "$MEM_TRIES"); do
+  FREE_GB=$(free_gb)
+  say "wait ${i}/${MEM_TRIES}: free memory (free+inactive) = ${FREE_GB} GB (need >=${NEED_GB})"
+  [ "${FREE_GB:-0}" -ge "$NEED_GB" ] && break
+  [ "$i" -lt "$MEM_TRIES" ] && sleep "$MEM_WAIT"
+done
+if [ "${FREE_GB:-0}" -lt "$NEED_GB" ]; then
+  say "ABORT: still only ${FREE_GB} GB (need ${NEED_GB}) after ${MEM_TRIES} checks. Largest memory consumers:"
+  ps -Ao rss=,comm= | sort -rn | head -8 | awk '{printf "  %.1f GB  %s\n", $1/1048576, $2}' | tee -a "$L/m4.log"
+  say "  (a synthesis job or another trainer is probably still running; re-run this script by hand)"
   exit 1
 fi
 

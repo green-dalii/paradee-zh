@@ -59,6 +59,14 @@
 - MED 一并修：`corpus_gate.py` 只校验行号不校验**音色名**（现按 config 推导并断言名↔行一致）、
   `tone_check.py` 未映射桶**静默回落 row 0**（现报错）、`make_eval_set.py` 用 `v=="af_heart"` 当语言判别器（改用 `config['languages']`）
 
+### Fixed（夜间链路预检，2026-11-13 18:15）
+- `run_m4_vhead.sh` 的内存门：原来**第一次读数**不足 14 GB 就 `exit 1`，一次瞬时抖动（M3 刚退出、页缓存未回收）
+  就能把整晚 3.3 h 的 M4 白扔。改为最多重试 10 次 × 60 s，失败时打印**占用最大的进程**（实测能点名 4 个合成进程
+  各 2.0–2.5 GB），阈值/次数/间隔可用 `NEED_GB`/`MEM_TRIES`/`MEM_WAIT` 覆盖；abort 路径已实测（`NEED_GB=999` → exit 1）
+- 预检补测：`tone_check.py` 现在会**真的门禁 G1/G3**（修法 #2 之后不再是"失败就消失"），已用
+  `checkpoints/hotstart_pair` + 真实 zh 分片跑通，且 `summary` 的 5 个键与 `eval_report` markdown 的索引完全对齐
+  （缺键会 KeyError 让报告崩）；M4 的 12 个命令行开关逐一在 `train_vhead.py` 里验存在
+
 ### Added（音色口径单一化，2026-11-13 18:10）
 - **`scripts/voices.py`**：音色 / 风格行 / 教师仓库 / 语料目录的**唯一口径**（torch-free），
   `voice_spec()` / `teacher_refs()` / `bucket_glob()` / `bucket_lang()`；`--selftest` 用"假想换音色 zf_078"重写临时 config，
