@@ -15,6 +15,17 @@
 
 ## [Unreleased]
 
+### eval（M3 训完 + G1，2026-11-14 03:31 / 04:07）
+- **M3 文本端 8000 步训完**（2.3 s/步，loss 1.72→0.30）；`STYLE_GRAD_ASSERT ok`，两音色 `used_steps=[8000,8000]`
+- **G1 报告**（`out/eval/g1/report.md`，600 句 = 3 桶 × 200）：
+  - ✅ `dur_mae` **3.74 ms**（门 ≤15）、两音色 style 行都在学且 distinct
+  - ❌ `dtw` **0.8315**（门 ≤0.60）—— **门槛比论文自己的学生（0.91）还严**，见 silent-pass-audit §12
+  - 绝对指标：UTMOS **4.12/4.46/3.83**（teacher 4.19/4.52/3.94）、说话人相似度**比值 1.06–1.08**、
+    CER 比教师高 +0.7~1.7 pp、混读召回 0.69（teacher 0.767）、**声调错误率 8.6%**（G3 门 ≤3%，弱项）
+- 全链自动交接验证成功：M3 done → 试听包 12 对 → `chain complete` → 看门狗拉起 G1 watcher →
+  **G1 先验 ckpt step==8000** → 评测 → 报告 → 自动起 M4（04:07:46，水位 2.0）
+
+
 ### Added（无人值守流水线 + 可视化，2026-11-13）
 - **训练看板** `scripts/plot_training.py`：解析训练器 stdout（每 50 步一行 + EVAL/STYLE_GRAD 行）→ `out/reports/dashboard/index.html`（总损失、损失分量、DTW/dur_mae/UTMOS 曲线、逐音色 style 梯度），`--watch 300` 每 5 分钟自动刷新，已挂后台（pid 常驻）
 - **G4 的端侧 G2P 一致性门** `scripts/g2p_consistency.py`：训练期 `KPipeline.g2p` vs 部署期 `ParadeeZhEn.phonemize` 逐字符比对 + OOV 断言 + 落盘形态交叉验证。**实测 PASS**：zh 113/113、en 110/110、cs 109/109 全部逐字符相同、OOV=0，且 `stored ps == A == B`（1000 行落盘行）；脚本自带注入漂移自检（去掉重音符号 → 立即 FAIL），证明门不是空转
