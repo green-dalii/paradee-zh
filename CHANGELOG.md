@@ -66,6 +66,12 @@
   （adv/fm/d）正常下降，ckpt 键 `['D','model','opt','optD','step','style_used','style_win','voices']`
   → **可续跑**（M1 的修复生效）
 
+### Fixed（预防 M4 踩同一个坑，2026-11-14 01:25）
+- `train_vhead.py` 的 `evaluate()` 前后也加 `empty_cache()`（M4 的评测同样要渲染整句音频）
+- `run_m4_vhead.sh` 显式 `export PYTORCH_MPS_HIGH_WATERMARK_RATIO=2.0`（与 M3 一致）：本机
+  `other allocations`≈37 GiB，默认 1.7× 只剩 ~5.4 GiB，任何渲染音频的步骤都会撞墙
+- 这两条是**在 M4 开跑前**加的，不是等它崩了再修（M3 已经因为同样的原因死过两次，代价是 1 小时）
+
 ### Fixed（评测期的 MPS 尖峰，2026-11-13 23:30）
 - 训练步张量很小，但**训练中的评测**要用冻结的教师解码器（Kokoro iSTFTNet）渲染整句，峰值 ≈5.4 GiB；
   而 1.7× 上限在 `other allocations≈37 GiB` 时只剩 ~5.4 GiB → **两次死在第一次评测（step 2000）**。

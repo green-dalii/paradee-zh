@@ -276,6 +276,8 @@ def eval_rows(n):
 def evaluate(n_audio=None):
     n_audio = A.eval_rows if n_audio is None else n_audio
     n_audio = max(n_audio, len({bucket_key(r) for r in held}))   # never leave a bucket unmeasured
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()      # the eval renders full utterances; hand the cache back first
     model.eval(); from common import compare
     outs, refs, lp_acc = [], [], []; d = f"{RUN}/eval_{step}"; os.makedirs(d, exist_ok=True)
     rows = eval_rows(n_audio)
@@ -288,6 +290,8 @@ def evaluate(n_audio=None):
     raw, dtw, _ = compare(refs, outs) if outs else (float("nan"),) * 3
     ev = dict(step=step, dtw_l1=round(dtw, 4), raw_l1=round(raw, 4),
               eval_buckets=sorted({bucket_key(r) for r in rows}))
+    if torch.backends.mps.is_available():
+        torch.mps.empty_cache()
     model.train()
     if lp_acc: ev["held_phase"] = round(sum(lp_acc) / len(lp_acc), 4)
     if A.utmos:

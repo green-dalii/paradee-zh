@@ -45,7 +45,11 @@ if [ "${FREE_GB:-0}" -lt "$NEED_GB" ]; then
   exit 1
 fi
 
-say "M4 stage 1/2: 20k steps, bs 16"
+# Same MPS guard as M3 (see run_m2_m3_chain.sh): on this machine the driver reports ~37 GiB of
+# "other allocations", so the default 1.7x cap leaves ~5.4 GiB -- not enough for any step that renders
+# audio. 2.0x = 49.9 GiB of total budget; steady-state usage stays around 6-8 GiB.
+export PYTORCH_MPS_HIGH_WATERMARK_RATIO=${PYTORCH_MPS_HIGH_WATERMARK_RATIO:-2.0}
+say "M4 stage 1/2: 20k steps, bs 16 (MPS watermark ratio=$PYTORCH_MPS_HIGH_WATERMARK_RATIO)"
 $PY scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft \
     --harm-weight 2 --mod-weight 5 --voices "$VOICES" \
     --init-hot hf/paradee13/decoder.pt --steps 20000 --bs 16 --shards 999 \
