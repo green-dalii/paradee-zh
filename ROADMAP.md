@@ -113,7 +113,36 @@
 
 ---
 
-### M5 评测与迭代 ⬜
+### M5 评测与迭代 ⬜（可执行 playbook）
+
+**迭代不是"再训一会儿"，而是"用哪把旋钮把哪个指标拉回门内"。** 每轮的固定顺序：
+
+```bash
+# 1) 出评测集（G2/G3 用 vhead；G3 另加 P3 的 A/B 臂）
+$PY scripts/make_eval_set.py --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt \
+    --dec checkpoints/vh_zh_en_gan/last.pt --n 200 --held-rows 200 --out out/eval/g3
+# 2) 一把出全部指标（--shards 省略即从 config 推导；tone 现在缺了会判 FAIL 而不是消失）
+$PY scripts/eval_report.py --set out/eval/g3 --gate G3 \
+    --text-ckpt checkpoints/text_s+mlp_zh_en/last.pt --train-log .tmp/logs/m4_stage2.log
+# 3) 试听（客观指标之外人耳必须过一遍）
+$PY scripts/listen_pack.py --pairs checkpoints/vh_zh_en_gan --out out/listen/g3
+```
+
+**G3 不达标 → 按症状选旋钮**（每轮只动一处，否则学不到因果）：
+
+| 症状（G3 里先看哪项） | 首选旋钮 | 备选 | 代价 |
+|---|---|---|---|
+| 中文 CER 偏高、字堵在一起 | `zh_seg.merge_single_syllable_runs()` A/B（P3，`scripts/seg_ab.py` 给判定） | 分词再切细 / 语料加长句 | 半天 |
+| 声调错误率 >3%（`tone_zh`） | 文本端多训 2–4k 步 + 提高 `l_f0` 权重 | 语料里提升拼音标注精度 | 1–2 h |
+| 英文 WER 回退（相对教师 +2 pp 外） | vhead 谱损失多训一阶段（不加 GAN） | 检查 en 桶是否被 zh 挤压（分桶 bs 配比） | 2–3 h |
+| 混读英文词召回低 | 检查 G2P 的 `en_callable`（硬约束 #4）+ cs 桶术语密度 | 语料补 cs 句 | 1–2 h |
+| UTMOS 低但 CER 好（"听得懂但不像人"） | GAN 阶段续训 5k 步、`--mel-weight` 调回 3 | 教师自身上界是 zh 3.54 / en 4.52，学生**不可能超过** | 1–2 h |
+
+**停止规则**：G3 四项全过即停；或连续两轮改动后某项指标改善 <2%（边际收益耗尽）→ 记录为已知上限，
+把剩余预算给 M6 交付。**不要**为了追教师上界反复加训（教师 zh UTMOS 3.54 是天花板）。
+
+**每轮必须留下**：`out/eval/g3/report.md`、`out/listen/g3/` 试听包、`CHANGELOG` 一条、`ROADMAP` 本轮改动与指标。
+
 
 按方案 §10 出全量报告（中英 + 混读 + 人耳），迭代 2–3 轮。**G3 门**：中文 CER ≤8%、声调错误 ≤3%、英文 WER ≤教师+2 pp、混读可懂；否则按方案 §12 的风险表定位（风3 声调 / 风7 英文回退 / 风10 教师音色）。
 
@@ -131,7 +160,7 @@ int8 权重-only 导出（Snake 保持 fp32、`ConvSTFT`、保留 `/Clip_output_
 
 | # | 事项 | 状态 |
 |---|---|---|
-| 1 | **M2 语料合成**（18/31 片，4.2 GB，ETA ≈19:30）→ 归并 → **G0b** | 🔄 自动 |
+| 1 | **M2 语料合成** → 归并 → **G0b**（实时进度见 [AGENTS §8.3](AGENTS.md)） | 🔄 自动 |
 | 2 | **M3 文本端 8000 步** → **G1**（`out/eval/g1/report.md`） | 🔜 自动接力 |
 | 3 | **M4 vhead** 20k + GAN 10k → **G2**（`out/eval/g2/report.md`） | 🔜 自动接力 |
 | 4 | **M5** 全量评测迭代 → **G3** | ⬜ |
