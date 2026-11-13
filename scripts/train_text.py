@@ -65,6 +65,8 @@ ap.add_argument("--allow-voice-mismatch", action="store_true", help="do not enfo
 ap.add_argument("--style-grad-window", type=int, default=200, help="steps averaged for the per-row style gradient norms (风1 gate uses 200)")
 ap.add_argument("--assert-style-grads", action="store_true", help="fail at the end unless every style row has a >0 gradient and the rows are distinct")
 ap.add_argument("--probe-voices", action="store_true", help="assert voice=k really drives style row k (routing check, run before training)")
+ap.add_argument("--max-skips", type=int, default=20,
+                help="abort after this many consecutive non-finite losses (a NaN run otherwise burns hours silently)")
 A = ap.parse_args(); DEV = A.device
 RUN = os.path.join(ROOT, f"checkpoints/text_{A.preset}{A.tag}"); os.makedirs(RUN, exist_ok=True)
 
@@ -356,10 +358,24 @@ def log_step(tag):
     print(f"{tag} " + " ".join(f"style_grad[{i}]={v:.3e}" for i, v in enumerate(gn)), flush=True)
 
 
+skips = 0
 while step < A.steps:
     batch = collate(random.sample(train, min(A.bs, len(train))))
     for g in opt.param_groups: g["lr"] = A.lr * sched(step)
     ls = losses(model, batch); loss = sum(ls)
+    if not bool(torch.isfinite(loss)):
+        # A NaN here means the rest of the run would be garbage; drop the batch instead of the run, and
+        # give up loudly if it keeps happening (weights already poisoned / lr too high / bad row).
+        skips += 1
+        opt.zero_grad(set_to_none=True)
+        print(f"WARN non-finite loss at step {step + 1} "
+              + " ".join(f"{n}={float(v):.4g}" for n, v in zip("dur f0 n asr td".split(), ls))
+              + f"; batch skipped ({skips}/{A.max_skips})", flush=True)
+        if skips >= A.max_skips:
+            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
+            raise SystemExit(f"ABORT: {skips} consecutive non-finite losses; kept the last good weights at step {step}")
+        continue
+    skips = 0
     opt.zero_grad(); loss.backward()
     gn = style_grad_norms()                              # G0 / 风1 evidence, captured before the step
     if gn is not None:
@@ -377,6 +393,10 @@ while step < A.steps:
         print("STYLE_GRAD " + json.dumps({f"row{i}": round(float(means[i]), 8) for i in range(len(VOICES))}
                                          | {"window": len(style_win), "used_steps": style_used.tolist()}), flush=True)
         ev = evaluate(save=(step == A.steps)); print("EVAL", json.dumps(ev), flush=True); log.write(json.dumps(ev) + "\n"); log.flush()
+        # keep one snapshot per eval so a late overfit cannot destroy the best text side (G1 may prefer
+        # an earlier step than the last one); model-only, ~17 MB each
+        torch.save({"model": model.state_dict(), "step": step, "voices": A.voices,
+                    "eval": ev}, f"{RUN}/step{step}.pt")
 
 means = np.mean(np.array(style_win), axis=0) if len(style_win) else np.zeros(len(VOICES))
 summary = {"steps": step, "window": len(style_win),

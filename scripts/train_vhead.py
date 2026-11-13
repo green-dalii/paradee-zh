@@ -62,6 +62,8 @@ ap.add_argument("--allow-voice-mismatch", action="store_true", help="do not enfo
 ap.add_argument("--style-grad-window", type=int, default=200, help="steps averaged for the per-row style gradient norms (风1 gate uses 200)")
 ap.add_argument("--assert-style-grads", action="store_true", help="fail at the end unless every style row has a >0 gradient and the rows are distinct")
 ap.add_argument("--probe-voices", action="store_true", help="assert voice=k really drives style row k (routing check, run before training)")
+ap.add_argument("--max-skips", type=int, default=20,
+                help="abort after this many consecutive non-finite losses (a NaN run otherwise burns hours silently)")
 A = ap.parse_args(); DEV = A.device; RUN = os.path.join(ROOT, f"checkpoints/vh{A.tag}"); os.makedirs(RUN, exist_ok=True)
 
 VOICES = hotstart.parse_voices(A.voices)
@@ -312,6 +314,7 @@ def style_grad_norms():
     return None if g is None else [float(g[i].norm()) for i in range(g.shape[0])]
 
 
+skips = 0
 while step < A.steps:
     asr, F0, N, au, c0, voice = collate(random.sample(train, min(A.bs, len(train))), A.seg)
     for g in opt.param_groups: g["lr"] = A.lr * sched(step)
@@ -325,6 +328,17 @@ while step < A.steps:
     if A.flat_weight > 0: lf = flat_loss(y, au); loss = loss + A.flat_weight * lf
     if A.harm_weight > 0: lh = harm_loss(y, au, F0); loss = loss + A.harm_weight * lh
     if A.mod_weight > 0: lmod = mod_loss(y, au, model.head.last["cyc"], model.head.last["uv"]); loss = loss + A.mod_weight * lmod
+    if not bool(torch.isfinite(loss)):
+        skips += 1
+        opt.zero_grad(set_to_none=True)
+        if A.gan: optD.zero_grad(set_to_none=True)
+        print(f"WARN non-finite loss at step {step + 1} loss={float(loss):.4g}; batch skipped "
+              f"({skips}/{A.max_skips})", flush=True)
+        if skips >= A.max_skips:
+            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
+            raise SystemExit(f"ABORT: {skips} consecutive non-finite losses; kept the last good weights at step {step}")
+        continue
+    skips = 0
     opt.zero_grad(); loss.backward()
     gn = style_grad_norms()                            # G0 / 风1 evidence, captured before the step
     if gn is not None:
