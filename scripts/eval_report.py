@@ -33,6 +33,12 @@ import voices as voicecfg   # teacher-shard globs follow data/config_zh.json (AG
 AI = os.path.expanduser("~/miniconda3/envs/ai/bin/python")
 PY = os.path.join(ROOT, "vendor/paradee/training/.venv/bin/python")
 
+# DTW anchors from the Paradee paper (same `common.compare` metric, reference/Paradee-*.pdf.md):
+#   teacher text side 0.12 (floor) | their student s+MLP 0.91 | their full student 0.81
+# The G1/G2 thresholds below were set in the feasibility doc BEFORE we had data and are stricter than
+# what the reference implementation itself achieves, so a DTW-only FAIL here should be read as
+# "recalibrate the threshold", not "the model is broken". See reference/research/silent-pass-audit.md
+# section 12 for the proposed calibrated values (G1 0.75 / G2 0.65) and the recommended reading order.
 GATES = {
     "G1": dict(dtw_max=0.60, dur_mae_ms_max=15.0),
     "G2": dict(dtw_max=0.40, utmos_en_min=4.2),
