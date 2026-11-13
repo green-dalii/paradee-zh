@@ -163,9 +163,10 @@ def spec_losses(y, t):
 
 model = VDecoder(head=A.head, dim=A.dim, blocks=A.blocks, n_voices=len(VOICES))   # CPU first (hotstart compares tensors)
 HREP = None
-step = 0; last = os.path.join(RUN, "last.pt"); opt = None; D = None; optD = None
+step = 0; last = os.path.join(RUN, "last.pt"); opt = None; D = None; optD = None; _resume_style = None
 if os.path.exists(last):
     ck = torch.load(last, map_location=DEV); model = model.to(DEV); model.load_state_dict(ck["model"]); step = ck["step"]
+    _resume_style = (ck.get("style_used"), ck.get("style_win"))
     opt = torch.optim.AdamW(model.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=0.01); opt.load_state_dict(ck["opt"])
     has_D = "D" in ck
     if A.gan != has_D:
@@ -325,6 +326,13 @@ print(f"{sum(p.numel() for p in model.parameters()) / 1e6:.2f}M params (head {su
       f"{model.style.shape[0]} voices, device {DEV}", flush=True)
 model.train(); t0 = time.time(); s0 = step; log = open(os.path.join(RUN, "log.jsonl"), "a")
 style_win = deque(maxlen=max(1, A.style_grad_window)); style_used = np.zeros(len(VOICES), dtype=int)
+if _resume_style:
+    _su, _sw = _resume_style
+    if _su is not None and len(_su) == len(VOICES):
+        style_used = np.array(_su, dtype=int)
+    if _sw:
+        style_win.extend(tuple(x) for x in _sw)
+    print(f"resumed style evidence: used_steps={style_used.tolist()} window={len(style_win)}", flush=True)
 
 
 def style_grad_norms():
@@ -356,7 +364,10 @@ while step < A.steps:
         print(f"WARN non-finite loss at step {step + 1} loss={float(loss):.4g}; batch skipped "
               f"({skips}/{A.max_skips})", flush=True)
         if skips >= A.max_skips:
-            save_ckpt({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
+            _ck = {"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}
+            if A.gan:                      # same keys as the periodic save, or a --gan run cannot resume
+                _ck["D"] = D.state_dict(); _ck["optD"] = optD.state_dict()
+            save_ckpt(_ck, last)
             raise SystemExit(f"ABORT: {skips} consecutive non-finite losses; kept the last good weights at step {step}")
         continue
     skips = 0
@@ -378,7 +389,8 @@ while step < A.steps:
         print(f"step {step} loss {loss.item():.4f} mel {lm.item():.4f} stft {ls.item():.4f}" + (f" adv {adv.item():.3f} fm {fm.item():.3f} d {ld.item():.3f}" if A.gan else "") + (f" phase {lp.item():.4f}" if A.phase_weight > 0 else "") + (f" flat {lf.item():.4f}" if A.flat_weight > 0 else "") + (f" harm {lh.item():.4f}" if A.harm_weight > 0 else "") + (f" mod {lmod.item():.4f}" if A.mod_weight > 0 else "") + f" {(time.time() - t0) / max(step - s0, 1):.2f}s/step", flush=True)
         if gn is not None: print("  " + " ".join(f"style_grad[{i}]={v:.3e}" for i, v in enumerate(gn)), flush=True)
     if step % 500 == 0 or step == A.steps:
-        ck = {"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}
+        ck = {"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices,
+              "style_used": style_used.tolist(), "style_win": [list(map(float, x)) for x in style_win]}
         if A.gan: ck["D"] = D.state_dict(); ck["optD"] = optD.state_dict()
         save_ckpt(ck, last)
     if step % A.eval_every == 0 or step == A.steps:

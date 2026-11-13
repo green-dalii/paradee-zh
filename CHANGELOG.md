@@ -59,6 +59,17 @@
 - MED 一并修：`corpus_gate.py` 只校验行号不校验**音色名**（现按 config 推导并断言名↔行一致）、
   `tone_check.py` 未映射桶**静默回落 row 0**（现报错）、`make_eval_set.py` 用 `v=="af_heart"` 当语言判别器（改用 `config['languages']`）
 
+### Fixed（恢复路径与外观，2026-11-13 19:50）
+- `train_text.py` / `train_vhead.py`：**续跑时 style 梯度证据丢失**。`style_used`/`style_win` 不进 ckpt，
+  续跑后 `--assert-style-grads` 只覆盖续跑那一小段 → 可能**误 FAIL 一个正确的模型**，也可能只用 20 步
+  就"证明"三桶都学到了。现写入 ckpt 并在 resume 时恢复（实测：`[12,0]` 继承后累加到 `[20,0]`；
+  vhead 同理 `[2,2]` → `[4,4]`）
+- `train_vhead.py`：NaN 中止时写的 ckpt **缺判别器状态**，导致 `--gan` 运行"重跑同一命令"报
+  resume/gan mismatch（文档化的恢复手段失效）。现在中止存档与周期存档键一致
+- `plot_training.py`：解析/绘图异常只 print 到 stdout，页面停在最后一版 → **"看板不动"与"训练卡住"
+  无法区分**。现在把异常写进 `index.html`（红字 + traceback）并落 `DASHBOARD_ERROR` 标记文件
+- `corpus_gate.py`：`total_audio` 初始化后从未累加，TOTAL 行打印空的 audio 字段（现为真实时长）
+
 ### Fixed（第二轮对抗审查的 5 个 HIGH，2026-11-13 19:20）
 > 第二轮让 subagent 专门审"今晚真会跑"的训练与门禁代码；形状仍是"不报错但结论错"，但更隐蔽
 > （都在恢复路径或汇总结论上）。完整表见 [silent-pass-audit §7](reference/research/silent-pass-audit.md)。

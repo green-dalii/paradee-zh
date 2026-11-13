@@ -270,9 +270,10 @@ model = model.to(DEV)
 nparam = sum(p.numel() for p in model.parameters())
 opt = torch.optim.AdamW(model.parameters(), lr=A.lr, weight_decay=0.01)
 sched = lambda s: min(1, s / 500) * 0.5 * (1 + math.cos(math.pi * min(s, A.steps) / A.steps))
-step = 0; last = os.path.join(RUN, "last.pt")
+step = 0; last = os.path.join(RUN, "last.pt"); _resume_style = None
 if os.path.exists(last):
     ck = torch.load(last, map_location=DEV); model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); step = ck["step"]
+    _resume_style = (ck.get("style_used"), ck.get("style_win"))
     print(f"resumed at step {step}", flush=True)
 
 
@@ -374,6 +375,16 @@ if A.eval_only:
 print(f"student {A.preset}: {nparam/1e6:.2f}M params, {model.style.shape[0]} voices, device {DEV}", flush=True)
 model.train(); t0 = time.time(); s0 = step; log = open(os.path.join(RUN, "log.jsonl"), "a")
 style_win = deque(maxlen=max(1, A.style_grad_window)); style_used = np.zeros(len(VOICES), dtype=int)
+if _resume_style:
+    # The style-evidence window used to be rebuilt from scratch on every resume, so --assert-style-grads
+    # only covered the resumed segment: a short resume could FAIL a correct model, and a long run's
+    # evidence was lost. Persist it in the checkpoint instead (audit finding M8).
+    _su, _sw = _resume_style
+    if _su is not None and len(_su) == len(VOICES):
+        style_used = np.array(_su, dtype=int)
+    if _sw:
+        style_win.extend(tuple(x) for x in _sw)
+    print(f"resumed style evidence: used_steps={style_used.tolist()} window={len(style_win)}", flush=True)
 
 
 def style_grad_norms():
@@ -405,7 +416,8 @@ while step < A.steps:
               + " ".join(f"{n}={float(v):.4g}" for n, v in zip("dur f0 n asr td".split(), ls))
               + f"; batch skipped ({skips}/{A.max_skips})", flush=True)
         if skips >= A.max_skips:
-            save_ckpt({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
+            save_ckpt({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices,
+                   "style_used": style_used.tolist(), "style_win": [list(map(float, x)) for x in style_win]}, last)
             raise SystemExit(f"ABORT: {skips} consecutive non-finite losses; kept the last good weights at step {step}")
         continue
     skips = 0
@@ -429,7 +441,8 @@ while step < A.steps:
         print(f"step {step} loss {loss.item():.4f} dur {ls[0].item():.4f} f0 {ls[1].item():.4f} n {ls[2].item():.4f} asr {ls[3].item():.4f}" + (f" td {ls[4].item():.4f}" if len(ls) > 4 else "") + f" {(time.time()-t0)/max(step-s0,1):.2f}s/step", flush=True)
         if gn is not None: log_step("  ")
     if step % 500 == 0 or step == A.steps:
-        save_ckpt({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
+        save_ckpt({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices,
+                   "style_used": style_used.tolist(), "style_win": [list(map(float, x)) for x in style_win]}, last)
         if len(glob.glob(os.path.join(ROOT, A.data_glob))) > NFILES:   # new shards appeared while training
             # held-out stays EXACTLY the list we started with: re-deriving it after a merge/rewrite could
             # pick rows that were already trained on (silently optimistic G1) -- the reviewer's M2.

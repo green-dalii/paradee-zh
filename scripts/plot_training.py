@@ -228,7 +228,18 @@ img{{max-width:100%;border:1px solid #eee;margin-top:6px}}
             try:
                 once()
             except Exception as e:
+                # a frozen page used to be indistinguishable from a stalled run: write the failure INTO
+                # the page (and a marker file) so "no update" always has a visible cause.
+                import traceback
+                tb = traceback.format_exc()
                 print("dashboard error:", e, flush=True)
+                try:
+                    err = (f"<h1 style='color:#c00'>DASHBOARD ERROR at {time.strftime('%F %T')}</h1>"
+                           f"<p>{type(e).__name__}: {e}</p><pre>{tb}</pre>")
+                    open(os.path.join(A.out, "index.html"), "w", encoding="utf-8").write(err)
+                    open(os.path.join(A.out, "DASHBOARD_ERROR"), "w", encoding="utf-8").write(tb)
+                except Exception:
+                    pass
             time.sleep(A.watch)
     else:
         once()

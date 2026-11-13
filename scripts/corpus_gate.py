@@ -179,8 +179,8 @@ def main():
     if missing:
         problems.append(("missing bucket(s)", missing, sorted(per)))
     n_total = sum(d["rows"] for d in per.values())
-    print(f"\nTOTAL rows {n_total}  audio {total_audio if total_audio else ''}"
-          f"{sum(d['audio_s'] for d in per.values())/3600:.2f} h  disk {total_bytes/1e9:.2f} GB  "
+    print(f"\nTOTAL rows {n_total}  audio {sum(d['audio_s'] for d in per.values())/3600:.2f} h  "
+          f"disk {total_bytes/1e9:.2f} GB  "
           f"problems {len(problems)}")
     os.makedirs(os.path.join(ROOT, os.path.dirname(A.out)), exist_ok=True)
     json.dump(dict(summary=summary, problems=problems[:200], n_problems=len(problems),
