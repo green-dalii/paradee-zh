@@ -174,7 +174,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
-## 8. 当前状态（2026-11-13 22:30 · **M3 训练中（第 7 次起跑，已稳定）**）
+## 8. 当前状态（2026-11-14 04:30 · **M3 ✅ + G1 已出，M4 stage1 训练中**）
 
 ### 8.0 用户已拍板的两个决策
 
@@ -190,9 +190,10 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | M0 / M1 | ✅（G0 / 证据齐全） |
 | **M2 语料** | ✅ **完成**（20:14）：zh 12000 / en 8022 / cs 4000 = **24022 行 / 45.46 h / 10.41 GB**，全部 exit=0；归并后 49 片在 `data/teacher/{zh_zf_002,en_af_heart,cs_zf_002}/` |
 | **G0b** | ✅ **PASS（0 problems）**：行数在 ±1% 内、OOV=0、voice 行正确、语速分布带内（见 §8.7 的语速门口径） |
-| **M3 文本端** | 🔄 **21:56 起跑（第 7 次）**，此前 6 次全部因环境问题夭折（见 §8.3）：现在 8000 步 bs 32、23422 train / 600 held-out、hotstart 202 张量 / 106 共享行 / 72 随机、`VOICE_PROBE` 路由正确、**2.05–2.31 s/步**、loss 1.72→**0.497**（step 750）；checkpoint 每 500 步（已有 step 500，50 MB，含 optimizer + style 证据） |
+| **M3 文本端** | ✅ **03:31:12 训完 8000 步**（2.3 s/步，loss 1.72→0.30）：`STYLE_GRAD_ASSERT ok`、两音色 `used_steps=[8000,8000]`、12 句训练内评测 `dur_mae 3.74 ms / dtw 0.685 / f0_rmse 51 Hz` |
+| **G1（600 句 × 3 桶）** | ✅ 04:07 出报告（`out/eval/g1/report.md`）：`dur_mae` **3.74 ms PASS**、style 两行分离 **PASS**、`dtw` **0.8315 FAIL**（门 0.60；论文自己学生 0.91 → **门槛校准问题**，见 §8.6 与 [silent-pass-audit §12](reference/research/silent-pass-audit.md)）。绝对指标：UTMOS **4.12/4.46/3.83**（teacher 4.19/4.52/3.94）、说话人相似度比值 **1.06–1.08**、CER 仅高 +0.7~1.7 pp、混读召回 0.69（teacher 0.767）、**声调错误 8.6%**（G3 门 ≤3%，弱项） |
+| **M4 vhead** | 🔄 **04:07:46 起跑**（水位 2.0）：stage1 20k 步 **0.33 s/步**（很快）；step 2500 首次评测 **DTW 0.5982**（已优于论文完整学生 0.81）；ETA stage1 ≈06:00、stage2 GAN ≈07:20、G2 ≈07:40 |
 | **自动续跑** | ✅ `scripts/watch_m3.sh`（pid 84358）：M3 若被 OS 杀掉，60 s 内**从最近 checkpoint 自动重启**（最多 6 次），最多丢 500 步 ≈17 min；**M3 完成后会自动拉起 G1→M4→G2 的看门狗**，整夜无需人工 |
-| G1 / M4 | 🔜 M3 到 8000 步后：G1 报告（**先验 ckpt step==8000**，否则 NOT MEASURED）→ M4 两阶段 → G2。**M3 完成前不要起 M4**（两者共享显存，曾因此互相打死） |
 | 看板 | ✅ `plot_training.py --watch 300`（pid 69482），已有 `text_side (M3)` 曲线 |
 
 **恢复后第一件事**：`tail -5 .tmp/logs/m2_voice.log .tmp/logs/chain.log`，确认 zh/cs 还在合成或已进入 M3。**不要**再启动第二份合成（会打满 swap）。
