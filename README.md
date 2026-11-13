@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | ✅ **M0 / M1 完成**（G0 通过、导出+int8+部署链路已验证）｜🔄 **M2** 按新音色 `zf_002` 重合成 24k 句 —— 见 [ROADMAP](ROADMAP.md) |
+| 状态 | ✅ **M0 / M1**（G0、导出+int8+部署链路已验证）｜✅ **M2 语料完成 + G0b PASS**（24022 行 / 45.46 h / 10.41 GB）｜🔄 **M3 文本端训练中** —— 见 [ROADMAP](ROADMAP.md) |
 | 主线路线 | **R2 热启动**：双教师语料 + 从 Paradee v1.3 权重继续训练（不是从零） |
 | 目标产物 | `models/paradee_zh_en_int8.onnx`，≈8.5 MB，2 音色：`af_heart`(en, 行0) / `zf_002`(zh, 行1) |
 | 词表 | 直接沿用 `Kokoro-82M-v1.1-zh` 的 178 槽位（中英共用，无需并集） |
@@ -77,10 +77,18 @@ CER 依赖 `sherpa-onnx`，装在 conda 的 `ai` 环境（不是训练 venv）�
 ## 当前进度一句话
 
 M0/M1 已收口（560 句闭环、热启动 strict load、voice 路由证明、fp32/int8 导出 + ONNX↔PyTorch 逐字节等价 +
-端侧 G2P 一致性门，证据见 [m0-baseline](reference/research/m0-baseline.md)）；M2 正在按**新音色 `zf_002`**
-重合成 zh+cs（en 桶复用），4 进程 ≈3.7 h。**下一步**：M2 收尾 → G0b → M3 文本端训练 → G1 → M4 → G2，
-全部由看门狗脚本无人值守串起来。音色决策证据见 [data-eval](reference/research/data-eval.md) §F，
-换音色暴露的静默缺陷与修法见 [silent-pass-audit](reference/research/silent-pass-audit.md)。详见 [ROADMAP §5](ROADMAP.md)。
+端侧 G2P 一致性门，证据见 [m0-baseline](reference/research/m0-baseline.md)）。
+
+**M2 已完成**：按新音色 `zf_002` 合成 **24,022 行 / 45.46 h / 10.41 GB**（zh 12000 / en 8022 / cs 4000），
+**G0b 语料门 0 problems**（OOV=0、voice 行正确、语速分布带内）。音色为什么换：`zf_002` 比原 `zf_001`
+在两套测试料上 UTMOS 分别 **+0.49 / +0.42**（[data-eval](reference/research/data-eval.md) §F）。
+
+**M3 文本端正在训练**（8000 步 × bs 32，2.2–2.3 s/步），完成后自动出 **G1** 报告 → **M4** 解码器两阶段 →
+**G2** 报告，全部由看门狗脚本无人值守串起来（`scripts/watch_m3.sh` 负责"死了就续跑 + 跑完接力"）。
+训练曲线实时看 `out/reports/dashboard/index.html`。
+
+这一夜踩过的坑（六次训练夭折、两处静默通过、`done` 行契约等）全部记在
+[silent-pass-audit](reference/research/silent-pass-audit.md)，**下次不用重踩**。详见 [ROADMAP §5](ROADMAP.md)。
 
 > ⚠️ 实测提醒：热启动的 v1.3 解码器**完全不会说中文**（中文 CER >100%，听到的是英语腔），
 > 所以 M4 不是"微调"而是"重学中文音色"。不要拿热启动权重出试听给用户。
