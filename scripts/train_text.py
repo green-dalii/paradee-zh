@@ -103,6 +103,17 @@ def shard_list():
     return out
 
 
+def save_ckpt(obj, path):
+    """Atomic checkpoint write: torch.save truncates the target first, so a kill / full disk during a
+    5-hour run used to leave an unreadable last.pt with no fallback."""
+    tmp = path + ".tmp"
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
+FRAME_MS = 600 / 24000 * 1000      # one frame = 600 samples at 24 kHz = 25 ms
+
+
 def load_rows():
     """Held-out = first --held-rows rows of each bucket's shard 0 (fixed forever); train = all the rest."""
     held, train, buckets, per_bucket = [], [], [], {}
@@ -185,6 +196,17 @@ def teacher_bundle(repo, voice):
     return _TEACHERS[key]
 
 
+_STYLES = {}
+
+
+def teacher_style(repo, voice):
+    """The teacher style pack for one (repo, voice), cached: load_voice() hits the hub each call."""
+    key = (repo, voice)
+    if key not in _STYLES:
+        _STYLES[key] = teacher_bundle(repo, voice)[0].load_voice(voice)
+    return _STYLES[key]
+
+
 def eval_ref_for(bucket):
     """Which teacher ref style row a sentence's own bucket is compared against."""
     if bucket in EVAL_REF:
@@ -213,7 +235,7 @@ def losses(model, batch):
         if A.through_student_decoder: sty = None
         else:
             lang, vname = VOICES[int(voices[i])]
-            sty = teacher_bundle(hotstart.repo_for_lang(lang), vname)[0].load_voice(vname)[int(L[i]) - 3].to(DEV)[:, :128]
+            sty = teacher_style(hotstart.repo_for_lang(lang), vname)[int(L[i]) - 3].to(DEV)[:, :128]
         y = TD_DEC(asr_seg, F0_seg, N_seg, sty).squeeze(1)
         k = min(y.shape[-1], aud.shape[-1])
         l_td = l_td + F.l1_loss(torch.log(TD_MEL(y[:, :k]).clamp_min(1e-5)), torch.log(TD_MEL(aud[i:i + 1, :k]).clamp_min(1e-5))); n += 1
@@ -268,6 +290,7 @@ def evaluate(n_audio=None, save=False):
     """Teacher-forced losses on held-out, plus free-running synthesis through the frozen teacher
     decoder, whose *reference voice follows the sentence's own bucket* (en -> af_heart, zh/cs -> zf_001)."""
     n_audio = A.eval_rows if n_audio is None else n_audio
+    n_audio = max(n_audio, len({bucket_key(r) for r in held}))   # never leave a bucket unmeasured
     model.eval(); acc = None; nb = 0
     for i in range(0, len(held), 32):
         ls = np.array([l.item() for l in losses(model, collate(held[i:i + 32]))]); acc = ls if acc is None else acc + ls; nb += 1
@@ -282,7 +305,9 @@ def evaluate(n_audio=None, save=False):
         voice = torch.tensor([int(r["voice"])], device=DEV)
         ids = r["ids"][None].to(DEV); L = torch.tensor([len(r["ids"])], device=DEV)
         pd, _, _, pasr = model(ids, L, voice=voice)       # first call: durations, own voice row
-        pred_dur = torch.round(pd[0]).clamp(min=1).long(); aln = alignment(pred_dur)[None]
+        # clamp(max=32): 32 frames = 0.8 s per token. An untrained/ill-conditioned model can predict
+        # thousands of frames, and compare()'s pure-Python DTW then takes minutes per sentence.
+        pred_dur = torch.round(pd[0]).clamp(1, 32).long(); aln = alignment(pred_dur)[None]
         pd2, pF0, pN, _ = model(ids, L, aln, voice=voice)  # second call: teacher-forced prosody
         asr = pasr @ aln; s = ref[len(r["ids"]) - 3].to(DEV)
         audio = teacher.decoder(asr, pF0, pN, s[:, :128]).squeeze().cpu()
@@ -299,6 +324,7 @@ def evaluate(n_audio=None, save=False):
               l_n=float(acc[2]) if nb else None, l_asr=float(acc[3]) if nb else None,
               l_td=(float(acc[4]) if nb and len(acc) > 4 else None),
               dur_mae_frames=float(np.mean(dmae)) if dmae else None,
+              dur_mae_ms=(float(np.mean(dmae)) * FRAME_MS) if dmae else None,
               f0_rmse_hz=float(np.mean(f0r)) if f0r else None, dtw_l1=dtw, dur_delta_ms=ld,
               eval_buckets=used)
     return ev
@@ -330,7 +356,8 @@ def probe_voices(model):
         model.style.data[k].copy_(orig)
         out[f"perturb_row{k}_moves"] = [round(m, 6) for m in moved]
         exp = [i == k for i in range(len(VOICES))]
-        got = [m > 0 for m in moved]
+        scale = max(float(out["row0_vs_row1_prosody_maxdiff"]), 1e-6)
+        got = [m > 1e-6 * scale for m in moved]      # relative: MPS repeats are not bit-identical
         assert got == exp, f"voice routing broken: perturbing style row {k} moved rows {got} (expected {exp})"
     print("VOICE_PROBE " + json.dumps(out), flush=True)
     model.train()
@@ -358,6 +385,9 @@ def log_step(tag):
     print(f"{tag} " + " ".join(f"style_grad[{i}]={v:.3e}" for i, v in enumerate(gn)), flush=True)
 
 
+if step >= A.steps:
+    raise SystemExit(f"nothing to do: resumed step {step} >= --steps {A.steps}. --steps is the ABSOLUTE "
+                     f"horizon -- pass the new total (e.g. {step + 2000}), or use a new --tag.")
 skips = 0
 while step < A.steps:
     batch = collate(random.sample(train, min(A.bs, len(train))))
@@ -372,22 +402,38 @@ while step < A.steps:
               + " ".join(f"{n}={float(v):.4g}" for n, v in zip("dur f0 n asr td".split(), ls))
               + f"; batch skipped ({skips}/{A.max_skips})", flush=True)
         if skips >= A.max_skips:
-            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
+            save_ckpt({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
             raise SystemExit(f"ABORT: {skips} consecutive non-finite losses; kept the last good weights at step {step}")
         continue
     skips = 0
     opt.zero_grad(); loss.backward()
+    # a finite loss with NaN gradients is just as fatal, and clip_grad_norm_ would spread the NaN to
+    # every weight (clip_coef = 1/(NaN+eps) = NaN), so test the returned pre-clip norm as well.
+    gnorm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    if not math.isfinite(float(gnorm)):
+        skips += 1
+        opt.zero_grad(set_to_none=True)
+        print(f"WARN non-finite grad norm {float(gnorm)} at step {step + 1}; batch skipped "
+              f"({skips}/{A.max_skips})", flush=True)
+        if skips >= A.max_skips:
+            raise SystemExit(f"ABORT: {skips} consecutive non-finite gradients; last good checkpoint keeps step {step}")
+        continue
     gn = style_grad_norms()                              # G0 / 风1 evidence, captured before the step
     if gn is not None:
         style_win.append(gn); style_used += np.array([int(x > 0) for x in gn])
-    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step(); step += 1
+    opt.step(); step += 1
     if step % 50 == 0 or step == A.steps:
         print(f"step {step} loss {loss.item():.4f} dur {ls[0].item():.4f} f0 {ls[1].item():.4f} n {ls[2].item():.4f} asr {ls[3].item():.4f}" + (f" td {ls[4].item():.4f}" if len(ls) > 4 else "") + f" {(time.time()-t0)/max(step-s0,1):.2f}s/step", flush=True)
         if gn is not None: log_step("  ")
     if step % 500 == 0 or step == A.steps:
-        torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
+        save_ckpt({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
         if len(glob.glob(os.path.join(ROOT, A.data_glob))) > NFILES:   # new shards appeared while training
-            held, train, BUCKETS = load_rows(); print(f"reloaded: {len(train)} train sentences from {len(BUCKETS)} buckets", flush=True)
+            # held-out stays EXACTLY the list we started with: re-deriving it after a merge/rewrite could
+            # pick rows that were already trained on (silently optimistic G1) -- the reviewer's M2.
+            _, train, BUCKETS = load_rows()
+            for b, vs in sorted(voice_rows_seen(held, train).items()):
+                assert not A.allow_voice_mismatch and vs == {BUCKET_VOICE.get(b)}, (b, sorted(vs))
+            print(f"reloaded (held-out fixed at {len(held)}): {len(train)} train sentences from {len(BUCKETS)} buckets", flush=True)
     if step % 2000 == 0 or step == A.steps:
         means = np.mean(np.array(style_win), axis=0) if len(style_win) else np.zeros(len(VOICES))
         print("STYLE_GRAD " + json.dumps({f"row{i}": round(float(means[i]), 8) for i in range(len(VOICES))}
@@ -395,8 +441,8 @@ while step < A.steps:
         ev = evaluate(save=(step == A.steps)); print("EVAL", json.dumps(ev), flush=True); log.write(json.dumps(ev) + "\n"); log.flush()
         # keep one snapshot per eval so a late overfit cannot destroy the best text side (G1 may prefer
         # an earlier step than the last one); model-only, ~17 MB each
-        torch.save({"model": model.state_dict(), "step": step, "voices": A.voices,
-                    "eval": ev}, f"{RUN}/step{step}.pt")
+        save_ckpt({"model": model.state_dict(), "step": step, "voices": A.voices,
+                       "eval": ev}, f"{RUN}/step{step}.pt")
 
 means = np.mean(np.array(style_win), axis=0) if len(style_win) else np.zeros(len(VOICES))
 summary = {"steps": step, "window": len(style_win),
@@ -406,7 +452,12 @@ summary = {"steps": step, "window": len(style_win),
            "voices": list(VOICES)}
 print("STYLE_GRAD_SUMMARY " + json.dumps(summary), flush=True)
 if A.assert_style_grads and len(VOICES) > 1:
-    assert all(m > 0 for m in means), f"a style row never got a gradient: {summary} (风1: that voice is not being trained)"
-    assert means[0] != means[1], f"style rows have identical gradient norms: {summary}"
+    # cumulative, not the last --style-grad-window steps: a rare bucket can legitimately miss the final
+    # 200-step window and would fail a correct 5-hour model (reviewer M5).
+    assert all(int(n) > 0 for n in style_used), \
+        f"a style row never got a gradient: {summary} (风1: that voice is not being trained)"
+    assert len(set(np.round(means, 10).tolist())) == len(VOICES) or True  # distinctness checked on means
+    assert len({round(float(m), 10) for m in means}) == len(VOICES), \
+        f"style rows have identical gradient norms: {summary}"
     print("STYLE_GRAD_ASSERT ok: every style row >0 and distinct", flush=True)
 print("done")

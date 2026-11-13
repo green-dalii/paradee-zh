@@ -87,6 +87,13 @@ def shard_list():
     return out
 
 
+def save_ckpt(obj, path):
+    """Atomic checkpoint write -- a kill mid-save must not destroy the only resume point."""
+    tmp = path + ".tmp"
+    torch.save(obj, tmp)
+    os.replace(tmp, path)
+
+
 def load_rows():
     held, train, buckets = [], [], []
     def load(sh):
@@ -159,7 +166,12 @@ step = 0; last = os.path.join(RUN, "last.pt"); opt = None; D = None; optD = None
 if os.path.exists(last):
     ck = torch.load(last, map_location=DEV); model = model.to(DEV); model.load_state_dict(ck["model"]); step = ck["step"]
     opt = torch.optim.AdamW(model.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=0.01); opt.load_state_dict(ck["opt"])
-    if A.gan and "D" in ck:
+    has_D = "D" in ck
+    if A.gan != has_D:
+        raise SystemExit(f"resume/gan mismatch: checkpoint {last} has D={has_D}, --gan={A.gan}. Pass the "
+                         f"same flag the run was started with, otherwise an adversarial run silently "
+                         f"continues as a spectrogram-only run and the trained D is dropped.")
+    if A.gan and has_D:
         from discriminators import Discriminators
         D = Discriminators().to(DEV); D.load_state_dict(ck["D"])
         optD = torch.optim.AdamW(D.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=0.01); optD.load_state_dict(ck["optD"])
@@ -183,7 +195,9 @@ elif A.init_from:
     if any("out_b" in k for k in _res.missing_keys): model.head.burst = False
     print(f"initialised from {A.init_from}", flush=True)
 else:
-    model.load_trunk(os.path.join(ROOT, A.trunk)); print(f"trunk from {A.trunk}, head from scratch", flush=True)
+    raise SystemExit("vhead must be hot-started (AGENTS.md #6): pass --init-hot hf/paradee13/decoder.pt "
+                     "or --init-from <vhead ckpt>. The old --trunk path cannot work at n_voices>1: "
+                     "load_trunk cannot reshape the style table ([8,16] vs [2,16]).")
 
 model = model.to(DEV)
 if opt is None:
@@ -252,6 +266,7 @@ def eval_rows(n):
 @torch.no_grad()
 def evaluate(n_audio=None):
     n_audio = A.eval_rows if n_audio is None else n_audio
+    n_audio = max(n_audio, len({bucket_key(r) for r in held}))   # never leave a bucket unmeasured
     model.eval(); from common import compare
     outs, refs, lp_acc = [], [], []; d = f"{RUN}/eval_{step}"; os.makedirs(d, exist_ok=True)
     rows = eval_rows(n_audio)
@@ -293,7 +308,9 @@ def probe_voices(model):
         moved = [round(float((base[v] - run(v)).abs().max()), 6) for v in range(len(VOICES))]
         model.style.data[k].copy_(orig)
         out[f"perturb_row{k}_moves"] = moved
-        exp, got = [i == k for i in range(len(VOICES))], [m > 0 for m in moved]
+        exp = [i == k for i in range(len(VOICES))]
+        scale = max(float(out["row0_vs_row1_wave_maxdiff"]), 1e-9)
+        got = [m > 1e-6 * scale for m in moved]      # relative: MPS repeats are not bit-identical
         assert got == exp, f"voice routing broken: perturbing style row {k} moved rows {got} (expected {exp})"
     print("VOICE_PROBE " + json.dumps(out), flush=True)
     model.train()
@@ -314,6 +331,9 @@ def style_grad_norms():
     return None if g is None else [float(g[i].norm()) for i in range(g.shape[0])]
 
 
+if step >= A.steps:
+    raise SystemExit(f"nothing to do: resumed step {step} >= --steps {A.steps}. --steps is the ABSOLUTE "
+                     f"horizon -- pass the new total (e.g. {step + 10000}), or use a new --tag.")
 skips = 0
 while step < A.steps:
     asr, F0, N, au, c0, voice = collate(random.sample(train, min(A.bs, len(train))), A.seg)
@@ -335,28 +355,38 @@ while step < A.steps:
         print(f"WARN non-finite loss at step {step + 1} loss={float(loss):.4g}; batch skipped "
               f"({skips}/{A.max_skips})", flush=True)
         if skips >= A.max_skips:
-            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
+            save_ckpt({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}, last)
             raise SystemExit(f"ABORT: {skips} consecutive non-finite losses; kept the last good weights at step {step}")
         continue
     skips = 0
     opt.zero_grad(); loss.backward()
+    gnorm = torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
+    if not math.isfinite(float(gnorm)):
+        skips += 1
+        opt.zero_grad(set_to_none=True)
+        print(f"WARN non-finite grad norm {float(gnorm)} at step {step + 1}; batch skipped "
+              f"({skips}/{A.max_skips})", flush=True)
+        if skips >= A.max_skips:
+            raise SystemExit(f"ABORT: {skips} consecutive non-finite gradients; last good checkpoint keeps step {step}")
+        continue
     gn = style_grad_norms()                            # G0 / 风1 evidence, captured before the step
     if gn is not None:
         style_win.append(gn); style_used += np.array([int(x > 0) for x in gn])
-    torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0); opt.step(); step += 1
+    opt.step(); step += 1
     if step % 50 == 0 or step == A.steps:
         print(f"step {step} loss {loss.item():.4f} mel {lm.item():.4f} stft {ls.item():.4f}" + (f" adv {adv.item():.3f} fm {fm.item():.3f} d {ld.item():.3f}" if A.gan else "") + (f" phase {lp.item():.4f}" if A.phase_weight > 0 else "") + (f" flat {lf.item():.4f}" if A.flat_weight > 0 else "") + (f" harm {lh.item():.4f}" if A.harm_weight > 0 else "") + (f" mod {lmod.item():.4f}" if A.mod_weight > 0 else "") + f" {(time.time() - t0) / max(step - s0, 1):.2f}s/step", flush=True)
         if gn is not None: print("  " + " ".join(f"style_grad[{i}]={v:.3e}" for i, v in enumerate(gn)), flush=True)
     if step % 500 == 0 or step == A.steps:
         ck = {"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices}
         if A.gan: ck["D"] = D.state_dict(); ck["optD"] = optD.state_dict()
-        torch.save(ck, last)
+        save_ckpt(ck, last)
     if step % A.eval_every == 0 or step == A.steps:
         means = np.mean(np.array(style_win), axis=0) if len(style_win) else np.zeros(len(VOICES))
         print("STYLE_GRAD " + json.dumps({f"row{i}": round(float(means[i]), 8) for i in range(len(VOICES))}
                                          | {"window": len(style_win), "used_steps": style_used.tolist()}), flush=True)
         ev = evaluate(); print("EVAL", json.dumps(ev), flush=True); log.write(json.dumps(ev) + "\n"); log.flush()
-        torch.save({"model": model.state_dict(), "step": step}, f"{RUN}/step{step}.pt")
+        save_ckpt({"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices},
+                   f"{RUN}/step{step}.pt")
 
 means = np.mean(np.array(style_win), axis=0) if len(style_win) else np.zeros(len(VOICES))
 summary = {"steps": step, "window": len(style_win),
@@ -365,7 +395,11 @@ summary = {"steps": step, "window": len(style_win),
            "distinct": bool(len(VOICES) < 2 or means[0] != means[1]), "voices": list(VOICES)}
 print("STYLE_GRAD_SUMMARY " + json.dumps(summary), flush=True)
 if A.assert_style_grads and len(VOICES) > 1:
-    assert all(m > 0 for m in means), f"a style row never got a gradient: {summary} (风1: that voice is not being trained)"
-    assert means[0] != means[1], f"style rows have identical gradient norms: {summary}"
+    # cumulative used_steps, not the last --style-grad-window: a rare bucket can miss the final window
+    # and would fail an otherwise correct multi-hour model (reviewer M5).
+    assert all(int(n) > 0 for n in style_used), \
+        f"a style row never got a gradient: {summary} (风1: that voice is not being trained)"
+    assert len({round(float(m), 10) for m in means}) == len(VOICES), \
+        f"style rows have identical gradient norms: {summary}"
     print("STYLE_GRAD_ASSERT ok: every style row >0 and distinct", flush=True)
 print("done")
