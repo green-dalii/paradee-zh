@@ -66,6 +66,15 @@
   （adv/fm/d）正常下降，ckpt 键 `['D','model','opt','optD','step','style_used','style_win','voices']`
   → **可续跑**（M1 的修复生效）
 
+### Fixed（M3 连续两次 MPS OOM，2026-11-13 20:57）
+- `run_m2_m3_chain.sh` 在 M3 前 `export PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0`。两次 OOM 的原文是
+  `MPS allocated 4.19 GiB, other allocations 38.24 GiB, max allowed 42.43 GiB` —— 预算被"系统级统一
+  内存占用"吃光，与机器真实空闲（18.3 GB）无关，所以无论 bs 调多小都可能随时撞线。解除软上限后
+  第三次起跑顺利越过 step 250（此前两次都死在 ~130）
+- 同时清掉 20:17 被误启动的 M4 留下的 `checkpoints/vh_zh_en`（step 500/1000）：留着会让真正的 M4
+  走 resume 而不是热启动，绕开 AGENTS #6 的已验证路径
+- 复盘见 [silent-pass-audit §9](reference/research/silent-pass-audit.md)（含"杀进程 ≠ 内存立刻回来"）
+
 ### Fixed（恢复路径与外观，2026-11-13 19:50）
 - `train_text.py` / `train_vhead.py`：**续跑时 style 梯度证据丢失**。`style_used`/`style_win` 不进 ckpt，
   续跑后 `--assert-style-grads` 只覆盖续跑那一小段 → 可能**误 FAIL 一个正确的模型**，也可能只用 20 步

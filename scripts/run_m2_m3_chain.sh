@@ -43,7 +43,14 @@ if ! $PY scripts/corpus_gate.py --glob 'data/teacher/*/shard_*.pt' --expect 'zh=
 fi
 grep -E "^zh|^en|^cs|^TOTAL" "$L/m2_gate.log" | tee -a "$L/chain.log"
 
-say "step 4/4 M3 text-side training (8000 steps, bs 32, hot start, 2 voices)"
+# The MPS allocator's budget is (max allowed) - (other allocations), and on this machine "other
+# allocations" sits at ~38 GiB because it counts system-wide unified memory, leaving only ~4.2 GiB for
+# our tensors no matter how much RAM is actually free. M3 peaks at ~4.19 GiB -> it died twice at
+# ~step 130 with "MPS allocated 4.19 GiB, other allocations 38.24 GiB, max allowed 42.43 GiB" while the
+# system still had 18 GB free. The error message's own advice is to drop the cap; our real need is small
+# (~5 GB) and 18 GB is free, so raising it cannot thrash the machine.
+export PYTORCH_MPS_HIGH_WATERMARK_RATIO=${PYTORCH_MPS_HIGH_WATERMARK_RATIO:-0.0}
+say "step 4/4 M3 text-side training (8000 steps, bs 32, hot start, 2 voices; MPS watermark ratio=$PYTORCH_MPS_HIGH_WATERMARK_RATIO)"
 $PY scripts/train_text.py s+mlp --steps 8000 --bs 32 \
     --data-glob 'data/teacher/*/shard_*.pt' --voices "$VOICES" \
     --init-hot hf/paradee13/text_side.pt --probe-voices --assert-style-grads \
