@@ -92,6 +92,13 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `asr_zh_cer.py` | 中文 CER（sherpa-onnx Paraformer-zh，**用 conda ai 环境跑**） | `~/miniconda3/envs/ai/bin/python` |
 | `utmos_score.py` | UTMOS22 ONNX 打分（训练 venv 即可） | 中文只做相对比较 |
 | `listen_pack.py` | 试听包（教师抽样 / student-teacher 对 / 同文本切换音色） | 每个门都产出音频 |
+| `corpus_gate.py` | **G0b**：行数/时长/磁盘/字段契约/字每秒/音素长度/OOV/voice 归属一把过 | M2 收尾必跑 |
+| `spk_sim.py` | CAM++ 说话人相似度 + **自相似基线**（conda `ai` 环境） | 必须报相对值 |
+| `whisper_cs.py` | 混读：Whisper 转写 + 中文 CER + **英文词召回**（conda `ai` 环境） | 含 t2s |
+| `tone_check.py` | 声调：F0 轮廓斜率方向一致率 + 轮廓相关（ASR 测不出声调） | 需要训练过的 text 端 |
+| `save_hotstart_pair.py` | 用热启动两半造 2 音色 checkpoint，用于**训练前**验证导出链路 | M1.4 去风险 |
+| `export_paradee_zh_en.py` | 导出 fp32 + int8 ONNX（`durations` 为显式第二输出） | M6 |
+| `paradee_zh.py` | 纯 onnxruntime 中英运行时（中文 G2P + en_callable + 推理期 OOV 断言 + 时间戳） | 部署 |
 
 ### 5.1 命令
 
@@ -154,6 +161,8 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 
 ## 8. 当前状态
 
-✅ **M0**（G0 通过，证据 [m0-baseline](reference/research/m0-baseline.md)）｜🔄 **M1**（1.1–1.3 ✅，缺 1.4 导出/部署、1.5 评测补齐）｜🔄 **M2**（语料合成中，`scripts/run_m2_corpus.sh`）
+✅ **M0**（G0，证据 [m0-baseline](reference/research/m0-baseline.md)）｜✅ **M1**（证据 [m1-code-evidence](reference/research/m1-code-evidence.md)）｜🔄 **M2**（4 进程合成中，实测 2.7×/进程，ETA ≈3.9 h）
 
-下一步动作只看 [ROADMAP §5](ROADMAP.md)：M2 收尾 → M1 收尾 → M3。
+下一步动作只看 [ROADMAP §5](ROADMAP.md)：M2 收尾（`corpus_gate.py` 过 G0b）→ M3。
+
+⚠️ **M2 期间不要跑并发重活**（ONNX 导出/评测/训练）：4 个合成进程占 8.8 GB，再加重活会把 15 GB swap 打满，吞吐从 2.7× 掉到 1×。

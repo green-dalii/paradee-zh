@@ -1657,136 +1657,362 @@ def _fill_frame(rng, frame, pools):
     return text
 
 
-def build_cs(n=4000, seed=SEED, dedup_thresh=0.9, log=print):
-    rng = random.Random(seed + 17)
-    stats = collections.Counter()
-    domains = list(CS_DOMAINS)
+# --------------------------------------------------------------------------------------
+# cs, density-layered: 1400 single-term + 1400 dual-term + 1200 triple-term = 4000
+#
+# Why the rebuild: the first cs version carried ~1 english term per sentence, but the
+# project's acceptance golden sentence ("帮我 check 一下 latency，如果超过两百毫秒就先回滚。")
+# has two, and G3 measures english-word recall on multi-term sentences.  A model that only
+# ever saw one term per sentence cannot pass that, so the bucket now has a term-density ladder.
+#
+# Gates (the old "latin character ratio 5%-35%" gate is replaced - it is incompatible with
+# 2-3 terms per sentence, and it was never the physically meaningful number):
+#   (a) 6-45 hanzi
+#   (b) exactly 1/2/3 distinct english terms, each >=2 letters, no repeat inside a sentence
+#   (c) multi-term sentences: every chinese run *between* terms >=4 hanzi, and a non-empty
+#       head/tail chinese run >=4 hanzi (no "中文词 英 中文词 英" machine gun).  A term may
+#       sit at the very start/end of the sentence - required by the position gate (e).
+#   (d) phoneme-level english share <=40%:  sum(len(g2p(term))) / len(g2p(sentence)),
+#       both measured through the *same* zh.ZHG2P(en_callable=...) the teacher will use
+#   (e) english at sentence start / middle / end, each >=15% of the 4000 rows
+#   (f) 3-gram minhash dedupe J=0.9 (template renders differ only by terms, see
+#       --cs-dedup-thresh; residual pairs are re-checked with exact Jaccard)
+#   (g) full-bucket G2P OOV == 0 with en_callable on
+# --------------------------------------------------------------------------------------
+CS_MULTI_FRAMES = {
+    2: [
+        "今天上午先看 {N1}，下午再一起看 {N2}。",
+        "{N1} 我今天上午看过了，{N2} 下午再一起看。",
+        "下午先把 {N1} 先放一放，{N2} 明天再说。",
+        "这件小事 {N1} 就先放着，{N2} 明天再一起看。",
+        "今天上午把 {N1} 都弄完了，{N2} 还得再看看。",
+        "{N1} 的事已经弄完了，{N2} 明天再一起看。",
+        "我上午先看 {N1} 一遍，下午再研究 {N2}。",
+        "今天下午把 {N1} 弄完就行，{N2} 明天再补上。",
+        "{N1} 今天先不看了，{N2} 明天再一起看。",
+        "今天早上先把 {N1} 过了一遍，{N2} 还没来得及看。",
+        "刚才说到 {N1}，那我们顺便也看一下 {N2}。",
+        "今天要是 {N1} 有问题的话，{N2} 明天就得重新弄。",
+        "上午先看 {N1} 的风险，下午再一起看 {N2} 的影响有多大。",
+        "我们今天把 {N1} 的事先定下来，{N2} 下午再一起过。",
+        "开会之前把 {N1} 仔细看完，{N2} 会后再一起过。",
+        "{N1} 今天先放一放，{N2} 我们下午再一起看。",
+        "我上午先把 {N1} 看完了，下午再一起看 {N2}。",
+        "今天先把 {N1} 就先放一放，明天再一起看 {N2}。",
+        "下午先看 {N1}，明天再一起看 {N2}。",
+        "{N1} 我已经看过了，明天再仔细看 {N2}。",
+    ],
+    3: [
+        "{N1} 上午先过一遍，{N2} 下午再看看，{N3} 明天再说。",
+        "今天上午先看 {N1}，下午再把 {N2} 重新过一遍，{N3} 明天再说。",
+        "我上午把 {N1} 弄完了，下午再把 {N2} 重新弄一遍，{N3} 明天一起弄。",
+        "上午先看 {N1}，下午再把 {N2} 弄完再说，{N3} 等有空再说。",
+        "{N1} 已经看过了，{N2} 下午一起看，{N3} 明天再说。",
+        "今天先把 {N1} 就先放一放，{N2} 也先别动，{N3} 明天再说。",
+        "{N1} 今天先放着，{N2} 明天再一起看，{N3} 后天再说。",
+        "今天上午看 {N1} 的时候，顺便也把 {N2} 看了，然后 {N3} 下午再一起过。",
+        "这周先把 {N1} 弄完再说，{N2} 下周再看，{N3} 月底之前再定。",
+        "{N1} 我已经看过了，{N2} 你下午看一下，{N3} 明天再说。",
+        "今天下午把 {N1} 先弄完再说，{N2} 明天上午再对一遍，{N3} 月底之前必须定。",
+        "今天上午把 {N1} 看完了以后，{N2} 还没开始动，{N3} 明天再说。",
+        "上午先过 {N1}，下午再看 {N2}，明天再一起看 {N3}。",
+        "今天先看 {N1}，下午再看 {N2}，明天再一起过 {N3}。",
+        "{N1} 今天先放着，{N2} 明天再看，后天再一起看 {N3}。",
+        "我们先看 {N1}，再看一下 {N2}，明天再仔细看 {N3}。",
+    ],
+}
+# 1400 / 1400 / 1200.  sinlge-term rows can only be start/mid (the hand-written templates
+# almost never end on the term), so dual/triple carry the end coverage.
+CS_LAYERS = ((1, 1400), (2, 1400), (3, 1200))
+CS_POS_QUOTA = {
+    1: {"start": 320, "mid": 1080, "end": 0},
+    2: {"start": 300, "mid": 600, "end": 500},
+    3: {"start": 260, "mid": 480, "end": 460},
+}
 
-    # ---- 1) hand-written templates, each rendered exactly 3x with 3 distinct terms ----
-    for dom in domains:
-        d = CS_DOMAINS[dom]
-        # duplicate terms would render duplicate sentences (same template, same word)
-        d["nouns"] = list(dict.fromkeys(d["nouns"]))
-        d["verbs"] = list(dict.fromkeys(d["verbs"]))
-        tpls = d["templates"]
-        if len(tpls) != 100:
-            raise SystemExit(f"[cs] domain {dom} has {len(tpls)} templates, expected 100")
-        if len(set(tpls)) != len(tpls):
-            raise SystemExit(f"[cs] domain {dom} has duplicate templates")
-        n_terms = len(set(d["nouns"]) | set(d["verbs"]))
-        if not (30 <= n_terms <= 80):
-            raise SystemExit(f"[cs] domain {dom} has {n_terms} unique terms, expected 30-80")
-        for t in d["nouns"] + d["verbs"]:
-            if not TERM_OK_RE.match(t):
-                raise SystemExit(f"[cs] bad term {t!r} in {dom} (digits/symbols break G2P)")
 
-    tpl_rows = []
-    tpl_short = []
-    for dom in domains:
+class _Phoner:
+    """Everything that needs the real G2P frontend: cached sentence phonemes, per-term
+    english phoneme length, and the phoneme-level english share."""
+
+    def __init__(self):
+        self.en = make_en_callable()
+        self.zh = make_zh_g2p(self.en)      # zh frontend + en_callable: the cs teacher path
+        self._term_len = {}
+        self._ps = {}
+
+    def term_len(self, term):
+        if term not in self._term_len:
+            try:
+                self._term_len[term] = len(self.en(term).replace(" ", ""))
+            except Exception:
+                self._term_len[term] = None
+        return self._term_len[term]
+
+    def ps(self, text):
+        if text not in self._ps:
+            try:
+                self._ps[text] = self.zh(text)
+            except Exception:
+                self._ps[text] = None
+        return self._ps[text]
+
+    def en_ratio(self, text, terms):
+        ps = self.ps(text)
+        if not ps:
+            return None
+        total = len(ps.replace(" ", ""))
+        en = sum((self.term_len(t) or 0) for t, _, _ in terms)
+        if total <= 0:
+            return None
+        return en / total
+
+
+def find_cs_terms(text, pool):
+    """Longest-match, non-overlapping english term spans inside `text`."""
+    ordered = sorted(pool, key=len, reverse=True)
+    spans, i, n = [], 0, len(text)
+    while i < n:
+        if not (text[i].isascii() and text[i].isalpha()):
+            i += 1
+            continue
+        hit = None
+        for t in ordered:
+            if text.startswith(t, i):
+                before = text[i - 1] if i > 0 else " "
+                after = text[i + len(t)] if i + len(t) < n else " "
+                if not before.isalpha() and not after.isalpha():
+                    hit = t
+                    break
+        if hit:
+            spans.append((hit, i, i + len(hit)))
+            i += len(hit)
+        else:
+            i += 1
+    return spans
+
+
+def english_position_terms(text, terms):
+    if not terms:
+        return "none"
+    head, tail = text[:terms[0][1]], text[terms[-1][2]:]
+    hh, tt = hanzi_count(head) > 0, hanzi_count(tail) > 0
+    if not hh:
+        return "start"
+    if not tt:
+        return "end"
+    return "mid"
+
+
+def _frame_position(frame):
+    dummy = frame.replace("{N1}", "AAA").replace("{N2}", "AAA").replace("{N3}", "AAA")
+    spans = [(m.group(), m.start(), m.end()) for m in re.finditer("AAA", dummy)]
+    return english_position_terms(dummy, spans)
+
+
+def cs_common_gate(text, terms, layer):
+    """Hard gates (a)(b)(c); returns a reason string or None. (d) needs G2P, done separately."""
+    if not text.endswith(("。", "！", "？")):
+        return "punct"
+    if not CS_ALLOWED_RE.match(text):
+        return "charset"
+    if CS_BAD_RE.search(text):
+        return "dup-punct"
+    if "  " in text:
+        return "spaces"
+    if len(terms) != layer:
+        return "term-count"
+    if any(len(re.findall(r"[A-Za-z]", t)) < 2 for t, _, _ in terms):
+        return "short-term"
+    if len({t.lower() for t, _, _ in terms}) != layer:
+        return "dup-term"
+    masked = list(text)
+    for _, a, b in terms:
+        for k in range(a, b):
+            masked[k] = " "
+    if re.search(r"[A-Za-z]", "".join(masked)):
+        return "extra-en"
+    h = hanzi_count(text)
+    if not (6 <= h <= 45):
+        return "hanzi"
+    if layer >= 2:
+        segs, pos = [], 0
+        for _, a, b in sorted(terms, key=lambda x: x[1]):
+            segs.append(text[pos:a])
+            pos = b
+        segs.append(text[pos:])
+        hz = [hanzi_count(x) for x in segs]
+        if any(x < 4 for x in hz[1:-1]):
+            return "seg-mid"
+        if hz[0] and hz[0] < 4:
+            return "seg-head"
+        if hz[-1] and hz[-1] < 4:
+            return "seg-tail"
+    return None
+
+
+def _single_pool(ph, log):
+    """Layer 1: reuse the hand-written templates, at most 3 renders per template."""
+    rows = []
+    for dom in CS_DOMAINS:
         d = CS_DOMAINS[dom]
-        r = random.Random(seed + zlib.crc32(dom.encode()))
+        pool = d["nouns"] + d["verbs"]
+        r = random.Random(SEED + zlib.crc32(dom.encode()))
         for tpl in d["templates"]:
-            kind = "N" if "{N}" in tpl else ("V" if "{V}" in tpl else None)
-            if kind is None or tpl.count("{" + kind + "}") != 1:
-                raise SystemExit(f"[cs] template needs exactly one slot: {tpl!r}")
+            kind = "N" if "{N}" in tpl else "V"
             cand = list(d["nouns"] if kind == "N" else d["verbs"])
             r.shuffle(cand)
-            picks = []
+            got = 0
             for term in cand:
+                if got >= 3:
+                    break
                 text = tpl.replace("{" + kind + "}", term)
-                if cs_gate(text, term) is None:
-                    picks.append((text, term))
-                    if len(picks) == 3:
-                        break
-            if len(picks) < 3:
-                tpl_short.append((dom, tpl, len(picks)))
-                continue
-            for text, term in picks:
-                tpl_rows.append({"text": text, "src": f"tpl:{dom}", "skeleton": tpl,
-                                 "dom": dom, "pos": english_position(text)})
-    if tpl_short:
-        for x in tpl_short[:10]:
-            log(f"[cs] template too constrained (only {x[2]} valid terms): {x[1]!r}")
-        raise SystemExit(f"[cs] {len(tpl_short)} templates could not be rendered 3x")
-    stats["tpl_raw"] = len(tpl_rows)
-    if len(tpl_rows) != 2400:
-        raise SystemExit(f"[cs] template rows {len(tpl_rows)} != 2400")
-    # template rows keep their own 3-gram dedupe check: renders differ by the english term only,
-    # so near-dup must use a high threshold (see module docstring / --cs-dedup-thresh).
-    tpl_ded, d1 = dedupe_minhash(tpl_rows, thresh=dedup_thresh, key=lambda r: r["text"])
-    stats["tpl_after_minhash"] = len(tpl_ded)
-    log(f"[cs] templates: {len(tpl_rows)} -> {len(tpl_ded)} after 3-gram minhash "
-        f"(J={dedup_thresh}, pair-checks {d1.compared})")
-    if len(tpl_ded) != 2400:
-        raise SystemExit(f"[cs] template dedupe removed {2400-len(tpl_ded)} rows at J={dedup_thresh}; "
-                         f"raise --cs-dedup-thresh or diversify templates")
+                terms = find_cs_terms(text, pool)
+                if cs_common_gate(text, terms, 1):
+                    continue
+                ratio = ph.en_ratio(text, terms)
+                if ratio is None or ratio > 0.40:
+                    continue
+                rows.append({"text": text, "src": f"tpl:{dom}", "kind": "tpl", "dom": dom,
+                             "terms": terms, "ratio": ratio,
+                             "pos": english_position_terms(text, terms)})
+                got += 1
+    return rows
 
-    # ---- 2) programmatic compositions (no LLM): frames x per-domain pools ----
-    need_prog = n - len(tpl_ded)
-    prog_by_dom = collections.defaultdict(list)
+
+def _multi_pool(ph, layer, quotas, frames_by_pos, seed, log):
+    """Layers 2/3: programmatic compositions from the multi-term grammar frames."""
+    rng = random.Random(seed)
+    domains = list(CS_DOMAINS)
+    need = {p: int(q * 1.7) + 30 for p, q in quotas.items()}
+    rows, have = [], collections.Counter()
     attempts = 0
-    seen = set(r["text"] for r in tpl_ded)
-    while sum(len(v) for v in prog_by_dom.values()) < need_prog * 4 and attempts < 400000:
+    t0 = time.time()
+    while any(have[p] < need[p] for p in need) and attempts < 300000:
         attempts += 1
         dom = domains[attempts % len(domains)]
         d = CS_DOMAINS[dom]
-        pools = dict(GENERIC_POOLS)
-        pools.update(d["pools"])
-        frame, kind, _w = rng.choices(CS_FRAMES, weights=[f[2] for f in CS_FRAMES])[0]
-        pools["N"] = d["nouns"]
-        pools["V"] = d["verbs"]
-        text = _fill_frame(rng, frame, pools)
-        if text in seen:
+        pos = rng.choice([p for p in need if have[p] < need[p]])
+        frame = rng.choice(frames_by_pos[pos])
+        picks = rng.sample(d["nouns"], layer)
+        text = frame
+        for i, t in enumerate(picks, 1):
+            text = text.replace("{N%d}" % i, t)
+        if "{" in text:
             continue
-        term = None
-        for cand in (d["nouns"] if kind == "N" else d["verbs"]):
-            if cand in text:
-                term = cand
-                break
-        if term is None:
+        terms = find_cs_terms(text, d["nouns"] + d["verbs"])
+        if cs_common_gate(text, terms, layer):
             continue
-        if cs_gate(text, term) is not None:
+        ratio = ph.en_ratio(text, terms)
+        if ratio is None or ratio > 0.40:
             continue
-        seen.add(text)
-        prog_by_dom[dom].append({"text": text, "src": f"prog:{dom}", "skeleton": None,
-                                 "dom": dom, "pos": english_position(text)})
-    stats["prog_raw"] = sum(len(v) for v in prog_by_dom.values())
-    log(f"[cs] programmatic candidates: {stats['prog_raw']} after {attempts} attempts")
+        p = english_position_terms(text, terms)
+        rows.append({"text": text, "src": f"prog:{dom}", "kind": "prog", "dom": dom,
+                     "terms": terms, "ratio": ratio, "pos": p})
+        have[p] += 1
+    log(f"[cs] layer{layer} raw candidates: {len(rows)} in {attempts} attempts "
+        f"({time.time()-t0:.0f}s, pos={dict(have)})")
+    return rows
 
-    prog_rows, prog_spares = [], []
-    quota = need_prog // len(domains)
-    for dom in domains:
-        rows = prog_by_dom[dom]
-        rng.shuffle(rows)
-        ded, d2 = dedupe_minhash(rows, thresh=dedup_thresh, key=lambda r: r["text"])
-        prog_rows.extend(ded[:quota])
-        prog_spares.extend(ded[quota:quota + 60])
-    stats["prog_after_minhash"] = sum(1 for _ in prog_rows)
-    log(f"[cs] programmatic kept: {len(prog_rows)} ({quota}/domain)")
-    if len(prog_rows) != need_prog:
-        raise SystemExit(f"[cs] programmatic short: {len(prog_rows)} != {need_prog}")
 
-    rows = tpl_ded + prog_rows
+def _pick_layer(rows, layer, quotas, rng):
+    """Draw the per-position quota; if one stratum is short, fill from the others."""
+    out = []
+    pools = {p: [r for r in rows if r["pos"] == p] for p in ("start", "mid", "end")}
+    for p in pools:
+        rng.shuffle(pools[p])
+    for p, q in quotas.items():
+        out.extend(pools[p][:q])
+        pools[p] = pools[p][q:]
+    want = sum(quotas.values())
+    short = want - len(out)
+    if short > 0:
+        rest = [r for p in pools for r in pools[p]]
+        rng.shuffle(rest)
+        out.extend(rest[:short])
+    if len(out) != want:
+        raise SystemExit(f"[cs] layer {layer}: {len(out)} candidates, need {want}")
+    return out
+
+
+def build_cs(n=4000, seed=SEED, dedup_thresh=0.9, log=print):
+    rng = random.Random(seed + 17)
+    ph = _Phoner()
+    log("[cs] G2P ready (en_callable on)")
+    log("[cs] density ladder: " + ", ".join(f"{cnt} x {layer}-term" for layer, cnt in CS_LAYERS))
+    frames_by_pos = {k: collections.defaultdict(list) for k in (2, 3)}
+    for layer, frames in CS_MULTI_FRAMES.items():
+        for f in frames:
+            frames_by_pos[layer][_frame_position(f)].append(f)
+    for layer in (2, 3):
+        log(f"[cs] layer{layer} frames by position: "
+            f"{ {p: len(v) for p, v in frames_by_pos[layer].items()} }")
+
+    pools, spares = {}, []
+    for layer, total in CS_LAYERS:
+        if layer == 1:
+            rows = _single_pool(ph, log)
+        else:
+            rows = _multi_pool(ph, layer, CS_POS_QUOTA[layer], frames_by_pos[layer],
+                               seed + layer, log)
+        rows, d = dedupe_minhash(rows, thresh=dedup_thresh, key=lambda r: r["text"])
+        log(f"[cs] layer{layer} after 3-gram minhash(J={dedup_thresh}): {len(rows)} "
+            f"(removed {d.dup})")
+        pools[layer] = rows
+
+    rows = []
+    for layer, total in CS_LAYERS:
+        picked = _pick_layer(pools[layer], layer, CS_POS_QUOTA[layer], rng)
+        rows.extend(picked)
+        used = {r["text"] for r in picked}
+        spares.extend([r for r in pools[layer] if r["text"] not in used])
+    if len(rows) != n:
+        raise SystemExit(f"[cs] built {len(rows)} rows, need {n}")
     rng.shuffle(rows)
-    stats["total"] = len(rows)
 
-    # template reuse invariant: no skeleton may appear more than 3 times
-    reuse = collections.Counter(r["skeleton"] for r in rows if r["skeleton"])
-    worst = reuse.most_common(1)
-    if worst and worst[0][1] > 3:
-        raise SystemExit(f"[cs] template reused {worst[0][1]}x: {worst[0][0]!r}")
-
+    # ---- invariants ----
+    kinds = collections.Counter(len(r["terms"]) for r in rows)
+    for layer, cnt in CS_LAYERS:
+        if kinds[layer] != cnt:
+            raise SystemExit(f"[cs] layer {layer}: {kinds[layer]} rows, need {cnt}")
     pos = collections.Counter(r["pos"] for r in rows)
-    ratios = [latin_ratio(r["text"]) for r in rows]
+    for p in ("start", "mid", "end"):
+        if pos[p] < int(0.15 * n):
+            raise SystemExit(f"[cs] position {p} only {pos[p]} rows (<15%)")
+    if len({r["text"] for r in rows}) != n:
+        raise SystemExit("[cs] exact duplicate rows")
+    # single-term layer: 100 templates/domain x exactly <=3 renders each
+    tpl_per_dom = collections.Counter(r["src"] for r in rows if r["kind"] == "tpl")
+    for src, c in tpl_per_dom.items():
+        if c > 300:
+            raise SystemExit(f"[cs] {src} has {c} template rows (>300 = 100 x 3)")
+    skel = collections.Counter()
+    for r in rows:
+        if r["kind"] != "tpl":
+            continue
+        t = r["text"]
+        for term, _, _ in sorted(r["terms"], key=lambda x: -x[1]):
+            t = t.replace(term, "{EN}", 1)
+        skel[t] += 1
+    if skel and max(skel.values()) > 3:
+        raise SystemExit(f"[cs] template reused >3x: {skel.most_common(1)[0]}")
+    ratios = [r["ratio"] for r in rows]
     lens = [hanzi_count(r["text"]) for r in rows]
+    log(f"[cs] layer distribution: {dict(sorted(kinds.items()))}  (total {len(rows)})")
     log(f"[cs] hanzi length: {quantiles_line(lens)}")
-    log(f"[cs] latin char ratio: {quantiles_line([round(r*100) for r in ratios])} (percent)")
-    log(f"[cs] english position: {dict(pos)}")
-    if pos.get("start", 0) < 200 or pos.get("end", 0) < 200 or pos.get("mid", 0) < 200:
-        raise SystemExit(f"[cs] english position coverage too thin: {dict(pos)}")
-    # a few spares for the OOV repair pass, same gates already passed
-    spares = list(prog_spares)
-    return rows, stats, spares
+    log(f"[cs] phoneme-level english share: min={min(ratios)*100:.1f}% "
+        f"p50={sorted(ratios)[len(ratios)//2]*100:.1f}% "
+        f"p95={sorted(ratios)[int(len(ratios)*.95)]*100:.1f}% "
+        f"max={max(ratios)*100:.1f}%  (gate <=40%)")
+    log(f"[cs] english position: {dict(pos)} "
+        f"({ {p: round(100*v/n, 1) for p, v in pos.items()} } %)")
+    log(f"[cs] term-count distribution: 1-term={kinds[1]} 2-term={kinds[2]} 3-term={kinds[3]}")
+    log(f"[cs] single-layer template rows/domain: "
+        f"{ {k.split(':')[1]: v for k, v in sorted(tpl_per_dom.items())} }, "
+        f"max skeleton reuse={max(skel.values()) if skel else 0} (<=3), "
+        f"distinct skeletons={len(skel)}")
+    log(f"[cs] spares for OOV repair: {len(spares)}")
+    return rows, ph, spares
 
 
 # --------------------------------------------------------------------------------------
@@ -1940,24 +2166,38 @@ def main(argv=None):
 
     if do["cs"]:
         log = lambda *a: print(*a, flush=True)
-        en_call = make_en_callable()
-        rows_c, st_c, spare_c = build_cs(args.cs_n, args.seed, args.cs_dedup_thresh, log)
+        rows_c, ph, spare_c = build_cs(args.cs_n, args.seed, args.cs_dedup_thresh, log)
         if len(rows_c) != args.cs_n:
             raise SystemExit(f"[cs] {len(rows_c)} != {args.cs_n}")
-        g = make_zh_g2p(en_call)       # zh frontend + en_callable == the cs teacher path
-        rows_c, bad = repair_and_assert(rows_c, spare_c, g, vocab, "cs", log,
+        # zh frontend + en_callable == exactly the cs teacher path (AGENTS.md #4/#2)
+        rows_c, bad = repair_and_assert(rows_c, spare_c, ph.zh, vocab, "cs", log,
                                         rng=random.Random(args.seed + 3))
+        if len(rows_c) != args.cs_n:
+            raise SystemExit(f"[cs] after OOV repair {len(rows_c)} != {args.cs_n}")
+        kinds = collections.Counter(len(r["terms"]) for r in rows_c)
         pos = collections.Counter(r["pos"] for r in rows_c)
-        ratios = [latin_ratio(r["text"]) for r in rows_c]
+        ratios = [ph.en_ratio(r["text"], r["terms"]) for r in rows_c]
         print(f"[cs] full G2P scan (en_callable on): {args.cs_n} sentences, OOV rows {bad}, "
               f"sampled 200 OOV 0")
-        print(f"[cs] latin char ratio %: {quantiles_line([round(x*100) for x in ratios])}")
-        print(f"[cs] english position in final: {dict(pos)}")
-        write_json(rows_c, os.path.join(args.out, "cs.json"))
-        print(f"[cs] wrote {os.path.join(args.out, 'cs.json')} ({len(rows_c)} rows)")
-        print(f"[cs] {args.samples} samples:")
-        for r in random.Random(args.seed + 4).sample(rows_c, min(args.samples, len(rows_c))):
-            print(f"    [{r['src']}] {r['text']}")
+        print(f"[cs] term-count distribution: 1-term={kinds[1]} 2-term={kinds[2]} "
+              f"3-term={kinds[3]}")
+        print(f"[cs] phoneme-level english share: min={min(ratios)*100:.1f}% "
+              f"p50={sorted(ratios)[len(ratios)//2]*100:.1f}% "
+              f"p95={sorted(ratios)[int(len(ratios)*.95)]*100:.1f}% "
+              f"max={max(ratios)*100:.1f}% (gate <=40%)")
+        print(f"[cs] english position: {dict(pos)} "
+              f"({ {p: round(100*v/len(rows_c), 1) for p, v in pos.items()} } %)")
+        out_final = os.path.join(args.out, "cs.json")
+        tmp = out_final + ".new"
+        write_json(rows_c, tmp)
+        os.replace(tmp, out_final)     # atomic swap: old cs.json stays valid until here
+        print(f"[cs] wrote {out_final} ({len(rows_c)} rows, atomic replace)")
+        r = random.Random(args.seed + 4)
+        print(f"[cs] {args.samples} samples (5 per layer):")
+        for layer in (1, 2, 3):
+            pool = [x for x in rows_c if len(x["terms"]) == layer]
+            for x in r.sample(pool, min(5, len(pool))):
+                print(f"    [{len(x['terms'])}-term {x['src']}] {x['text']}")
 
     print(f"done in {time.time()-t_run:.0f}s")
 

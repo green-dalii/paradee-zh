@@ -1,0 +1,210 @@
+"""Bilingual (English + Mandarin, including sentences that mix them) runtime for our exported
+Paradee graph. Pure onnxruntime + misaki; no torch needed to synthesize.
+
+This is our fork of vendor/paradee/paradee/tts.py, kept in scripts/ because AGENTS.md #3 forbids
+editing vendor/. Differences that matter:
+
+  * Mandarin G2P: misaki.zh.ZHG2P(version="1.1") with an `en_callable` that phonemizes in-sentence
+    English with misaki's English G2P. AGENTS.md #4: without it every English word in a Chinese
+    sentence is silently dropped (`❓`) -- the audio just misses those words.
+  * OOV is an ASSERTION at inference as well as at corpus time (AGENTS.md #2). Upstream silently
+    filters `if c in self.vocab`; a typo in a front end would then be an inaudible hole.
+  * Sentence splitting understands 。！？…；（Chinese) as well as .!?… .
+  * Chunking cuts on a phoneme boundary: a Chinese sentence has few spaces, so upstream's
+    `ps.rfind(" ", 0, 510)` can return -1 and then hard-cut mid-syllable.
+  * The graph exposes `durations` as a real output (see scripts/export_paradee_zh_en.py), so
+    with_timestamps() does not depend on an internal node name like "/Clip_output_0".
+    Timestamps for Mandarin are word-level-approximate: misaki's zh G2P returns no per-word tokens,
+    so the durations are spread over the sentence's characters in proportion to their phoneme count.
+
+usage:
+  from paradee_zh import ParadeeZhEn
+  tts = ParadeeZhEn("models/paradee_zh_en/paradee_int8.onnx", "data/config_zh.json")
+  wav = tts("帮我 check 一下 latency。", voice="zf_001")
+  wav, words = tts.with_timestamps("hello there", voice="af_heart")
+"""
+import json, re
+import numpy as np
+import onnxruntime as ort
+
+SAMPLE_RATE = 24000
+MAX_PHONEMES = 510
+SENT_END = re.compile(r"(?<=[.!?…。！？；;])\s*|\n+")
+
+
+class OOVError(AssertionError):
+    pass
+
+
+class ParadeeZhEn:
+    def __init__(self, model_path, config_path, threads=1, provider="CPUExecutionProvider"):
+        cfg = json.load(open(config_path, encoding="utf-8"))
+        self.vocab = cfg["vocab"]
+        self.voices = cfg["voices"]
+        self.languages = cfg.get("languages", {})
+        self.sample_rate = cfg.get("sample_rate", SAMPLE_RATE)
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = threads
+        so.inter_op_num_threads = 1
+        so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        self.session = ort.InferenceSession(model_path, so, providers=[provider])
+        self._out_names = [o.name for o in self.session.get_outputs()]
+        self._g2p = {}
+
+    # ---------------------------------------------------------------- G2P
+    def g2p(self, voice):
+        lang = self.voice_lang(voice)
+        if lang not in self._g2p:
+            from misaki import en, espeak
+            if lang == "zh":
+                from misaki import zh
+                en_g2p = en.G2P(trf=False, british=False, fallback=espeak.EspeakFallback(british=False), unk="")
+                self._g2p[lang] = zh.ZHG2P(version="1.1", en_callable=lambda t: en_g2p(t)[0])
+            else:
+                self._g2p[lang] = en.G2P(trf=False, british=str(lang).endswith("gb"),
+                                         fallback=espeak.EspeakFallback(british=str(lang).endswith("gb")), unk="")
+        return self._g2p[lang]
+
+    def voice_lang(self, voice):
+        if voice not in self.voices:
+            raise ValueError(f"no voice {voice!r}; this model has {self.voices}")
+        tag = self.languages.get(voice, "")
+        if tag.startswith("zh") or tag == "z":
+            return "zh"
+        if tag.startswith("en"):
+            return "en-gb" if "gb" in tag else "en-us"
+        return tag or "en-us"
+
+    def phonemize(self, text, voice):
+        ps, tokens = self.g2p(voice)(text)
+        self.assert_vocab(ps, text)
+        return ps, tokens
+
+    def assert_vocab(self, ps, text=""):
+        bad = sorted({c for c in ps if c not in self.vocab})
+        if bad:
+            raise OOVError(f"phonemes {bad!r} are not in the vocabulary (text={text!r}, ps={ps!r}). "
+                           f"This would be a silent hole in the audio; fix the G2P/front end instead.")
+
+    # ------------------------------------------------------------- synthesis
+    def _chunks(self, sentence, voice):
+        ps, tokens = self.phonemize(sentence, voice)
+        for chunk in self._split(ps):
+            yield chunk, tokens
+
+    @staticmethod
+    def _split(ps):
+        """Cut a phoneme string into <= MAX_PHONEMES pieces without breaking a syllable."""
+        while len(ps) > MAX_PHONEMES:
+            cut = ps.rfind(" ", 0, MAX_PHONEMES)          # a word boundary if there is one
+            if cut < MAX_PHONEMES // 3:
+                cut = ps.rfind("/", 0, MAX_PHONEMES)      # Mandarin word separator
+            if cut < MAX_PHONEMES // 3:
+                cut = MAX_PHONEMES                        # last resort: hard cut
+            yield ps[:cut]
+            ps = ps[cut:].lstrip(" /")
+        if ps:
+            yield ps
+
+    def _run(self, phonemes, speed, voice):
+        ids = [0] + [self.vocab[c] for c in phonemes] + [0]
+        feed = {"input_ids": np.array([ids], dtype=np.int64),
+                "speed": np.array([speed], dtype=np.float32)}
+        if len(self.voices) > 1:
+            feed["voice"] = np.array([self.voices.index(voice)], dtype=np.int64)
+        out = self.session.run(None, feed)
+        wave = out[0][0]
+        durs = out[1].reshape(-1).astype(np.int64) if len(out) > 1 else None
+        if durs is not None:
+            assert int(durs.sum()) * 600 == len(wave), \
+                f"duration/audio mismatch: {int(durs.sum())} frames vs {len(wave)} samples"
+        return wave, durs, ids
+
+    def __call__(self, text, voice=None, speed=1.0):
+        voice = voice or self.voices[0]
+        parts = [self._run(ps, speed, voice)[0] for s in self._sentences(text) for ps in self._split(s and self.phonemize(s, voice)[0])]
+        return np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
+
+    def with_timestamps(self, text, voice=None, speed=1.0):
+        """(waveform, [(text, start, end)]) -- English is word-accurate (misaki tokens), Mandarin is
+        per-character approximate because ZHG2P returns no per-word tokens."""
+        voice = voice or self.voices[0]
+        lang = self.voice_lang(voice)
+        parts, words, offset = [], [], 0.0
+        for sentence in self._sentences(text):
+            ps, tokens = self.phonemize(sentence, voice)
+            chunk_ps = list(self._split(ps))
+            per_chunk = None
+            if tokens is not None:      # English: tokens carry their own phoneme strings
+                per_chunk = list(self._token_chunks(tokens))
+            for i, cp in enumerate(chunk_ps):
+                wave, durs, _ = self._run(cp, speed, voice)
+                if durs is not None:
+                    if lang == "zh":
+                        words += self._zh_words(sentence, cp, durs, offset, language=lang)
+                    elif per_chunk and i < len(per_chunk):
+                        words += [(w, offset + s, offset + e)
+                                  for w, s, e in self._word_times(per_chunk[i], durs)]
+                offset += len(wave) / self.sample_rate
+                parts.append(wave)
+        return (np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)), words
+
+    # --------------------------------------------------------------- helpers
+    @staticmethod
+    def _sentences(text):
+        return [s for s in (x.strip() for x in SENT_END.split(text.strip())) if s]
+
+    @staticmethod
+    def _token_chunks(tokens):
+        chunk = []
+        for t in tokens:
+            if chunk and len("".join(x.phonemes for x in chunk + [t])) > MAX_PHONEMES:
+                yield chunk
+                chunk = []
+            chunk.append(t)
+        if chunk:
+            yield chunk
+
+    @staticmethod
+    def _word_times(tokens, durs):
+        """Kokoro's half-frame bookkeeping, with the pad tokens at both ends accounted for."""
+        if len(durs) < 3:
+            return []
+        out, i, left = [], 1, 2 * max(0, int(durs[0]) - 3)
+        right = left
+        for t in tokens:
+            if i >= len(durs) - 1:
+                break
+            n = len(t.phonemes or "")
+            if not n:
+                if t.whitespace and i + 1 < len(durs):
+                    i += 1
+                    left = right = right + int(durs[i])
+                    i += 1
+                continue
+            j = i + n
+            if j >= len(durs):
+                break
+            start = left / 80.0                      # upstream join_timestamps: start BEFORE the update
+            space = int(durs[j]) if t.whitespace and j < len(durs) else 0
+            left = right + 2 * int(durs[i:j].sum()) + space
+            right = left + space
+            if any(c.isalnum() for c in t.text):
+                out.append((t.text, start, left / 80.0))
+            i = j + (1 if t.whitespace else 0)
+        return out
+
+    @staticmethod
+    def _zh_words(sentence, phonemes, durs, offset, language="zh"):
+        """Approximate Mandarin timing: split the sentence into characters and give each the share of
+        the chunk's voiced frames proportional to its phoneme count. Punctuation gets no time."""
+        chars = [c for c in sentence if c.strip()]
+        if not chars:
+            return []
+        n = len(durs)
+        # every token has at least one frame; the tokens that are not voices are punctuation and pads
+        core = durs[1:-1] if n > 2 else durs
+        total = float(core.sum()) or 1.0
+        per = total / max(len(chars), 1)
+        step = 600 / 24000  # one frame in seconds
+        return [(c, offset + k * per * step, offset + (k + 1) * per * step) for k, c in enumerate(chars)]

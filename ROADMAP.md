@@ -39,9 +39,9 @@
 | 阶段 | 内容 | 验收门 | 状态 | 预估机时 | 人日 |
 |---|---|---|---|---|---|
 | **M0** | 基线打通：环境 + 音色选型 + 500 句闭环（R3 单教师即可） | G0 ✅ | ✅ | 0.5 h | 0.5 |
-| **M1** | 代码改造：语料/训练/热启动/导出/评测 三块自研 | 冒烟测试 | 🔄 | — | **3–5** |
+| **M1** | 代码改造：语料/训练/热启动/导出/评测 三块自研 | 冒烟测试 | ✅ | — | **3–5** |
 | **M2** | 语料合成 24k 句（zh 12k / en 8k / 混读 4k） | G0b | 🔄 | 3.7 h（实测外推） | 0.5 |
-| **M3** | 文本端训练（热启动 + 双音色，10k 步） | **G1** | ⬜ | 1.5–2 h | 0.2 |
+| **M3** | 文本端训练（热启动 + 双音色，10k 步） | **G1** | ⬜ | 4–5 h（实测 1.45 s/步） | 0.2 |
 | **M4** | vhead 训练（热启动 20k + GAN 10k） | **G2** | ⬜ | 3–4 h | 0.2 |
 | **M5** | 拼装评测与迭代（中英 + 混读 + 人耳） | **G3** | ⬜ | 2–6 h | 1–2 |
 | **M6** | int8 导出 + 部署联调 | **G4** | ⬜ | 0.5 h | 1 |
@@ -73,7 +73,7 @@
 
 ---
 
-### M1 代码改造 🔄（3–5 人日，唯一硬工程）
+### M1 代码改造 ✅（2026-11-13；证据 → [m1-code-evidence](reference/research/m1-code-evidence.md)）
 
 **目标**：补上上游没有发布的三块代码。逐文件改动清单与代码骨架见 **方案 §7**。
 
@@ -82,8 +82,8 @@
 | 1.1 | `scripts/prepare_corpus.py` + `scripts/gen_teacher_multi.py` + `scripts/merge_teacher_shards.py` | 1 d | ✅ 三桶句源齐、分片字段契约 560/560 通过 |
 | 1.2 | `scripts/train_text.py` / `scripts/train_vhead.py`（`--voices` + voice 张量贯通 + 多桶语料） | 1.5 d | ✅ 200 步后 row0 0.279 / row1 0.426 且 `distinct`；扰动探针证明路由 |
 | 1.3 | `scripts/hotstart.py`（105 符号行 + pad 行拷贝 + style 切行） | 0.5 d | ✅ strict load：text 202/202、vhead 139/139 |
-| 1.4 | 导出/推理/部署（`export_paradee_v1_2.py --voices`、`config_zh.json`、`paradee/tts.py` 中文分支） | 1 d | ⬜ 导出 2 音色 int8，ONNX 输出与 PyTorch 一致 |
-| 1.5 | 评测脚本（CER/说话人相似度/声调/混读 + `onnx_eval` 补 `voice`） | 1 d | 🔄 已有 `asr_zh_cer.py` / `utmos_score.py` / `listen_pack.py`，缺说话人/声调/混读 |
+| 1.4 | 导出/推理/部署（`export_paradee_zh_en.py`、`config_zh.json`、`paradee_zh.py` 中英运行时） | 1 d | ✅ int8 **8.46 MB**、ONNX vs PyTorch 1.8e-4、durations 显式输出；⏳ RTF 需空载重测 |
+| 1.5 | 评测脚本（CER/说话人相似度/声调/混读/语料门） | 1 d | ✅ `asr_zh_cer` / `utmos_score` / `spk_sim` / `whisper_cs` / `tone_check` / `corpus_gate` / `listen_pack` |
 
 **冒烟门**：500 句 + 200 步全链路跑通（不追求质量）。
 

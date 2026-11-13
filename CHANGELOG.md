@@ -16,9 +16,24 @@
 ## [Unreleased]
 
 ### Planned
-- M1：评测脚本补齐（CAM++ 说话人、声调比对、混读专项）+ 导出/部署（`export_paradee_v1_2.py --voices`、`paradee/tts.py` 中文分支）
 - M2：24k 句语料合成 + 归并 + G0b
 - M3/M4：文本端与 vhead 训练
+- G4 的 RTF 空载重测（当前 28–29× 是在 4 个合成进程满载时测的，不能作数）
+
+### Added（M1.4 / M1.5，2026-11-13）
+- `export_paradee_zh_en.py` — 上游导出器的分叉：`durations` 作为**真正的第二输出**（上游靠内部节点名 `/Clip_output_0`，实测我们的图里没有该节点，属隐性契约），并加 `sum(durations)*600 == S` 自检。
+- `paradee_zh.py` — 纯 onnxruntime + misaki 的中英运行时：中文 `ZHG2P(1.1)` + `en_callable`、推理期 OOV 断言、中文标点切句、按音素边界切块、词级时间戳（中文按字符近似）。
+- `save_hotstart_pair.py` — 用热启动两半造 2 音色 checkpoint 对，把导出/量化链路的验证提前到训练之前。
+- `spk_sim.py`（CAM++，始终报自相似基线）、`whisper_cs.py`（Whisper 转写 + 英文词召回，含 t2s）、`tone_check.py`（F0 轮廓斜率方向一致率 + 轮廓相关）、`corpus_gate.py`（G0b 一把过）。
+- 语料升级：`cs` 桶重建为**密度分层** 1400 单术语 / 1400 双 / 1200 三（旧版每条仅 1 个英文术语，不可能通过 G3 的多术语句验收）；gate 从"拉丁字符占比 5–35%"改为**音素级英文占比 ≤40%**（原口径与多术语互斥，计划自己的示例句按字符算 48.6%）。
+
+### Fixed（M1 实测修正）
+1. `/Clip_output_0` 隐性契约 → 改为显式 `durations` 输出。
+2. Whisper large-v3 对普通话常输出**繁体**，不 `t2s` 会凭空加 44% CER。
+3. "英文词召回=1.0" 这条 G3 门**教师自己都做不到**（8 句 cs 教师基线 0.75，两个漏词都是句尾单术语）→ 改为相对门。
+4. 字/秒门用「汉字数/整文件」会把所有数字日期句判成抢拍（8/300 误报）→ 改为 `hanzi(cn2an(text))` + 正文计时。
+5. `torchaudio.functional.detect_pitch_frequency` 在 2.11 不可用（已记）→ 音色 A/B 用自写自相关；`tone_check` 直接用教师 F0，不复用该函数。
+6. 热启动 2 音色 checkpoint 在 `--init-from` 路径上会因 style 尺寸崩溃（上游 `load_ckpt` 只扩不缩）→ `hotstart.style_table_for` 先重建再走 loader。
 
 ---
 

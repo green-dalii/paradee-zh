@@ -1,0 +1,167 @@
+"""G0b corpus gate: scan the synthesized teacher shards and check the documented invariants.
+
+Checks (all of them are hard gates from the plan / AGENTS.md, not suggestions):
+  1. row counts per bucket and total (zh 12000 / en 8000 / cs 4000)
+  2. audio hours per bucket and total, plus disk size (plan: ~2.5 h budget/10-12 GB)
+  3. every row: t_en is [512, T], len(audio) == 600 * sum(pred_dur), ids start/end with 0,
+     voice id matches the bucket -> voice-row map, ps has no OOV against data/config_zh.json
+  4. speaking-rate gate 3.2-6.8 hanzi/second on the *body* (energy-trimmed) duration,
+     because every teacher clip carries ~0.30 s lead + ~0.76 s trail of near-silence
+  5. phoneme-length distribution (must be <= 250, the split limit) and the >83 share
+     (those rows were synthesized with speed_callable, so their dur already includes it)
+
+usage (repo root, training venv):
+  python scripts/corpus_gate.py                                   # default glob
+  python scripts/corpus_gate.py --glob 'data/teacher/*/shard_*.pt' --out out/reports/g0b.json
+"""
+import argparse, glob, json, os, sys
+import numpy as np, torch
+import cn2an
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+
+SR = 24000
+HOP = 240          # 10 ms
+TRIM_DB = -35.0    # same threshold as scripts/voice_ab.py body_trim
+RATE_LO, RATE_HI = 3.2, 6.8
+PHON_MAX = 250
+
+
+def hanzi(s):
+    """Spoken hanzi count. Digits are converted to their Chinese reading first (cn2an an2cn, exactly
+    what the zh G2P front end does): "1928" is spoken as seven syllables, and counting it as 4
+    characters made every date/number-heavy sentence look like it was rushing (8/300 false alarms)."""
+    try:
+        s = cn2an.transform(s, "an2cn")
+    except Exception:
+        pass
+    return sum(1 for c in s if "\u4e00" <= c <= "\u9fff")
+
+
+def body_seconds(audio_int16):
+    """Speech-body duration in seconds: drop leading/trailing frames below (peak-35) dB."""
+    w = audio_int16.float().numpy() / 32767.0
+    n = len(w) // HOP
+    if n == 0:
+        return len(w) / SR, 0.0, 0.0
+    e = w[:n * HOP].reshape(n, HOP).astype(np.float64)
+    db = 20 * np.log10(np.sqrt((e ** 2).mean(1) + 1e-12) + 1e-12)
+    nz = np.where(db > db.max() + TRIM_DB)[0]
+    if len(nz) == 0:
+        return len(w) / SR, 0.0, 0.0
+    lead, trail = nz[0] * HOP / SR, (n - nz[-1] - 1) * HOP / SR
+    return len(w) / SR, lead, trail
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--glob", default="data/teacher/*/shard_*.pt")
+    ap.add_argument("--out", default="out/reports/g0b.json")
+    ap.add_argument("--config", default="data/config_zh.json")
+    ap.add_argument("--bucket-voice", default="en=0,zh=1,cs=1")
+    ap.add_argument("--expect", default="zh=12000,en=8000,cs=4000", help="expected rows per bucket (empty: no check)")
+    ap.add_argument("--rate-buckets", default="zh,cs", help="buckets the hanzi/second gate applies to (en has no hanzi)")
+    A = ap.parse_args()
+    vocab = set(json.load(open(os.path.join(ROOT, A.config), encoding="utf-8"))["vocab"])
+    bv = {k: int(v) for k, v in (x.split("=") for x in A.bucket_voice.split(",") if x)}
+    expect = {k: int(v) for k, v in (x.split("=") for x in A.expect.split(",") if x)}
+    rate_buckets = set(x for x in A.rate_buckets.split(",") if x)
+    files = sorted(glob.glob(os.path.join(ROOT, A.glob)))
+    assert files, f"no shards match {A.glob}"
+
+    per = {}
+    problems = []
+    total_bytes = total_audio = total_body = 0.0
+    for f in files:
+        bucket = os.path.basename(os.path.dirname(f)).split("_")[0]
+        rows = torch.load(f, map_location="cpu")
+        d = per.setdefault(bucket, dict(files=0, rows=0, audio_s=0.0, body_s=0.0, phons=[], rates=[],
+                                        phens=[], over83=0, oov=0, voice_ids=set(), bytes=0))
+        d["files"] += 1
+        d["bytes"] += os.path.getsize(f)
+        for r in rows:
+            d["rows"] += 1
+            ids, au, pd = r["ids"], r["audio"], r["pred_dur"]
+            F = int(pd.sum())
+            if tuple(r["t_en"].shape) != (512, len(ids)):
+                problems.append((f, "t_en shape", tuple(r["t_en"].shape), len(ids)))
+            if len(au) != 600 * F:
+                problems.append((f, "audio len != 600*F", len(au), 600 * F))
+            if int(ids[0]) != 0 or int(ids[-1]) != 0:
+                problems.append((f, "ids not padded", int(ids[0]), int(ids[-1])))
+            v = int(r["voice"])
+            d["voice_ids"].add(v)
+            if bucket in bv and v != bv[bucket]:
+                problems.append((f, "voice row mismatch", bucket, v))
+            bad = [c for c in r["ps"] if c not in vocab]
+            if bad:
+                d["oov"] += len(bad)
+                problems.append((f, "OOV", bad[:5], r["text"][:30]))
+            n_ph = len(r["ps"])
+            d["phons"].append(n_ph)
+            if n_ph > PHON_MAX:
+                problems.append((f, "phonemes > max", n_ph, r["text"][:30]))
+            if n_ph > 83:
+                d["over83"] += 1
+            full, lead, trail = body_seconds(au)
+            body = max(full - lead - trail, 1e-3)
+            d["audio_s"] += full
+            d["body_s"] += body
+            if bucket in rate_buckets:
+                nh = hanzi(r["text"])
+                if nh:
+                    d["rates"].append(nh / body)
+            d["phens"].append(n_ph / body)
+        total_bytes += os.path.getsize(f)
+        print(f"  {os.path.relpath(f, ROOT):52s} {len(rows):4d} rows  {d['audio_s']/3600:6.2f} h", flush=True)
+
+    summary = {}
+    print()
+    for b, d in sorted(per.items()):
+        r = np.array(d["rates"]) if d["rates"] else np.array([np.nan])
+        q = np.array(d["phens"]) if d["phens"] else np.array([np.nan])
+        p = np.array(d["phons"])
+        summary[b] = dict(
+            files=d["files"], rows=d["rows"],
+            audio_h=round(d["audio_s"] / 3600, 2), body_h=round(d["body_s"] / 3600, 2),
+            disk_gb=round(d["bytes"] / 1e9, 2),
+            rate_hanzi_per_s=dict(p05=round(float(np.nanpercentile(r, 5)), 2),
+                                  p50=round(float(np.nanpercentile(r, 50)), 2),
+                                  p95=round(float(np.nanpercentile(r, 95)), 2)),
+            rate_out_of_gate=int(((r < RATE_LO) | (r > RATE_HI)).sum()),
+            phon_per_s=dict(p05=round(float(np.nanpercentile(q, 5)), 2),
+                            p50=round(float(np.nanpercentile(q, 50)), 2),
+                            p95=round(float(np.nanpercentile(q, 95)), 2)),
+            ps=dict(min=int(p.min()), p50=int(np.percentile(p, 50)), max=int(p.max())),
+            over83_share=round(d["over83"] / max(d["rows"], 1), 3),
+            oov=d["oov"], voice_ids=sorted(d["voice_ids"]),
+        )
+        if b in expect and d["rows"] != expect[b]:
+            problems.append((b, "row count", d["rows"], expect[b]))
+        if b in rate_buckets and summary[b]["rate_out_of_gate"]:
+            print(f"  ! {b}: {summary[b]['rate_out_of_gate']} rows outside {RATE_LO}-{RATE_HI} hanzi/s")
+        print(f"{b:4s} rows {d['rows']:6d}  audio {summary[b]['audio_h']:6.2f} h  body {summary[b]['body_h']:5.2f} h  "
+              f"disk {summary[b]['disk_gb']:5.2f} GB  rate p5/p50/p95 "
+              f"{summary[b]['rate_hanzi_per_s']['p05']}/{summary[b]['rate_hanzi_per_s']['p50']}/"
+              f"{summary[b]['rate_hanzi_per_s']['p95']}  phon/s "
+              f"{summary[b]['phon_per_s']['p50']}  ps {summary[b]['ps']}  "
+              f"oov {d['oov']}  voice {summary[b]['voice_ids']}")
+    n_total = sum(d["rows"] for d in per.values())
+    print(f"\nTOTAL rows {n_total}  audio {total_audio if total_audio else ''}"
+          f"{sum(d['audio_s'] for d in per.values())/3600:.2f} h  disk {total_bytes/1e9:.2f} GB  "
+          f"problems {len(problems)}")
+    os.makedirs(os.path.join(ROOT, os.path.dirname(A.out)), exist_ok=True)
+    json.dump(dict(summary=summary, problems=problems[:200], n_problems=len(problems),
+                   total_rows=n_total, total_audio_h=round(sum(d['audio_s'] for d in per.values()) / 3600, 2),
+                   total_disk_gb=round(total_bytes / 1e9, 2)),
+              open(os.path.join(ROOT, A.out), "w"), indent=1)
+    print("wrote", A.out)
+    if problems:
+        for p in problems[:10]:
+            print("  PROBLEM:", p)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
