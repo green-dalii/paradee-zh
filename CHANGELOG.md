@@ -59,6 +59,20 @@
 - MED 一并修：`corpus_gate.py` 只校验行号不校验**音色名**（现按 config 推导并断言名↔行一致）、
   `tone_check.py` 未映射桶**静默回落 row 0**（现报错）、`make_eval_set.py` 用 `v=="af_heart"` 当语言判别器（改用 `config['languages']`）
 
+### Fixed（第二轮对抗审查的 5 个 HIGH，2026-11-13 19:20）
+> 第二轮让 subagent 专门审"今晚真会跑"的训练与门禁代码；形状仍是"不报错但结论错"，但更隐蔽
+> （都在恢复路径或汇总结论上）。完整表见 [silent-pass-audit §7](reference/research/silent-pass-audit.md)。
+- **G1 不再为半训练模型出报告**：只检查 `last.pt` 存在是不够的——M3 每 500 步存盘，step 7999 被杀则
+  `last.pt` 是 7500。现在读 `ck["step"]` 并必须等于 `M3_STEPS`（8000），否则 `G1: NOT MEASURED`
+  且**不发布结论**（M4 照跑，它的半边与文本端无关）
+- **G2 终于能被自己的指标判失败**：`utmos_en_min=4.2` 之前定义了却从未被引用
+- **G1 的 dur_mae 缺失不再静默通过**（覆盖"日志不存在"与"字段缺"两种）
+- **G2 的三条命令取返回码**，失败即 ABORT 并拒绝打印 `M4 + G2 done`
+- **看门狗不再恒 exit 0**：只有 G1 与 M4 都成功才 `exit 0`
+- 语料门：语速越界与非正常桶缺失都改判失败；`merge` 断点续跑不再覆盖已归并分片；
+  `make_eval_set` 时长加 32 帧上限（防 DTW OOM）、教师 wav 改为每次重写（换音色后参照不再变旧）；
+  看板损失分量面板改取最新两个 run、`s/step` 解析修好（原来恒为 null，看不到 ETA）
+
 ### Fixed（夜间链路预检，2026-11-13 18:15）
 - `make_eval_set.py`：`--data-glob` 匹配不到任何行时会**写出一份 0 句的空评测集并 exit 0**（G1 日志照样说
   "eval set ok"，然后所有指标变 None）——与 G4/tone 同一类静默通过。现在直接 `SystemExit` 并提示"语料还在

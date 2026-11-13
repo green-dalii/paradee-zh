@@ -122,3 +122,30 @@ $PY scripts/eval_report.py --set <set> --gate G1 --text-ckpt checkpoints/hotstar
 | G2/G3 依赖 | conda `ai` 环境逐模块 import + 三份权重文件 | `sherpa_onnx`/`whisper`/`onnxruntime`/`opencc` 全 OK；Paraformer/CAM++/UTMOS 权重在位 |
 
 另外产出了新音色的教师试听包 `out/listen/zf_002_corpus/`（10 条 + `montage.wav`），换音色的人耳验收有了文件。
+
+## 7. 第二轮审查：训练与门禁代码（2026-11-13 19:00–19:20）
+
+第二轮把审查对象从"音色默认值"换成"**今晚真的会执行的训练与门禁代码**"，又拿到 5 个 HIGH。
+共同形状仍是"不报错但结论错"，但更隐蔽：它们都发生在**恢复路径**或**汇总结论**上。
+
+| # | 位置 | 缺陷 | 操作员会看到 | 修法 |
+|---|---|---|---|---|
+| H1 | `run_g1_then_m4.sh` | 只测 `[ -f last.pt ]`。M3 只在 500 步边界存盘，所以 step 7999 被杀 → `last.pt` 是 7500；G1 会为**半训练模型**出正式报告，`dur_mae` 还取自更早的 EVAL 行 | 一份外观正常的 G1 报告 | 读 `ck["step"]`，必须 == `M3_STEPS`（默认 8000）；否则 `G1: NOT MEASURED` 且不发布结论（M4 照跑） |
+| H2 | `eval_report.py` | `GATES["G2"]["utmos_en_min"]=4.2` **定义了从未被引用**，G2 无法被自己的自然度指标判失败，只能被 G1 那套判据判 | `G2: PASS` 而英文 UTMOS 远低于 4.2 | 新增 `utmos_en` 判据，缺失即 FAIL |
+| H3 | `eval_report.py` | 训练日志缺失/无 `dur_mae` 时 G1 静默通过（与已修的 tone 同源） | `G1: PASS` 而根本没测时长误差 | 统一的 fail-closed 补缺检查，覆盖"日志不存在"与"日志在但字段缺" |
+| H4 | `run_m4_vhead.sh` | G2 的三条命令全不取返回码，失败仍打印 `M4 + G2 done`，还可能显示上一轮的 `report.md` | 昨晚的 G2 报告冒充今晚的 | 取码 + ABORT + `report.md` 存在性 + `G2: PASS` 才收工 |
+| H5 | `run_g1_then_m4.sh` | 文件头写"每步失败即停"，代码把 G1 失败降为 WARN、M4 不取码、末尾无条件 `all chains finished`，**脚本恒 exit 0** | 早上只看日志尾行的人被误导 | 只有 G1 与 M4 都成功才 `exit 0` |
+
+MED 同批修掉：`corpus_gate` 的语速门只打印不判失败、整桶缺失不与 `--expect` 比对；
+`make_eval_set` 的 `pred_dur` 缺上限（会让 `dtw_l1` 的 `[n,m,80]` 矩阵 OOM）、教师 wav 复用旧文件
+（换音色后参照变旧）；`merge_teacher_shards` 用 `move` 却在重跑时从 0 重编号（会覆盖已归并分片，
+现改为从已有分片数续编号）；`plot_training` 的损失分量面板永远画 dict 里前两个 run（M4 期间图是错的）、
+`s/step` 解析在 `continue` 之后是死代码（`summary.json` 里恒为 null）。
+
+**一个自己踩到的同型坑**：`if ! cmd; then … exit=$?` 里的 `$?` 是**取反后**的状态（恒 0），
+日志会把错误码报成 0。必须先 `cmd; RC=$?` 再判断。
+
+**未修但记录在案**（都不影响今晚正确性，属恢复路径或外观）：vhead 在 NaN 中止时写的 ckpt 缺
+判别器状态（导致"重跑同一命令"报 resume/gan mismatch）、chain 无 flock（**只能有一个实例**，
+重挂前先 `ps` 确认）、`style_used` 不进 ckpt（续跑时 style 梯度证据窗变短）、看板吞异常
+（解析坏了表现为"看板冻结"而非报错）、`corpus_gate` 的 `total_audio` 变量未累加。
