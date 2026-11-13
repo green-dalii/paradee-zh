@@ -85,7 +85,8 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `prepare_corpus.py` | 句源：zh 12k / en 8k / cs 4k → `data/sents/*.json` | `--all` 或 `--zh/--en/--cs` |
 | `gen_teacher_multi.py` | 教师合成 → 分片；OOV 断言 + 按音素切句 + 断点续跑 | 唯一允许的语料合成器 |
 | `merge_teacher_shards.py` | 并行进程的局部 shard → `data/teacher/<bucket>_<voice>/` 全局连续编号 | 合成后必跑 |
-| `run_m2_corpus.sh` | M2 驱动：4 进程 × 2 线程，按音频时长均衡 | 后台跑 ≈3.7 h |
+| `run_m2_corpus.sh` | M2 驱动：4 进程 × 2 线程，按音频时长均衡 | 后台跑 ≈3.7 h；换音色用 `run_m2_voice.sh` |
+| `watch_m3.sh` | **自动续跑看门狗**：M3/链意外死亡时从最近 checkpoint 自动重启（最多 6 次），完成即退出 | 训练期挂着；日志 `.tmp/logs/watch_m3.log` |
 | `hotstart.py` | 热启动加载器 + 自检 | 训练脚本 import 它 |
 | `train_text.py` | 文本端训练（多音色/多桶/热启动/`--probe-voices`/`--assert-style-grads`） | 主训练 |
 | `train_vhead.py` | vhead 训练（同上 + GAN/`--fine-stft`/`--harm-weight`/`--mod-weight`） | 主训练 |
