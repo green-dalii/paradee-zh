@@ -30,8 +30,11 @@ say "G2 metrics (DTW / CER / UTMOS / CAM++ / code-switch / tone)"
 $PY scripts/eval_report.py --set "$SET" --gate G2 \
   --text-ckpt "$TEXT" --train-log "$TRAINLOG" > "$L/g2_report.log" 2>&1
 RC=$?; say "eval_report exit=$RC"
-[ "$RC" -ne 0 ] && { say "ABORT: eval_report failed -- see $L/g2_report.log"; exit 1; }
-[ -f "$SET/report.md" ] || { say "ABORT: report.md missing although eval_report exited 0"; exit 1; }
+# A failing gate still owes us the report + pack (see the same fix in run_g3_eval.sh).
+GATE_FAIL=0
+if [ ! -f "$SET/report.json" ]; then say "ABORT: eval_report produced no report.json -- see $L/g2_report.log"; exit 1; fi
+[ "$RC" -ne 0 ] && { GATE_FAIL=1; say "G2 gate verdict is FAIL (report still written)"; }
+[ -f "$SET/report.md" ] || { say "ABORT: report.md missing although report.json exists -- report writer broke"; exit 1; }
 sed -n '1,70p' "$SET/report.md" | tee -a "$L/g2_driver.log"
 
 # The pack must be the pairs the numbers were measured on -> build it from the manifest, and treat an

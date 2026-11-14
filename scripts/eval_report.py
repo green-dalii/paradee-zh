@@ -47,6 +47,17 @@ GATES = {
 }
 
 
+REUSE = False   # set from --reuse inside main(); maybe_run is module level so it cannot read A
+
+
+def maybe_run(cmd, out_json, log):
+    """--reuse: a report-writer change must not cost another 25 minutes of ASR/UTMOS."""
+    if REUSE and os.path.exists(out_json):
+        print(f"reuse {os.path.relpath(out_json, ROOT)}")
+        return 0
+    return run(cmd, log)
+
+
 def run(cmd, log):
     with open(log, "w") as f:
         p = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT)
@@ -97,9 +108,14 @@ def main():
                          "historic reports stay comparable; see .tmp/reports/tone_diagnosis.md for why the "
                          "legacy number mixes 'no direction to agree with' into the errors.")
     ap.add_argument("--skip", default="", help="comma list: whisper,tone,spk,utmos,cer,dtw")
+    ap.add_argument("--reuse", action="store_true",
+                    help="reuse the per-metric JSONs already in --set instead of re-running the scorers "
+                         "(use after a report-writer fix: the metrics are unchanged, only the verdict/text is)")
     ap.add_argument("--train-log", default="", help="training stdout log; its last EVAL gives dur_mae_ms and its "
                                                   "STYLE_GRAD_SUMMARY gives the per-voice gradient proof")
     A = ap.parse_args()
+    global REUSE
+    REUSE = A.reuse
     skip = {x for x in A.skip.split(",") if x}
     out = os.path.join(ROOT, A.set)
     manifest = [json.loads(l) for l in open(os.path.join(out, "manifest.jsonl"), encoding="utf-8")]
@@ -115,9 +131,9 @@ def main():
         for who, key in (("student", "student_wav"), ("teacher", "teacher_wav")):
             man = write_manifest([dict(wav=m[key], ref=m["ref"], ref_norm=m["ref_norm"], group=m["bucket"])
                                   for m in manifest], os.path.join(out, f"cer_{who}.jsonl"))
-            run([AI, "scripts/asr_zh_cer.py", "--manifest", man, "--out",
-                 os.path.join(out, f"cer_{who}.json"), "--group-key", "group"],
-                os.path.join(logdir, f"cer_{who}.log"))
+            maybe_run([AI, "scripts/asr_zh_cer.py", "--manifest", man, "--out",
+                      os.path.join(out, f"cer_{who}.json"), "--group-key", "group"],
+                 os.path.join(out, f"cer_{who}.json"), os.path.join(logdir, f"cer_{who}.log"))
             rep[f"cer_{who}"] = (load(os.path.join(out, f"cer_{who}.json")) or {}).get("summary")
 
     # ---- UTMOS: student and teacher
@@ -125,30 +141,30 @@ def main():
         for who, key in (("student", "student_wav"), ("teacher", "teacher_wav")):
             man = write_manifest([dict(wav=m[key], group=m["bucket"]) for m in manifest],
                                  os.path.join(out, f"utmos_{who}.jsonl"))
-            run([PY, "scripts/utmos_score.py", "--manifest", man, "--out",
-                 os.path.join(out, f"utmos_{who}.json"), "--group-key", "group"],
-                os.path.join(logdir, f"utmos_{who}.log"))
+            maybe_run([PY, "scripts/utmos_score.py", "--manifest", man, "--out",
+                      os.path.join(out, f"utmos_{who}.json"), "--group-key", "group"],
+                 os.path.join(out, f"utmos_{who}.json"), os.path.join(logdir, f"utmos_{who}.log"))
             rep[f"utmos_{who}"] = (load(os.path.join(out, f"utmos_{who}.json")) or {}).get("summary")
 
     # ---- speaker similarity (student vs its own teacher) + self-similarity baseline
     if "spk" not in skip:
         man = write_manifest([dict(wav=m["student_wav"], ref_wav=m["teacher_wav"], group=m["bucket"])
                               for m in manifest], os.path.join(out, "spk.jsonl"))
-        run([AI, "scripts/spk_sim.py", "--manifest", man, "--out", os.path.join(out, "spk.json")],
-            os.path.join(logdir, "spk.log"))
+        maybe_run([AI, "scripts/spk_sim.py", "--manifest", man, "--out", os.path.join(out, "spk.json")],
+                 os.path.join(out, "spk.json"), os.path.join(logdir, "spk.log"))
         rep["spk"] = (load(os.path.join(out, "spk.json")) or {}).get("summary")
 
     # ---- code-switch: Whisper CER + English word recall (cs bucket only)
     if "whisper" not in skip and by_bucket.get("cs"):
         man = write_manifest([dict(wav=m["student_wav"], ref=m["ref"], ref_norm=m["ref_norm"], group="cs")
                               for m in by_bucket["cs"]], os.path.join(out, "cs_student.jsonl"))
-        run([AI, "scripts/whisper_cs.py", "--manifest", man, "--out", os.path.join(out, "cs_student.json")],
-            os.path.join(logdir, "cs_student.log"))
+        maybe_run([AI, "scripts/whisper_cs.py", "--manifest", man, "--out", os.path.join(out, "cs_student.json")],
+                 os.path.join(out, "cs_student.json"), os.path.join(logdir, "cs_student.log"))
         rep["cs_student"] = (load(os.path.join(out, "cs_student.json")) or {}).get("summary")
         man = write_manifest([dict(wav=m["teacher_wav"], ref=m["ref"], ref_norm=m["ref_norm"], group="cs")
                               for m in by_bucket["cs"]], os.path.join(out, "cs_teacher.jsonl"))
-        run([AI, "scripts/whisper_cs.py", "--manifest", man, "--out", os.path.join(out, "cs_teacher.json")],
-            os.path.join(logdir, "cs_teacher.log"))
+        maybe_run([AI, "scripts/whisper_cs.py", "--manifest", man, "--out", os.path.join(out, "cs_teacher.json")],
+                 os.path.join(out, "cs_teacher.json"), os.path.join(logdir, "cs_teacher.log"))
         rep["cs_teacher"] = (load(os.path.join(out, "cs_teacher.json")) or {}).get("summary")
 
     # ---- tone: F0 contour agreement (needs the text checkpoint + the corpus shards)
@@ -163,7 +179,7 @@ def main():
                    "--shards", glob_b, "--out", os.path.join(out, f"tone_{b}.json")]
             if A.tone_new_semantics:
                 cmd.insert(-2, "--new-semantics")
-            rc = run(cmd, os.path.join(logdir, f"tone_{b}.log"))
+            rc = maybe_run(cmd, os.path.join(out, f"tone_{b}.json"), os.path.join(logdir, f"tone_{b}.log"))
             rep[f"tone_{b}"] = (load(os.path.join(out, f"tone_{b}.json")) or {}).get("summary")
             if rc != 0 or not rep[f"tone_{b}"]:
                 rep.setdefault("errors", []).append(
@@ -319,9 +335,17 @@ def main():
     for b in ("zh", "cs"):
         if rep.get(f"tone_{b}"):
             t = rep[f"tone_{b}"]
-            lines += [f"**tone ({b})**: syllables {t['syllables']}, slope agreement {t['slope_agree']:.3f}, "
-                      f"tone error {t['tone_error_rate']:.3f}, contour r {t['contour_r_mean']}, "
-                      f"rms {t['rms_st']} st", ""]
+            nsyl = t.get("syllables", t.get("n_syl"))
+            sagree = t.get("slope_agree")
+            extra = ""
+            if t.get("tone_error_rate_decisive") is not None:
+                extra = (f" · **decisive {t['tone_error_rate_decisive']:.3f}** "
+                         f"(n={t.get('n_decisive')}, teacher |slope|>{t.get('decisive_slope')}) · "
+                         f"claim {t.get('tone_error_rate_claim')} · no_claim {t.get('no_claim')}")
+            lines += [f"**tone ({b})**: syllables {nsyl}, slope agreement "
+                      f"{'n/a' if sagree is None else f'{sagree:.3f}'}, "
+                      f"tone error {t['tone_error_rate']:.3f}, contour r {t.get('contour_r_mean')}, "
+                      f"rms {t.get('rms_st')} st{extra}", ""]
     if rep.get("trainer_last_eval"):
         tev = rep["trainer_last_eval"]
         lines += ["**trainer-side**", "", "| step | dur_mae_ms | dtw_l1 (train eval) | l_dur | l_f0 | l_n | l_asr |",

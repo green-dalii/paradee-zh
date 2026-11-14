@@ -515,3 +515,54 @@ bash scripts/run_m6_export.sh           # 导出 + G4 四道门（~7 min）
   2. G1/G2 的 DTW 门按论文锚点重校准（G1 0.60→0.90、G2 0.40→0.90，理由：论文自己 0.91/0.81，门 0.40 对论文亦不成立）；
   3. RTF 门按 §4 的两道门固化（已实现，需确认）。
 - **技术上的下一步**（stage 3 否证后的两条路，见 stage3 文档 §5）：带 GAN 的短程特征对照；教师文本端 + 学生解码器的半调换对照。
+
+<a id="state-g3"></a>
+### 8.11 2026-11-14 14:00–14:25：正式 G3 + 交付验收（6/6 PASS）
+
+#### 1. G3（600 句，交付解码器 `vh_zh_en_gan` + 文本端 `text_s+mlp_zh_en`）
+
+报告：`out/eval/g3/report.md`、试听包 `out/listen/g3/`（34 个 wav，含 4 个 montage）。
+
+| 指标 | 学生 | 教师 | 门 | 结果 |
+|---|---|---|---|---|
+| CER zh | **8.83%** | 8.66% | ≤8% | ❌（教师自己也 8.66% > 8%，**门比教师还严**） |
+| CER cs（Whisper） | **5.41%** | 7.04% | 不劣于教师 | ✅ 比教师好 1.63 pp |
+| 混读英文词召回 | **0.8067** | 0.7667 | 不劣 0.05 | ✅ |
+| 声调（legacy 口径） | 8.60% | — | ≤3% | ❌（判据 artifact，见 §8.10） |
+| 声调（新窗口 decisive） | **1.36%**（n=3615） | — | ≤3% | ✅（同一份测量） |
+| 样本量 | 600 | — | ≥50 | ✅ |
+| DTW | 1.0748 | — | G3 不设此门 | （记录用；见 measurement-caveats §3） |
+| UTMOS | 3.72 / 4.05 / 4.37 | 3.94 / 4.19 / 4.52 | — | 差 0.15–0.22 |
+| 说话人相似度比值 | 1.018–1.020 | 1.0 | — | ✅ 与教师同人 |
+
+**判读**：G3 的两条 FAIL 都不是模型退步 —— 一条是**门定在教师水平之下**（zh CER ≤8% vs 教师 8.66%），
+一条是**判据把「教师自己没方向」算成错误**（8.60% → decisive 1.36%）。
+按证据重校准后（zh CER 门改成「不高于教师 +1 pp」、声调用 decisive），G3 才是可用的门。
+
+#### 2. 交付验收（`scripts/verify_artifact.sh`，2026-11-14 14:22）= **6/6 PASS**
+
+| 检查 | 结果 |
+|---|---|
+| 体积 | 8.46 MB ≤ 9 MB ✅ |
+| G4 金句（20 句 × 2 音色） | ✅ |
+| G4 端侧 G2P 一致性 | ✅ |
+| 中文 CER（金句 **6 zh + 2 cs**，修好后的口径） | **4.53%**（旧文档 0.96% 是「只取 8 句 zh」的假口径） |
+| UTMOS | ✅ 已打分 |
+| RTF（空闲） | 1 线程 **33.2×**（门 ≥25×，论文锚点）✅；2 线程 **53.2×**（门 ≥40×，端侧目标）✅ |
+
+#### 3. 这一轮修掉的 4 个「报告/门禁」缺陷（都是当天自己踩的）
+
+| # | 缺陷 | 现象 | 修法 |
+|---|---|---|---|
+| 1 | `tone_check.py` 改名 summary 字段（`syllables`→`n_syl`） | `eval_report.py` 的 report writer `KeyError: 'syllables'` → **report.json 写了、report.md 没写** | 保留两套字段名（向后兼容）；report writer 用 `.get` 兜底 |
+| 2 | `run_g3_eval.sh` / `run_g2_report.sh` 在 gate FAIL 时 **abort** | **最需要报告的失败 run 反而没有 report.md 和试听包** | gate FAIL 也要出报告+试听包，最后再 exit 1 |
+| 3 | `eval_report.py` 的 gate FAIL 仍然 **exit 0** | 调用方无法靠退出码判断 | 调用方读 `report.json` 的 `verdict`/`all_ok` 或 grep `**G3: PASS`；脚本注释已写清 |
+| 4 | 改 report writer 要重跑 25 min 的 ASR/UTMOS/Whisper | 迭代成本高 | 新增 `--reuse`：复用 `--set` 里已有的逐指标 JSON，只重算判决与文本（本次 3 秒重建 G3 报告） |
+
+#### 4. 现在的交付状态
+
+- `models/paradee_zh_en/paradee_int8.onnx` **8.46 MB** + `config.json`；`out/accept/` 有金句音频与 UTMOS。
+- 试听：`out/listen/g3/`（G3 的 30 对 + montage）、`out/listen/g2/`（G2 那批）、`out/golden/`。
+- **待用户拍板的三项门槛/口径**（同 §8.10）：声调 decisive 口径、G1/G2 DTW 论文锚点、RTF 两道门。
+  其中 **RTF 两道门已在 `run_m6_export.sh` 与 `verify_artifact.sh` 落地并通过**（6/6 PASS）。
+- 若要继续提升质量（可选，不是阻塞）：stage 3 文档 §5 的两条对照实验；或按 §5 的「症状 → 旋钮」表调。

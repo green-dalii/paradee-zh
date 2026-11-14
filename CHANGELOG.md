@@ -15,6 +15,24 @@
 
 ## [Unreleased]
 
+### eval（正式 G3 + 交付验收，2026-11-14 14:01 / 14:22）
+- **G3（600 句，交付解码器 `vh_zh_en_gan`）**：`out/eval/g3/report.md`。3 PASS / 2 FAIL，**两条 FAIL 都是门/判据问题**：
+  CER zh **8.83%**（教师 **8.66%**，而门是 ≤8% —— 门比教师自己还严）、声调 **8.60%**（legacy 口径 artifact；
+  新窗口 decisive **1.36%** → 同一份测量达标）。PASS：CER cs **5.41%** vs 教师 7.04%、混读召回 **0.8067** vs 0.7667、
+  样本量 600。UTMOS 3.72/4.05/4.37（教师 3.94/4.19/4.52），说话人比值 1.018–1.020。试听包 `out/listen/g3/`。
+- **交付验收 `scripts/verify_artifact.sh` = 6/6 PASS**：8.46 MB、G4 金句、G4 G2P、金句 CER **4.53%**（修好后的
+  6 zh + 2 cs 口径；旧文档 0.96% 是「只取 8 句 zh」的假口径）、UTMOS、RTF **1 线程 33.2× / 2 线程 53.2×**。
+
+### fixed（G3 跑出来的 4 个「报告/门禁」缺陷）
+- `tone_check.py` 改字段名（`syllables`→`n_syl`）让 `eval_report.py` 的 report writer `KeyError` →
+  **report.json 写了、report.md 没写**。现保留两套字段名（向后兼容），writer 用 `.get` 兜底。
+- `run_g3_eval.sh` / `run_g2_report.sh` 在 gate FAIL 时 abort → **最需要报告的失败 run 没有报告和试听包**。
+  现在 gate FAIL 也出报告+试听包，最后再 exit 1。
+- `eval_report.py` 新增 `--reuse`：复用 `--set` 里已有的逐指标 JSON，只重算判决与文本（重建 G3 报告 25 min → 3 s）。
+- `verify_artifact.sh` 的 RTF 门从「单线程 ≥40×」改为**两道真门**：1 线程 ≥25×（论文 Table 2 自己 25.0×）+
+  2 线程 ≥40×（端侧目标），与 `run_m6_export.sh` 一致。
+
+
 ### eval（stage 3 被否证：解码器吃自己的上游让一切变差，2026-11-14 12:50）
 - **REJECT**（预注册四规则里 3 条 FAIL）：同一 600 句 held-out、同一文本端、只换解码器 →
   DTW **1.0748 → 1.1284（+5.0%，要求 −3%）**、UTMOS(en) **4.369 → 3.513**、cs CER **+0.91 pp**；

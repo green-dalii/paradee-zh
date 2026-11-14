@@ -215,6 +215,11 @@ def aggregate(rows, new_semantics=False, slope_eps=SLOPE_EPS, decisive_slope=DEC
     # the gate field: legacy keeps the historical definition, new uses the decisive subset
     out["tone_error_rate"] = out["tone_error_rate_all"] if not new_semantics \
         else out["tone_error_rate_decisive"]
+    # Backward-compatible names: eval_report.py's report writer and every historic JSON use
+    # `syllables` / `slope_agree`. Renaming them broke the G3 report writer with a KeyError
+    # (caught 2026-11-14 14:01: report.json was written, report.md was not). Keep both spellings.
+    out["syllables"] = n_syl
+    out["slope_agree"] = round(1 - e_all / n_syl, 4) if n_syl else None
     out["gate"] = ("tone_error_rate <= 0.03 (G3, LEGACY: all syllables, no_claim counted as error)"
                    if not new_semantics else
                    "tone_error_rate_decisive <= 0.03 (G3, new semantics); always print "

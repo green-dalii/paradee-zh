@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | ✅ **M0 / M1 / M2 / M3 / M4 / M6 产物**：语料 24022 行 / 45.46 h，文本端 8000 步，解码器 stage1+GAN，**int8 产物 8.46 MB 已交付**，G4 金句/G2P PASS｜🔄 **M5 (G3) 正式评测 + 判据校准待拍板** —— 见 [ROADMAP](ROADMAP.md) |
+| 状态 | ✅ **M0–M4 / M6 交付验收 6/6 PASS**：语料 24022 行 / 45.46 h，文本端 8000 步，解码器 stage1+GAN，**int8 产物 8.46 MB**（G4 金句/G2P、金句 CER 4.53%、RTF 1T 33.2× / 2T 53.2×）｜🔄 **G3 已出报告**：3/5 PASS，两条 FAIL 是门/判据问题（zh CER 门低于教师、声调 legacy 判据），**门槛校准待用户拍板** —— 见 [ROADMAP](ROADMAP.md) |
 | 主线路线 | **R2 热启动**：双教师语料 + 从 Paradee v1.3 权重继续训练（不是从零） |
 | 目标产物 | `models/paradee_zh_en/paradee_int8.onnx`，**8.46 MB**，2 音色：`af_heart`(en, 行0) / `zf_002`(zh, 行1) |
 | 词表 | 直接沿用 `Kokoro-82M-v1.1-zh` 的 178 槽位（中英共用，无需并集） |

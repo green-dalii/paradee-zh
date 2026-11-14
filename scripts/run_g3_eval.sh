@@ -52,8 +52,14 @@ TONEARG=""
 $PY scripts/eval_report.py --set "$SET" --gate G3 $TONEARG \
   --text-ckpt "$TEXT" --train-log .tmp/logs/m4_stage2.log > "$L/g3_report.log" 2>&1
 RC=$?; say "eval_report exit=$RC"
-[ "$RC" -ne 0 ] && { say "ABORT: eval_report failed -- see $L/g3_report.log"; exit 1; }
-[ -f "$SET/report.md" ] || { say "ABORT: report.md missing although eval_report exited 0"; exit 1; }
+# A FAILING GATE IS A RESULT, NOT A CRASH: keep the report and the listening pack, exit non-zero at the
+# end. Before 2026-11-14 this aborted here, so a FAILED G3 produced report.json but no report.md and no
+# pack -- i.e. the run that most needs a report produced the least (the report writer also KeyError'd on
+# a renamed tone field; both fixed).
+GATE_FAIL=0
+if [ ! -f "$SET/report.json" ]; then say "ABORT: eval_report produced no report.json -- see $L/g3_report.log"; exit 1; fi
+[ "$RC" -ne 0 ] && { GATE_FAIL=1; say "G3 gate verdict is FAIL (report still written; see below)"; }
+[ -f "$SET/report.md" ] || { say "ABORT: report.md missing although report.json exists -- report writer broke"; exit 1; }
 sed -n '1,60p' "$SET/report.md" | tee -a "$L/g3_eval.log"
 
 say "step 3/3 building the listening pack"
@@ -62,7 +68,7 @@ RC=$?; say "listen_pack exit=$RC ($(ls out/listen/g3/*.wav 2>/dev/null | wc -l |
 [ "$RC" -ne 0 ] && say "WARN: listening pack failed -- see $L/g3_listen.log"
 
 # The verdict line is the one thing to read; the table above it is evidence.
-if grep -qE "^\*\*G3: PASS" "$SET/report.md"; then
+if [ "$GATE_FAIL" = "0" ] && grep -qE "^\*\*G3: PASS" "$SET/report.md"; then
   say "G3 PASS -- see $SET/report.md and out/listen/g3/"
   exit 0
 fi
