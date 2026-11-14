@@ -57,6 +57,13 @@ ap.add_argument("--voices", default=voicecfg.voice_spec(),
 ap.add_argument("--init-hot", default="", help="hot-start trunk+head from Paradee v1.3's decoder half, e.g. hf/paradee13/decoder.pt")
 ap.add_argument("--data-glob", default="data/teacher/*/shard_*.pt",
                 help="one directory per bucket; held-out = each bucket's shard_0000.pt first --held-rows rows")
+ap.add_argument("--feat-ckpt", default="",
+                help="train the head on the TEXT SIDE's OWN predicted features (pred_dur -> F0/N/t_en) instead "
+                     "of the teacher's oracle features. Without this the head only ever sees teacher features and "
+                     "at inference it is fed its upstream's predictions -- the cascade mismatch that made G2's "
+                     "free-running DTW (1.07) worse than G1's text-side DTW (0.83). See "
+                     "reference/research/why-cs-beats-teacher.md section 'cascade'.")
+ap.add_argument("--feat-preset", default="s+mlp", help="TextStudent preset of --feat-ckpt")
 ap.add_argument("--held-rows", type=int, default=200, help="held-out rows per bucket (upstream fixed 200)")
 ap.add_argument("--eval-rows", type=int, default=8, help="held-out sentences in the DTW eval (spread over buckets)")
 ap.add_argument("--allow-voice-mismatch", action="store_true", help="do not enforce bucket -> voice-row consistency")
@@ -100,7 +107,9 @@ def load_rows():
     def load(sh):
         rows = torch.load(sh, map_location="cpu")
         for r in rows:
-            for k in ("audio_mps", "audio_cpu", "d", "dur", "ids"): r.pop(k, None)
+            # "ids" stays only when --feat-ckpt needs to re-run the text side on the row
+            for k in ("audio_mps", "audio_cpu", "d", "dur") + (() if A.feat_ckpt else ("ids",)):
+                r.pop(k, None)
         return rows
     for bucket, shards in shard_list():
         rows0 = load(shards[0])
@@ -132,21 +141,111 @@ if not train:
     raise SystemExit(f"no training rows under {A.data_glob} (held-out took everything? check --shards/--held-rows)")
 
 
+TS = None   # text side, only when --feat-ckpt (see student_feats below)
+FEATSTAT = dict(n=0, abs_drift=0, max_drift=0, big=0)
+
+
+def _warp_index(cs, ct, n_src):
+    """Teacher-timeline frame index -> nearest frame index on the student's own grid.
+
+    cs / ct are cumulative frame counts at phoneme boundaries (student / teacher). Both grids
+    describe the same phoneme sequence, so a teacher frame inside phoneme p maps to the same
+    *relative* position inside p on the student grid. This keeps 1:1 phoneme-wise alignment with
+    the teacher audio while the feature VALUES come from the student.
+
+    Why not just crop to min(Fr_s, Fr_t) (the first version of this stage): measured per-row drift
+    on this corpus is median 4 frames, p90 12, max 32 (= 0.8 s). Cropping then pairs a 253-frame
+    feature sequence with 241 frames of teacher audio and trains the head to compress speech --
+    the mel loss stops falling (1.89 -> 2.35) and the free-running DTW got worse (0.79 -> 1.43).
+    """
+    n = int(ct[-1].item())
+    if n <= 0:
+        return torch.zeros(1, dtype=torch.long, device=cs.device)
+    j = torch.arange(n, device=cs.device, dtype=torch.float32) + 0.5
+    p = torch.searchsorted(ct.contiguous(), j).clamp(max=len(ct) - 1)
+    prev_t = torch.where(p > 0, ct[p - 1], torch.zeros_like(j))
+    prev_s = torch.where(p > 0, cs[p - 1], torch.zeros_like(j))
+    frac = ((j - prev_t) / (ct[p] - prev_t).clamp_min(1e-6)).clamp(0.0, 1.0)
+    return (prev_s + frac * (cs[p] - prev_s)).round().long().clamp(0, n_src - 1)
+
+
+def student_feats_batch(rows):
+    """Run the frozen text side on these rows and return ITS predictions, batched, spliced onto the
+    teacher's own timeline (see _warp_index).
+
+    (asr, F0, N, audio) per row. Durations are clamped to 1..32 frames exactly like
+    scripts/make_eval_set.py, so training sees the feature distribution inference will produce.
+    """
+    B = len(rows)
+    T = max(len(r["ids"]) for r in rows)
+    ids = torch.zeros(B, T, dtype=torch.long, device=DEV)
+    L = torch.tensor([len(r["ids"]) for r in rows], device=DEV)
+    for i, r in enumerate(rows):
+        ids[i, :len(r["ids"])] = r["ids"].to(DEV)
+    voice = torch.tensor([int(r["voice"]) for r in rows], device=DEV)
+    with torch.no_grad():
+        pd, _, _, pasr = TS(ids, L, voice=voice)
+        pdur = torch.round(pd).clamp(min=1, max=32).long()
+        # duration_proj has NO mask, so a padded position still predicts ~3 frames. Left in, the
+        # batched path made the student look 1.8x slower than the teacher (FEATSTAT caught it) even
+        # though single-row inference is within 3%. Zero the pads before they become frames.
+        for i in range(B):
+            pdur[i, int(L[i]):] = 0
+        Fmax = int(pdur.sum(1).max())
+        aln = torch.zeros(B, T, Fmax, device=DEV)
+        for i in range(B):
+            aln[i] = alignment(pdur[i], F=Fmax)
+        _, pF0, pN, _ = TS(ids, L, aln, voice=voice)
+        asr = pasr @ aln                                     # [B,512,Fmax]
+    out = []
+    for i, r in enumerate(rows):
+        n_id = len(r["ids"])
+        dur_t = r["pred_dur"].float().to(DEV)
+        assert len(dur_t) == n_id, f"teacher pred_dur {len(dur_t)} != phoneme ids {n_id}"
+        cs = torch.cumsum(pdur[i, :n_id].float(), 0)
+        ct = torch.cumsum(dur_t, 0)
+        Fr_t = int(ct[-1].item())
+        if Fr_t < 8:
+            continue
+        idx_f = _warp_index(cs, ct, int(cs[-1].item()))          # 40 fps grid -> asr
+        idx_h = _warp_index(2 * cs, 2 * ct, int(2 * cs[-1].item()))  # 80 fps grid -> F0/N
+        out.append((asr[i][:, idx_f].float(), pF0[i][idx_h].float(), pN[i][idx_h].float(),
+                    r["audio"][:600 * Fr_t].float() / 32767))
+        d = int(cs[-1].item()) - Fr_t
+        FEATSTAT["n"] += 1
+        FEATSTAT["abs_drift"] += abs(d)
+        FEATSTAT["max_drift"] = max(FEATSTAT["max_drift"], abs(d))
+        FEATSTAT["big"] += int(abs(d) > 5)
+    return out
+
+
 def full(r):
+    if TS is not None:
+        return student_feats_batch([r])[0]
     aln = alignment(r["pred_dur"]); asr = r["t_en"].float() @ aln; Fr = aln.shape[1]
     return asr, r["F0"][:2 * Fr], r["N"][:2 * Fr], r["audio"][:600 * Fr].float() / 32767
 
 
-def segment(r, seg):
-    asr, F0, N, au = full(r); Fr = asr.shape[1]
+def segment_feats(asr, F0, N, au, voice, seg):
+    Fr = asr.shape[1]
     if Fr <= seg: pad = seg - Fr; asr = F.pad(asr, (0, pad)); F0 = F.pad(F0, (0, 2 * pad)); N = F.pad(N, (0, 2 * pad)); au = F.pad(au, (0, 600 * pad)); a = 0
     else: a = random.randint(0, Fr - seg)
-    c0 = (F0[:2 * a].double() * 300 / 24000).sum() % 1   # bank phase accumulated before the crop
-    return asr[:, a:a + seg], F0[2 * a:2 * (a + seg)], N[2 * a:2 * (a + seg)], au[600 * a:600 * (a + seg)], c0.float(), int(r["voice"])
+    # .cpu() first: MPS has no float64 (AGENTS.md 4), and with --feat-ckpt F0 arrives on MPS
+    c0 = (F0[:2 * a].detach().float().cpu().double() * 300 / 24000).sum() % 1   # bank phase before the crop
+    return asr[:, a:a + seg], F0[2 * a:2 * (a + seg)], N[2 * a:2 * (a + seg)], au[600 * a:600 * (a + seg)], c0.float(), voice
+
+
+def segment(r, seg):
+    asr, F0, N, au = full(r)
+    return segment_feats(asr, F0, N, au, int(r["voice"]), seg)
 
 
 def collate(rows, seg):
-    x = [segment(r, seg) for r in rows]
+    if TS is not None:                                  # one batched text-side forward per step
+        x = [segment_feats(*f, int(r["voice"]), seg)
+             for f, r in zip(student_feats_batch(rows), rows)]
+    else:
+        x = [segment(r, seg) for r in rows]
     voice = torch.tensor([t[5] for t in x], dtype=torch.long, device=DEV)   # the per-row timbre id
     return [torch.stack([t[i] for t in x]).to(DEV) for i in range(5)] + [voice]
 
@@ -217,6 +316,20 @@ if A.gan:
         D = Discriminators().to(DEV); optD = torch.optim.AdamW(D.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=0.01)
     else:
         D = D.to(DEV)
+if A.feat_ckpt:
+    # The head is fitted to the features the text side will ACTUALLY hand it at inference. This is the
+    # counterpart of `train_text.py` fitting 1..32 frames: both sides of the cascade agree on the contract.
+    from student import TextStudent
+    _ck = torch.load(os.path.join(ROOT, A.feat_ckpt), map_location="cpu")
+    TS = TextStudent(A.feat_preset, n_token=178, n_voices=len(VOICES)).to(DEV).eval()
+    TS.load_state_dict(_ck["model"] if "model" in _ck else _ck)
+    for _p in TS.parameters():
+        _p.requires_grad_(False)
+    assert train and "ids" in train[0], "load_rows dropped the phoneme ids (--feat-ckpt needs them)"
+    print(f"--feat-ckpt: the head trains on the text side's OWN predictions from {A.feat_ckpt} "
+          f"(step {_ck.get('step') if isinstance(_ck, dict) else '?'}); the teacher's F0/N/t_en are now "
+          f"TARGET-side only", flush=True)
+
 sched = lambda s: min(1, s / 500) * 0.5 * (1 + math.cos(math.pi * min(s, A.steps) / A.steps))
 
 def flat_loss(y, t, n=2048, bw=64):
@@ -423,6 +536,15 @@ summary = {"steps": step, "window": len(style_win),
            "used_steps": style_used.tolist(),
            "distinct": bool(len(VOICES) < 2 or means[0] != means[1]), "voices": list(VOICES)}
 print("STYLE_GRAD_SUMMARY " + json.dumps(summary), flush=True)
+if A.feat_ckpt:
+    _f = dict(FEATSTAT)
+    if _f["n"]:
+        _f["mean_abs_drift_frames"] = round(_f["abs_drift"] / _f["n"], 2)
+        _f["big_drift_frac"] = round(_f["big"] / _f["n"], 4)
+        print("FEATSTAT " + json.dumps(_f), flush=True)
+        print(f"FEATSTAT reading: the text side's own frame count differs from the teacher's by "
+              f"{_f['mean_abs_drift_frames']} frames on average (max {_f['max_drift']}); those rows are "
+              f"time-warped onto the teacher timeline, not cropped", flush=True)
 if A.assert_style_grads and len(VOICES) > 1:
     # cumulative used_steps, not the last --style-grad-window: a rare bucket can miss the final window
     # and would fail an otherwise correct multi-hour model (reviewer M5).

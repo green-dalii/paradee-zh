@@ -299,8 +299,14 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
    播放顺序 + `montage_<bucket>.wav`），`--pairs` 兼容嵌套目录，空包直接 `SystemExit`。**判据：试听包必须在报告同一步生成，
    且人耳要听的是 manifest 里的那批句子，而不是训练期的 `eval_<step>` 抽样。**
 
+6. `run_m4_stage2.sh` / `run_m4_student_feat.sh`（2026-11-14 发现）：清理旧 run 的路径写成 `checkpoints/vh_$TAG`
+   而 `TAG` 本身以 `_` 开头 → 实际是 `vh__zh_en_sf`（不存在）→ **"删除 stale run" 一直是空操作**，新阶段
+   因此**静默 resume 上一阶段**并从 step 1050 接着跑；结尾打印的 `next: DEC=...` 也指向不存在的路径。
+   修成 `vh$TAG`（与 `train_vhead.py` 的 `f"checkpoints/vh{A.tag}"` 一致）。
+   **判据：脚本打印/删除的每个路径，下一行前必须 `ls` 得到。**
+
 **保持原则**：门禁必须能区分"通过"和"没测"；子进程返回码是证据的一部分；默认值就是契约，集中到
-`scripts/voices.py`；断言放在能最早失败的位置。
+`scripts/voices.py`；断言放在能最早失败的位置；**脚本打印的路径必须真实存在**。
 
 <a id="state-rate-gate"></a>
 ### 8.7 语速门（G0b）的正确口径：判分布，不判每一行
@@ -343,14 +349,17 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 
 #### 下一步优先级（建议，待用户拍板）
 
-| # | 动作 | 直接针对 | 成本 |
-|---|---|---|---|
-| 1 | **用文本端预测的特征微调 vhead**（free-running features） | DTW 1.07 → 目标 ≤0.85 | 1.5–2 h（先把文本端特征缓存，再训 vhead） |
-| 2 | 文本端续训 + 提高 `l_f0` 权重 | 声调 8.6% → 目标 ≤3% | 2–3 h |
-| 3 | GAN 步数补回 10k（本机 3.6 s/步 → 10 h） | 听感上限，不一定改善 DTW | 10 h（过夜） |
-| 4 | 判据校准提案：G1 DTW ≤0.85、G2 ≤1.0（都以论文 0.91/0.81 为锚，仍要求"不差于论文"）；RTF 改按"≥2 线程 40×" | 让门禁不再出假失败 | 0（改常量 + 文档） |
-| 5 | P3 分词合并 A/B（`scripts/seg_ab.py`，已有 ONNX 产物，现在可跑） | 中文分词感 | 0.5 h |
-| 6 | 人耳验收：`out/listen/g2/`、`out/golden/`、`models/paradee_zh_en/held_*.wav` | 最终裁决 | 用户 10 分钟 |
+> **2026-11-14 上午已更新**（见 §8.9）：#1 进行中（`run_m4_student_feat.sh`，6000 步 ≈85 min），
+> 「混读为什么比教师好」已查清并落盘（`reference/research/why-cs-beats-teacher.md`），不再是疑问。
+
+| # | 动作 | 直接针对 | 成本 | 状态 |
+|---|---|---|---|---|
+| 1 | **用文本端预测的特征微调 vhead**（`--feat-ckpt`，逐音素对齐后重采样到教师帧轴） | DTW 1.07 → 目标 ≤0.90 | 1.5 h | 🔄 进行中 |
+| 2 | 文本端续训 + 提高 `l_f0` 权重 | 声调 8.6% → 目标 ≤3% | 2–3 h | 待做 |
+| 3 | stage 3 之后补一段 GAN（用学生特征，1500–3000 步） | 保住听感，别把纹理丢了 | 1.5–3 h | 待做 |
+| 4 | 判据校准提案：G1 DTW ≤0.85、G2 ≤1.0（锚论文 0.91/0.81，仍要求"不差于论文"）；RTF 改按"≥2 线程 40×" | 让门禁不再出假失败 | 0（改常量 + 文档） | 待拍板 |
+| 5 | P3 分词合并 A/B（`scripts/seg_ab.py`，ONNX 产物已有） | 中文分词感 | 0.5 h | 待做 |
+| 6 | 人耳验收：**`out/listen/g2/`（36 个文件，已修好）**、`out/golden/` | 最终裁决 | 用户 10 分钟 | 待用户 |
 
 #### 现在就能用的命令
 
@@ -363,3 +372,39 @@ bash scripts/verify_artifact.sh         # 6 道检查；RTF 必须空载
 bash scripts/run_g2_report.sh           # G2（600 句，~25 min）
 bash scripts/run_m6_export.sh           # 导出 + G4 四道门（~7 min）
 ```
+
+<a id="state-today"></a>
+### 8.9 2026-11-14 上午（10:00–12:30）做了什么
+
+#### 用户两个提问的答案
+
+1. **`out/listen/g2` 是空的** → 真 bug，已修：`listen_pack.py` 新增 `--manifest <eval set>/manifest.jsonl`
+   模式（取报告数字真正测的那批对），并给 G2/G3 驱动脚本改用它。现在 `out/listen/g2/` 有
+   **30 个成对 wav + 4 个 montage + `listen_pack.md`（播放顺序 + 文本 + 逐条 CER）**。
+   根因与教训见 §8.6 第 5 条。
+2. **为什么混读比教师好** → 不是指标 bug，**优势 100% 来自解码器**。完整证据见
+   [why-cs-beats-teacher.md](reference/research/why-cs-beats-teacher.md)。关键对照（**文本端不动，只换解码器**）：
+
+   | 文本端 | 解码器 | cs 汉字 CER | cs 拉丁 CER | cs 整体 |
+   |---|---|---|---|---|
+   | 学生 | 教师 Kokoro zh | 5.18% | 28.73% | **14.57%** |
+   | 学生 | 我们的 vhead | **3.40%** | **19.61%** | **9.91%** |
+   | （教师本身） | 教师 | 4.57% | 24.97% | 12.64% |
+
+   机制：我们的 vhead 是**跨音色共享**的解码器，英文咬字学自**真英文教师 `af_heart`**，
+   渲染中文音色下的英文时保留咬字、只换音色；教师的中文解码器只会它自己的"中文腔英文"。
+   已被排除的解释：韵律更平（实测学生 F0 标准差 **3.807 st ≥ 教师 3.673 st**，反而更有起伏）、
+   英文词越多越占优（1/2/3 术语分层 −2.5/−3.5/−2.1 pp，**不单调**）、单套 ASR 的偏好
+   （Whisper 同方向：CER 5.41 vs 7.04，召回 0.807 vs 0.767）。
+   工具：`scripts/cs_cer_split.py`（torch-free，逐行重算 + 汉字/拉丁拆分 + `--self-test`）。
+
+#### stage 3（解码器吃自己的上游）进展
+
+- `train_vhead.py` 新增 `--feat-ckpt`：vhead 改吃**文本端自己预测的** `pred_dur→F0/N/t_en`，
+  并用 `_warp_index()` 按**逐音素时长**把学生特征重采样到教师的帧轴上（教师音频保持精确目标）。
+- 三个坑（都不报错，详见 [silent-pass-audit §16](reference/research/silent-pass-audit.md)）：
+  ① duration head 无 mask，批处理 padding 让"文本端慢 1.8×"；② 裁到 `min(帧数)` 等于**教模型压缩语音**
+  （mel 1.89 vs 0.95、DTW 0.79→1.43）；③ `checkpoints/vh_$TAG` 双下划线 → "删旧 run"空操作 + 静默 resume。
+- 修完后：mel **0.85–1.03**、raw_l1 0.98（对齐干净）、0.83 s/步，6000 步 ETA ≈85 min。
+- 判读口径：**训练器内的 `dtw_l1` 只有 8 句，噪声大**（同一权重曾读到 0.79 与 1.43）；
+  结论必须用 G2 的 600 句重测，别用 trainer 的 8 句数字下结论。

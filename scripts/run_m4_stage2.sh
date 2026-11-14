@@ -25,9 +25,9 @@ say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/m4_stage2_driver.log"; }
 [ -f "$SRC" ] || { say "ABORT: $SRC missing (stage 1 must finish first)"; exit 1; }
 # a stale GAN checkpoint would be RESUMED instead of --init-from (the resume branch wins), which would
 # silently continue an earlier, differently-budgeted run; start clean on purpose.
-if [ -d "checkpoints/vh_$TAG" ] && [ "${KEEP:-0}" != "1" ]; then
-  say "removing stale checkpoints/vh_$TAG (set KEEP=1 to resume instead)"
-  rm -rf "checkpoints/vh_$TAG"
+if [ -d "checkpoints/vh$TAG" ] && [ "${KEEP:-0}" != "1" ]; then
+  say "removing stale checkpoints/vh$TAG (set KEEP=1 to resume instead)"
+  rm -rf "checkpoints/vh$TAG"
 fi
 
 VOICES=$($PY scripts/voices.py | awk '/^--voices/{print $2}')

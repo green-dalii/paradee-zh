@@ -15,6 +15,24 @@
 
 ## [Unreleased]
 
+### fix + docs + feat（试听包修好 / 混读归因 / M4 stage 3，2026-11-14 11:00）
+- **fix: `out/listen/g2` 是空目录**（用户验收时发现）。根因：G2/G3 用 `listen_pack --pairs <ckpt>`，
+  而 `train_vhead.py` 把 `held_*.wav` 写在 `eval_<step>/` 子目录里 → glob 落空，而"试听包"那步仍打印成功。
+  修：新增 `--manifest <eval set>/manifest.jsonl` 模式（**取报告数字真正测的那批对**，带逐条 CER 标签 +
+  `listen_pack.md` 播放顺序 + `montage_<bucket>.wav`），G2/G3 脚本改用它，空包直接 `SystemExit`。
+  现在 `out/listen/g2/` = 30 对 wav + 4 个 montage + 清单。
+- **docs: `reference/research/why-cs-beats-teacher.md`** —— 「为什么混读比教师好」查清：
+  **文本端不动、只换解码器**，cs CER 14.57%（教师解码器）→ **9.91%**（我们的 vhead），教师本身 12.64%。
+  优势 **100% 来自解码器**（跨音色共享 + 英文咬字学自真英文教师 `af_heart`）。
+  排除的解释：韵律更平（F0 标准差 3.807 ≥ 3.673 st，反而更有起伏）、术语越多越占优（分层不单调）、
+  单套 ASR 偏好（Whisper 同方向）。新工具 `scripts/cs_cer_split.py`（汉字/拉丁拆分，torch-free，`--self-test`）。
+- **feat: `train_vhead.py --feat-ckpt`** —— vhead 改吃**文本端自己预测的特征**（`scripts/run_m4_student_feat.sh`），
+  并按**逐音素时长把学生特征重采样到教师帧轴**（教师音频保持精确目标）。修后 mel **0.85–1.03**、raw_l1 0.98。
+- **fix: `checkpoints/vh_$TAG` 双下划线**（`run_m4_stage2.sh` / `run_m4_student_feat.sh`）→ "删旧 run" 一直是
+  空操作，新阶段因此**静默 resume 上一阶段**；结尾 `next:` 路径也不存在。改成 `vh$TAG`。
+- 新增 [silent-pass-audit §16–§17](reference/research/silent-pass-audit.md)：stage 3 的三个"不报错的坑"
+  （padding 让文本端慢 1.8× / 裁到 min(帧数) 等于教模型压缩语音 / 路径空操作）+ 混读归因小结。
+
 ### eval + deliver（M4 完成 / G2 出报告 / M6 产物，2026-11-14 09:40）
 - **M4 stage2 GAN 3000 步完成**（08:49，3.16 s/步；上游 10k 步在本机要 10 h，按实测重定预算）
 - **G2 报告**（600 句，完整学生）：`utmos_en` **4.369 ≥4.2 PASS**、style 分离 PASS、样本量 PASS；
