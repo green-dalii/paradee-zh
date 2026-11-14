@@ -60,8 +60,15 @@ import soundfile as sf, cn2an
 from paradee_zh import ParadeeZhEn
 onnx, cfg, out = sys.argv[1], sys.argv[2], sys.argv[3]
 tts = ParadeeZhEn(onnx, cfg)
-gold = [s for s in json.load(open("scripts/golden_zh_en.json", encoding="utf-8"))["sentences"]
-        if s["id"].startswith(("zh_", "cs_"))][:8]
+# 6 zh + 2 cs, NOT "the first 8 of zh+cs": the golden file lists all zh sentences before the cs ones,
+# so a plain [:8] silently took 8 zh sentences and the gate's claim "8 sentences including code-switch"
+# was false (found by the 2026-11-14 doc audit; the number 0.96% was zh-only).
+_all = [s for s in json.load(open("scripts/golden_zh_en.json", encoding="utf-8"))["sentences"]
+        if s["id"].startswith(("zh_", "cs_"))]
+_zh = [s for s in _all if s["id"].startswith("zh_")][:6]
+_cs = [s for s in _all if s["id"].startswith("cs_")][:2]
+gold = _zh + _cs
+assert len(gold) == 8, f"golden pick got {len(gold)}: {[g['id'] for g in gold]}"
 d = os.path.join(out, "wavs"); os.makedirs(d, exist_ok=True)
 rows = []
 for s in gold:

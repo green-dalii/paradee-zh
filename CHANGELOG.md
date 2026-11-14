@@ -51,7 +51,7 @@
   说话人相似度比值 **1.02**；UTMOS zh 3.72 / cs 4.05 / en 4.37
 - **M6 交付产物**：`models/paradee_zh_en/paradee_int8.onnx` **8.46 MB**（fp32 34.78 MB）
 - **交付验收**（`verify_artifact.sh`）6 项 5 过：体积 / G4 金句 / G4 G2P（113-110-109）/
-  **中文金句 CER 0.96%** / UTMOS；❌ 单线程 RTF **36.0×** < 40×（2 线程 52.0×、4 线程 65.6×）
+  **中文金句 CER 0.96%** / UTMOS；❌ 单线程 RTF < 40×（2026-11-14 实测 34.7×；2 线程 53.7×、4 线程 68.2×，见 `out/reports/rtf.json`）
 - **关键判读**：三个 DTW 不是一回事（教师强制 0.5347 / G1 0.8315 / G2 1.0748），只有后两个可比论文；
   我们的解码器"放大"文本端特征误差（论文是 0.81<0.91，我们 1.07>0.83）→ 下一步应"用文本端预测的特征微调 vhead"。
   详见 AGENTS §8.8 与 [silent-pass-audit §15](reference/research/silent-pass-audit.md)
