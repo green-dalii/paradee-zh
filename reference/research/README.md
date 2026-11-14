@@ -23,3 +23,5 @@
 | [polyphone-audit.md](polyphone-audit.md) | 读音**金色审计**：词表级错误 **19.1%**，`为` 是最大单项 | S1 **19.1%/28.1%**；`为` **52/94=55.3%**；45.5% 可补丁修 | `.tmp/bench/polyphone_audit.py` |
 | [reading-rev-ab.md](reading-rev-ab.md) | **读音修订层端到端 A/B**：可启用，范围限 `为` | T1 CER **9.04%→7.84%（−1.20 pp，p=0.0034）**；mel-L1 是地板的 **2.62×**；契约 160/160；`为我/为人民` 守卫 2/6 误伤 | `.tmp/bench/reading_ab.py` |
 | [voice-selection.md](voice-selection.md) | 音色选型（决策 D3）：`zf_002` 胜出的两套料数据 | 比 `zf_001` **+0.49/+0.42 MOS**；CER 2.26%；jitter 0.054 | `scripts/voice_ab.py` |
+| [pipeline-anatomy.md](pipeline-anatomy.md) | **链路解剖**：文字→语音 6 段数据流、三档帧率、误差来源、杠杆象限图（Mermaid） | 时长单位 **25 ms / 40 Hz**、声码器帧 **12.5 ms / 80 Hz**（F0/N 在此）、`S=600·F` | `.tmp/bench/pipeline_probe.py` |
+| [training-headroom.md](training-headroom.md) | **训练还能不能提升上限**：配方对比 + 配对 CER + 教师可行性 | 文本端 **1.00×** 论文配方、数据 **1.90×**；zh CER 差 **0.167 pp 不存在**（p=1.00）；前端贡献上界 **0.2–0.4 pp**；教师代价链 **13.9 h** | `.tmp/bench/ceiling/paired_cer.py` |
