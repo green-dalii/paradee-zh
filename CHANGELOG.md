@@ -15,6 +15,19 @@
 
 ## [Unreleased]
 
+### fix（运行时切句：ASCII 小数被当句号 → 数字读错；实测 CER −22.0 pp，2026-11-15 02:05）
+- **缺陷**：`SENT_END = re.compile(r"(?<=[.!?…。！？；;])\s*|\n+")` 把 **ASCII `.` 也当句末**，于是
+  `3.5%` 被切成 `3.` + `5%。`（念成"三…百分之五"），`v1.2.3` 被切成三段，`.env` 的前导点也被切；
+  切点还插进 ~0.9 s 静音并让后半段以新 BOS 重读。
+- **修法**：新增 `split_sentences()` —— `.` 只有在**下一个字符不是字母数字**时才算句末；CJK 终止符（。！？；…）照旧必切。
+  删除不再使用的 `SENT_END`。
+- **实测**（同一运行时、同一 8 句、逐句配对，Paraformer-zh + `ref_norm`）：
+  旧切句 **CER 均值 25.47 %**（中位 22.65 %、p90 50 %）→ 新切句 **3.44 %**（中位 0 %、p90 9.67 %），**−22.03 pp**。
+  12/12 单元用例通过（`3.5%` / `0.25个百分点` / `68.5/1.78` / `v1.2.3` / `.env` / `2024-03-05` / 多句 / 英文 `Hello. World.`）。
+- **回归防护**：`scripts/golden_zh_en.json` 增 4 条（`zh_decimal_pct` / `zh_decimal_unit` / `zh_decimal_multi` / `en_version_dot`），
+  G4 金句门从 20 句变 **24 句**，导出后实测 **PASS（2 音色、G2P 处处一致）**。
+- 来源：`.tmp/bench/longform/`（运行时契约审计）；A/B 与产物在 `.tmp/bench/sentfix/`、`out/eval/sentfix_{off,on}/`。
+
 ### Fixed（读音通道收益上界实测：上界只有 0.15–0.18 pp；三处口径更正，2026-11-14 23:30）
 - **新增证据** [`reference/research/reading-prize.md`](reference/research/reading-prize.md)：读音通道的全语料 CER 上界实测 = **0.15–0.18 pp**
   （bootstrap 95 % CI 0.086–0.249），而**只修 `为` 一个字就拿到 0.15–0.17 pp**——补丁改动 1,952 次 ≈ 外推错误数 1,985 的 **98 %**，

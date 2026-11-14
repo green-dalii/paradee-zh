@@ -29,7 +29,33 @@ import onnxruntime as ort
 
 SAMPLE_RATE = 24000
 MAX_PHONEMES = 510
-SENT_END = re.compile(r"(?<=[.!?…。！？；;])\s*|\n+")
+def split_sentences(text):
+    """Sentence split that does not cut through numbers or dotted tokens.
+
+    A '.' ends a sentence only when the next character is not alphanumeric, so "3.5%", "v1.2.3" and
+    ".env" survive while "Hello. World." still splits. CJK terminators (。！？；…) always split.
+    """
+    out, buf = [], []
+    i, n = 0, len(text)
+    while i < n:
+        cut = False
+        c = text[i]
+        if c == ".":
+            nxt = text[i + 1] if i + 1 < n else ""
+            cut = not nxt.isalnum()
+        else:
+            cut = c in "。！？；;!?…\n"
+        buf.append(c)
+        i += 1
+        if cut:
+            seg = "".join(buf).strip()
+            if seg:
+                out.append(seg)
+            buf = []
+    seg = "".join(buf).strip()
+    if seg:
+        out.append(seg)
+    return out
 
 
 class OOVError(AssertionError):
@@ -213,7 +239,7 @@ class ParadeeZhEn:
     # --------------------------------------------------------------- helpers
     @staticmethod
     def _sentences(text):
-        return [s for s in (x.strip() for x in SENT_END.split(text.strip())) if s]
+        return split_sentences(text)
 
     @staticmethod
     def _token_chunks(tokens):
