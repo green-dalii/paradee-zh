@@ -211,6 +211,8 @@ max|Δ|=3.9e−8，600 句重算与报告差 **0.0000**。然后把四臂放在*
 | 单句 UTMOS 标准差（6 次抽取） | **0.0358** | 0.0823 | **0.1519** |
 | 单句极差 max−min | **0.1155** | 0.2294 | **0.3788** |
 
+**试听材料**：`out/analyze/sentfix/montage_determinism.wav`（70 s，4 句 × 连调 3 次）+ `listen_determinism.md` —— 直接听「同一句话三次是否一样」。
+
 最不稳的三句：`zh 0.152（中共和寮小学支部活动旧址的历史年代为）`、`zh 0.110（与父芳同祀乡贤）`、`en 0.098`。
 
 **成因已定位**：图里有 `RandomNormalLike`（谐波源的随机激励）。[quantization-audit](quantization-audit.md) 把它改成图输入后验证过

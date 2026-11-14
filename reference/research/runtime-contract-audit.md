@@ -38,6 +38,8 @@
 | 新切句 | **3.44 %**（中位 0 %、p90 9.67 %） |
 | Δ | **−22.03 pp** |
 
+**试听材料**：`out/analyze/sentfix/montage_AB.wav`（82 s，8 句，每句顺序为「旧切句 → 停 0.6 s → 新切句」）+ `listen.md`。
+
 12/12 单元用例通过；G4 金句门从 20 句扩到 **24 句**（新增 `zh_decimal_pct` / `zh_decimal_unit` / `zh_decimal_multi` / `en_version_dot`），
 导出后实测 **PASS**。
 
