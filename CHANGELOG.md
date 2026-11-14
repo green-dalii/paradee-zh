@@ -15,6 +15,20 @@
 
 ## [Unreleased]
 
+### eval + deliver（M4 完成 / G2 出报告 / M6 产物，2026-11-14 09:40）
+- **M4 stage2 GAN 3000 步完成**（08:49，3.16 s/步；上游 10k 步在本机要 10 h，按实测重定预算）
+- **G2 报告**（600 句，完整学生）：`utmos_en` **4.369 ≥4.2 PASS**、style 分离 PASS、样本量 PASS；
+  `dtw_le` **1.0748 vs 门 0.40 FAIL**（门比论文完整学生的 0.81 还严 —— 判据问题）。
+  CER：zh **8.83%**（teacher 8.66）、cs **10.06%**（teacher 12.71，比教师好 2.65 pp）、en 14.38%（teacher 14.60）；
+  说话人相似度比值 **1.02**；UTMOS zh 3.72 / cs 4.05 / en 4.37
+- **M6 交付产物**：`models/paradee_zh_en/paradee_int8.onnx` **8.46 MB**（fp32 34.78 MB）
+- **交付验收**（`verify_artifact.sh`）6 项 5 过：体积 / G4 金句 / G4 G2P（113-110-109）/
+  **中文金句 CER 0.96%** / UTMOS；❌ 单线程 RTF **36.0×** < 40×（2 线程 52.0×、4 线程 65.6×）
+- **关键判读**：三个 DTW 不是一回事（教师强制 0.5347 / G1 0.8315 / G2 1.0748），只有后两个可比论文；
+  我们的解码器"放大"文本端特征误差（论文是 0.81<0.91，我们 1.07>0.83）→ 下一步应"用文本端预测的特征微调 vhead"。
+  详见 AGENTS §8.8 与 [silent-pass-audit §15](reference/research/silent-pass-audit.md)
+
+
 ### Added（交付验收一条命令 `scripts/verify_artifact.sh`，2026-11-14 07:20）
 - 六道检查串成一条命令：体积门 ≤9 MB → G4 金句 → G4 端侧 G2P 一致性 → **中文 CER（真的说出字了吗）**
   → UTMOS → 单线程 RTF；任一失败即非零退出。`ONNX=` 可指向任意产物
