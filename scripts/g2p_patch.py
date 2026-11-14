@@ -183,6 +183,19 @@ class ClauseReadFrontend(ZHFrontend):
         return self._get_initials_finals(word)
 
     # -- the override ------------------------------------------------------ #
+    # -- phone building (shared by both channels) --------------------------- #
+    def _phones(self, sub_initials, sub_finals):
+        """The parent's phone/`ZH_MAP` tail, factored out so both channels can be compared."""
+        phones = []
+        for c, v in zip(sub_initials, sub_finals):
+            if c:
+                phones.append(c)
+            if v and (v not in self.punc or v != c):
+                phones.append(v)
+        phones = '_'.join(phones).replace('_eR', '_er').replace('R', '_R')
+        phones = re.sub(r'(?=\d)', '_', phones).split('_')
+        return ''.join(ZH_MAP.get(p, self.unk) for p in phones)
+
     def __call__(self, text: str, with_erhua: bool = True):
         """Identical to ZHFrontend.__call__ except for the reading channel."""
         tokens: list[MToken] = []
@@ -222,12 +235,14 @@ class ClauseReadFrontend(ZHFrontend):
             # ---- reading channel: clause slice, else per-word fallback --- #
             sub_initials = sub_finals = None
             reason = None
+            clause_used = False
             if initials_by_pos is not None:
                 a, b = offsets[idx]
                 if b - a == len(word) and all(
                         initials_by_pos[t] is not None for t in range(a, b)):
                     sub_initials = initials_by_pos[a:b]
                     sub_finals = finals_by_pos[a:b]
+                    clause_used = True
                 elif any(is_han(c) for c in word):
                     reason = 'align_mismatch'      # Han word with a gap -> safety net
                 else:
@@ -238,25 +253,31 @@ class ClauseReadFrontend(ZHFrontend):
                 sub_initials, sub_finals = self._fallback(word, reason)
 
             # ---- baseline tail: VERBATIM --------------------------------- #
-            # tone sandhi
-            sub_finals = self.tone_modifier.modified_tone(word, pos, sub_finals)
-            # er hua
-            if with_erhua:
-                sub_initials, sub_finals = self._merge_erhua(
-                    sub_initials, sub_finals, word, pos)
+            def _finish(ini, fin):
+                fin = self.tone_modifier.modified_tone(word, pos, fin)
+                if with_erhua:
+                    ini, fin = self._merge_erhua(ini, fin, word, pos)
+                return ini, fin, self._phones(ini, fin)
+
+            sub_initials, sub_finals, tk.phonemes = _finish(sub_initials, sub_finals)
+
+            # ---- contract guard: a clause read may only change READING, never the ---- #
+            # number of phones.  Tone sandhi / erhua depend on the finals, so the count can
+            # still diverge (e.g. a clause read turns 儿 into er2 and triggers the erhua
+            # merge that the per-word read did not).  Measured 2026-11-14: 3/1000 corpus
+            # sentences with 《》 quotes + digits violated the length contract.  Whenever the
+            # counts differ, keep the baseline word (a fallback cannot change the output).
+            if clause_used:
+                bi, bf, base_phones = _finish(*self._get_initials_finals(word))
+                if len(base_phones) != len(tk.phonemes):
+                    self.fallbacks += 1
+                    self.fallback_reasons['len_mismatch'] += 1
+                    if len(self.fallback_words) < 200:
+                        self.fallback_words.append((word, 'len_mismatch'))
+                    sub_initials, sub_finals, tk.phonemes = bi, bf, base_phones
 
             initials.append(sub_initials)
             finals.append(sub_finals)
-
-            phones = []
-            for c, v in zip(sub_initials, sub_finals):
-                if c:
-                    phones.append(c)
-                if v and (v not in self.punc or v != c):
-                    phones.append(v)
-            phones = '_'.join(phones).replace('_eR', '_er').replace('R', '_R')
-            phones = re.sub(r'(?=\d)', '_', phones).split('_')
-            tk.phonemes = ''.join(ZH_MAP.get(p, self.unk) for p in phones)
             tokens.append(tk)
 
         result = ''.join(
@@ -525,6 +546,14 @@ def mode_selftest(pair: G2PPair, args) -> int:
         ('polyphone', '银行行长在财务部重新核算了这笔借款。'),
         ('latin_only', 'check the latency'),
         ('long', _long_sentence()),
+        # -- regression cases for the 2026-11-14 contract guard -------------------- #
+        # These three failed `len` equality before the mount-a-guard change (the clause read
+        # turned a char into a tone-final that then tripped tone sandhi / erhua, adding a
+        # phone).  They must stay byte-identical in length and '/' count.
+        ('quote_digit', '《爱在阳光下》是2003年拍摄的音乐电影。'),
+        ('quote_digit_long', '是次专辑除了沿用之前的班底外，还邀约了以往未合作过的音乐人，'
+                             '包括黄伟文、林一峰、陈咏谦等。'),
+        ('percent_comma', '增长了50%，达到1,200万元。'),
     ]
     failures: list[str] = []
     print('=' * 78)

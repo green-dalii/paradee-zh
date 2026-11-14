@@ -178,6 +178,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **`torchaudio.functional.detect_pitch_frequency`** | torchaudio 2.11 对任意长度都崩（内部 `unfold` 尺寸断言） | 用 `voice_ab.py` 的 numpy 自相关跟踪（含倍频抑制） |
 | **`--out ../xxx` 写成相对父目录** | shard 落到仓库外 | `--out` 用 `data/...` 形式；合成后检查 `ls data/teacher_raw` |
 | **think "热启动就能出中文试听"** | v1.3 解码器对中文 phonemes 输出的是"英语腔"，CER>100% | M4 必须真训 head；试听只在 M4 后才有意义 |
+| **以为交付 ONNX 的输出可逐字节复现** | 导出图里有 `RandomNormalLike`：**同一音素串连调两次** `max|Δw|≈0.12`（对照集 40/40 也不同） | 任何音频 A/B 先测「重复调用噪声地板」；torch 侧评测靠 `torch.manual_seed` 才是确定的 |
 
 ## 7. 文档纪律（docs-first）
 
@@ -675,8 +676,13 @@ $PY scripts/compare_reports.py --a out/eval/g3 --b out/eval/g2_tt
   不由 token 的语言学正确性决定。
 - 证据：[teacher-g2p-tokenizer.md](reference/research/teacher-g2p-tokenizer.md)（机制 + 旋钮表）、
   [teacher-seg-evidence.md](reference/research/teacher-seg-evidence.md)（4000 句实测 + 漏斗）。
-- 实验工具：`scripts/g2p_patch.py`（读音改宽上下文、`/` 与长度不变；`--selftest` PASS，
-  契约 0 违例）。**只作未来重建语料时的现成零件，不进训练、不进部署。**
+- 实验工具：`scripts/g2p_patch.py`（读音改宽上下文、`/` 与长度不变；`--selftest` 15 固定 case + 200 语料句，0 违例）。
+  **只作未来重建语料时的现成零件，不进训练、不进部署。**
+- **端到端 A/B 已做**（50 目标 + 40 对照，同一 ONNX 只换读音）：音频可测（37/50 时长变、mel-L1 0.634 vs 重复噪声 0.249），
+  但 **CER 整体不显著**（9.54% → 8.74%，p=0.093）；只有「改动确实是修复」的 35 句子集 −1.53 pp（p=0.021），
+  含 patch 自己错的 15 句反而 +0.93 pp → **多音字要全修对才有回报**。见 [teacher-seg-evidence 端到端 A/B](reference/research/teacher-seg-evidence.md)。
+- 顺带修掉 patch 的一个真缺陷：原在 **3/1000** 句（含 `《》`+数字）违反长度契约（60→61）。现加契约护栏
+  （宽上下文音素数≠逐词读法就退回逐词并计 `len_mismatch`），修后 zh 1000 句 violations=0、changed 70/1000=7.00%；cs 14/1000=1.40%。
 
 #### 4. R2 状态与接续
 
