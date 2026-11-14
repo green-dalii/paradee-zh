@@ -222,9 +222,27 @@ class ParadeeZhEn:
         return wave, durs, ids
 
     def __call__(self, text, voice=None, speed=1.0):
-        voice = self.resolve_voice(voice or self.voices[0])
-        parts = [self._run(ps, speed, voice)[0] for s in self._sentences(text) for ps in self._split(s and self.phonemize(s, voice)[0])]
+        parts = [w for _, w in self.stream(text, voice, speed)]
         return np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
+
+    def stream(self, text, voice=None, speed=1.0):
+        """Yield (segment_text, waveform) per sentence (and per <=MAX_PHONEMES chunk).
+
+        Why this exists: the graph is not streaming, so `__call__` returns only after the WHOLE input is
+        synthesised. On a 25.8 s paragraph that is ~697 ms of silence before the first sample; a 60 s one
+        is ~1.67 s. Yielding per sentence brings time-to-first-audio down to the first sentence's own
+        cost (~327 ms / ~172 ms measured), and the total duration only grows 1-2 % because the per-call
+        fixed cost is <10 ms and each token costs 0.42 ms
+        (numbers: reference/research/runtime-contract-audit.md section 4).
+
+        The concatenation of this generator is byte-for-byte the same audio `__call__` returns, up to the
+        graph's random excitation (measured floor: max|dw| ~0.12 between any two calls).
+        """
+        voice = self.resolve_voice(voice or self.voices[0])
+        for sentence in self._sentences(text or ""):
+            ps = self.phonemize(sentence, voice)[0]
+            for chunk in self._split(ps):
+                yield sentence, self._run(chunk, speed, voice)[0]
 
     def synth_phonemes(self, phonemes, voice=None, speed=1.0):
         """Waveform for an already-phonemised string. Used by the golden check to feed the SAME phonemes
