@@ -106,7 +106,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_g3_eval.sh` | **G3 一条命令**：评测集 → 全指标（DTW/CER/UTMOS/CAM++/混读/声调）→ 试听包 → PASS/FAIL 判定 | `N=100` 可缩规模；`SET=` 换目录 |
 | `verify_artifact.sh` | **交付验收一条命令**：体积门 ≤9 MB → G4 金句 → G4 G2P → **中文 CER** → UTMOS → RTF（1T ≥25× + 2T ≥40×） | `ONNX=` 指向任意产物；RTF 必须空载测 |
 | `run_m6_export.sh` | **M6 一把过**：导出到 staging → 体积门 → G4 金句 → G4 G2P → RTF；全过才 `mv` 上位 | 交付用；`NO_INT8=1` 只出 fp32 |
-| `paradee_zh.py` | 纯 onnxruntime 中英运行时（中文 G2P + en_callable + OOV 断言 + 时间戳）；`PARADEE_ZH_READING_REV=1` 开读音修订（模块，无 argparse） | 部署 |
+| `paradee_zh.py` | 纯 onnxruntime 中英运行时（中文 G2P + en_callable + OOV 断言 + 时间戳）；含 `normalize_text()`（货币/千分位/ISO 日期）与句级流式 `stream()`（首包 645→121 ms）；`PARADEE_ZH_READING_REV=1` 开读音修订（模块，无 argparse） | 部署 |
 | `make_eval_set.py` | 用 held-out 句合成 student/teacher 对 + `manifest.jsonl`（`--dec teacher` 走底噪，`--dec CKPT` 走 G2/G3） | 每个门先跑它 |
 | `eval_report.py` | 一把跑完 DTW/CER/UTMOS/CAM++/Whisper-混读/声调，输出 `report.md` + 逐项 PASS/FAIL | G1/G2/G3 验收 |
 | `run_g1_then_m4.sh` | 看门狗：M3 结束 → G1 报告 → M4（vhead 两阶段）+ G2 报告 | 无人值守主链 |
@@ -115,7 +115,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_m4_student_feat.sh` | **M4 stage 3**：vhead 改吃文本端自己预测的特征（`--feat-ckpt`） | **已 REJECT**，见 [ROADMAP §3](ROADMAP.md) 实验线 + [stage3 证据](reference/research/stage3-cascade-experiment.md) |
 | `g2p_consistency.py` | **G4 端侧 G2P 一致性门**：训练期 KPipeline vs 部署期运行时逐字符比对；`--reading-rev` 让两条路径都带读音修订 | 已 PASS（n=100） |
 | `plot_training.py` | 训练看板：解析 stdout → `out/reports/dashboard/index.html`，`--watch 300` 实时刷新 | 看曲线 |
-| `golden_check.py` + `golden_zh_en.json` | **G4 金句回归**：20 句（中/英/混读/数字/多音字/儿化）× G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频；`--with-asr` 加 CER/召回 | 每次导出必跑 |
+| `golden_check.py` + `golden_zh_en.json` | **G4 金句回归**：**27 句**（中/英/混读/数字/多音字/儿化/**小数·货币·ISO日期**）× G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频；`--with-asr` 加 CER/召回 | 每次导出必跑；训练期与部署期两侧都过 `normalize_text()` |
 | `zh_seg.py` | 中文分词韵律：`merge_single_syllable_runs()`（P3 用；模块，无 argparse） | 结论=不启用，见 [data-eval §G](reference/research/data-eval.md) |
 | `cs_cer_split.py` | **CER 按书写系统拆分**：汉字部分 / 拉丁部分 / 整体，逐桶逐臂；torch-free + `--self-test` | 混读归因，见 [why-cs-beats-teacher](reference/research/why-cs-beats-teacher.md) |
 | `check_teacher.py` | 教师侧自检：音色/仓库/lang_code/OOV 是否与 config 一致 | 换音色后先跑 |
@@ -127,7 +127,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_halfswap_eval.sh` | **R1 对调实验**：教师文本端特征 + 我们的解码器，跑同一套 G2 指标 | 判据带写在文件头，见 [optimization-plan §4](reference/research/optimization-plan.md) |
 | `run_r2_gan_feat.sh` | **实验 R2 一把过**：从 v1.0 解码器热启动 + `--feat-ckpt` + 1500 步 GAN，跑完自动 G2 + 四条预注册规则 | **已 REJECT**，见 §8.2 |
 | `g2p_patch.py` | 中文 G2P 的**读音变体实验件**：把读音上下文放宽到一个标点分句，`/` 边界/长度/标点位置逐字不变（`--selftest` 契约断言） | 只作重建语料零件，**不进训练/部署**；见 §8.3 |
-| `g2p_reading.py` | **R8 读音修订层**：修 pypinyin 单字 `为` 默认 wei4 → wei2，保住 wèi 短语；`--selftest` 断言结构逐字不变 | 默认关闭；`PARADEE_ZH_READING_REV=1` 打开；见 §8.1 |
+| `g2p_reading.py` | **R8 读音修订层**：修 pypinyin 单字 `为` 默认 wei4 → wei2，保住 wèi 短语；`--selftest` 断言结构逐字不变 | 默认关闭；`PARADEE_ZH_READING_REV=1` 打开；**R8 线已关闭**，见 [reading-prize](reference/research/reading-prize.md) |
 | `seg_ab.py` | **P3 判定器**：音素原样 vs 合并单音节连续段两臂，六类门 + 预注册阈值 → `DECISION`；出 `montage_pairs.wav` | `--self-test` 零重依赖；结论=DISABLE |
 | `freeze_baseline.py` | **基准冻结工具**：`--freeze`（拒绝覆盖、`cp -c` clone、逐文件 sha256、抽指标快照）/ `--verify`（重算哈希）/ `--selftest` | 换基准必用，见 [baseline/README](baseline/README.md) |
 
@@ -173,7 +173,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | 声调错误率 >3%（`tone_zh`） | 文本端多训 2–4k 步 + 提高 `l_f0` 权重 | 语料拼音标注精度 | 1–2 h |
 | 英文 WER 回退（相对教师 +2 pp 外） | vhead 谱损失多训一阶段（不加 GAN） | 检查 en 桶是否被 zh 挤压（分桶 bs 配比） | 2–3 h |
 | 混读英文词召回低 | 检查 `en_callable`（#4）+ cs 桶术语密度 | 语料补 cs 句 | 1–2 h |
-| UTMOS 低但 CER 好 | GAN 续训 5k、`--mel-weight` 调回 3 | 教师自身上界 zh 3.94 / en 4.52（`zf_002` 时期；`zf_001` 时期教师 zh 是 3.54，勿混），学生**不可能超过** | 1–2 h |
+| UTMOS 低但 CER 好 | **对抗续训**（已实测：GAN 1k→3k 让 zh +0.068、cs +0.045，[adversarial-budget](reference/research/adversarial-budget.md)）；`--mel-weight` 保持 3 | 教师自身上界 zh 3.94 / en 4.52（`zf_002` 时期；`zf_001` 时期教师 zh 是 3.54，勿混），学生**不可能超过** | 1–2 h |
 
 **停止规则**：门全过即停；或连续两轮改动后某项改善 <2%（边际收益耗尽）→ 记为已知上限，预算给交付收口。
 **不要**为了追教师上界反复加训；**不要**重复 stage 3 / 实验 R2 的形状（解码器短程再训已两次证否）。
