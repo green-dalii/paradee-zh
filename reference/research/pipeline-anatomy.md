@@ -26,7 +26,7 @@ flowchart TD
     DUR["dur [T]<br/>每个音素占几个 25 ms 单位"]
     F0N["F0 [2F] · N [2F]<br/>音高曲线 / 浊音能量 · 12.5 ms 帧"]
     EXP["[4] 时长展开（矩阵乘）<br/>F = Σdur · 用对齐矩阵摊到帧级"]
-    DEC["[5] 解码器 3.653M（学出来的）<br/>AdaIN 残差块 ×4 → 谐波源 9 次 → 分带卷积 → iSTFT"]
+    DEC["[5] 解码器 3.653M（学出来的）<br/>AdaIN trunk 5 块(256ch) → 帧率头 dim160/4 块 → iSTFT"]
     WAV(["波形 [1, S] · 24 kHz<br/>S = 600 · F"])
 
     TXT --> NORM --> G2P
@@ -103,7 +103,7 @@ flowchart LR
 | 模块 | 参数 | 干什么 | 依据 |
 |---|---|---|---|
 | 文本端 `TextStudent` | **4,232,000** | ALBERT 256×6（上下文）+ ProsodyPredictor（时长/音高）+ TextEncoder + 512 维投影 | [baseline/v1.0_manifest.json](../../baseline/v1.0_manifest.json) |
-| 解码器 `StudentDecoder` | **3,653,000** | AdaIN 残差 ×4 + 9 次谐波源 + 分带卷积 + iSTFT（preset v2 / dim 160 / blocks 4） | 同上 |
+| 解码器 `StudentDecoder` | **3,653,000** | **AdaIN trunk 5 块**（`encode` + `decode[0..2]` 各 256ch@40 fps，`decode[3]` 上采样到 80 fps） + **帧率头 `SourceFilterHead2`（dim 160 / blocks 4）** 在 80 fps 上出波形 | 同上；结构核实见 [levers 勘察](training-headroom.md) |
 | 合计 | **7,885,000**（论文 8.07 M） | int8 后 **8,462,135 B** ≈ 8.26 MB 权重 + 0.2 MB 图/未量化参数 | 同上 |
 
 **为什么 8 M 能行**（这是项目能成立的根本技巧，值得记住）：
