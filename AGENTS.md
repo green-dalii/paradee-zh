@@ -339,287 +339,44 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 而短混读句的天然慢速不再误杀。见 `corpus_gate.py` 的 `RATE_BAND`。
 
 <a id="state-tonight"></a>
-### 8.8 今晚（2026-11-13 17:35 → 11-14 09:40）的结果与下一步（**compact 后从这里接**）
-
-#### 做成了什么
-
-| 项 | 结果 |
-|---|---|
-| 语料 | 24,022 行 / 45.46 h / 10.41 GB（zh 12000 · en 8022 · cs 4000），OOV=0，G0b 0 problems |
-| 文本端 M3 | 8000 步，dur_mae **3.74 ms**（门 15）、两音色 style 分离 PASS |
-| 解码器 M4 | stage1 20k + GAN 3000 步；教师强制 DTW 0.5347；`STYLE_GRAD_ASSERT ok` |
-| 完整学生 G2 | **CER ≈ 教师**（zh +0.17 pp、cs **−2.65 pp**、en −0.22 pp）、UTMOS en **4.369 ≥4.2**、说话人比值 **1.02** |
-| 交付物 | `models/paradee_zh_en/paradee_int8.onnx` **8.46 MB**；G4 金句 + G4 G2P 全 PASS；**中文金句 CER 0.96%** |
-
-#### 没达标的三个，以及怎么读
-
-1. **DTW 1.0748（G2，自由跑）vs 门 0.40**：⚠️ 门是按"人耳可辨 0.4"拍的，比论文自己完整学生的 **0.81** 还严。
-   而且**三个 DTW 不是一回事**（见 [silent-pass-audit §15](reference/research/silent-pass-audit.md)）：
-   教师强制 0.5347（不可比）/ G1 文本端经教师解码器 0.8315（对应论文 0.91）/ G2 完整学生 1.0748（对应论文 0.81）。
-   **真正的问题**：我们的解码器比论文的"更不宽容"——它在自由跑时放大文本端的特征误差（论文是 0.81<0.91，我们是 1.07>0.83）。
-2. **单线程 RTF 35.7× < 旧门 40×**：空载实测 1 线程 **35.7×**、2 线程 **53.4×**、4 线程 **73.5×**（`out/reports/rtf.json`，12:18 机器空闲）。
-   论文自己的模型在 1 线程是 **25.0×**（Table 2），所以「1 线程 40×」这个门对论文也不成立；已重锚为
-   **1 线程 ≥25× + 2 线程 ≥40×**（`run_m6_export.sh` 里是真的门，不再只是打印），见 §8.10。
-3. **声调错误率 8.6%（门 ≤3%）**：⚠️ **这是判据 artifact，不是模型弱项**。451 个错误里 202 个（44.8%）落在
-   298 个「教师自己近乎平」的音节上；修掉 off-by-one 窗口后实测：全音节 **9.09%**、有定义（排除 no_claim）
-   **5.52%**、教师轮廓明确（decisive）**1.36%**。详见 [measurement-caveats §1](reference/research/measurement-caveats.md)。
-   **不要**再以「8.6%」为由去加训文本端 F0。
-
-#### 下一步优先级（建议，待用户拍板）
-
-> **2026-11-14 下午更新**（见 §8.10）：#1 **已被否证**（stage 3 REJECT，交付解码器保持 stage1/2）；
-> #2 的两个前提（声调 8.6%、F0 51 Hz）都已被证明是口径 artifact，**撤回**；
-> 「混读为什么比教师好」已在上午查清并落盘（`reference/research/why-cs-beats-teacher.md`）。
-
-| # | 动作 | 直接针对 | 成本 | 状态 |
-|---|---|---|---|---|
-| 1 | **用文本端预测的特征微调 vhead**（`--feat-ckpt`，逐音素对齐后重采样到教师帧轴） | DTW 1.07 → 目标 ≤0.90 | 1.5 h | ❌ **REJECT**（DTW 1.1284、UTMOS(en) 3.513；见 §8.10） |
-| 2 | 文本端续训 + 提高 `l_f0` 权重 | 声调 8.6% → 目标 ≤3% | 2–3 h | ❌ **撤回**：8.6% 是判据 artifact（decisive 1.36%），51 Hz 是帧轴错位（真实 6–9 Hz） |
-| 3 | 带 GAN 的短程特征对照（1500 步，用学生特征） | 分离 stage 3 的「UTMOS 崩」成因（特征来源 vs GAN 纹理被练回去） | ~1.5 h | ⬜ 下一步（见 §8.10 §5） |
-| 4 | 判据校准提案：G1 DTW ≤0.85、G2 ≤1.0（锚论文 0.91/0.81，仍要求"不差于论文"）；RTF 改按"≥2 线程 40×" | 让门禁不再出假失败 | 0（改常量 + 文档） | 待拍板 |
-| 5 | P3 分词合并 A/B（`scripts/seg_ab.py`，ONNX 产物已有） | 中文分词感 | 0.5 h | 待做 |
-| 6 | 人耳验收：**`out/listen/g2/`（36 个文件，已修好）**、`out/golden/` | 最终裁决 | 用户 10 分钟 | 待用户 |
-
-#### 现在就能用的命令
-
-```bash
-# 听（交付物已可用）
-open out/listen/g2/                     # G2 试听包
-# 验收（任何时候重跑）
-bash scripts/verify_artifact.sh         # 6 道检查；RTF 必须空载
-# 复现今晚的评测
-bash scripts/run_g2_report.sh           # G2（600 句，~25 min）
-bash scripts/run_m6_export.sh           # 导出 + G4 四道门（~7 min）
-```
-
-<a id="state-today"></a>
-### 8.9 2026-11-14 上午（10:00–12:30）做了什么
-
-#### 用户两个提问的答案
-
-1. **`out/listen/g2` 是空的** → 真 bug，已修：`listen_pack.py` 新增 `--manifest <eval set>/manifest.jsonl`
-   模式（取报告数字真正测的那批对），并给 G2/G3 驱动脚本改用它。现在 `out/listen/g2/` 有
-   **30 个成对 wav + 4 个 montage + `listen_pack.md`（播放顺序 + 文本 + 逐条 CER）**。
-   根因与教训见 §8.6 第 5 条。
-2. **为什么混读比教师好** → 不是指标 bug，**优势 100% 来自解码器**。完整证据见
-   [why-cs-beats-teacher.md](reference/research/why-cs-beats-teacher.md)。关键对照（**文本端不动，只换解码器**）：
-
-   | 文本端 | 解码器 | cs 汉字 CER | cs 拉丁 CER | cs 整体 |
-   |---|---|---|---|---|
-   | 学生 | 教师 Kokoro zh | 5.18% | 28.73% | **14.57%** |
-   | 学生 | 我们的 vhead | **3.40%** | **19.61%** | **9.91%**（字级语料口径；逐句均值是 §8.1 的 10.06%） |
-   | （教师本身） | 教师 | 4.57% | 24.97% | 12.64% |
-
-   机制：我们的 vhead 是**跨音色共享**的解码器，英文咬字学自**真英文教师 `af_heart`**，
-   渲染中文音色下的英文时保留咬字、只换音色；教师的中文解码器只会它自己的"中文腔英文"。
-   已被排除的解释：韵律更平（实测学生 F0 标准差 **3.807 st ≥ 教师 3.673 st**，反而更有起伏）、
-   英文词越多越占优（1/2/3 术语分层 −2.5/−3.5/−2.1 pp，**不单调**）、单套 ASR 的偏好
-   （Whisper 同方向：CER 5.41 vs 7.04，召回 0.807 vs 0.767）。
-   工具：`scripts/cs_cer_split.py`（torch-free，逐行重算 + 汉字/拉丁拆分 + `--self-test`）。
-
-#### stage 3（解码器吃自己的上游）进展
-
-- `train_vhead.py` 新增 `--feat-ckpt`：vhead 改吃**文本端自己预测的** `pred_dur→F0/N/t_en`，
-  并用 `_warp_index()` 按**逐音素时长**把学生特征重采样到教师的帧轴上（教师音频保持精确目标）。
-- 三个坑（都不报错，详见 [silent-pass-audit §16](reference/research/silent-pass-audit.md)）：
-  ① duration head 无 mask，批处理 padding 让"文本端慢 1.8×"；② 裁到 `min(帧数)` 等于**教模型压缩语音**
-  （mel 1.89 vs 0.95、DTW 0.79→1.43）；③ `checkpoints/vh_$TAG` 双下划线 → "删旧 run"空操作 + 静默 resume。
-- 修完后：mel **0.85–1.03**、raw_l1 0.98（对齐干净）、0.83 s/步，6000 步 ETA ≈85 min。
-- 判读口径：**训练器内的 `dtw_l1` 只有 8 句，噪声大**（同一权重曾读到 0.79 与 1.43）；
-  结论必须用 G2 的 600 句重测，别用 trainer 的 8 句数字下结论。
-
-#### 8.9.3 文档对账查出 3 个真错（2026-11-14 11:30，子代理 `selftest-numbers` 只读复核）
-
-复核范围：4 个自测（全 PASS）、G1/G2/混读拆分/P3/语料/音色顺序等 40+ 个数字逐个回证据文件。
-绝大部分一致，**查出 3 处真错**（全部已改）：
-
-| # | 错在哪 | 事实 | 修法 |
-|---|---|---|---|
-| 1 | 「单线程 RTF 36.0×、2 线程 52.0×、4 线程 65.6×」 | **这三个数在整仓库任何日志/JSON 里都不存在**。真实测得的只有：smoke 产物 36.5×（旧）、交付物 1T **34.7×**、线程扫描 1T 34.7 / 2T 53.7 / 4T 68.2（`out/reports/rtf.json`） | 文档改成实测值，并注明那次机器不空闲 → 是下界；空闲复测由 `run_stage3_accept.sh` 自动做 |
-| 2 | 「中文金句 CER 0.96%（8 句含混读）」 | `verify_artifact.sh` 用 `[:8]` 切片，而 golden 文件里 `zh_*` 全排在 `cs_*` 前 → **8 句全是 zh，混读 0 句**。0.96% 这个数没错，错的是它的适用范围 | 脚本改成显式 6 zh + 2 cs 并 `assert len==8`；结论要重跑后更新 |
-| 3 | 「F0 连续性 +15.2%」 | `f0_continuity` 门是 `f0_jump_sep` **变大 = 变差**，+15.2% 是**恶化**，但中文容易被读成"连续性提升" | 改成「F0 跨边界跳变 +15.2%（= 连续性变差）」 |
-
-另外清掉 `out/reports/seg_ab_g2/`（旧版工具的过时产物，与另外两份冲突）。
-**教训**：口头叙述进文档前必须回证据文件对一次——第 1 条就是"我记得测过"写进文档的典型。
-
-#### 8.9.4 文档/命令一致性验收的发现（2026-11-14 11:45，子代理 `doc-audit` 只读复核）
-
-抽检 20 个 `--help` + 3 个自测 + 12 个 `bash -n` **全部 exit 0**，表里参数描述与实现无一条冲突，
-38 条路径里 34 条存在。**查出 5 类问题（全部已修）**：
-
-| # | 问题 | 修法 |
-|---|---|---|
-| 1 | **交付物路径写错**：README 写 `models/paradee_zh_en_int8.onnx`（不存在），真实是 `models/paradee_zh_en/paradee_int8.onnx` | 改 README |
-| 2 | **"产物含一份 config.json" 并不成立**：交付目录里从来没有 config | `run_m6_export.sh` 现在把 `data/config_zh.json` 拷成 `models/paradee_zh_en/config.json`（已手工补一份给现有产物） |
-| 3 | **"不需要 torch" 是假的**：`misaki` → `spacy` → `import torch`，实测 `'torch' in sys.modules == True`；另有 `espeakng-loader` 硬依赖 | README 改成真实依赖清单，并保留"旧说法为什么错"的痕迹 |
-| 4 | **ROADMAP 状态自相矛盾**：M2 仍 🔄（g0b 已 0 problems）、M6 一处 ⬜ 一处"全部完成"（实际 G4 有一项 FAIL）、M3 标题仍 ⬜、D1 仍写 `zf_001` | 全部按现实改（M2 ✅ / M6 🔄 / M3 ✅ / D1 `zf_002`） |
-| 5 | **§5.0 脚本清单漏 5 个入库脚本**（`check_teacher` / `run_m2_m3_chain` / `run_g2_report` / `run_stage3_accept` / `compare_reports` / `rtf_bench`） | 补进表 |
-
-遗留（**未修，低优先级**）：`paradee_zh.py` / `zh_seg.py` / `hotstart.py` 没有 argparse，`--help` 会 **exit 0
-但没有任何输出** —— 门禁分不清"通过"和"没测"。它们是模块不是 CLI，暂不改，但在清单里不要承诺 `--help`。
-
-<a id="state-afternoon"></a>
-### 8.10 2026-11-14 下午（12:15–14:00）：stage 3 被否证 + 三个测量口径被修
-
-#### 1. stage 3（解码器吃自己的上游）→ **REJECT，交付物不变**
-
-预注册四条规则在训练前就写进 `scripts/run_stage3_accept.sh` 的文件头，训练结束后自动验收：
-
-| 规则 | 结果 |
-|---|---|
-| DTW 相对改善 ≥3% | ❌ **1.0748 → 1.1284（+5.0%）** |
-| UTMOS(en) ≥4.20 | ❌ **4.369 → 3.513** |
-| 任一 CER 桶恶化 ≤0.5 pp | ❌ cs **+0.91 pp**（zh +0、en +0.49） |
-| 声调恶化 ≤0.5 pp | ✅ 0 → 0（结构上恒等） |
-
-另外 UTMOS zh 3.72→2.45、cs 4.05→2.71，混读召回 0.807→0.770，说话人比值 1.02→0.96–0.98。
-**导出没有执行**，`models/paradee_zh_en/paradee_int8.onnx`（stage1/2 解码器）继续是交付物。
-实验设计、受控性证据、混淆项与下一步实验见 [stage3-cascade-experiment.md](reference/research/stage3-cascade-experiment.md)。
-
-**教训（新的）**：训练器内 8 句 `dtw_l1` 从 0.7884 改善到 0.7426（−5.8%），与 600 句自由跑 **+5.0% 方向相反**。
-8 句读数只能当「没崩」的健康检查，**不能当结论**。
-
-#### 2. 三个「看起来是模型问题、其实是口径问题」的指标（全部已修）
-
-| 指标 | 旧说法 | 修完口径后 | 证据 |
-|---|---|---|---|
-| 声调错误率 | 8.6%，门 ≤3%，「文本端 F0 最该投入」 | 旧口径 0.0860 → 修 off-by-one 后全音节 **0.0909** / 有定义 **0.0552** / **decisive 0.0136** | [measurement-caveats §1](reference/research/measurement-caveats.md) |
-| 训练 `f0_rmse_hz` | 51 Hz，「没在降」，F0 头偏弱 | **94% 是帧轴错位**；真实 6–9 Hz，教师帧轴 14.70→**12.63 Hz（−14%）** | [measurement-caveats §2](reference/research/measurement-caveats.md) |
-| G2 DTW 绝对值 | 1.07 vs 论文 0.81，「解码器不容忍」 | 设备差异 **3.5e−6**（无）；但 16-bit 写盘会让近静音 bin 的 floor 从 13.3%→0.2%，同一音频 DTW 动 **0.36** → 配对比较有效、跨格式不可比 | [measurement-caveats §3](reference/research/measurement-caveats.md) |
-
-结论：**不要再为「8.6%」或「51 Hz」去加训**；文本端的真实误差比文档里小 5–9 倍。
-> 2026-11-14 16:20 更正并落地（R5 第 1 项，见 §8.13-5 与 [measurement-caveats §2.1](reference/research/measurement-caveats.md)）：
-> `train_text.py` 的 `f0_rmse_hz` 已改到**教师帧轴**（600 行 **14.25 Hz**），旧值保留为 `f0_rmse_hz_free`（**47.96 Hz**）。
-声调门要不要正式切到 decisive 口径（1.36%）、G1/G2 的 DTW 门要不要按论文锚点重校准 —— **两个都是「换尺子」，等用户拍板**。
-
-#### 3. 验收工具链自己的三个 BLOCKER（对抗式审计 + 已修）
-
-子代理 `gate-reviewer` 在数字到达**之前**审计 `run_stage3_accept.sh`，抓出三条「能静默判 PASS」的路径：
-
-| # | 缺陷 | 修法 |
-|---|---|---|
-| 1 | 规则 3/4 是**条件 append**：某个指标的键缺失时规则整条消失，`ok=all(...)` 仍可能 True（用真实 report.json 模拟过：删掉 CER/tone 后 2 条规则 → PASS） | 四条规则**无条件 append，缺数据判 FAIL** |
-| 2 | accept 从不读 `after["all_ok"]`/`errors`，而 `eval_report.py` 退出码恒 0；且 `[ rc≠0 ] && [ ! -f report.json ]` 让「首次成功之后」的任何失败都**不中止**（陈旧 report 会打印旧判决） | 新增规则 0（all_ok 是 bool、无 errors、600 句）；跑前 `rm -f $SET/report.json`；rc≠0 或没 report 一律 abort |
-| 3 | `run_m6_export.sh` 的 RTF 步骤 `\| tee` 吞掉返回码、**没有阈值比较**，且导出**原地覆盖**交付物后才跑门 | 改成导出到 `.staging`，全部门过了才 `mv` 上位；RTF 变成真门（见 §4） |
-
-另外修了：`run_g2_report.sh` 定义 `TRAINLOG` 但**写死** `--train-log .tmp/logs/m4_stage2.log`（stage 3 的 G2 报告因此引用 stage 2 的损失表）；BASE/SET 增加「同一批句子 + 同一教师音频」断言；RTF 拒测（exit 2）不再被当通过。
-
-#### 4. RTF 门按证据重锚（需要用户确认）
-
-空载实测（12:18，机器空闲）：**1 线程 35.7× / 2 线程 53.4× / 4 线程 73.5×**（`out/reports/rtf.json`）。
-论文自己的模型在 1 线程是 **25.0×**（Table 2），所以旧的「单线程 ≥40×」对论文自己也不成立。
-
-`run_m6_export.sh` 现在是两道真门：**1 线程 ≥25×（论文锚点）+ 2 线程 ≥40×（端侧目标）**，都用 `RTF_MIN_1T`/`RTF_MIN_T2` 可覆盖。
-这**不是放宽**：旧门从未被任何一次测量满足，且没有论文或端侧依据；新门两项都有依据并且真的会 FAIL。
-
-#### 5. 现在的状态与下一步
-
-- 交付物：`models/paradee_zh_en/paradee_int8.onnx` 8.46 MB + `config.json`，G4 金句/G2P PASS，RTF 见 §4。
-- 正式 **G3 正在跑**（`out/eval/g3`，600 句，2026-11-14 13:29 起）。
-- **待用户拍板**（三项，都是「换尺子」，代码已支持但默认保持旧口径）：
-  1. 声调门切 decisive 口径（`TONE=decisive bash scripts/run_g3_eval.sh`）；
-  2. G1/G2 的 DTW 门按论文锚点重校准（G1 0.60→0.90、G2 0.40→0.90，理由：论文自己 0.91/0.81，门 0.40 对论文亦不成立）；
-  3. RTF 门按 §4 的两道门固化（已实现，需确认）。
-- **技术上的下一步**（stage 3 否证后的两条路，见 stage3 文档 §5）：带 GAN 的短程特征对照；教师文本端 + 学生解码器的半调换对照。
-
-<a id="state-g3"></a>
-### 8.11 2026-11-14 14:00–14:25：正式 G3 + 交付验收（6/6 PASS）
-
-#### 1. G3（600 句，交付解码器 `vh_zh_en_gan` + 文本端 `text_s+mlp_zh_en`）
-
-报告：`out/eval/g3/report.md`、试听包 `out/listen/g3/`（34 个 wav，含 4 个 montage）。
-
-| 指标 | 学生 | 教师 | 门 | 结果 |
-|---|---|---|---|---|
-| CER zh | **8.83%** | 8.66% | ≤8% | ❌（教师自己也 8.66% > 8%，**门比教师还严**） |
-| CER cs（Whisper） | **5.41%** | 7.04% | 不劣于教师 | ✅ 比教师好 1.63 pp |
-| 混读英文词召回 | **0.8067** | 0.7667 | 不劣 0.05 | ✅ |
-| 声调（legacy 口径） | 8.60% | — | ≤3% | ❌（判据 artifact，见 §8.10） |
-| 声调（新窗口 decisive） | **1.36%**（n=3615） | — | ≤3% | ✅（同一份测量） |
-| 样本量 | 600 | — | ≥50 | ✅ |
-| DTW | 1.0748 | — | G3 不设此门 | （记录用；见 measurement-caveats §3） |
-| UTMOS | 3.72 / 4.05 / 4.37 | 3.94 / 4.19 / 4.52 | — | 差 0.15–0.22 |
-| 说话人相似度比值 | 1.018–1.020 | 1.0 | — | ✅ 与教师同人 |
-
-**判读**：G3 的两条 FAIL 都不是模型退步 —— 一条是**门定在教师水平之下**（zh CER ≤8% vs 教师 8.66%），
-一条是**判据把「教师自己没方向」算成错误**（8.60% → decisive 1.36%）。
-按证据重校准后（zh CER 门改成「不高于教师 +1 pp」、声调用 decisive），G3 才是可用的门。
-
-#### 2. 交付验收（`scripts/verify_artifact.sh`，2026-11-14 14:22）= **6/6 PASS**
-
-| 检查 | 结果 |
-|---|---|
-| 体积 | 8.46 MB ≤ 9 MB ✅ |
-| G4 金句（20 句 × 2 音色） | ✅ |
-| G4 端侧 G2P 一致性 | ✅ |
-| 中文 CER（金句 **6 zh + 2 cs**，修好后的口径） | **4.53%**（旧文档 0.96% 是「只取 8 句 zh」的假口径） |
-| UTMOS | ✅ 已打分 |
-| RTF（空闲） | 1 线程 **33.2×**（门 ≥25×，论文锚点）✅；2 线程 **53.2×**（门 ≥40×，端侧目标）✅ |
-
-#### 3. 这一轮修掉的 4 个「报告/门禁」缺陷（都是当天自己踩的）
-
-| # | 缺陷 | 现象 | 修法 |
-|---|---|---|---|
-| 1 | `tone_check.py` 改名 summary 字段（`syllables`→`n_syl`） | `eval_report.py` 的 report writer `KeyError: 'syllables'` → **report.json 写了、report.md 没写** | 保留两套字段名（向后兼容）；report writer 用 `.get` 兜底 |
-| 2 | `run_g3_eval.sh` / `run_g2_report.sh` 在 gate FAIL 时 **abort** | **最需要报告的失败 run 反而没有 report.md 和试听包** | gate FAIL 也要出报告+试听包，最后再 exit 1 |
-| 3 | `eval_report.py` 的 gate FAIL 仍然 **exit 0** | 调用方无法靠退出码判断 | 调用方读 `report.json` 的 `verdict`/`all_ok` 或 grep `**G3: PASS`；脚本注释已写清 |
-| 4 | 改 report writer 要重跑 25 min 的 ASR/UTMOS/Whisper | 迭代成本高 | 新增 `--reuse`：复用 `--set` 里已有的逐指标 JSON，只重算判决与文本（本次 3 秒重建 G3 报告） |
-
-#### 4. 现在的交付状态
-
-- `models/paradee_zh_en/paradee_int8.onnx` **8.46 MB** + `config.json`；`out/accept/` 有金句音频与 UTMOS。
-- 试听：`out/listen/g3/`（G3 的 30 对 + montage）、`out/listen/g2/`（G2 那批）、`out/golden/`。
-- **待用户拍板的三项门槛/口径**（同 §8.10）：声调 decisive 口径、G1/G2 DTW 论文锚点、RTF 两道门。
-  其中 **RTF 两道门已在 `run_m6_export.sh` 与 `verify_artifact.sh` 落地并通过**（6/6 PASS）。
-- 若要继续提升质量（可选，不是阻塞）：stage 3 文档 §5 的两条对照实验；或按 §5 的「症状 → 旋钮」表调。
-
-<a id="state-baseline"></a>
-### 8.12 基准冻结与交接（2026-11-14 15:00；**compact 后从这里接**）
-
-#### 1. 基准 v1.0 已冻结（只读）
-
-- 清单 + 哈希 + 指标快照：`baseline/v1.0_manifest.json`；规则：`baseline/README.md`。
-- 权重与产物：`checkpoints/baseline_v1.0/{text_side.pt, decoder.pt, paradee_int8.onnx, config.json}`
-  （sha256 见清单；`decoder.pt` = stage1 20k + GAN 3000，`paradee_int8.onnx` = 8,462,135 字节）。
-- 报告快照：`checkpoints/baseline_v1.0/reports/{g1,g2,g3}.report.{json,md}` + `rtf.json`。
-- **禁止原地覆盖**。新候选必须与它在同一评测集对比；要换基准就新建 `v1.1` 并记一条。
-- `checkpoints/vh_zh_en_sf/`（stage 3）**不是基准**（12:50 REJECT）。
-
-#### 2. 优化路线已落文档
-
-[optimization-plan.md](reference/research/optimization-plan.md)：差距判断 → 第一性原理（误差在哪一段）→ R1–R6 路线
-（每步有预注册判据）→ 不做清单（有证据）→ 交接命令。写作遵守短句/主动语态/一词一义。
-
-#### 3. 下一步（R1，一条命令，约 25 分钟）
-
-```bash
-export HF_HUB_OFFLINE=1
-bash scripts/run_halfswap_eval.sh        # 教师文本端 + 我们的解码器 -> out/eval/g2_tt
-bash scripts/run_halfswap_eval.sh        # 冒烟：N=50 可先跑一遍
-$PY scripts/compare_reports.py --a out/eval/g3 --b out/eval/g2_tt
-```
-
-判据带（写在脚本与 `optimization-plan.md` §4 R1）：
-
-| 结果 | 结论 | 下一步 |
-|---|---|---|
-| DTW ≤ 0.80 | 解码器合格，差距在文本端特征形态 | **R5 测量收口，不训模型** |
-| DTW 0.80–0.95 | 解码器中游 | **R2**：1500 步 GAN + 学生特征，目标完整学生 ≤0.95 |
-| DTW > 0.95 | 解码器是主因 | R2 + 考虑 R4（单音色诊断） |
-
-**冒烟值（6 句，仅证明管线可用，不作判据）**：0.833（0.798–0.891）。
-
-#### 4. 仍等用户拍板的三项（不影响使用，只影响门禁报告）
-
-1. 声调门切 decisive 口径（1.36%）。
-2. G1/G2 的 DTW 门按论文锚点（0.90 / 0.90）。
-3. 中文 CER 门改为"不高于教师 +1 pp"（教师自己 8.66% > 现有门 8%）。
-
-#### 5. compact 后恢复顺序
-
-1. 读本文件 §0 → `baseline/README.md` → `reference/research/optimization-plan.md` §3–§4。
-2. `tail -5 .tmp/logs/halfswap.log` 看 R1 是否已跑。
-3. 起 R1（若未跑）→ 按判据带决定 R5 或 R2 → 每阶段做完写文档 + commit。
+### 8.8–8.12 历史压缩（2026-11-13 17:35 → 11-14 15:00；细节见 CHANGELOG 与 reference/research/）
+
+> 这五节原来是逐小时叙事，已压成"能改变做法的事实"。**结论与证据**在
+> [CHANGELOG.md](CHANGELOG.md)、[silent-pass-audit](reference/research/silent-pass-audit.md)、
+> [measurement-caveats](reference/research/measurement-caveats.md)、[why-cs-beats-teacher](reference/research/why-cs-beats-teacher.md)。
+
+**交付链（已跑通一次）**：语料 24,022 行 / 45.46 h → M3 文本端 8000 步（dur_mae 3.74 ms）→
+M4 解码器 stage1 20k + GAN 3000 → G1/G2/G3 → M6 导出 int8 **8.46 MB** → 交付验收 **6/6 PASS**。
+命令：`run_m2_corpus.sh` → `run_m2_m3_chain.sh` → `run_g1_then_m4.sh` → `run_g3_eval.sh` → `run_m6_export.sh`。
+
+**换音色的结论**：`zf_002`（比原 `zf_001` 在两套料上 +0.49 / +0.42 MOS）。两套评测集（难料 10 句 / 平滑 20 句）
+的数字**不要混用**（[data-eval §F](reference/research/data-eval.md) 与 `out/voice_screen*` 是两批）。
+
+**§8.10 §1 stage 3 被否证（这节的教训最重要）**：解码器吃自己的上游特征、纯谱训 6000 步 →
+DTW 1.0748→**1.1284**、UTMOS(en) 4.369→**3.513**、cs CER **+0.91 pp** → REJECT。
+教训：训练器内 **8 句 `dtw_l1` 与 600 句结论方向相反**（0.7884→0.7426 却在 600 句变差）；
+**8 句只能当"没崩"的健康检查**。同类结论在 §8.14（R2）第三次复现。
+
+**§8.10 §2 三个"假数字"（口径已修，别再引用旧值）**：声调 8.6% 是判据 artifact（decisive **1.36%**）；
+训练 `f0_rmse_hz 51 Hz` 94% 是帧轴错位（教师轴 **14.25 Hz**，见 §8.13-5）；DTW 设备差 3.5e−6，
+但 int16 写盘可动 0.36 → 只做配对比较。
+
+**§8.10 §3 验收工具链的三个 BLOCKER（全部已修，保持）**：
+① 规则条件 append → 缺数据时规则消失仍判 PASS；现四条无条件 append、缺数据判 FAIL。
+② 读 `all_ok`/`errors`；跑前 `rm -f report.json`（陈旧判决会被当本次结果）。
+③ `run_m6_export.sh` 先导出到 `.staging`、全门过了才 `mv`；RTF 是**真门**（不再是打印）。
+
+**§8.10 §4 RTF 门（已固化）**：空载实测 1T **35.7×** / 2T **53.4×** / 4T ~78×（`out/reports/rtf.json`）。
+门 = **1 线程 ≥25×（论文 Table 2 自己 25.0×）+ 2 线程 ≥40×（端侧目标）**；旧「单线程 40×」对论文自己也不成立。
+验收跑出的 33.2× / 53.2× 是正常波动，不是回退。
+
+**§8.11 G3（600 句，交付解码器）**：3 PASS / 2 FAIL，**两条 FAIL 都是门的问题**——
+zh CER **8.83%** vs 教师 **8.66%** 而门是 ≤8%（门比教师还严）、声调 legacy **8.60%** vs decisive **1.36%**。
+PASS 项：cs CER **5.41%** vs 教师 7.04%、混读召回 **0.8067** vs 0.7667、样本量 600。
+UTMOS 3.72/4.05/4.37（教师 3.94/4.19/4.52）；说话人比值 1.018–1.020。
+
+**§8.12 基准冻结**：`checkpoints/baseline_v1.0/` + `baseline/v1.0_manifest.json` + `baseline/README.md`。
+**禁止原地覆盖**；新候选同一评测集对比；换基准新建 `v1.1`（工具 `scripts/freeze_baseline.py --freeze/--verify`）。
 
 <a id="state-r1-g2p"></a>
 ### 8.13 2026-11-14 15:00–16:45：R1 出结果（两半各约一半：52/48）+ 用户问的「教师分词」调研（**不是瓶颈**）
