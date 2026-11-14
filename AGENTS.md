@@ -44,7 +44,7 @@
 |---|---|---|
 | `README.md` / `ROADMAP.md` / `AGENTS.md` / `CHANGELOG.md` / `CONTRIBUTING.md` | 项目元文档（各有单一职责） | ✅ |
 | `reference/paradee_zh_en_feasibility_v2.md` | 方案主文档（唯一"为什么 + 细节"来源） | ✅ |
-| `reference/research/*.md` | 证据：索引见 [research/README.md](reference/research/README.md)（18 份；M0/M1/G0/静默通过/口径/负结果/读音/音色…） | ✅ |
+| `reference/research/*.md` | 证据：索引见 [research/README.md](reference/research/README.md)（每条一句话结论 + 关键数字 + 复现入口；M0/M1/G0/静默通过/口径/负结果/读音/音色/链路解剖/收益上界…） | ✅ |
 | `reference/paradee_zh_en_distillation_plan.md` | 旧方案（历史，勘误见方案 §14） | ✅ |
 | `scripts/` | 自研代码（清单见 §5.0） | ✅ |
 | `baseline/` | v1.x 只读基准（manifest + 哈希 + 替换规则） | ✅ |

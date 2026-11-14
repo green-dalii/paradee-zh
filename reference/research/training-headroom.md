@@ -5,7 +5,7 @@
 英文 UTMOS 已落在上游自己发布的同一平台上（**4.3686 vs 4.38**）。
 教师**不可提升**（无真实中文音库 / 无 trainer 代码 / 无算力，三条独立否决）。
 学生与教师的中文 CER 差 **0.167 pp 在统计上不存在**（配对 SE 0.302，p=1.00，只差 2 个字）。
-→ 前端读音通道对 CER 地板的贡献上界只有 **0.2–0.4 pp**；再花 GPU 训练买不到它。
+→ 前端读音通道对 CER 地板的贡献上界只有 **0.15–0.18 pp**（实测，见 [reading-prize](reading-prize.md)）；再花 GPU 训练买不到它。
 
 > 复现：`.tmp/bench/ceiling/{REPORT.md,paired_cer.py,paired_cer.json,recipe/*.txt}`（gitignored）；
 > 训练日志 `.tmp/logs/{m3_train.log,m4*.log,m2_driver.log}`；论文 `reference/paradee_zh_en_feasibility_v2.md` §4.2/4.4 + Table 5。
@@ -74,7 +74,10 @@
 
 ---
 
-## 3. 前端错音对 CER 的贡献上界：0.2–0.4 pp <a id="frontend-bound"></a>
+## 3. 前端错音对 CER 的贡献上界：0.15–0.18 pp <a id="frontend-bound"></a>
+
+> **本节已被更直接的测量取代**：[reading-prize §3](reading-prize.md#bound) 用"实测 A/B 位移 × 语料实际改动次数"外推，
+> 得 **0.15–0.18 pp（bootstrap 95 % CI 0.086–0.249）**，比下表的"密度外推"更可靠。下表保留作**独立交叉核对**。
 
 算术（S1 = `data/sents/zh.json` 200 句，[polyphone-audit §2](polyphone-audit.md)）：
 
@@ -84,7 +87,7 @@
 | 高风险字读错 | 58 → **0.94 % 的字符** |
 | 其中真换音节的 `base` 错 | **3 处 = 0.049 %** |
 | 其中声调级（同音节换调） | 55/58 = **94.8 %**（ASR 多数仍映射回同一个字） |
-| → 折算到 8.66 % 地板 | **≈0.2–0.4 pp（3–4 %）** |
+| → 折算到 8.66 % 地板 | **≈0.2–0.4 pp（3–4 %）**；实测更紧的界是 **0.15–0.18 pp**（[reading-prize](reading-prize.md#bound)） |
 
 **独立互校**：`为` 单字修复的端到端 A/B 是子集 **−1.20 pp**，按覆盖 14.7 % 的句子折算全局 **≈−0.18 pp**
 （[reading-rev-ab](reading-rev-ab.md)）—— 与上面的上界同量级。两条独立方法给出同一数量级，可信。
