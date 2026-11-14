@@ -30,13 +30,48 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "out/reports/dashboard")
 
-DEFAULT_RUNS = {
-    # placeholder so the page is never empty: the M0 200-step smoke run, labelled as a format reference
-    "M0 smoke 200 steps (format reference)": ".tmp/bench/m07_train.log",
+# Known runs get a human label; every OTHER `.tmp/logs/*.log` that contains a `step N` line is
+# picked up automatically (2026-11-14: R2 trained into .tmp/logs/r2_gan.log and the dashboard kept
+# showing only the three hardcoded runs -> the user could not see the running experiment at all).
+# label -> path (same direction as DEFAULT_RUNS; getting this backwards silently made every run
+# parse to zero steps, 2026-11-14).
+KNOWN_RUNS = {
     "text_side (M3)": ".tmp/logs/m3_train.log",
     "vhead (M4 stage1)": ".tmp/logs/m4_stage1.log",
     "vhead GAN (M4 stage2)": ".tmp/logs/m4_stage2.log",
+    "vhead student-feat (stage 3, REJECTED)": ".tmp/logs/m4_stage3.log",
+    "vhead R2 (GAN + student feats)": ".tmp/logs/r2_gan.log",
 }
+DEFAULT_RUNS = {
+    # placeholder so the page is never empty: the M0 200-step smoke run, labelled as a format reference
+    "M0 smoke 200 steps (format reference)": ".tmp/bench/m07_train.log",
+}
+DEFAULT_RUNS.update(KNOWN_RUNS)
+
+
+def discover_runs(runs):
+    """Add any `.tmp/logs/*.log` that the trainers wrote but KNOWN_RUNS does not list yet."""
+    out = dict(runs)
+    for path in sorted(glob.glob(os.path.join(ROOT, ".tmp/logs/*.log"))):
+        rel = os.path.relpath(path, ROOT)
+        if rel in out.values() or rel in KNOWN_RUNS.values():
+            continue
+        try:
+            with open(path, encoding="utf-8", errors="ignore") as fh:
+                head = "".join(next(fh, "") for _ in range(400))
+        except OSError:
+            continue
+        base = os.path.basename(rel)
+        # Only the trainers' OWN stdout files are runs. `.tmp/logs` also holds driver logs and
+        # rotated attempts (chain*.log, *.attempt*.log, *driver*.log) that merely CONTAIN copies of
+        # a run's stdout -- feeding those in duplicated every curve (2026-11-14).
+        if re.search(r"attempt|chain|driver|watch", base):
+            continue
+        if not re.match(r"^(m3_train|m4_stage\d+|r\d+_\w+|vh_\w+|text_\w+)\.log$", base):
+            continue
+        if STEP_RE.search(head) or "\nstep " in head or head.startswith("step "):
+            out[f"(auto) {base}"] = rel
+    return out
 STEP_RE = re.compile(r"^step (\d+) loss ([-\d.eE+naN]+)(.*)$")
 KV = re.compile(r"(\w[\w-]*) ([-\d.eE+naN]+)")
 EVAL_RE = re.compile(r"^EVAL (\{.*\})")
@@ -117,7 +152,7 @@ def main():
     A = ap.parse_args()
 
     def once():
-        runs = dict(DEFAULT_RUNS)
+        runs = discover_runs(DEFAULT_RUNS)      # picks up .tmp/logs/r2_gan.log etc. automatically
         for spec in A.log:
             if "=" in spec:
                 k, v = spec.split("=", 1); runs[k] = v
@@ -136,7 +171,10 @@ def main():
         for name, d in parsed.items():
             ax.plot(d["steps"], smooth(d["loss"]), lw=1.4, label=f"{name} (n={len(d['steps'])})")
         ax.set_xlabel("step"); ax.set_ylabel("loss (50-step MA)"); ax.set_yscale("log")
-        ax.set_title("training loss"); ax.grid(alpha=.3); ax.legend()
+        ax.set_title("training loss"); ax.grid(alpha=.3)
+        # Legends live OUTSIDE the axes: inside they covered the curves (user report 2026-11-14).
+        ax.legend(fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0)
+        fig.tight_layout()
         imgs["losses"] = to_png(fig)
 
         # 2) loss components -- take the two runs with the most data, not the first two in dict order
@@ -150,7 +188,10 @@ def main():
                     continue
                 ax.plot([p[0] for p in pts], smooth([p[1] for p in pts]), lw=1.2, label=comp)
             ax.set_title(f"loss components — {name}"); ax.set_xlabel("step"); ax.set_yscale("log")
-            ax.grid(alpha=.3); ax.legend(fontsize=8)
+            ax.grid(alpha=.3)
+            ax.legend(fontsize=7, ncol=2, loc="upper left", bbox_to_anchor=(0.0, -0.18),
+                      frameon=False, borderaxespad=0)
+        fig.tight_layout()
         imgs["components"] = to_png(fig)
 
         # 3) eval curves
@@ -163,8 +204,21 @@ def main():
                 if xs:
                     ax.plot([x[0] for x in xs], [x[1] for x in xs], "o-", ms=3, lw=1.2, label=name); any_ = True
             ax.set_title(k); ax.set_xlabel("step"); ax.grid(alpha=.3)
-            if any_: ax.legend(fontsize=6)
-            else: ax.text(.5, .5, "n/a", ha="center", transform=ax.transAxes, color="gray")
+            if not any_:
+                ax.text(.5, .5, "n/a", ha="center", transform=ax.transAxes, color="gray")
+        # one shared legend BELOW the row: per-panel legends inside 3.1"-wide axes cover the data
+        h, l = axes[0].get_legend_handles_labels()
+        for ax in axes[1:]:
+            hh, ll = ax.get_legend_handles_labels()
+            seen = set(l)
+            for a, b in zip(hh, ll):
+                if b not in seen:
+                    h.append(a); l.append(b); seen.add(b)
+        if h:
+            fig.legend(h, l, loc="lower center", ncol=min(4, len(l)), fontsize=7, frameon=False)
+            fig.tight_layout(rect=(0, 0.10, 1, 1))
+        else:
+            fig.tight_layout()
         imgs["evals"] = to_png(fig)
 
         # 4) style gradients
@@ -180,7 +234,8 @@ def main():
         ax.set_title("per-voice style gradient (both rows must stay >0 and distinct)")
         ax.grid(alpha=.3)
         if ax.get_legend_handles_labels()[0]:
-            ax.legend(fontsize=8)
+            ax.legend(fontsize=7, loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0)
+        fig.tight_layout()
         imgs["style"] = to_png(fig)
 
         # save pngs + summary
