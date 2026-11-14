@@ -122,6 +122,8 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `compare_reports.py` | 两次 `eval_report` 的 before/after/verdict 表（带指标方向，避免拿单个数字下结论） | `--a/--b` 指两个 eval 目录 |
 | `rtf_bench.py` | **RTF 线程扫描 + 算子级 profile**；**机器不空闲时拒测**（`--force` 才继续） | 门禁口径用它的输出 |
 | `run_halfswap_eval.sh` | **R1 对调实验**：教师文本端特征（语料里已存的 `t_en/F0/N/pred_dur`）+ **我们的解码器**，跑同一套 G2 指标；论文的 `teacher text side through student decoder` 那一格 | 判据带写在文件头，见 [optimization-plan](reference/research/optimization-plan.md) §4 R1 |
+| `run_r2_gan_feat.sh` | **R2 一把过**：从 v1.0 解码器热启动 + `--feat-ckpt` 学生特征 + **1500 步 GAN**，跑完自动 G2 并按四条预注册规则打印 ACCEPT/REJECT（落 `out/reports/r2_verdict.json`） | 规则写在文件头；见 §8.13 |
+| `g2p_patch.py` | 中文 G2P 的**读音变体实验件**：`ClauseReadFrontend` 把读音上下文从「一个 jieba 词」放宽到「一个标点分句」，`/` 边界/长度/标点位置逐字不变（`--selftest` 契约断言） | 只作重建语料时的零件，**不进训练/部署**；见 §8.13-3 |
 | `seg_ab.py` | **P3 的判定器**：同一批句子「音素原样」vs「合并单音节连续段」两臂，出 dip/平滑度/F0 连续/时长/方向一致性/CER 六类门 + 预注册阈值 → `DECISION: ENABLE / DISABLE / INCONCLUSIVE`；出 `montage_pairs.wav` 供人耳 | `--self-test` 零重依赖（不加载 onnx/torch）；M5 用，见 ROADMAP M5 playbook |
 
 ### 5.1 命令
@@ -185,7 +187,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
-## 8. 当前状态（2026-11-14 15:00 · **v1.0 已交付并冻结为基准；G3 已出；下一步 R1 对调实验**）
+## 8. 当前状态（2026-11-14 16:10 · **v1.0 交付并冻结；R1 已完成（0.867，解码器占超额误差 73%）；R2 训练中；分词调研结论=不是瓶颈**）
 
 ### 8.0 用户已拍板的两个决策
 
@@ -615,3 +617,68 @@ $PY scripts/compare_reports.py --a out/eval/g3 --b out/eval/g2_tt
 1. 读本文件 §0 → `baseline/README.md` → `reference/research/optimization-plan.md` §3–§4。
 2. `tail -5 .tmp/logs/halfswap.log` 看 R1 是否已跑。
 3. 起 R1（若未跑）→ 按判据带决定 R5 或 R2 → 每阶段做完写文档 + commit。
+
+<a id="state-r1-g2p"></a>
+### 8.13 2026-11-14 15:00–16:10：R1 出结果（解码器占超额误差 73%）+ 用户问的「教师分词」调研（**不是瓶颈**）
+
+#### 1. R1 对调实验（教师文本端 + 我们的解码器，600 句，无训练）
+
+预注册判据带写在 `scripts/run_halfswap_eval.sh` 文件头，跑完自动打印。报告 `out/eval/g2_tt/`。
+
+| 指标 | v1.0 基准（学生文本端） | R1（教师文本端） | 变化 |
+|---|---|---|---|
+| DTW log-mel L1 | 1.0748 | **0.8670** | −19.3% |
+| raw log-mel L1 | 2.5676 | 0.8696 | **−66.1%** |
+| 时长差 | 101.8 ms | 0.0 ms | 教师强制 |
+| CER zh / en / cs | 8.83 / 14.38 / 10.06% | 8.65 / 14.42 / **11.78%** | cs 变差 |
+| UTMOS zh / cs / en | 3.72 / 4.05 / 4.37 | 3.71 / 4.01 / 4.35 | 噪声内 |
+| 说话人比值 | 1.018–1.020 | 1.025–1.030 | ≈ |
+
+**判据落点 0.867 ∈ 0.80–0.95 → 解码器中游 → 执行 R2**（2026-11-14 15:55 已起跑）。
+
+#### 2. DTW 底噪（同日补测，150 句，`out/eval/floor`）——这条改变了所有 DTW 的读法
+
+教师特征 → **教师自己的解码器**（= 用教师中间量重渲染教师音频）= 本测量栈的底噪：
+**DTW 0.3077 / raw 0.3416**（论文的底是 0.12）。减底噪后：
+
+| 口径 | 绝对 | 超底噪 | 谁来 |
+|---|---|---|---|
+| 底噪（教师→教师） | 0.308 | — | 尺子本身 |
+| G1（学生文本端→教师解码器） | 0.8315 | 0.524 | 文本端 |
+| **R1（教师文本端→我们的解码器）** | 0.8670 | **0.559** | 解码器（**占 73%**） |
+| G3（学生→学生） | 1.0748 | 0.767 | 合计 |
+
+- **别再说「我们比论文差 33%」**：超底噪后我们是 0.767 vs 论文 0.69，只差 11%。
+- 但解码器仍占超额误差 73%，R2 是对的方向。
+- 顺手修掉一个真 bug：`make_eval_set.py --dec teacher --text-side teacher` 一直抛
+  `UnboundLocalError: pasr`（教师分支从不给 `pasr` 赋值），所以这条底噪以前根本测不出来。现用
+  两条分支都算好的 `asr`。另修：教师分支的 `t_en/F0/N` 在 CPU 而解码器在 MPS → `must be on the
+  same device`（6 句冒烟在 cpu 上跑通，掩盖了它）。
+
+#### 3. 用户提问：「教师用 jieba，分词上限导致中文不自然？」
+
+**结论：分词确实很碎，但它几乎不改变模型输入，不是瓶颈。不要为它重做语料。**
+
+| 通道 | 事实 | 数字 |
+|---|---|---|
+| 词边界（`/`，真模型输入，vocab id 7） | 纯 jieba 产物；`会议定在下周三下午三点` 得 6 个 `/`，`add_word('定在下')` 后变 4 个，音素符号一个不变 | `/` 占音素串 **12.00%**；**28.78%** 的词是单字词；54% 的分隔符挨着单字词 |
+| 读音（多音字） | 由 pypinyin 决定，它有 **411,957** 条短语表，并在每个 jieba 词内再做一次最大匹配 | A≠B 分歧只占多音字位置 **0.49%**（202/41,205），其中 A 侧真错 **0.15%**（62） |
+| 真正落到音素串 | 修掉全部真错读才会变 | **57/4000 句 = 1.43%**、**66/314,755 字符 = 0.021%** |
+
+- 系统性错误只有两个字符：`为`（23 条，wèi→wéi）、`地`（11 条，de5→dì）。其余 28 条散在 26 个字符上。
+- **不要**为此重做语料：收益 0.02% 音素字符；成本 3.9 h 重合成 + 5 h 文本端重训；且有反例
+  （推理期改 `/` 密度 P3 实测变差）。学生的上限由「教师在这套 token 上的渲染能力」决定，
+  不由 token 的语言学正确性决定。
+- 证据：[teacher-g2p-tokenizer.md](reference/research/teacher-g2p-tokenizer.md)（机制 + 旋钮表）、
+  [teacher-seg-evidence.md](reference/research/teacher-seg-evidence.md)（4000 句实测 + 漏斗）。
+- 实验工具：`scripts/g2p_patch.py`（读音改宽上下文、`/` 与长度不变；`--selftest` PASS，
+  契约 0 违例）。**只作未来重建语料时的现成零件，不进训练、不进部署。**
+
+#### 4. R2 状态与接续
+
+- 2026-11-14 15:55 起跑：`bash scripts/run_r2_gan_feat.sh`（1500 步 GAN + 学生特征，实测 **3.96 s/步**
+  → ≈99 min；跑完自动跑 G2 并按四条预注册规则打印 ACCEPT/REJECT，判决落 `out/reports/r2_verdict.json`）。
+- **接续**：`tail -3 .tmp/logs/r2_full.log` → `cat out/reports/r2_verdict.json`。
+  ACCEPT → `bash scripts/run_m6_export.sh` 重新导出并新建 `baseline/v1.1`；REJECT → v1.0 继续交付，转 R5。
+- 仍等用户拍板的三项（换尺子，不改代码）：声调 decisive 口径、G1/G2 DTW 门 0.90/0.90、
+  中文 CER 门「不高于教师 +1 pp」。

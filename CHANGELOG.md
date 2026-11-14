@@ -15,6 +15,39 @@
 
 ## [Unreleased]
 
+### eval（R1 对调实验 + DTW 底噪：解码器占超额误差 73%，2026-11-14 15:48）
+- **R1（600 句，无训练）**：教师文本端特征 + 我们的解码器 → `out/eval/g2_tt/`。
+  DTW **1.0748 → 0.8670（−19.3%）**、raw log-mel L1 **2.5676 → 0.8696（−66.1%）**、时长差 101.8 → 0 ms；
+  UTMOS 几乎不动（±0.02）；**cs CER 反而变差**（10.06→11.78%），说明混读优势来自「学生文本端 + 我们的解码器」这一对。
+  落进预注册带 0.80–0.95 → 执行 R2。
+- **DTW 底噪**（`out/eval/floor`，150 句）：教师特征 → 教师自己的解码器 = **0.3077**（论文的底 0.12）。
+  减底噪后：文本端 0.524 / 解码器 0.559（**占 73%**）/ 合计 0.767，对照论文完整学生 0.69 →
+  **我们只比论文差 11%，不是原始数字暗示的 33%**。DTW 的绝对差距大半是尺子与语料构成造成的。
+
+### fixed（两处让 R1 跑不起来/测不出来的缺陷）
+- `make_eval_set.py --text-side teacher`：教师分片的 `t_en/F0/N` 在 CPU、解码器在 MPS →
+  `RuntimeError: input(cpu) and weight(mps) must be on the same device`。补齐 `.to(DEV)`。
+  （6 句冒烟跑在 cpu 上，掩盖了它。）
+- `make_eval_set.py --dec teacher --text-side teacher`：教师分支从不给 `pasr` 赋值 →
+  `UnboundLocalError`，所以「教师→教师」的底噪以前**根本测不出来**。改用两条分支都算好的 `asr`。
+
+### feat（R2 一把过 + 中文 G2P 读音变体实验件）
+- `scripts/run_r2_gan_feat.sh`：从 v1.0 解码器热启动 + `--feat-ckpt` 学生特征 + **1500 步 GAN**（对抗损失留着，
+  这是它与被否证的 stage 3 的唯一区别），跑完自动 G2 并按四条预注册规则打印 ACCEPT/REJECT
+  （DTW ≥3% 改善 / UTMOS(en) ≥4.20 / 任一 CER 桶恶化 ≤0.5 pp / 说话人比值 ≥1.00）。
+- `scripts/g2p_patch.py`：`ClauseReadFrontend`，把中文读音上下文从「一个 jieba 词」放宽到「一个标点分句」，
+  硬契约：`len(ps)`、`/` 数、标点位置与原版逐字相同（`--selftest` 12 固定 case + 200 语料句，0 违例）。
+
+### docs（教师中文分词机制调研：结论 = 不是瓶颈）
+- 新增 [teacher-g2p-tokenizer.md](reference/research/teacher-g2p-tokenizer.md)：调用链逐行、
+  jieba 决定的两条通道（`/` 词边界 + POS→变调/儿化）、pypinyin 词表作用域（411,957 条短语表）、
+  8 条薄弱点、7 个可优化旋钮（每个带与教师分布的一致性风险与成本）。
+- 新增 [teacher-seg-evidence.md](reference/research/teacher-seg-evidence.md)：4000 句实测。
+  分词确实碎（zh **28.78%** 的词是单字词、`/` 占音素串 **12.00%**），但**真错读只占多音字位置 0.15%**，
+  真正改变音素串的是 **57/4000 句 = 1.43%**、**66/314,755 字符 = 0.021%**。
+  系统性错误只有 `为`(23) 与 `地`(11) 两个字符。
+- **决策：不为此重做语料**（收益 0.02% 音素字符；成本 3.9 h 重合成 + 5 h 文本端重训；推理期改 `/` 已被 P3 否证）。
+
 ### feat（基准冻结 + 优化路线 + R1 工具，2026-11-14 15:00）
 - **基准 v1.0 冻结**：`checkpoints/baseline_v1.0/`（文本端 48M / 解码器 79M / int8 8,462,135 B / config）
   + 报告快照 + sha256 清单 `baseline/v1.0_manifest.json` + 只读规则 `baseline/README.md`。

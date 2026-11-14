@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | ✅ **M0–M4 / M6 交付验收 6/6 PASS**：语料 24022 行 / 45.46 h，文本端 8000 步，解码器 stage1+GAN，**int8 产物 8.46 MB**（G4 金句/G2P、金句 CER 4.53%、RTF 1T 33.2× / 2T 53.2×）｜🔄 **G3 已出报告**：3/5 PASS，两条 FAIL 是门/判据问题（zh CER 门低于教师、声调 legacy 判据），**门槛校准待用户拍板** —— 见 [ROADMAP](ROADMAP.md) |
+| 状态 | ✅ **M0–M4 / M6 交付验收 6/6 PASS**：语料 24022 行 / 45.46 h，文本端 8000 步，解码器 stage1+GAN，**int8 产物 8.46 MB**（G4 金句/G2P、金句 CER 4.53%、RTF 1T 33.2× / 2T 53.2×）｜✅ **G3**：3/5 PASS，两条 FAIL 是门/判据问题（**门槛校准待用户拍板**）｜✅ **R1 归因**：教师文本端 → DTW 0.867（−19.3%），减底噪后解码器占超额误差 73%｜🔄 **R2 短程 GAN 训练中** —— 见 [ROADMAP](ROADMAP.md) |
 | 主线路线 | **R2 热启动**：双教师语料 + 从 Paradee v1.3 权重继续训练（不是从零） |
 | 目标产物 | `models/paradee_zh_en/paradee_int8.onnx`，**8.46 MB**，2 音色：`af_heart`(en, 行0) / `zf_002`(zh, 行1) |
 | 词表 | 直接沿用 `Kokoro-82M-v1.1-zh` 的 178 槽位（中英共用，无需并集） |
@@ -19,9 +19,10 @@
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（约束/环境/坑/纪律） | 每次动手前 |
 | [CHANGELOG.md](CHANGELOG.md) | 已经发生了什么 | 接手 / 复盘 |
 | [baseline/README.md](baseline/README.md) | **当前最优基准**与替换规则（只读） | 做任何优化前 |
-| [reference/research/optimization-plan.md](reference/research/optimization-plan.md) | 下一步优化什么、判据是什么 | 规划实验 |
+| [reference/research/optimization-plan.md](reference/research/optimization-plan.md) | 下一步优化什么、判据是什么（含 R1 结果与 DTW 底噪） | 规划实验 |
+| [reference/research/teacher-g2p-tokenizer.md](reference/research/teacher-g2p-tokenizer.md) | 教师中文 G2P：jieba 决定什么、pypinyin 决定什么、能改哪些旋钮 | 怀疑「分词不自然」时 |
 | [reference/paradee_zh_en_feasibility_v2.md](reference/paradee_zh_en_feasibility_v2.md) | 为什么这么做、全部细节与数据 | 设计 / 遇阻 |
-| [reference/research/](reference/research/) | 证据：代码审计、教师内核、Unsloth、数据与评测、M0 基线、M1 代码、**能否换教师** | 质疑某结论时 |
+| [reference/research/](reference/research/) | 证据：代码审计、教师内核、Unsloth、数据与评测、M0 基线、M1 代码、**能否换教师**、**分词机制与实测** | 质疑某结论时 |
 | [reference/paradee_zh_en_distillation_plan.md](reference/paradee_zh_en_distillation_plan.md) | 旧版方案（已被 v2 取代） | 只查勘误（v2 §14） |
 
 ## 目录结构

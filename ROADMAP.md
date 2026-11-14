@@ -209,7 +209,7 @@ RTF 是**真门**：1 线程 ≥25×（论文 Table 2 自己 25.0×）+ 2 线程
 
 ## 5. 现在要做的
 
-**紧凑交接点在 [AGENTS §8.12](AGENTS.md)——先读那里。基准 v1.0 已冻结（`baseline/README.md`），优化路线见
+**紧凑交接点在 [AGENTS §8.13](AGENTS.md)——先读那里。基准 v1.0 已冻结（`baseline/README.md`），优化路线见
 [optimization-plan](reference/research/optimization-plan.md)（R1–R6，每步有预注册判据）。**
 
 | # | 事项 | 状态 |
@@ -218,10 +218,13 @@ RTF 是**真门**：1 线程 ≥25×（论文 Table 2 自己 25.0×）+ 2 线程
 | 2 | **M4 stage 3**：vhead 吃文本端自己的预测特征（6000 步） | ❌ **REJECT**（12:50；DTW +5.0%、UTMOS(en) −0.86，见 §M4 与 [stage3-cascade-experiment](reference/research/stage3-cascade-experiment.md)） |
 | 3 | 三个「假数字」的口径修复：声调判据（off-by-one + no_claim + decisive）、`f0_rmse` 帧轴、DTW 设备/量化敏感性 | ✅ 完成（[measurement-caveats](reference/research/measurement-caveats.md)）：声调 decisive **1.36%**（旧 8.6% 是判据 artifact）；`f0_rmse` 94% 是帧轴错位（真实 6–9 Hz）；DTW 设备差 3.5e−6 |
 | 4 | 验收工具链的三个 BLOCKER（规则可消失 → 静默 PASS、陈旧 report、RTF 门不存在/导出原地覆盖） | ✅ 已修（AGENTS §8.10 §3） |
-| 5 | **M5 全量评测 → G3**（600 句，交付解码器） | 🔄 13:29 起跑，结果见 `out/eval/g3/report.md` |
+| 5 | **M5 全量评测 → G3**（600 句，交付解码器） | ✅ 14:20 完成：3/5 门过，两条 FAIL 全是门/判据问题（zh CER 门比教师自己还严、声调旧口径），见 AGENTS §8.11 |
 | 6 | ~~P3 分词合并 A/B~~ | ✅ 已定：**不启用**（[data-eval §G.4](reference/research/data-eval.md)） |
 | 7 | **冻结基准 v1.0**（权重 + 产物 + 报告 + 哈希 + 规则） | ✅ 2026-11-14 15:00，`baseline/README.md` |
-| 8 | **R1 对调实验**：教师文本端 + 我们的解码器（判定 DTW 差距归因） | ⬜ 下一步，`bash scripts/run_halfswap_eval.sh`（~25 min） |
+| 8 | **R1 对调实验**：教师文本端 + 我们的解码器（判定 DTW 差距归因） | ✅ 15:48 完成：DTW **1.0748 → 0.8670（−19.3%）**、raw L1 −66.1%，落进预注册带 0.80–0.95 → 走 R2（`out/eval/g2_tt/`） |
+| 9 | **DTW 底噪测量**（教师特征→教师解码器，150 句） | ✅ **0.3077**（论文的底 0.12）。减底噪后：文本端 0.524 / 解码器 0.559（占 73%）/ 合计 0.767 vs 论文 0.69 → **我们只比论文差 11%，不是 33%** |
+| 10 | **R2 短程 GAN 微调**（学生特征 + 对抗损失，1500 步，四条预注册规则） | 🔄 2026-11-14 15:55 起跑（≈99 min），跑完自动判决 → `out/reports/r2_verdict.json`；命令 `bash scripts/run_r2_gan_feat.sh` |
+| 11 | **教师分词机制调研**（用户提问：jieba 上限是否导致中文不自然） | ✅ 结论 **不是瓶颈**：真错读只占多音字位置 0.15%，改变音素串 57/4000 句 = 1.43%、**0.021% 字符**；`/` 边界占 12% 但属教师同一分布。证据 [teacher-g2p-tokenizer](reference/research/teacher-g2p-tokenizer.md) + [teacher-seg-evidence](reference/research/teacher-seg-evidence.md) |
 
 **待用户拍板（三项，都是「换尺子」；代码已支持、默认仍走旧口径）**：
 
@@ -231,9 +234,8 @@ RTF 是**真门**：1 线程 ≥25×（论文 Table 2 自己 25.0×）+ 2 线程
 | 2 | G1/G2 的 DTW 门是否按论文锚点重校准 | **重校准**：G1 0.60→**0.90**（论文自己 0.91，我们 0.8315 = 比论文好）、G2 0.40→**0.90**（论文自己 0.81；现 1.0748 仍会被判差） | 论文 Table 4/§6.3；**门 0.40 对论文自己也不成立** |
 | 3 | RTF 门是否按「1 线程 ≥25×（论文锚点）+ 2 线程 ≥40×（端侧目标）」固化 | **固化**：已实测 35.7×/53.4×/73.5×（空载），旧门「单线程 40×」无任何依据 | AGENTS §8.10 §4、`out/reports/rtf.json` |
 
-**技术上的下一步（stage 3 否证之后，二选一或都做）**：
-1. **带 GAN 的短程特征对照**（1500 步 + 对抗损失）：把 stage 3 的「UTMOS 崩」拆成「特征来源」vs「把 GAN 纹理练回去」；
-2. **半调换对照**：教师文本端 + 学生解码器（论文 0.50 那一格），把 1.07 拆成「文本端错」与「解码器不容忍」。
+**技术上的下一步**：R1 与底噪都已量完 → 走 **R2**（已在跑）。R2 ACCEPT 就重新导出并建
+`baseline/v1.1`；REJECT 就 v1.0 继续交付，转 **R5 测量与门禁收口**（不占 GPU）。
 
 > **教师不可替换**（结论见 [teacher-swap-analysis](reference/research/teacher-swap-analysis.md)）：学生的两个半边是 Kokoro 自己的模块，
 > 必须回归教师的 5 个中间量，其中 **N（非周期包络）与 `t_en` 无法从音频反推** → 异架构教师（Qwen3-TTS/CosyVoice/MeloTTS…）不可用。
