@@ -128,6 +128,7 @@ MONTAGE_GAP = 0.35   # seconds of silence between montage items (G.1b used 0.35)
 # pre-registered thresholds -- justification per number in the module docstring
 CER_SLACK = 0.005          # +0.50 pp CER allowed on arm B
 DIP_MIN_GAIN = 0.10        # dip_frac must fall by >= 10% relative
+MERGE_MIN_REMOVED = 0.10   # <10% of '/' removed => the two arms are effectively the same audio
 SMOOTH_MIN_GAIN = 0.05     # smoothness must rise by >= 5% relative
 F0_MAX_REGRESS = 0.05      # f0_jump_sep may not worsen by > 5% relative
 DUR_MAX_GROWTH = 0.03      # total audio may not grow by > 3%
@@ -389,6 +390,15 @@ def build_gates(sa, sb, rows_a, rows_b, merge_errors, asr):
         status="INVALID" if empty else "PASS", a=n_sep_a, b=sb["separators"], delta=None,
         rule="arm A separators > 0 (otherwise the merge is a no-op and the A/B measures nothing)",
         note="no '/' separators in the sample: the merge is a no-op, so nothing was measured" if empty else "")
+    n_sep_b = sb["separators"] or 0
+    removed = rel(n_sep_a, n_sep_b)
+    weak = (not empty) and (removed is None or -removed < MERGE_MIN_REMOVED)
+    g["merge_has_effect"] = dict(
+        status="INVALID" if weak else "PASS", a=n_sep_a, b=n_sep_b, delta=removed,
+        rule=f"the merge must remove >= {MERGE_MIN_REMOVED:.0%} of '/' separators",
+        note=(f"the merge removed only {-removed:.1%} of separators on this sample, so arm A and arm B are "
+              f"nearly the same audio and no arm-B gate can be read as a pass or a fail"
+              if weak else ""))
     nothing = "sample has no separators, so this is not measurable"
 
     d = rel(sa["dip_frac"], sb["dip_frac"])
@@ -444,10 +454,15 @@ def decide(gates):
     fails = [k for k, v in gates.items() if v["status"] == "FAIL"]
     invalid = [k for k, v in gates.items() if v["status"] == "INVALID"]
     unks = [k for k, v in gates.items() if v["status"] == "UNKNOWN"]
-    if fails:
-        return "DISABLE", "failed: " + ", ".join(fails)
+    # INVALID outranks FAIL: if the two arms are nearly the same audio (merge_has_effect) or there is
+    # nothing to merge (sample_has_separators), a failing gate is noise. Reporting DISABLE there would be
+    # a confident verdict from a null experiment -- exactly the silent-pass shape this harness exists to
+    # avoid (2026-11-14: a representative zh sample removed only 2.2% of separators and the first version
+    # of this rule returned a clean "DISABLE").
     if invalid:
         return "INCONCLUSIVE", "the sample cannot answer the question (" + ", ".join(invalid) + ")"
+    if fails:
+        return "DISABLE", "failed: " + ", ".join(fails)
     if unks:
         return "INCONCLUSIVE", "not measured: " + ", ".join(unks)
     return "ENABLE", "every prosody gate passed and CER did not regress"
@@ -730,6 +745,20 @@ def run_self_test():
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
+    # (d) the decision rule: an unanswerable sample must outrank a failing gate (2026-11-14)
+    def G(**kw):
+        base = dict(status="PASS", a=None, b=None, delta=None, rule="", note="")
+        return {k: dict(base, **v) for k, v in kw.items()}
+    v, r = decide(G(energy_dip=dict(status="FAIL"), merge_has_effect=dict(status="INVALID")))
+    check("(d) INVALID sample beats FAIL gate (a null experiment must not report DISABLE)",
+          v == "INCONCLUSIVE" and "merge_has_effect" in r, f"{v} / {r}")
+    v, r = decide(G(energy_dip=dict(status="FAIL")))
+    check("(d) FAIL with a valid sample is still DISABLE", v == "DISABLE" and "energy_dip" in r, f"{v} / {r}")
+    v, _ = decide(G(energy_dip=dict(status="UNKNOWN")))
+    check("(d) UNKNOWN with no failure is INCONCLUSIVE", v == "INCONCLUSIVE", v)
+    v, _ = decide(G(energy_dip=dict(status="PASS")))
+    check("(d) all-PASS is ENABLE", v == "ENABLE", v)
+
     print(f"SELF-TEST: {'PASS' if ok else 'FAIL'}")
     return 0 if ok else 1
 
@@ -885,8 +914,14 @@ def main():
 
     print()
     for arm, s in (("A", sa), ("B", sb)):
-        print(f"arm {arm}: seps/sent {(s['separators'] or 0) / max(s['n'], 1):.1f}  dip_frac {s['dip_frac']}  "
+        # `separators` is already a PER-SENTENCE mean (summarize() averages SUM_KEYS); dividing by n again
+        # printed 0.2 for 9 separators/sentence and made the merge look like a no-op on both arms.
+        print(f"arm {arm}: seps/sent {s['separators']} (total {s['separators_total']})  dip_frac {s['dip_frac']}  "
               f"smooth {s['smoothness']}  dur {s['audio_total_s']}s")
+    _eff = gates.get("merge_has_effect", {})
+    if _eff.get("delta") is not None:
+        print(f"effect size: the merge removed {-_eff['delta']:.1%} of '/' separators "
+              f"({_eff['a']} -> {_eff['b']} per sentence); gate={_eff['status']}")
     print(f"delta: dip {_fmt(rel(sa['dip_frac'], sb['dip_frac']), pct=True)}  "
           f"smooth {_fmt(rel(sa['smoothness'], sb['smoothness']), pct=True)}  "
           f"f0_sep {_fmt(rel(sa['f0_jump_sep_st'], sb['f0_jump_sep_st']), pct=True)}  "

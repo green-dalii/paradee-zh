@@ -15,6 +15,16 @@
 
 ## [Unreleased]
 
+### eval（P3 定论：推理期合并单音节段 = 不启用，2026-11-14 11:10）
+- `seg_ab.py` 在学生 + 导出 ONNX 上跑两套样本。**代表性文本：合并只删掉 −4.9% 的 `/`**（G.1b 的 −27%
+  是单字词富集样本上的数）→ 判 INCONCLUSIVE（作用量不足）。**富集样本 −24.1%**：`energy_dip` 0.0%、
+  平滑度 −3.4%、**F0 连续性 +15.2%**、逐对一致性 47%、**CER +0.62 pp** → **DISABLE**。
+- 结论：**推理期不启用合并**；若要更少的弱边界，必须**在语料侧**合并后重训文本端（推理期改动音素串
+  等于把输入挪出训练分布——这就是为什么教师侧 G.1b 看到 −6.8% 凹陷、学生侧反而变差）。
+- `seg_ab.py` 两处修正：新增 `merge_has_effect` **作用量前置门**（删掉 <10% 分隔符 → INVALID/INCONCLUSIVE，
+  不许让噪声把结论推成 DISABLE）；修 `seps/sent` 重复除以 n（9 个/句显示成 0.2）的打印 bug。
+  证据 `out/reports/seg_ab_{repr,single}/report.md`，复盘 [data-eval §G.4](reference/research/data-eval.md)。
+
 ### fix + docs + feat（试听包修好 / 混读归因 / M4 stage 3，2026-11-14 11:00）
 - **fix: `out/listen/g2` 是空目录**（用户验收时发现）。根因：G2/G3 用 `listen_pack --pairs <ckpt>`，
   而 `train_vhead.py` 把 `held_*.wav` 写在 `eval_<step>/` 子目录里 → glob 落空，而"试听包"那步仍打印成功。

@@ -190,7 +190,7 @@ int8 权重-only 导出（Snake 保持 fp32、`ConvSTFT`、保留 `/Clip_output_
 | 2 | **M4 stage 3**：vhead 吃文本端自己的预测特征（`scripts/run_m4_student_feat.sh`，6000 步 ≈85 min） | 🔄 跑着 |
 | 3 | stage 3 之后 → **G2 重测**（600 句）对比 DTW 1.0748；再决定要不要补一段 GAN | ⬜ |
 | 4 | 文本端续训 + 提高 `l_f0` → 声调 8.6% → ≤3% | ⬜ |
-| 5 | **M5** 全量评测迭代 → **G3**；P3 分词合并 A/B（`seg_ab.py`，ONNX 已有） | ⬜ |
+| 5 | **M5** 全量评测迭代 → **G3**；~~P3 分词合并 A/B~~ → **已定：不启用**（[data-eval §G.4](reference/research/data-eval.md)） | ⬜ G3 / ✅ P3 |
 | 6 | 判据校准（G1 DTW ≤0.85 / G2 ≤1.0，锚论文 0.91/0.81；RTF 按 ≥2 线程） | 待用户拍板 |
 
 **待用户决策**（详见 AGENTS §8.4）：

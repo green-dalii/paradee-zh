@@ -14,6 +14,8 @@ L=.tmp/logs
 TEXT=checkpoints/text_s+mlp_zh_en/last.pt
 DEC=${DEC:-checkpoints/vh_zh_en_gan/last.pt}
 SET=${SET:-out/eval/g2}
+TRAINLOG=${TRAINLOG:-.tmp/logs/m4_stage2.log}   # which run's loss table the report quotes
+LISTEN=${LISTEN:-out/listen/$(basename "$SET")}
 N=${N:-200}
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/g2_driver.log"; }
 
@@ -34,9 +36,8 @@ sed -n '1,70p' "$SET/report.md" | tee -a "$L/g2_driver.log"
 
 # The pack must be the pairs the numbers were measured on -> build it from the manifest, and treat an
 # empty pack as a failure: on 2026-11-14 this step "passed" while writing 0 files (AGENTS.md 8.6 class).
-$PY scripts/listen_pack.py --manifest "$SET/manifest.jsonl" --per-bucket 5 --out out/listen/g2 \
-  > "$L/g2_listen.log" 2>&1
-RC=$?; say "listening pack exit=$RC ($(ls out/listen/g2/*.wav 2>/dev/null | wc -l | tr -d ' ') wavs)"
+$PY scripts/listen_pack.py --manifest "$SET/manifest.jsonl" --per-bucket 5 --out "$LISTEN" > "$L/g2_listen.log" 2>&1
+RC=$?; say "listening pack exit=$RC ($(ls "$LISTEN"/*.wav 2>/dev/null | wc -l | tr -d ' ') wavs -> $LISTEN)"
 [ "$RC" -ne 0 ] && say "WARN: listening pack failed -- see $L/g2_listen.log"
 if grep -qE "^\*\*G2: PASS" "$SET/report.md"; then say "G2 PASS"; exit 0; fi
 say "G2 FAILED (read the DTW row's reference column before concluding the model is bad -- see"

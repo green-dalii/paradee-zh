@@ -107,11 +107,14 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `make_eval_set.py` | 用 held-out 句合成 student/teacher 对 + `manifest.jsonl`（`--dec teacher` 走 G1，`--dec CKPT` 走 G2/G3） | 每个门先跑它 |
 | `eval_report.py` | 一把跑完 DTW/CER/UTMOS/CAM++/Whisper-混读/声调，输出 `report.md` + 逐项 PASS/FAIL | G1/G3 验收 |
 | `run_g1_then_m4.sh` | 看门狗：M3 结束 → G1 报告 → M4（vhead 两阶段）+ G2 报告 | 无人值守主链 |
-| `run_m4_vhead.sh` | M4：20k 谱损失 + 10k 对抗，前置检查空闲内存 ≥14 GB | vhead |
+| `run_m4_vhead.sh` | M4 stage 1：20k 谱损失，前置检查空闲内存 ≥14 GB | vhead |
+| `run_m4_stage2.sh` | M4 stage 2：GAN 微调，步数是参数（上游 10k 在本机要 10 h） | `STEPS=3000` |
+| `run_m4_student_feat.sh` | **M4 stage 3**：vhead 改吃文本端自己预测的特征（`--feat-ckpt`），修级联失配 | 见 §8.9 |
 | `g2p_consistency.py` | **G4 端侧 G2P 一致性门**：训练期 KPipeline vs 部署期运行时，逐字符比对 | 已 PASS |
 | `plot_training.py` | 训练看板：解析 stdout → `out/reports/dashboard/index.html`（损失/分量/评测/style 梯度），`--watch 300` 实时刷新 | 看曲线 |
 | `golden_check.py` + `golden_zh_en.json` | **G4 金句回归**：20 句（中/英/混读/数字/多音字/儿化）× G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频；`--with-asr` 加 CER/召回 | 每次导出必跑 |
 | `zh_seg.py` | 中文分词韵律：`merge_single_syllable_runs()`（M5 推理期 A/B 用） | 见 data-eval §G.1b |
+| `cs_cer_split.py` | **CER 按书写系统拆分**：汉字部分 / 拉丁部分 / 整体，逐桶逐臂（`--set out/eval/g2`），带跨桶「英文嵌进中文的代价」计算；torch-free + `--self-test` | 混读归因工具，见 why-cs-beats-teacher |
 | `seg_ab.py` | **P3 的判定器**：同一批句子「音素原样」vs「合并单音节连续段」两臂，出 dip/平滑度/F0 连续/时长/方向一致性/CER 六类门 + 预注册阈值 → `DECISION: ENABLE / DISABLE / INCONCLUSIVE`；出 `montage_pairs.wav` 供人耳 | `--self-test` 零重依赖（不加载 onnx/torch）；M5 用，见 ROADMAP M5 playbook |
 
 ### 5.1 命令
@@ -267,7 +270,8 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 |---|---|---|---|
 | ~~P1~~ | ~~最终选哪个音色~~ | **已定 `zf_002`**（用户拍板方案 A，数据见 §8.2），已按新音色重跑 | — |
 | P2 | Qwen3-TTS | **用户已决定暂不用**。已下载 1.69 GB 在 `hf/qwen3tts/`，需要时可直接跑"质量上界基准" | 30–60 min |
-| P3 | 分词合并是否在 M5 推理期启用 | M5 拿到学生后再 A/B（分隔符 −27%、能量凹陷 −6.8%、UTMOS 无变化） | 半天 |
+| ~~P3~~ | ~~分词合并是否在 M5 推理期启用~~ | **已定：不启用**（学生 + ONNX 实测：代表文本作用量仅 −4.9% 分隔符；
+ 富集到 −24.1% 时 F0 连续性 +15.2%、CER +0.62 pp，无一门变好）。若要更少弱边界，必须**在语料侧**合并后重训文本端 | 已做完 |
 | P4 | 教师能否换更好的模型 | **已出结论：不可换**（详见 teacher-swap-analysis） | — |
 
 ### 8.5 目录速查
