@@ -28,9 +28,11 @@ speed 0.733) and collate()'s teacher-forcing matrix would be silently misaligned
 this is byte-identical to the raw `sigmoid(duration_proj).sum(-1)`.
 
 Usage (from the repo root; `export HF_HUB_OFFLINE=1`):
-    python scripts/gen_teacher_multi.py --bucket zh --sents data/sents/zh.json --out teacher/zh_zf_001
-    python scripts/gen_teacher_multi.py --bucket en --sents data/sents/en.json --out teacher/en_af_heart
-    python scripts/gen_teacher_multi.py --bucket cs --sents data/sents/cs.json --out teacher/cs_zf_001
+    python scripts/gen_teacher_multi.py --bucket zh --sents data/sents/zh.json --out data/teacher/zh_zf_002
+    python scripts/gen_teacher_multi.py --bucket en --sents data/sents/en.json --out data/teacher/en_af_heart
+    python scripts/gen_teacher_multi.py --bucket cs --sents data/sents/cs.json --out data/teacher/cs_zf_002
+    # the voice itself comes from data/config_zh.json (never hard-code it); the directory name must
+    # match voices.bucket_dir()/bucket_glob() or the next stage finds no shards and silently no-ops
     # validate without synthesizing (G2P + OOV + split + length distribution only):
     python scripts/gen_teacher_multi.py --bucket zh --sents data/sents/zh.json --out .tmp/bench/dry --dry-run
 """

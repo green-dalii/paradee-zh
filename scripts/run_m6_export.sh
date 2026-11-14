@@ -23,6 +23,12 @@ L=.tmp/logs
 TEXT=${TEXT:-checkpoints/text_s+mlp_zh_en/last.pt}
 DEC=${DEC:-checkpoints/vh_zh_en_gan/last.pt}   # override to dry-run with stage 1's decoder
 OUT=${OUT:-models/paradee_zh_en}   # override to keep a smoke export out of the deliverable dir
+# Export into a staging dir and only swap it in once every gate below has passed. Before 2026-11-14 the
+# export overwrote models/paradee_zh_en/paradee_int8.onnx in place *before* the G4 gates ran, so a failed
+# gate left a broken artifact installed (audit stage3_gate_audit.md BLOCKER-3).
+STAGE=${STAGE:-${OUT}.staging}
+RTF_MIN_1T=${RTF_MIN_1T:-25}      # paper anchors 25.0x on one CPU thread (Table 2); we ship ONNX, not PyTorch
+RTF_MIN_T2=${RTF_MIN_T2:-40}      # the device-target number: at 2 threads the shipped runtime must beat 40x
 mkdir -p "$L" out/reports
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/m6_export.log"; }
 
@@ -30,15 +36,16 @@ say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/m6_export.log"; }
 for f in "$TEXT" "$DEC"; do
   [ -f "$f" ] || { say "ABORT: missing $f (M3/M4 have not finished)"; exit 1; }
 done
-say "exporting from $TEXT + $DEC -> $OUT"
-$PY scripts/export_paradee_zh_en.py "$DEC" --text "$TEXT" --config data/config_zh.json --out "$OUT" \
+say "exporting from $TEXT + $DEC -> $STAGE (swapped into $OUT only after the gates pass)"
+rm -rf "$STAGE"
+$PY scripts/export_paradee_zh_en.py "$DEC" --text "$TEXT" --config data/config_zh.json --out "$STAGE" \
   > "$L/m6_export_export.log" 2>&1
 RC=$?; say "export exit=$RC"
 [ "$RC" -ne 0 ] && { say "ABORT: export failed -- see $L/m6_export_export.log"; tail -20 "$L/m6_export_export.log" | tee -a "$L/m6_export.log"; exit 1; }
 
-if [ "${NO_INT8:-0}" = "1" ]; then ONNX="$OUT/paradee.onnx"; else ONNX="$OUT/paradee_int8.onnx"; fi
-[ -f "$ONNX" ] || { say "ABORT: expected artifact $ONNX not produced"; ls -la "$OUT" | tee -a "$L/m6_export.log"; exit 1; }
-ls -la "$OUT" | tee -a "$L/m6_export.log"
+if [ "${NO_INT8:-0}" = "1" ]; then ONNX="$STAGE/paradee.onnx"; else ONNX="$STAGE/paradee_int8.onnx"; fi
+[ -f "$ONNX" ] || { say "ABORT: expected artifact $ONNX not produced"; ls -la "$STAGE" | tee -a "$L/m6_export.log"; exit 1; }
+ls -la "$STAGE" | tee -a "$L/m6_export.log"
 SZ=$(stat -f%z "$ONNX" 2>/dev/null || stat -c%s "$ONNX")
 SZ_MB=$($PY -c "print(f'{$SZ/1e6:.2f}')")
 say "artifact $(basename "$ONNX") = ${SZ_MB} MB (gate: <= 9.0 MB for int8)"
@@ -61,30 +68,43 @@ RC=$?; say "g2p_consistency exit=$RC"
 grep -E "结论|PASS|FAIL" "$L/m6_g2p.log" | tail -8 | tee -a "$L/m6_export.log"
 [ "$RC" -ne 0 ] && { say "ABORT: G4 G2P consistency FAILED -- see $L/m6_g2p.log"; exit 1; }
 
-say "step 4/4 single-thread RTF (int8, includes G2P)"
-$PY - "$ONNX" <<'PYEOF' 2>&1 | tee -a "$L/m6_export.log"
+say "step 4/4 RTF on the int8 graph: 1 thread (>= ${RTF_MIN_1T}x, paper anchor) and 2 threads (>= ${RTF_MIN_T2}x, device target)"
+$PY - "$ONNX" "$RTF_MIN_1T" "$RTF_MIN_T2" > "$L/m6_rtf.log" 2>&1 <<'PYEOF'
 import sys, time
 import numpy as np
 sys.path.insert(0, "scripts")
 from paradee_zh import ParadeeZhEn
-onnx = sys.argv[1]
-tts = ParadeeZhEn(onnx, "data/config_zh.json")
+onnx, min1, min2 = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
 zh = "会议定在下周三下午三点，地点是十二楼的会议室。"
 en = "The weather was terrible, so we stayed inside and finished the report."
 cs = "这个 PR 我下午再 review 一下，merge 之前记得把 debug 日志删掉。"
-for name, text, voice in (("zh", zh, "zh"), ("en", en, "en"), ("cs", cs, "zh")):
-    tts(text, voice=voice)                                    # warm up (session + G2P caches)
-    t0, total, n = time.perf_counter(), 0.0, 5
-    for _ in range(n):
-        a = time.perf_counter(); wav = tts(text, voice=voice); total += time.perf_counter() - a
-    dur, wall = len(wav) / 24000.0, total / n
-    print(f"  {name:3s}: {dur:5.2f} s audio in {wall*1000:6.1f} ms -> {dur/wall:5.1f}x RTF "
-          f"({len(text)} chars)")
-print("  gate: single-core >= 40x RTF. NOTE: measure on an IDLE machine -- earlier numbers taken")
-print("        during a 4-process synthesis run read 25-29x and are not comparable (AGENTS section 8).")
+
+
+def bench(threads):
+    tts = ParadeeZhEn(onnx, "data/config_zh.json", threads=threads)
+    out = {}
+    for name, text, voice in (("zh", zh, "zh"), ("en", en, "en"), ("cs", cs, "zh")):
+        tts(text, voice=voice)                                # warm up (session + G2P caches)
+        total, n = 0.0, 5
+        for _ in range(n):
+            a = time.perf_counter(); wav = tts(text, voice=voice); total += time.perf_counter() - a
+        dur, wall = len(wav) / 24000.0, total / n
+        out[name] = dur / wall
+        print(f"  threads={threads} {name:3s}: {dur:5.2f} s audio in {wall*1000:6.1f} ms -> {dur/wall:5.1f}x RTF")
+    return out
+
+
+w1, w2 = bench(1), bench(2)
+worst1, worst2 = min(w1.values()), min(w2.values())
+ok1, ok2 = worst1 >= min1, worst2 >= min2
+print(f"  worst 1 thread  = {worst1:5.1f}x (gate >= {min1:.0f}x) {'PASS' if ok1 else 'FAIL'}")
+print(f"  worst 2 threads = {worst2:5.1f}x (gate >= {min2:.0f}x) {'PASS' if ok2 else 'FAIL'}")
+print("  NOTE: measure on an IDLE machine -- numbers taken while a synthesis/training job runs are lower bounds.")
+sys.exit(0 if (ok1 and ok2) else 1)
 PYEOF
 RC=$?; say "RTF benchmark exit=$RC"
-[ "$RC" -ne 0 ] && { say "ABORT: RTF benchmark failed (the runtime could not load the artifact)"; exit 1; }
+cat "$L/m6_rtf.log" | tee -a "$L/m6_export.log"
+[ "$RC" -ne 0 ] && { say "ABORT: RTF below the gate (or the artifact could not load) -- see $L/m6_rtf.log"; exit 1; }
 
 # Ship the runtime config next to the artifact. README promises "an int8 onnx + a config.json"; before
 # 2026-11-14 the config was never copied, so the delivered folder could not be run without hunting the
@@ -92,5 +112,11 @@ RC=$?; say "RTF benchmark exit=$RC"
 cp data/config_zh.json "$(dirname "$ONNX")/config.json"
 say "config shipped: $(dirname "$ONNX")/config.json (from data/config_zh.json)"
 
-say "M6 export complete: $ONNX"
+# Every gate passed -> swap the staging dir in. This is the only place the deliverable changes.
+if [ "$STAGE" != "$OUT" ]; then
+  rm -rf "${OUT}.bak"
+  [ -d "$OUT" ] && mv "$OUT" "${OUT}.bak" && say "previous artifact kept at ${OUT}.bak"
+  mv "$STAGE" "$OUT"; say "artifact swapped in: $OUT"
+fi
+say "M6 export complete: $OUT/$(basename "$ONNX")"
 say "next: manual listen on out/golden/*.wav, then update ROADMAP G4 and CHANGELOG"

@@ -3,9 +3,9 @@
 Derived from vendor/paradee/training/scripts/train_vhead.py (same model, losses, critics, schedule).
 What changed:
 
-  * --voices (default en_af_heart,zh_zf_001) + `n_voices=len(VOICES)`: the decoder's 8-row style
-    table becomes 2 rows and the per-sentence `voice` id is carried data -> segment() -> collate()
-    -> `model(asr, F0, N, c0=c0, voice=voice)` and into evaluate() (AGENTS.md 风1).
+  * --voices (default = data/config_zh.json's voices, currently en_af_heart,zh_zf_002) + `n_voices=len(VOICES)`:
+    the decoder's 8-row style table becomes 2 rows and the per-sentence `voice` id is carried data ->
+    segment() -> collate() -> `model(asr, F0, N, c0=c0, voice=voice)` and into evaluate() (AGENTS.md 风1).
   * --init-hot hf/paradee13/decoder.pt: hot-start both the trunk and the head from Paradee v1.3
     (139/139 keys, style 8x16 -> 2x16, row1 = row0 + 0.02 jitter) via scripts/hotstart.py, so the
     report is recorded. --trunk/--init-from stay for the non-hot-start paths.
@@ -17,7 +17,7 @@ What changed:
   * per-style-row gradient norms + --probe-voices + --assert-style-grads: 风1's acceptance evidence.
 
 usage: python scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft \\
-           --harm-weight 2 --mod-weight 5 --voices en_af_heart,zh_zf_001 \\
+           --harm-weight 2 --mod-weight 5 --voices en_af_heart,zh_zf_002 \\
            --init-hot hf/paradee13/decoder.pt --steps 20000 --tag _zh_en_full
 """
 import sys, os, glob, math, time, json, argparse, warnings, random

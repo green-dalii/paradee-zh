@@ -28,7 +28,7 @@ RC=$?; say "make_eval_set exit=$RC"
 
 say "G2 metrics (DTW / CER / UTMOS / CAM++ / code-switch / tone)"
 $PY scripts/eval_report.py --set "$SET" --gate G2 \
-  --text-ckpt "$TEXT" --train-log "$L/m4_stage2.log" > "$L/g2_report.log" 2>&1
+  --text-ckpt "$TEXT" --train-log "$TRAINLOG" > "$L/g2_report.log" 2>&1
 RC=$?; say "eval_report exit=$RC"
 [ "$RC" -ne 0 ] && { say "ABORT: eval_report failed -- see $L/g2_report.log"; exit 1; }
 [ -f "$SET/report.md" ] || { say "ABORT: report.md missing although eval_report exited 0"; exit 1; }
