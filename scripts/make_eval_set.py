@@ -63,6 +63,11 @@ def main():
     ap.add_argument("--device", default="mps")
     ap.add_argument("--out", default="out/eval/g3")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--text-side", default="student", choices=["student", "teacher"],
+                    help="whose text-side features drive the decoder. student = the model under test; "
+                         "teacher = the corpus rows' t_en/F0/N/pred_dur (the paper's 'teacher text side "
+                         "through the student decoder' cell, DTW 0.50), which separates 'the decoder is "
+                         "weak' from 'the text side's features are different'")
     A = ap.parse_args()
     DEV = A.device
     BUCKETS = [x.strip() for x in A.buckets.split(",") if x.strip()]
@@ -130,22 +135,33 @@ def main():
                 ids = r["ids"][None].to(DEV)
                 L = torch.tensor([len(r["ids"])], device=DEV)
                 vo = torch.tensor([voice], device=DEV)
-                pd, _, _, pasr = ts(ids, L, voice=vo)
-                # clamp the upper bound too: train_text.py fits 1..32 frames for exactly this reason.
-                # An unbounded prediction would decode minutes of audio and dtw_l1 (an [n,m,80] float
-                # matrix plus a Python O(n*m) loop) would then OOM or run for hours, with no report.
-                pred_dur = torch.round(pd[0]).clamp(min=1, max=32).long()
-                if int((torch.round(pd[0]) > 32).sum()):
-                    n_clamped += int((torch.round(pd[0]) > 32).sum())
-                aln = alignment(pred_dur)[None]
-                _, pF0, pN, _ = ts(ids, L, aln, voice=vo)
+                if A.text_side == "student":
+                    pd, _, _, pasr = ts(ids, L, voice=vo)
+                    # clamp the upper bound too: train_text.py fits 1..32 frames for exactly this reason.
+                    # An unbounded prediction would decode minutes of audio and dtw_l1 (an [n,m,80] float
+                    # matrix plus a Python O(n*m) loop) would then OOM or run for hours, with no report.
+                    pred_dur = torch.round(pd[0]).clamp(min=1, max=32).long()
+                    if int((torch.round(pd[0]) > 32).sum()):
+                        n_clamped += int((torch.round(pd[0]) > 32).sum())
+                    aln = alignment(pred_dur)[None]
+                    _, pF0, pN, _ = ts(ids, L, aln, voice=vo)
+                    asr = pasr @ aln
+                else:
+                    # the TEACHER's own text-side features, already stored in the corpus shard:
+                    # t_en [512,T] (half), F0/N [2F], pred_dur [T]. Teacher-forced timing -> the
+                    # paper's "teacher text side through the student decoder" cell.
+                    pred_dur = r["pred_dur"].long()
+                    aln = alignment(pred_dur)[None]
+                    asr = r["t_en"].float()[None] @ aln
+                    pF0 = r["F0"][None].float()
+                    pN = r["N"][None].float()
                 if A.dec == "teacher":
                     dec, pack = teacher_packs[b]
                     T = len(r["ids"])
                     audio = dec(pasr @ aln, pF0, pN, pack[T - 3][:, :128].to(DEV)).squeeze().cpu().numpy()
                 else:
                     torch.manual_seed(A.seed + i)          # deterministic noise -> reproducible metric
-                    audio = vd(pasr @ aln, pF0, pN, voice=vo).squeeze().cpu().numpy()
+                    audio = vd(asr, pF0, pN, voice=vo).squeeze().cpu().numpy()
                 sw = os.path.join(out, "wavs", f"{b}_{i:03d}_student.wav")
                 tw = os.path.join(out, "wavs", f"{b}_{i:03d}_teacher.wav")
                 sf.write(sw, audio, SR)
@@ -186,7 +202,7 @@ def main():
     with open(os.path.join(out, "manifest.jsonl"), "w", encoding="utf-8") as f:
         for m in manifest:
             f.write(json.dumps(m, ensure_ascii=False) + "\n")
-    setd = dict(text_ckpt=A.text_ckpt, dec=A.dec, n_per_bucket=A.n,
+    setd = dict(text_ckpt=A.text_ckpt, dec=A.dec, text_side=A.text_side, n_per_bucket=A.n,
                 buckets={b: len(v) for b, v in rows.items()}, utterances=n_written,
                 student_audio_h=round(sum(m["dur"] for m in manifest) / 3600, 3),
                 teacher_audio_h=round(sum(m["ref_dur"] for m in manifest) / 3600, 3),
