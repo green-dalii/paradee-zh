@@ -1,0 +1,25 @@
+# reference/research/ 证据索引
+
+> **这里是数字的权威来源。** 四件套（README/ROADMAP/AGENTS/CHANGELOG）引用任何实测值时以本目录为准；
+> 本目录里的历史结论**只追加/更正，不删除**（[AGENTS §2 #10](../../AGENTS.md#invariants)）。
+> 「为什么这么做」在 [方案 v2](../paradee_zh_en_feasibility_v2.md)；计划与门在 [ROADMAP](../../ROADMAP.md)。
+
+| 文件 | 一句话结论 | 关键数字 | 复现 |
+|---|---|---|---|
+| [repo-audit.md](repo-audit.md) | 上游 Paradee 训练管线代码级审计（HEAD `af5ca1a`）：vhead 输入契约、`d` 张量没人读、`--mel-weight` 默认 45 | 8 处会白跑/静默错的默认值 | 读代码 + `vendor/paradee/` |
+| [kokoro-zh.md](kokoro-zh.md) | 教师内核：词表 178 槽位 / 171 符号，中英 105 个同 id；`/` = vocab id 7 | pad 行 norm **12.4**；105/171 同 id | `.venvs/g2p` 读快照 |
+| [unsloth.md](unsloth.md) | Unsloth/MLX 不能训这个 student（结论 + 三条理由） | 无 | 只读调研 |
+| [data-eval.md](data-eval.md) | 数据来源与评测栈调研；§F 是 `zf_001` 时期的 6 音色 × 20 句 | `zf_002` **4.106** / `zf_003` 4.016 | `.tmp/bench/diag*.py`、`scripts/voice_ab.py` |
+| [m0-baseline.md](m0-baseline.md) | G0 证据：560 句闭环、热启动 strict load、**热启动解码器不会说中文** | 中文 CER **1.10–1.24**（>100%）；头 0.30 s / 尾 0.76 s；cn2an **14.3 pp** | `.tmp/bench/verify_sents.py` |
+| [m1-code-evidence.md](m1-code-evidence.md) | M1 五项自研代码的验证记录（语料/训练/热启动/导出/评测） | int8 **8.46 MB**；ONNX↔torch **1.8e-4**；load 202/202、139/139 | `scripts/*` selftest |
+| [silent-pass-audit.md](silent-pass-audit.md) | 「门禁不报错但结论错」的 6 类缺陷与修法（换音色照出来的） | 试听包空目录 0 文件仍打印成功；`vh__zh_en` 删除是空操作 | `scripts/eval_report.py` 等 selftest |
+| [measurement-caveats.md](measurement-caveats.md) | 三个改结论的口径坑：声调判据、`f0_rmse` 帧轴、DTW 写盘 | 声调 8.6%→decisive **1.36%**；`f0_rmse_hz` 51→**14.25**（自由轴 47.96）；DTW 可动 **0.36** | `.tmp/bench/f0_eval_check.py`、`device_dtw_probe.py` |
+| [stage3-cascade-experiment.md](stage3-cascade-experiment.md) | 解码器吃自己上游特征（纯谱 6000 步）→ **REJECT** | DTW 1.0748→**1.1284**；UTMOS(en) 4.369→**3.513** | `bash scripts/run_stage3_accept.sh` |
+| [why-cs-beats-teacher.md](why-cs-beats-teacher.md) | 混读比教师好**100% 来自解码器**（文本端不动，只换解码器） | cs CER **14.57%→9.91%**，教师 12.64% | `scripts/cs_cer_split.py --self-test` |
+| [optimization-plan.md](optimization-plan.md) | v1.0 之后的优化路线 R1–R8，每步带预注册判据 | 差距：中文 UTMOS −0.22、DTW +0.26 | 只读计划 |
+| [teacher-swap-analysis.md](teacher-swap-analysis.md) | **教师不可换**：N 与 `t_en` 无法从音频反推，异架构教师不可用 | 5 个回归量中 2 个不可反推 | 只读分析 |
+| [teacher-g2p-tokenizer.md](teacher-g2p-tokenizer.md) | jieba 伤词边界（`/`）、几乎不伤读音；pypinyin 411,957 条短语表 | `/` 占音素 **12.00%**；单字词 **28.5%**（500 句）；跨边界读音差 **0.36%** | `.tmp/bench/g2p_*.py` |
+| [teacher-seg-evidence.md](teacher-seg-evidence.md) | 分词缺陷在本语料上的量级：**不是瓶颈，不要为此重建语料** | 改音素串 **57/4000 句=1.43%**、**0.021% 字符**；单字词 **28.78%** | `.tmp/bench/seg_probe.py`、`seg_verdicts.py` |
+| [polyphone-audit.md](polyphone-audit.md) | 读音**金色审计**：词表级错误 **19.1%**，`为` 是最大单项 | S1 **19.1%/28.1%**；`为` **52/94=55.3%**；45.5% 可补丁修 | `.tmp/bench/polyphone_audit.py` |
+| [reading-rev-ab.md](reading-rev-ab.md) | **读音修订层端到端 A/B**：可启用，范围限 `为` | T1 CER **9.04%→7.84%（−1.20 pp，p=0.0034）**；mel-L1 是地板的 **2.62×**；契约 160/160；`为我/为人民` 守卫 2/6 误伤 | `.tmp/bench/reading_ab.py` |
+| [voice-selection.md](voice-selection.md) | 音色选型（决策 D3）：`zf_002` 胜出的两套料数据 | 比 `zf_001` **+0.49/+0.42 MOS**；CER 2.26%；jitter 0.054 | `scripts/voice_ab.py` |

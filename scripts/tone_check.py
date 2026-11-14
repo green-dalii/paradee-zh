@@ -447,7 +447,7 @@ def main():
                          f"(default {DECISIVE_SLOPE})")
     ap.add_argument("--new-semantics", action="store_true",
                     help="ENABLE the fixed window (BOS offset) + no_claim-not-an-error + decisive "
-                         "gate. Without this flag the script reproduces the legacy 8.6%.")
+                         "gate. Without this flag the script reproduces the legacy 8.6%%.")  # %% : argparse expands help with %
     ap.add_argument("--self-test", action="store_true", help="model-free self test (no torch)")
     ap.add_argument("--validate-teacher", action="store_true",
                     help="teacher-vs-teacher oracle + criterion-only recomputation (no model)")

@@ -15,6 +15,58 @@
 
 ## [Unreleased]
 
+### docs（用户 2026-11-14 21:15 拍板：P0/P1/P2 批准；三项门禁照建议改；P3 等 P1）
+- **决策落文档** → `ROADMAP §6`（决策记录 + **§6.1 读音修订 trade-off 表**：体积零、性能零、风险全在读音正确性）
+  与 `ROADMAP §7`（P0→P1→P2 执行表 + 每项预注册判据；P3 推迟）。
+- P0 = R8 Tier 1 收尾（`为我`/`为人民` 守卫 + 人耳 + 决定默认开/可选）；P1 = 口语语料 + 语料侧读音修复（唯修 `děi` 之路）；
+  P2 = 三门固化（声调 decisive / G1·G2 DTW 0.90 / 中文 CER 教师+1 pp）。
+
+### fixed（`tone_check.py --help` 崩溃：argparse 帮助里的 `%` 未转义）
+- `tone_check.py --help` 抛 `ValueError: incomplete format`（帮助串里有 `8.6%`，argparse 会拿 `%` 做格式化）→ 改成 `8.6%%`。
+  这条是文档正交化验收时"`--help` 28 通过 / 1 失败"抓到的真 bug；修后 `--help` 与 `--self-test` 都 exit 0。
+
+### docs（四件套正交化：事实只留一处 + 证据索引 + 新文档 CONTRIBUTING，2026-11-14 20:50）
+- **新增 [reference/research/README.md](reference/research/README.md)**（证据索引：文件名 / 一句话结论 / 关键数字 / 复现命令）；
+  四件套里所有"数字去哪查"改成指向它。
+- **新增 [CONTRIBUTING.md](CONTRIBUTING.md)**（仓库目录树 + 入库规则 + 一次改动的流程 + 提交前自查）；README 保留文档地图并指向它。
+- **新增 [reference/research/voice-selection.md](reference/research/voice-selection.md)**：AGENTS §8.2 的音色选型数据**原样搬家**
+  （16 音色 × 10 难料 + 6 音色 × 20 平滑料 + zf_002 裁决），ROADMAP D3 只留结论 + 指针。
+- **搬运**：ROADMAP M5 的「按症状选旋钮」playbook → [AGENTS §5.2](AGENTS.md)；AGENTS §8.5 目录速查 → 并入 §3 与 CONTRIBUTING；
+  AGENTS §8.1/§8.3 的 M 系列逐项状态 → 收敛到 ROADMAP §4「验收门现状」（门数字的唯一权威处）。
+- **AGENTS 压缩**：49 KB / 533 行 → 30 KB / 290 行；§8 只留**最近 3 段**（R8 / 实验 R2 / R1+分词）+ 历史指针；
+  §2 硬约束 13 条与 §7 文档纪律**逐字保留**，9 个 `<a id>` 锚点全部保留。
+- **Fixed（过时数字/口径，均按证据改，未静默改）**：
+  - 金句 CER：AGENTS 曾写 **0.96%**（早期只取 8 句 zh）→ 现行为 **4.53%**（6 zh + 2 cs，`.tmp/logs/verify_artifact.log` 14:19 起）。
+  - 交付验收：AGENTS 曾写 **5/6** → 门按证据重锚后 **6/6 PASS**（2026-11-14 14:22）。
+  - G4 G2P 一致性：AGENTS 曾写「（113/110/109）」→ 那是金句的**音素长度**，G2P 门本身是 `n=100, 全部 identical`（`out/reports/g4_g2p.json`）。
+  - RTF 4 线程：AGENTS 一处写「~78×」→ `out/reports/rtf.json` 实测 **73.5×**（1T/2T = 35.7/53.4）。
+  - 声调 **8.6%** 全部改标 `legacy`，与 decisive **1.36%**、新窗口 9.09% 一起引用（规则见 measurement-caveats §1）；
+    训练日志的 `f0_rmse_hz 51 Hz` 改标「自由轴」（= 现在的 `f0_rmse_hz_free`，教师轴 **14.25 Hz**）。
+  - cs CER 标明仪器：**Paraformer 10.06%**（G2）vs **Whisper 混读通道 5.41%**（G3 门口径），两处不再混用。
+  - 单字词占比：**28.78%**（本语料 4000 句）与 **28.5%**（500 句探针）是两批样本，不再互相覆盖。
+  - ROADMAP 北极星「单核 ≥40×」与已重锚的门（1T ≥25× / 2T ≥40×）矛盾 → 改为一处定义 + 门待拍板项单列。
+  - ROADMAP M2/M5/M6 状态停在 🔄 → 按实测改 ✅；M4 的「GAN 10k」改「3000」。
+  - README「scripts 自研代码 11 个」→ 改为不写死数量（清单在 AGENTS §5.0）；旧目录树里 research 只有 5 个文件 → 删树、改指向索引。
+  - AGENTS 悬空指针 `§8.9` / `§8.10` / `§8.11` / `§8.12`（章节已压缩）→ 改为指向 ROADMAP §4 / research 证据。
+- **同步并行产出**：`reference/research/reading-rev-ab.md`（Tier 1 端到端 A/B：可启用、范围限 `为`）已进证据索引，
+  AGENTS §8.1 与 ROADMAP §5/§7 由「A/B 待做」改为「A/B 已过，剩守卫修复 + 人耳」。
+- **新增锚点**：`AGENTS.md#docs-discipline`（§7，供 CONTRIBUTING 引用）；ROADMAP `#gates`（§4 验收门现状）。原有锚点一个未删。
+
+### feat（G4 G2P 门支持部署期读音修订：`--reading-rev`，2026-11-14 19:56）
+- 读音修订层一旦在部署期打开，「训练期 G2P == 部署期 G2P」必然不成立——门会红，但红的原因不是错位而是**刻意的修订**。
+- `g2p_consistency.py --reading-rev` 在**两条路径都建好之后**应用同一份补丁，门仍在验「部署 == 训练」，只是两边都带修订；
+  另打三条探针证明层真的开了（`面积约为1.54平方公里。`/`这个方案为最佳选择。` 变 CHANGED；`因为/为了` 保持 same），
+  并显式警告：语料是**无修订**合成的，这个分歧只能由 Tier 1 端到端 A/B 背书。默认（不开 flag）行为不变。
+
+### feat（R8 Tier 1：可选读音修订层，修 pypinyin 单字「为」默认 wei4 → wei2，2026-11-14 19:35）
+- 机制：pypinyin 单字「为」默认 wei4，多字词（成为/认为/行为/较为）走短语表是 wei2；wiki 体的系词「X 为 Y」是单字 → 全读 wèi。
+  语料 2,907 次「为」里 **73.0% 是系词位**（证据 [polyphone-audit](reference/research/polyphone-audit.md)）。
+- `scripts/g2p_reading.py`：`load_single_dict` + `load_phrases_dict` 补丁，**必须在 ZHG2P 构造之后**应用
+  （`ZHFrontend.__init__` 的 `large_pinyin.load()` 会覆盖补丁）；保住 wèi 的多字用法（因为/为了/为此/为何 + 为人民/为着/为他…）。
+- 契约：`--selftest` 断言 len / `/` 数 / 标点位置与原版逐字相同；60 句语料 changed=10、0 违例；3000 句 changed=442 = **14.73%**、0 违例。
+- `scripts/paradee_zh.py`：`PARADEE_ZH_READING_REV=1` 时启用，**默认关闭**（交付行为不变，直到端到端 A/B 通过）。
+- 与 [AGENTS §8.1](AGENTS.md#state-r8) 同步：Tier 1 已落地，但**打开它之前必须先过 A/B**。
+
 ### eval（R2 → REJECT：解码器适配学生特征这条路两次都失败，2026-11-14 18:05）
 - R2（v1.0 解码器热启动 + 学生特征 + **保留对抗损失** 1500 步）跑完 600 句：四条预注册规则里
   **rule1 DTW 1.0748 → 1.0982（+2.2%）FAIL**、**rule2 UTMOS(en) 4.1975 < 4.20 FAIL**、
