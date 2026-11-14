@@ -86,5 +86,11 @@ PYEOF
 RC=$?; say "RTF benchmark exit=$RC"
 [ "$RC" -ne 0 ] && { say "ABORT: RTF benchmark failed (the runtime could not load the artifact)"; exit 1; }
 
+# Ship the runtime config next to the artifact. README promises "an int8 onnx + a config.json"; before
+# 2026-11-14 the config was never copied, so the delivered folder could not be run without hunting the
+# repo for data/config_zh.json (found by the doc audit).
+cp data/config_zh.json "$(dirname "$ONNX")/config.json"
+say "config shipped: $(dirname "$ONNX")/config.json (from data/config_zh.json)"
+
 say "M6 export complete: $ONNX"
 say "next: manual listen on out/golden/*.wav, then update ROADMAP G4 and CHANGELOG"

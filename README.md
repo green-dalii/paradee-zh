@@ -6,7 +6,7 @@
 |---|---|
 | 状态 | ✅ **M0 / M1**（G0、导出+int8+部署链路已验证）｜✅ **M2 语料完成 + G0b PASS**（24022 行 / 45.46 h / 10.41 GB）｜🔄 **M3 文本端训练中** —— 见 [ROADMAP](ROADMAP.md) |
 | 主线路线 | **R2 热启动**：双教师语料 + 从 Paradee v1.3 权重继续训练（不是从零） |
-| 目标产物 | `models/paradee_zh_en_int8.onnx`，≈8.5 MB，2 音色：`af_heart`(en, 行0) / `zf_002`(zh, 行1) |
+| 目标产物 | `models/paradee_zh_en/paradee_int8.onnx`，**8.46 MB**，2 音色：`af_heart`(en, 行0) / `zf_002`(zh, 行1) |
 | 词表 | 直接沿用 `Kokoro-82M-v1.1-zh` 的 178 槽位（中英共用，无需并集） |
 | 上游 | [sahilmahendrakar/paradee](https://github.com/sahilmahendrakar/paradee) v1.3（Apache-2.0）+ [hexgrad/Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（Apache-2.0） |
 
@@ -76,15 +76,18 @@ CER 依赖 `sherpa-onnx`，装在 conda 的 `ai` 环境（不是训练 venv）�
 
 ## 怎么用（交付后的端侧用法）
 
-产物是一个 **int8 ONNX（≈8.5 MB）+ 一份 config.json**，只需要 `onnxruntime` 和 `misaki`（G2P）。
-不需要 torch，不需要 GPU：
+产物是一个 **int8 ONNX（8.46 MB）+ 一份 config.json**（导出时自动拷到同目录）。运行期依赖：
+`onnxruntime` + `misaki` + **`torch`**（misaki 的英文 G2P 经 spacy 间接 `import torch`，实测
+`'torch' in sys.modules` 为 True）+ `espeakng-loader`（`import kokoro` 强依赖它）。**不需要 GPU**：
+**注意**：早期版本这里写的是"不需要 torch"，2026-11-14 的文档审计实测否掉了这句话——按那句话做端侧镜像会跑不起来。
 
 ```python
 # 中英双语 + 句内混读，一个模型一把搞定
 import sys; sys.path.insert(0, "scripts")
 from paradee_zh import ParadeeZhEn
 
-tts = ParadeeZhEn("models/paradee_zh_en/paradee_int8.onnx", "data/config_zh.json")
+tts = ParadeeZhEn("models/paradee_zh_en/paradee_int8.onnx",
+                 "models/paradee_zh_en/config.json")   # 导出时从 data/config_zh.json 拷过去的
 
 tts("今天天气很好，我们一起去公园散步吧。", voice="zh")   # 中文（voice 也可写逻辑标签）
 tts("The weather was terrible, so we stayed inside.", voice="en")

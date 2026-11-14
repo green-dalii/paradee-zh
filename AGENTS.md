@@ -115,6 +115,12 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `golden_check.py` + `golden_zh_en.json` | **G4 金句回归**：20 句（中/英/混读/数字/多音字/儿化）× G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频；`--with-asr` 加 CER/召回 | 每次导出必跑 |
 | `zh_seg.py` | 中文分词韵律：`merge_single_syllable_runs()`（M5 推理期 A/B 用） | 见 data-eval §G.1b |
 | `cs_cer_split.py` | **CER 按书写系统拆分**：汉字部分 / 拉丁部分 / 整体，逐桶逐臂（`--set out/eval/g2`），带跨桶「英文嵌进中文的代价」计算；torch-free + `--self-test` | 混读归因工具，见 why-cs-beats-teacher |
+| `check_teacher.py` | 教师侧自检：音色/仓库/lang_code/OOV 是否与 config 一致 | 换音色后先跑 |
+| `run_m2_m3_chain.sh` | M2 收尾链：归并 → G0b → M3（**契约：`m2_driver.log` 必须有以 `done ` 开头的行**） | 无人值守 |
+| `run_g2_report.sh` | **G2 一条命令**：评测集 → 全指标 → 试听包；`DEC=` / `SET=` / `TRAINLOG=` / `LISTEN=` 可覆盖 | 每次换解码器都跑 |
+| `run_stage3_accept.sh` | **stage 3 一把验收**：RTF（空闲检查）→ G2 重测 → 前后对比 → 四条预注册规则 → 通过才导出 | 预注册规则写在文件头 |
+| `compare_reports.py` | 两次 `eval_report` 的 before/after/verdict 表（带指标方向，避免拿单个数字下结论） | `--a/--b` 指两个 eval 目录 |
+| `rtf_bench.py` | **RTF 线程扫描 + 算子级 profile**；**机器不空闲时拒测**（`--force` 才继续） | 门禁口径用它的输出 |
 | `seg_ab.py` | **P3 的判定器**：同一批句子「音素原样」vs「合并单音节连续段」两臂，出 dip/平滑度/F0 连续/时长/方向一致性/CER 六类门 + 预注册阈值 → `DECISION: ENABLE / DISABLE / INCONCLUSIVE`；出 `montage_pairs.wav` 供人耳 | `--self-test` 零重依赖（不加载 onnx/torch）；M5 用，见 ROADMAP M5 playbook |
 
 ### 5.1 命令
@@ -428,3 +434,19 @@ bash scripts/run_m6_export.sh           # 导出 + G4 四道门（~7 min）
 
 另外清掉 `out/reports/seg_ab_g2/`（旧版工具的过时产物，与另外两份冲突）。
 **教训**：口头叙述进文档前必须回证据文件对一次——第 1 条就是"我记得测过"写进文档的典型。
+
+#### 8.9.4 文档/命令一致性验收的发现（2026-11-14 11:45，子代理 `doc-audit` 只读复核）
+
+抽检 20 个 `--help` + 3 个自测 + 12 个 `bash -n` **全部 exit 0**，表里参数描述与实现无一条冲突，
+38 条路径里 34 条存在。**查出 5 类问题（全部已修）**：
+
+| # | 问题 | 修法 |
+|---|---|---|
+| 1 | **交付物路径写错**：README 写 `models/paradee_zh_en_int8.onnx`（不存在），真实是 `models/paradee_zh_en/paradee_int8.onnx` | 改 README |
+| 2 | **"产物含一份 config.json" 并不成立**：交付目录里从来没有 config | `run_m6_export.sh` 现在把 `data/config_zh.json` 拷成 `models/paradee_zh_en/config.json`（已手工补一份给现有产物） |
+| 3 | **"不需要 torch" 是假的**：`misaki` → `spacy` → `import torch`，实测 `'torch' in sys.modules == True`；另有 `espeakng-loader` 硬依赖 | README 改成真实依赖清单，并保留"旧说法为什么错"的痕迹 |
+| 4 | **ROADMAP 状态自相矛盾**：M2 仍 🔄（g0b 已 0 problems）、M6 一处 ⬜ 一处"全部完成"（实际 G4 有一项 FAIL）、M3 标题仍 ⬜、D1 仍写 `zf_001` | 全部按现实改（M2 ✅ / M6 🔄 / M3 ✅ / D1 `zf_002`） |
+| 5 | **§5.0 脚本清单漏 5 个入库脚本**（`check_teacher` / `run_m2_m3_chain` / `run_g2_report` / `run_stage3_accept` / `compare_reports` / `rtf_bench`） | 补进表 |
+
+遗留（**未修，低优先级**）：`paradee_zh.py` / `zh_seg.py` / `hotstart.py` 没有 argparse，`--help` 会 **exit 0
+但没有任何输出** —— 门禁分不清"通过"和"没测"。它们是模块不是 CLI，暂不改，但在清单里不要承诺 `--help`。
