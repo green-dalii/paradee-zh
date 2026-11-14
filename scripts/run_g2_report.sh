@@ -27,6 +27,9 @@ RC=$?; say "make_eval_set exit=$RC"
 [ "$RC" -ne 0 ] && { say "ABORT: eval set build failed -- see $L/g2_make_eval.log"; exit 1; }
 
 say "G2 metrics (DTW / CER / UTMOS / CAM++ / code-switch / tone)"
+# Remove the previous verdict BEFORE running: a crashed eval_report that leaves an old report.json
+# would otherwise be read as this run's result (same stale-report bug fixed in run_stage3_accept.sh).
+rm -f "$SET/report.json" "$SET/report.md"
 $PY scripts/eval_report.py --set "$SET" --gate G2 \
   --text-ckpt "$TEXT" --train-log "$TRAINLOG" > "$L/g2_report.log" 2>&1
 RC=$?; say "eval_report exit=$RC"
