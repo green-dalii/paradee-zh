@@ -78,6 +78,48 @@ def from_shards(pattern, n, seed, out):
     return meta
 
 
+def write_html(out, meta, title):
+    """A page a human can actually judge from: one row per clip, audio element + text + CER.
+
+    The pack's whole purpose is human adjudication, and reading a directory of 30 wavs makes that
+    needlessly painful. Every clip is a plain relative path, so the page works offline.
+    """
+    import html as _h
+    rows = []
+    for m in meta:
+        f = os.path.basename(m["wav"])
+        cer = "" if m.get("cer") is None else f"{m['cer']:.3f}"
+        rows.append(
+            f'<tr class="{"s" if m["arm"]=="student" else "t"}">'
+            f'<td>{_h.escape(m["bucket"])}#{m["idx"]:03d}</td><td>{m["arm"]}</td>'
+            f'<td class="cer">{cer}</td><td>{m["dur"]:.2f}s</td>'
+            f'<td><audio controls preload="none" src="{_h.escape(f)}"></audio></td>'
+            f'<td class="txt">{_h.escape(m.get("text") or "")}</td></tr>')
+    mont = ""
+    for f in ("montage_all.wav",) + tuple(sorted({f"montage_{b}.wav" for b in {m["bucket"] for m in meta}})):
+        if os.path.exists(os.path.join(out, f)):
+            mont += f'<li><code>{_h.escape(f)}</code><audio controls preload="none" src="{_h.escape(f)}"></audio></li>'
+    doc = f"""<!doctype html><meta charset="utf-8"><title>{_h.escape(title)}</title>
+<style>
+ body{{font:14px/1.5 -apple-system,system-ui,sans-serif;margin:24px;max-width:1100px}}
+ h1{{font-size:18px}} table{{border-collapse:collapse;width:100%}}
+ td,th{{border-bottom:1px solid #e5e5e5;padding:6px 8px;vertical-align:middle}}
+ tr.s td:first-child{{border-left:3px solid #2f7}} tr.t td:first-child{{border-left:3px solid #999}}
+ .cer{{font-variant-numeric:tabular-nums}} .txt{{color:#333}}
+ audio{{height:30px;width:260px}} code{{background:#f4f4f4;padding:1px 4px;border-radius:3px}}
+</style>
+<h1>{_h.escape(title)}</h1>
+<p>每行一个音频；<b>student</b> 是学生（8M int8 产物），<b>teacher</b> 是 Kokoro 教师。
+CER 来自 Paraformer（越低越好，俩人念同一句）。建议先听 <code>montage_all.wav</code> 全段联播。</p>
+<ul>{mont}</ul>
+<table><thead><tr><th>句子</th><th>谁</th><th>CER</th><th>时长</th><th>播放</th><th>文本</th></tr></thead>
+<tbody>{''.join(rows)}</tbody></table>
+"""
+    path = os.path.join(out, "index.html")
+    open(path, "w", encoding="utf-8").write(doc)
+    return path
+
+
 def from_manifest(manifest, out, per_bucket=4, seed=0):
     """Listening pack straight from an eval-set manifest (what G2/G3 actually produced).
 
@@ -137,6 +179,7 @@ def from_manifest(manifest, out, per_bucket=4, seed=0):
             f.write(f"- `{os.path.basename(m['wav'])}` [{m['bucket']}#{m['idx']:03d} {m['arm']}] "
                     f"CER={m['cer']} {m['dur']}s\n  - 文本：{m['text']}\n")
         f.write("\n整段联播：`montage_all.wav`（每桶另有 `montage_<bucket>.wav`）\n")
+    write_html(out, meta, f"试听包 · {os.path.basename(os.path.dirname(manifest))}")
     return meta
 
 
