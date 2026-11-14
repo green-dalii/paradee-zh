@@ -23,7 +23,7 @@ usage:
   wav = tts("帮我 check 一下 latency。", voice="zh")   # any voice of the package, or omit it
   wav, words = tts.with_timestamps("hello there", voice="af_heart")
 """
-import json, re
+import json, os, re
 import numpy as np
 import onnxruntime as ort
 
@@ -80,6 +80,14 @@ class ParadeeZhEn:
                 from misaki import zh
                 en_g2p = en.G2P(trf=False, british=False, fallback=espeak.EspeakFallback(british=False), unk="")
                 self._g2p[lang] = zh.ZHG2P(version="1.1", en_callable=lambda t: en_g2p(t)[0])
+                # OPT-IN reading revision (R8 Tier 1, default OFF): fix pypinyin's single-character
+                # default for 为 (wei4 -> wei2; the copula "X 为 Y" is the dominant case in Chinese).
+                # Must run AFTER construction -- `ZHFrontend.__init__` calls `large_pinyin.load()`,
+                # which would overwrite the patches (see scripts/g2p_reading.py).
+                if os.environ.get("PARADEE_ZH_READING_REV") == "1":
+                    import g2p_reading
+                    g2p_reading.apply(True, force=True)
+                    self.reading_rev = True
             else:
                 self._g2p[lang] = en.G2P(trf=False, british=str(lang).endswith("gb"),
                                          fallback=espeak.EspeakFallback(british=str(lang).endswith("gb")), unk="")
