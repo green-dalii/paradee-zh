@@ -15,6 +15,18 @@
 
 ## [Unreleased]
 
+### eval（G1 与 F1 双 REJECT：对抗预算已饱和、高带缺陷训不动，2026-11-15 04:25）
+- **G1（对抗 3k→6k）= REJECT，v1.0 继续交付**。预注册规则自动判定：step5000/6000 的 Δ = zh **−0.001/−0.005**、
+  en +0.012/+0.009、cs +0.006/+0.004 → **G-B 过、G-C 失败**。→ 对抗阶段在 **3k 已饱和**；
+  "TiTL 的 4.37→4.47 靠 30k 步"这条归因**被实测否定**（缺的预算只值 ~0.01，主因是它改了 stage-1 目标）。
+- **F1（高带谐波对比，`--flat-weight`）= REJECT（negative）**。新造指标：1.5–11.25 kHz 谱平坦度差（与训练 `flat_loss` 同定义）。
+  基线 **0.311**，GAN 1k/2k/3k 为 0.3109/0.3107/0.3107（**完全不动**）；开 `--flat-weight 8` 续训 400 步，
+  **训练目标值本身也不动**（前 8 点均值 = 后 8 点均值 = 0.1940）→ 该缺陷是**生成器容量/参数化**问题，不是优化问题。
+  → 在 ≤10 MB 余量（1.5 MB）内不可解，且 UTMOS 不记录它（无法进门禁）。
+- 由此明确一条边界：**UTMOS 已饱和、UMTOS 看不见的那一维也训不动** → 剩余质量差距只能靠「换更大生成器 + 从零训 head（>1 天）」
+  或「重做语料改 stage-1 目标（≈13.9 h）」这类**产品级决策**。
+- 证据：[adversarial-budget §10](reference/research/adversarial-budget.md)、[high-band-deficit](reference/research/high-band-deficit.md)；产物 `out/eval/g1_final{5000,6000}/`。
+
 ### feat（句级流式 API：首包延迟 645 ms → 121 ms，2026-11-15 02:25）
 - 新增 `ParadeeZhEn.stream(text, voice, speed)`：按**句**（及 ≤510 音素的段）yield `(segment_text, wav)`，
   调用方可以在整段合成完之前就开始播放；`__call__` 改为它的拼接，两条路径共用同一套代码。

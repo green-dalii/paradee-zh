@@ -180,6 +180,7 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
 | **Q2** | QAT | ❌ **NO-GO** | 剩余可回收 ≤0.02 UTMOS；同链接 |
 | **D2** | 接缝特征统计正则（原 P3） | ❌ **NO-GO** | 完美文本端让 UTMOS **−0.04/−0.01**、cs CER **+1.72 pp** → 抢不到 G-C、还破 G-B |
 | **D1/D3** | 中间层蒸馏 / 感知损失 | ⏸️ 低优先 | 只影响 DTW（非产品指标）；感知损失还要下载 360–380 MB 权重 |
+| **F1** | **高带谐波对比**（`--flat-weight`，历史从未启用） | ❌ **REJECT（negative）** | 平坦度差 **0.311** 在 GAN 1k/2k/3k 完全不动；开 weight 8 训 400 步**目标值本身也不动**（前8点=后8点=0.1940）→ 架构问题（[high-band-deficit](reference/research/high-band-deficit.md)） |
 | **R8** | 读音通道（含"学习式消歧器"） | ❌ **关闭** | 全通道上界 **0.15–0.18 pp**；`为` 一个字拿走 **98 %**；67 % 的错音结构上够不着；[reading-prize](reference/research/reading-prize.md)、[polyphone-audit §9](reference/research/polyphone-audit.md) |
 | **P1 运行时** | 切句 bug + 文本规范化 + 流式 | ✅ **三项已入库** | 数字句 CER **25.47 %→3.44 %**；TTFC **645→121 ms**；`¥1,280` 由硬 OOV 变可用；[runtime-contract-audit](reference/research/runtime-contract-audit.md) |
 
