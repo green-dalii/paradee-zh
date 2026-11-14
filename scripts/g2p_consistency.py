@@ -189,6 +189,12 @@ RULES = [   # candidate explanations for a systematic difference; reported only 
 ]
 
 
+# Probes for --reading-rev: the first two are single-character 为 copulas (must CHANGE to wei2), the
+# last is a wèi phrase (因为/为了 must NOT change).  Five lines of evidence that the layer is on.
+READING_PROBES_FIX = ["面积约为1.54平方公里。", "这个方案为最佳选择。"]
+READING_PROBES_KEEP = ["因为这个原因，他为了家庭而留下。"]
+
+
 def compare_bucket(bucket, texts, g2p_a, rt, vocab, max_print, dump_lengths):
     b = BUCKETS[bucket]
     voice = b["voice"]
@@ -388,6 +394,11 @@ def parse_args(argv=None):
     ap.add_argument("--no-golden", action="store_true", help="do not force the 3 golden sentences in")
     ap.add_argument("--dump-lengths", action="store_true", help="print every len(ps) of bucket zh")
     ap.add_argument("--json-out", default=None, help="write the machine-readable report here")
+    ap.add_argument("--reading-rev", action="store_true",
+                    help="apply the opt-in reading revision (scripts/g2p_reading.py) to BOTH paths before "
+                         "comparing. The corpus was synthesized WITHOUT it, so this gate then proves "
+                         "'deploy == train, both revised' instead of 'deploy == corpus'; the deliberate "
+                         "divergence is printed and counted (see reference/research/reading-rev-ab.md)")
     return ap.parse_args(argv)
 
 
@@ -408,6 +419,25 @@ def main(argv=None):
     rt = build_path_b(cfg_path)
 
     report = dict(buckets={}, golden=None, shard={})
+    if A.reading_rev:
+        import g2p_reading
+        before = {t: rt.phonemize(t, "zh")[0] for t in READING_PROBES_FIX + READING_PROBES_KEEP}
+        g2p_reading.apply(True, force=True)
+        after = {t: rt.phonemize(t, "zh")[0] for t in READING_PROBES_FIX + READING_PROBES_KEEP}
+        fixed = [t for t in READING_PROBES_FIX if before[t] != after[t] and "为2" in after[t]]
+        kept = [t for t in READING_PROBES_KEEP if before[t] == after[t]]
+        print("[reading-rev] ON: 为 single-character default -> wei2; 因为/为了 keep wei4")
+        for t in READING_PROBES_FIX + READING_PROBES_KEEP:
+            flag = "CHANGED" if before[t] != after[t] else "same"
+            print(f"[reading-rev]   {flag:7s} {t}")
+        assert len(fixed) == len(READING_PROBES_FIX), f"revision did not fix the copula probes: {fixed}"
+        assert len(kept) == len(READING_PROBES_KEEP), "revision broke a wei4 phrase"
+        print("[reading-rev] WARNING: the distillation corpus was synthesized WITHOUT this revision; "
+              "this gate now proves deploy == train *both revised*. The divergence is justified only by "
+              "reference/research/reading-rev-ab.md.")
+        report["reading_rev"] = dict(fixed=len(fixed), kept=len(kept),
+                                     probes={t: dict(before=before[t], after=after[t])
+                                             for t in before})
     all_pass = True
 
     # ---- golden sentences first: they are the G4 金句集 proper, and they must pass even if sampling misses them.
