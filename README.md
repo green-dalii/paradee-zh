@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| 状态 | ✅ **M0 / M1**（G0、导出+int8+部署链路已验证）｜✅ **M2 语料完成 + G0b PASS**（24022 行 / 45.46 h / 10.41 GB）｜🔄 **M3 文本端训练中** —— 见 [ROADMAP](ROADMAP.md) |
+| 状态 | ✅ **M0 / M1 / M2 / M3 / M4 / M6 产物**：语料 24022 行 / 45.46 h，文本端 8000 步，解码器 stage1+GAN，**int8 产物 8.46 MB 已交付**，G4 金句/G2P PASS｜🔄 **M5 (G3) 正式评测 + 判据校准待拍板** —— 见 [ROADMAP](ROADMAP.md) |
 | 主线路线 | **R2 热启动**：双教师语料 + 从 Paradee v1.3 权重继续训练（不是从零） |
 | 目标产物 | `models/paradee_zh_en/paradee_int8.onnx`，**8.46 MB**，2 音色：`af_heart`(en, 行0) / `zf_002`(zh, 行1) |
 | 词表 | 直接沿用 `Kokoro-82M-v1.1-zh` 的 178 槽位（中英共用，无需并集） |
@@ -112,10 +112,13 @@ M0/M1 已收口（560 句闭环、热启动 strict load、voice 路由证明、f
 
 **M2 已完成**：按新音色 `zf_002` 合成 **24,022 行 / 45.46 h / 10.41 GB**（zh 12000 / en 8022 / cs 4000），
 **G0b 语料门 0 problems**（OOV=0、voice 行正确、语速分布带内）。音色为什么换：`zf_002` 比原 `zf_001`
-在两套测试料上 UTMOS 分别 **+0.49 / +0.42**（[data-eval](reference/research/data-eval.md) §F）。
+在两套测试料上 UTMOS 分别 **+0.49 / +0.42**（证据 `out/voice_screen/{utmos,cer2}.json`（16 音色 × 10 难料）
++ `out/voice_screen_smooth/utmos.json`（6 音色 × 20 平滑料），汇总见 [AGENTS §8.2](AGENTS.md)）。
 
-**M3 文本端正在训练**（8000 步 × bs 32，2.2–2.3 s/步），完成后自动出 **G1** 报告 → **M4** 解码器两阶段 →
-**G2** 报告，全部由看门狗脚本无人值守串起来（`scripts/watch_m3.sh` 负责"死了就续跑 + 跑完接力"）。
+**M3 文本端已训完**（8000 步 × bs 32）：`dur_mae` 3.74 ms、两音色 style 分离、经教师解码器 DTW 0.8315
+（论文自己学生 0.91 → 比论文好）。**M4 解码器**两阶段（20k 谱损失 + 3000 GAN）已完成并被导出；
+stage 3（让解码器吃自己上游的特征）**已被否证并回退**（见 [stage3-cascade-experiment](reference/research/stage3-cascade-experiment.md)）。
+**全程由看门狗脚本无人值守串起来**（`scripts/watch_m3.sh` 死了就续跑、跑完接力下一阶段）。
 训练曲线实时看 `out/reports/dashboard/index.html`。
 
 这一夜踩过的坑（六次训练夭折、两处静默通过、`done` 行契约等）全部记在
