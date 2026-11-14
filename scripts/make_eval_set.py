@@ -150,15 +150,24 @@ def main():
                     # the TEACHER's own text-side features, already stored in the corpus shard:
                     # t_en [512,T] (half), F0/N [2F], pred_dur [T]. Teacher-forced timing -> the
                     # paper's "teacher text side through the student decoder" cell.
+                    # shard tensors are loaded with map_location="cpu" while the decoder lives on
+                    # DEV: without the .to(DEV) below MPS raises "input(cpu) and weight(mps) must be
+                    # on the same device" (the 600-sentence R1 run died here after the 6-sentence
+                    # smoke had passed on cpu).
                     pred_dur = r["pred_dur"].long()
-                    aln = alignment(pred_dur)[None]
-                    asr = r["t_en"].float()[None] @ aln
-                    pF0 = r["F0"][None].float()
-                    pN = r["N"][None].float()
+                    aln = alignment(pred_dur)[None].to(DEV)
+                    asr = r["t_en"].float().to(DEV)[None] @ aln
+                    pF0 = r["F0"][None].float().to(DEV)
+                    pN = r["N"][None].float().to(DEV)
                 if A.dec == "teacher":
                     dec, pack = teacher_packs[b]
                     T = len(r["ids"])
-                    audio = dec(pasr @ aln, pF0, pN, pack[T - 3][:, :128].to(DEV)).squeeze().cpu().numpy()
+                    # `asr` is already "text-side features projected onto the frame axis" in BOTH
+                    # branches (student: pasr @ aln at line 148, teacher: t_en @ aln at line 159).
+                    # Using pasr here made --text-side teacher crash with UnboundLocalError, which
+                    # is why the teacher-decoder floor (teacher features -> teacher decoder) could
+                    # never be measured before R1.
+                    audio = dec(asr, pF0, pN, pack[T - 3][:, :128].to(DEV)).squeeze().cpu().numpy()
                 else:
                     torch.manual_seed(A.seed + i)          # deterministic noise -> reproducible metric
                     audio = vd(asr, pF0, pN, voice=vo).squeeze().cpu().numpy()
