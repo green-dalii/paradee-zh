@@ -149,3 +149,19 @@ R1（从零训解码器，+16 h）的回退方案——但仍保留该选项。
   且在**新的运行时**（`normalize_text()` + 流式 `stream()`）下正常工作。
 - 复现：`scripts/export_paradee_zh_en.py checkpoints/vh_zh_en_gan/last.pt --text checkpoints/text_s+mlp_zh_en/last.pt --config data/config_zh.json --out models/_dryrun`
   然后 `golden_check.py --onnx models/_dryrun/paradee_int8.onnx --config data/config_zh.json`（用完删掉该目录）。
+
+### 追加（2026-11-15 02:48）：改动后重跑完整验收 = **6/6 PASS**
+
+运行时改了三处（切句、`normalize_text()`、`stream()`）后，对**交付产物本身**重跑 `bash scripts/verify_artifact.sh`：
+
+| # | 检查 | 结果 |
+|---|---|---|
+| 1 | 体积 | **8.46 MB** ≤ 9 MB ✅ |
+| 2 | G4 金句（现 27 句 × 2 音色） | ✅ |
+| 3 | G4 端侧 G2P 一致（训练期 KPipeline vs 部署运行期） | ✅ |
+| 4 | 金句句合成 | ✅ |
+| 5 | 中文 CER（金句集） | **4.53 %** ✅（只报告，与教师对比） |
+| 6 | RTF | **1T 35.8× / 2T 54.6×**（门 25×/40×）✅ |
+
+⚠️ 第 6 项是在**训练并行**时测的（正常应空载）——读数仍是归档值（35.7×/53.4×）之上，只为说明
+"运行时改动没有让 RTF 变差"；**要当门禁口径引用时必须空载重测**。
