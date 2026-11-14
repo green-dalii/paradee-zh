@@ -77,7 +77,12 @@ DEC="$CKPT" SET="$SET" TRAINLOG=.tmp/logs/r2_gan.log bash scripts/run_g2_report.
 [ -f "$SET/report.json" ] || { say "ABORT: no report.json in $SET"; exit 1; }
 
 say "PRE-REGISTERED RULES vs $BASE"
-$PY - "$BASE" "$SET" <<'PY' | tee -a "$L/r2_driver.log"
+# NOTE: `$PY - ... | tee` masks python's exit status (a pipe returns the LAST command's status), so the
+# 2026-11-14 17:32 run crashed inside this block and still printed "verdict exit=0". Tee to the log and
+# keep the python status.
+$PY - "$BASE" "$SET" > "$L/r2_verdict.txt" 2>&1 <<'PY'
+RC_VERDICT=$?
+cat "$L/r2_verdict.txt" | tee -a "$L/r2_driver.log"
 import json, sys
 base = json.load(open(f"{sys.argv[1]}/report.json"))
 new = json.load(open(f"{sys.argv[2]}/report.json"))
