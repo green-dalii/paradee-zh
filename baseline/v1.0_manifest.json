@@ -104,5 +104,10 @@
    "golden_cer_6zh2cs": 0.0453,
    "acceptance": "6/6 PASS（2026-11-14 14:22）"
   }
- }
+ },
+ "notes": [
+  "tone: metrics.g3.tone_decisive_new_window=0.0136 来自 out/reports/tone_g3_decisive.json（--new-semantics 的新窗口口径，window_offset=1）；冻结的 reports/g3.report.json 里同时带了旧窗口口径的 tone_error_rate_decisive=0.0071（mode=legacy, window_offset=0, n_decisive=3813）。两个数不矛盾：它们是同一份测量的两种窗口约定；引用时必须写明口径。",
+  "rtf: delivery.rtf_1t/2t=33.2/53.2 来自 2026-11-14 14:22 的 verify_artifact.sh 验收跑；out/reports/rtf.json（12:18）的 threads.*.worst_rtf 是 35.7/53.4/约78。两次都是空载，差值属测量波动；从 v1.1 起 RTF 一律由冻结的 rtf.json 自动入账（scripts/freeze_baseline.py）。",
+  "本文件是 v1.0 的冻结记录；notes 为 2026-11-14 16:15 追加的口径说明，不改变任何 sha256 或指标原值。"
+ ]
 }
