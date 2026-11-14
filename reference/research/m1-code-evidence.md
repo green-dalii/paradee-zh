@@ -135,3 +135,17 @@ R1（从零训解码器，+16 h）的回退方案——但仍保留该选项。
 
 另一个副产品：`eval_buckets` 三桶都覆盖（cs/en/zh），说明评估轮转逻辑在多桶下正常。
 证据：`.tmp/bench/vh_pilot.log`、`checkpoints/vh_pilot/`（临时产物）。
+
+---
+
+## 追加（2026-11-15 02:45）：导出链路**逐字节可复现**
+
+- 从交付检查点 `checkpoints/vh_zh_en_gan/last.pt`（解码器）+ `text_s+mlp_zh_en/last.pt`（文本端）重新导出，
+  `paradee_int8.onnx` 的 **SHA256 与交付文件完全相同**：
+  `7a0de59cdab235e8d3c0cb04dc5104eb80a27ffa3f391e73fc811158a09a9e30`（**8,462,135 B**，两侧一致）。
+- 含义：**交付物可以由检查点精确再生** —— 任何候选模型都能用同一条链路产出、并与 v1.0 做受控比较；
+  也说明 `baseline/v1.0` 的冻结不依赖"当初那次运气"。
+- 顺带复验：该 dry-run 产物过 **G4 金句门 27 句 PASS**（含新增的小数/货币/ISO 用例），
+  且在**新的运行时**（`normalize_text()` + 流式 `stream()`）下正常工作。
+- 复现：`scripts/export_paradee_zh_en.py checkpoints/vh_zh_en_gan/last.pt --text checkpoints/text_s+mlp_zh_en/last.pt --config data/config_zh.json --out models/_dryrun`
+  然后 `golden_check.py --onnx models/_dryrun/paradee_int8.onnx --config data/config_zh.json`（用完删掉该目录）。
