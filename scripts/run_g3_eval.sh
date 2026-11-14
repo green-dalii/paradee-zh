@@ -23,6 +23,7 @@ TEXT=checkpoints/text_s+mlp_zh_en/last.pt
 DEC=${DEC:-checkpoints/vh_zh_en_gan/last.pt}
 SET=${SET:-out/eval/g3}
 N=${N:-200}
+TONE=${TONE:-legacy}   # legacy = tone_error_rate (historic 8.6% scale); decisive = teacher-clear syllables only
 mkdir -p "$L" out/reports
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/g3_eval.log"; }
 
@@ -45,7 +46,10 @@ say "step 2/3 running all metrics (DTW / CER / UTMOS / CAM++ / code-switch / ton
 # --shards is omitted on purpose: eval_report derives the per-bucket teacher globs from
 # data/config_zh.json (AGENTS.md #7), and a missing tone measurement now fails the gate instead of
 # silently disappearing.
-$PY scripts/eval_report.py --set "$SET" --gate G3 \
+TONEARG=""
+[ "$TONE" = "decisive" ] && TONEARG="--tone-new-semantics"
+# shellcheck disable=SC2086
+$PY scripts/eval_report.py --set "$SET" --gate G3 $TONEARG \
   --text-ckpt "$TEXT" --train-log .tmp/logs/m4_stage2.log > "$L/g3_report.log" 2>&1
 RC=$?; say "eval_report exit=$RC"
 [ "$RC" -ne 0 ] && { say "ABORT: eval_report failed -- see $L/g3_report.log"; exit 1; }

@@ -91,6 +91,11 @@ def main():
                          "different meaning). Empty -> derive per bucket from data/config_zh.json. "
                          "Use {bucket} as a placeholder to pass one template for several buckets.")
     ap.add_argument("--buckets-tone", default="zh")
+    ap.add_argument("--tone-new-semantics", action="store_true",
+                    help="use tone_check.py's corrected syllable window and gate on tone_error_rate_decisive "
+                         "(teacher |slope|>0.02) instead of the legacy tone_error_rate. Off by default so "
+                         "historic reports stay comparable; see .tmp/reports/tone_diagnosis.md for why the "
+                         "legacy number mixes 'no direction to agree with' into the errors.")
     ap.add_argument("--skip", default="", help="comma list: whisper,tone,spk,utmos,cer,dtw")
     ap.add_argument("--train-log", default="", help="training stdout log; its last EVAL gives dur_mae_ms and its "
                                                   "STYLE_GRAD_SUMMARY gives the per-voice gradient proof")
@@ -154,9 +159,11 @@ def main():
         for b in [x for x in A.buckets_tone.split(",") if x]:
             glob_b = (A.shards.replace("{bucket}", b) if A.shards
                       else voicecfg.bucket_glob(b))
-            rc = run([PY, "scripts/tone_check.py", "--bucket", b, "--text-ckpt", A.text_ckpt,
-                      "--shards", glob_b, "--out", os.path.join(out, f"tone_{b}.json")],
-                     os.path.join(logdir, f"tone_{b}.log"))
+            cmd = [PY, "scripts/tone_check.py", "--bucket", b, "--text-ckpt", A.text_ckpt,
+                   "--shards", glob_b, "--out", os.path.join(out, f"tone_{b}.json")]
+            if A.tone_new_semantics:
+                cmd.insert(-2, "--new-semantics")
+            rc = run(cmd, os.path.join(logdir, f"tone_{b}.log"))
             rep[f"tone_{b}"] = (load(os.path.join(out, f"tone_{b}.json")) or {}).get("summary")
             if rc != 0 or not rep[f"tone_{b}"]:
                 rep.setdefault("errors", []).append(
@@ -222,8 +229,16 @@ def main():
                                               s["cer_mean"] <= (t or {}).get("cer_mean", 0) + G["wer_slack"])
         tone = (rep.get("tone_zh") or {})
         if tone:
-            verdict["tone_zh"] = dict(value=tone["tone_error_rate"], max=G["tone_err_max"],
-                                      ok=tone["tone_error_rate"] <= G["tone_err_max"])
+            if A.tone_new_semantics and tone.get("tone_error_rate_decisive") is not None:
+                verdict["tone_zh"] = dict(value=tone["tone_error_rate_decisive"], max=G["tone_err_max"],
+                                          ok=tone["tone_error_rate_decisive"] <= G["tone_err_max"],
+                                          note=f"decisive semantics (n={tone.get('n_decisive')}); "
+                                               f"all={tone.get('tone_error_rate_all')} "
+                                               f"claim={tone.get('tone_error_rate_claim')} "
+                                               f"no_claim={tone.get('no_claim')}")
+            else:
+                verdict["tone_zh"] = dict(value=tone["tone_error_rate"], max=G["tone_err_max"],
+                                          ok=tone["tone_error_rate"] <= G["tone_err_max"])
         s = (rep.get("cs_student") or {}).get("cs"); t = (rep.get("cs_teacher") or {}).get("cs")
         if s:
             base = (t or {}).get("latin_recall_mean", 0)
