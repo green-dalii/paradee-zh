@@ -175,7 +175,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
-## 8. 当前状态（2026-11-14 07:25 · **M3✅ G1已出 M4 stage1✅，stage2 GAN 训练中**）
+## 8. 当前状态（2026-11-14 09:40 · **全链跑完**：M3✅ M4✅ G2已出 M6 产物已出，剩判据校准与收尾）
 
 ### 8.0 用户已拍板的两个决策
 
@@ -193,8 +193,10 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **G0b** | ✅ **PASS（0 problems）**：行数在 ±1% 内、OOV=0、voice 行正确、语速分布带内（见 §8.7 的语速门口径） |
 | **M3 文本端** | ✅ **03:31:12 训完 8000 步**（2.3 s/步，loss 1.72→0.30）：`STYLE_GRAD_ASSERT ok`、两音色 `used_steps=[8000,8000]`、12 句训练内评测 `dur_mae 3.74 ms / dtw 0.685 / f0_rmse 51 Hz` |
 | **G1（600 句 × 3 桶）** | ✅ 04:07 出报告（`out/eval/g1/report.md`）：`dur_mae` **3.74 ms PASS**、style 两行分离 **PASS**、`dtw` **0.8315 FAIL**（门 0.60；论文自己学生 0.91 → **门槛校准问题**，见 §8.6 与 [silent-pass-audit §12](reference/research/silent-pass-audit.md)）。绝对指标：UTMOS **4.12/4.46/3.83**（teacher 4.19/4.52/3.94）、说话人相似度比值 **1.06–1.08**、CER 仅高 +0.7~1.7 pp、混读召回 0.69（teacher 0.767）、**声调错误 8.6%**（G3 门 ≤3%，弱项） |
-| **M4 vhead** | stage1 ✅ **05:58 完成**（20k 步，0.33 s/步）：DTW 单调 0.5982→0.5784→0.5598→0.5487→**0.5452**，`STYLE_GRAD_ASSERT ok`。stage2 GAN 🔄 **06:14 起跑**：实测 **3.16 s/步且与 batch 无关**，上游 10k 步＝10 h → 改由 `scripts/run_m4_stage2.sh` 以参数跑 **3000 步**（≈2.6 h，06:55 时 1250/3000）；step 1000 评测 DTW 0.5586（GAN 用谱距离换自然度，属预期） |
-| **M6 预演（已做）** | 用 stage1 解码器把交付链预演完：int8 **8.46 MB**、fp32 等价性 1.7e-04、G4 金句 **PASS**、G4 G2P **PASS**（113/110/109）、**中文 CER 0.96%**（8 句金句含混读）、UTMOS 4.20–4.49；单线程 RTF 36.4–38.0×（**训练占用时测，需空载复测**）。预演抓到 2 个 bug（导出 exit 139 假失败、英文参考被 cn2an 转错）已修 |
+| **M4 vhead** | ✅ **stage1 05:58**（20k 步，0.33 s/步，教师强制 DTW 0.5982→0.5452）+ **stage2 GAN 08:49**（3000 步，3.16 s/步，教师强制 DTW 0.5347，`STYLE_GRAD_ASSERT ok`）。checkpoints: `vh_zh_en/`（stage1）、`vh_zh_en_gan/`（stage2） |
+| **G2（600 句，完整学生）** | ✅ 09:23 出报告（`out/eval/g2/report.md`）：`style_rows_learning` **PASS**、`utmos_en` **4.369 ≥ 4.2 PASS**、`sample_size` 600 PASS、`dtw_le` **1.0748 vs 门 0.40 FAIL**（判据过严 + 见下条口径说明）。CER：zh **8.83%**（teacher 8.66）、cs **10.06%**（teacher 12.71，**比教师好 2.65 pp**）、en 14.38%（teacher 14.60）；说话人相似度比值 **1.02**；UTMOS zh 3.72 / cs 4.05 / en 4.37（teacher 3.94/4.19/4.52） |
+| **M6 产物** | ✅ **09:27 导出完成**：`models/paradee_zh_en/paradee_int8.onnx` **8.46 MB**（+ fp32 34.78 MB） |
+| **交付验收** | ✅ 5/6 通过（`scripts/verify_artifact.sh`）：体积 8.46 MB PASS、**G4 金句 PASS**、**G4 G2P 一致性 PASS**（113/110/109）、**中文 CER 0.96%**（8 句金句含混读）、UTMOS 已打分；❌ **单线程 RTF 36.0× < 40×**（实测按线程：1 线程 36.0×、**2 线程 52.0×**、4 线程 65.6×） |
 | **自动续跑** | ✅ `scripts/watch_m3.sh`（pid 84358）：M3 若被 OS 杀掉，60 s 内**从最近 checkpoint 自动重启**（最多 6 次），最多丢 500 步 ≈17 min；**M3 完成后会自动拉起 G1→M4→G2 的看门狗**，整夜无需人工 |
 | 看板 | ✅ `plot_training.py --watch 300`（pid 69482），已有 `text_side (M3)` 曲线 |
 
@@ -251,8 +253,9 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **21:56** | **第 6→7 次：恢复默认 watermark（1.7）+ 每 100 步 `empty_cache()`**，稳定至今（2.05–2.31 s/步） |
 | **03:31 / 04:07** | M3 8000 步收 → G1 报告（dur_mae 3.74 PASS / dtw 0.8315 FAIL 门槛问题）→ M4 自动接力 |
 | **05:58** | M4 stage1 20k 完成（dtw 0.5452）；**stage2 GAN 重定预算 3000 步**（实测 3.16 s/步） |
-| **~08:55** | stage2 完成 → **G2 报告**（`scripts/run_g2_report.sh`） |
-| **~09:15** | **M6 正式导出 + `verify_artifact.sh` 验收**（`run_m6_export.sh`，含 G4 四道门） |
+| **08:49:27** | stage2 GAN 完成（3000 步，教师强制 DTW 0.5347） |
+| **09:23** | **G2 报告**（600 句）：utmos_en 4.369 PASS、style PASS、**dtw 1.0748 FAIL（判据过严）** |
+| **09:27 / 09:34** | **M6 导出完成**（int8 8.46 MB）→ `verify_artifact.sh` 6 项里 5 项 PASS（仅 RTF 36.0× < 40×） |
 
 > 六次夭折的复盘见 [silent-pass-audit §8–§10](reference/research/silent-pass-audit.md)：
 > ① `done` 行契约（链白等 12 h）② 语速门按行判（误杀 cs）③ watcher 把 ABORT 当"该跑 M4"
@@ -309,3 +312,49 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 
 行级越界只作 `note` 打印。这样"整段速度错了"（speed_callable 失灵、采样率错）仍会被抓住，
 而短混读句的天然慢速不再误杀。见 `corpus_gate.py` 的 `RATE_BAND`。
+
+<a id="state-tonight"></a>
+### 8.8 今晚（2026-11-13 17:35 → 11-14 09:40）的结果与下一步（**compact 后从这里接**）
+
+#### 做成了什么
+
+| 项 | 结果 |
+|---|---|
+| 语料 | 24,022 行 / 45.46 h / 10.41 GB（zh 12000 · en 8022 · cs 4000），OOV=0，G0b 0 problems |
+| 文本端 M3 | 8000 步，dur_mae **3.74 ms**（门 15）、两音色 style 分离 PASS |
+| 解码器 M4 | stage1 20k + GAN 3000 步；教师强制 DTW 0.5347；`STYLE_GRAD_ASSERT ok` |
+| 完整学生 G2 | **CER ≈ 教师**（zh +0.17 pp、cs **−2.65 pp**、en −0.22 pp）、UTMOS en **4.369 ≥4.2**、说话人比值 **1.02** |
+| 交付物 | `models/paradee_zh_en/paradee_int8.onnx` **8.46 MB**；G4 金句 + G4 G2P 全 PASS；**中文金句 CER 0.96%** |
+
+#### 没达标的三个，以及怎么读
+
+1. **DTW 1.0748（G2，自由跑）vs 门 0.40**：⚠️ 门是按"人耳可辨 0.4"拍的，比论文自己完整学生的 **0.81** 还严。
+   而且**三个 DTW 不是一回事**（见 [silent-pass-audit §15](reference/research/silent-pass-audit.md)）：
+   教师强制 0.5347（不可比）/ G1 文本端经教师解码器 0.8315（对应论文 0.91）/ G2 完整学生 1.0748（对应论文 0.81）。
+   **真正的问题**：我们的解码器比论文的"更不宽容"——它在自由跑时放大文本端的特征误差（论文是 0.81<0.91，我们是 1.07>0.83）。
+2. **单线程 RTF 36.0× < 40×**：真实空载实测 1 线程 36.0×、**2 线程 52.0×**、4 线程 65.6×。门是"单核 40×"，
+   端侧一般用 2 线程 → 实际可用，但**门槛口径需要澄清**（要么把门改成"≥2 线程 40×"，要么承认单线程 36× 是这台机器的极限）。
+3. **声调错误率 8.6%（G1 量，门 ≤3%）**：文本端 F0 预测仍偏弱，是最值得继续投入的方向。
+
+#### 下一步优先级（建议，待用户拍板）
+
+| # | 动作 | 直接针对 | 成本 |
+|---|---|---|---|
+| 1 | **用文本端预测的特征微调 vhead**（free-running features） | DTW 1.07 → 目标 ≤0.85 | 1.5–2 h（先把文本端特征缓存，再训 vhead） |
+| 2 | 文本端续训 + 提高 `l_f0` 权重 | 声调 8.6% → 目标 ≤3% | 2–3 h |
+| 3 | GAN 步数补回 10k（本机 3.6 s/步 → 10 h） | 听感上限，不一定改善 DTW | 10 h（过夜） |
+| 4 | 判据校准提案：G1 DTW ≤0.85、G2 ≤1.0（都以论文 0.91/0.81 为锚，仍要求"不差于论文"）；RTF 改按"≥2 线程 40×" | 让门禁不再出假失败 | 0（改常量 + 文档） |
+| 5 | P3 分词合并 A/B（`scripts/seg_ab.py`，已有 ONNX 产物，现在可跑） | 中文分词感 | 0.5 h |
+| 6 | 人耳验收：`out/listen/g2/`、`out/golden/`、`models/paradee_zh_en/held_*.wav` | 最终裁决 | 用户 10 分钟 |
+
+#### 现在就能用的命令
+
+```bash
+# 听（交付物已可用）
+open out/listen/g2/                     # G2 试听包
+# 验收（任何时候重跑）
+bash scripts/verify_artifact.sh         # 6 道检查；RTF 必须空载
+# 复现今晚的评测
+bash scripts/run_g2_report.sh           # G2（600 句，~25 min）
+bash scripts/run_m6_export.sh           # 导出 + G4 四道门（~7 min）
+```
