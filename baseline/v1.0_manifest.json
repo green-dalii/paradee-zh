@@ -1,0 +1,108 @@
+{
+ "baseline": "v1.0",
+ "frozen_at": "2026-11-14 14:55",
+ "git_commit": "3956f42576b478d36fdb03edea71cdd7df7d7d7f",
+ "policy": "只读基准。任何新候选（解码器/文本端/量化）都必须与 v1.0 在同一评测集上对比；禁止原地覆盖这些文件。要改基准就新建 v1.1 并在 baseline/README.md 记一条。",
+ "provenance": {
+  "corpus": "zh 12000 + en 8022 + cs 4000 = 24022 行 / 45.46 h（data/teacher/*）",
+  "text_side": "train_text.py s+mlp --steps 8000（2026-11-14 03:31）",
+  "decoder": "train_vhead.py stage1 20k（05:58）+ stage2 GAN 3000（08:49），--feat-ckpt 的 stage3 已否证",
+  "rejected": "checkpoints/vh_zh_en_sf（stage3，2026-11-14 12:50 REJECT）——**不是基准**"
+ },
+ "files": [
+  {
+   "name": "text_side.pt",
+   "role": "文本端（8000 步，s+mlp，双音色）",
+   "path": "checkpoints/baseline_v1.0/text_side.pt",
+   "bytes": 50493179,
+   "sha256": "f4433219de006bd03ff90ec0411afadcb4821072874dd5d72bfce32010528c2a"
+  },
+  {
+   "name": "decoder.pt",
+   "role": "解码器（stage1 20k + GAN 3000，交付用）",
+   "path": "checkpoints/baseline_v1.0/decoder.pt",
+   "bytes": 83124171,
+   "sha256": "1dd6a779c17dc62e35e2b99795f2f53ab482874025b69f44a5cf0ae519007a61"
+  },
+  {
+   "name": "paradee_int8.onnx",
+   "role": "交付产物 int8",
+   "path": "checkpoints/baseline_v1.0/paradee_int8.onnx",
+   "bytes": 8462135,
+   "sha256": "7a0de59cdab235e8d3c0cb04dc5104eb80a27ffa3f391e73fc811158a09a9e30"
+  },
+  {
+   "name": "config.json",
+   "role": "交付配置（voices 顺序 + 171 符号词表）",
+   "path": "checkpoints/baseline_v1.0/config.json",
+   "bytes": 2502,
+   "sha256": "00865f7f51732fec4d904976cd59bf9b4c665e990a9bf53c071a0d184b77735f"
+  }
+ ],
+ "metrics": {
+  "g1": {
+   "note": "文本端经教师解码器",
+   "dtw_l1": 0.8315,
+   "dur_mae_ms": 3.74,
+   "cer_pp_vs_teacher": {
+    "zh": 0.71,
+    "cs": 1.68,
+    "en": 0.14
+   }
+  },
+  "g2": {
+   "note": "完整学生（stage1/2 解码器）",
+   "dtw_l1": 1.0748,
+   "utmos": {
+    "zh": 3.7178,
+    "cs": 4.0542,
+    "en": 4.3686
+   },
+   "cer_mean": {
+    "zh": 0.0883,
+    "cs": 0.1006,
+    "en": 0.1438
+   },
+   "spk_ratio": {
+    "zh": 1.0205,
+    "cs": 1.0184,
+    "en": 1.02
+   }
+  },
+  "g3": {
+   "note": "正式 G3，600 句",
+   "dtw_l1": 1.0748,
+   "cer_mean": {
+    "zh": 0.0883,
+    "cs": 0.1006,
+    "en": 0.1438
+   },
+   "cer_teacher": {
+    "zh": 0.0866,
+    "cs": 0.1271,
+    "en": 0.146
+   },
+   "utmos": {
+    "zh": 3.7178,
+    "cs": 4.0542,
+    "en": 4.3686
+   },
+   "tone_decisive_new_window": 0.0136,
+   "tone_legacy": 0.086,
+   "cs_recall": {
+    "student": 0.8067,
+    "teacher": 0.7667
+   }
+  },
+  "delivery": {
+   "int8_bytes": 8462135,
+   "params_total": 7885000,
+   "params_text": 4232000,
+   "params_decoder": 3653000,
+   "rtf_1t": 33.2,
+   "rtf_2t": 53.2,
+   "golden_cer_6zh2cs": 0.0453,
+   "acceptance": "6/6 PASS（2026-11-14 14:22）"
+  }
+ }
+}

@@ -121,6 +121,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_stage3_accept.sh` | **stage 3 一把验收**：RTF（空闲检查）→ G2 重测 → 前后对比 → 四条预注册规则 → 通过才导出 | 预注册规则写在文件头 |
 | `compare_reports.py` | 两次 `eval_report` 的 before/after/verdict 表（带指标方向，避免拿单个数字下结论） | `--a/--b` 指两个 eval 目录 |
 | `rtf_bench.py` | **RTF 线程扫描 + 算子级 profile**；**机器不空闲时拒测**（`--force` 才继续） | 门禁口径用它的输出 |
+| `run_halfswap_eval.sh` | **R1 对调实验**：教师文本端特征（语料里已存的 `t_en/F0/N/pred_dur`）+ **我们的解码器**，跑同一套 G2 指标；论文的 `teacher text side through student decoder` 那一格 | 判据带写在文件头，见 [optimization-plan](reference/research/optimization-plan.md) §4 R1 |
 | `seg_ab.py` | **P3 的判定器**：同一批句子「音素原样」vs「合并单音节连续段」两臂，出 dip/平滑度/F0 连续/时长/方向一致性/CER 六类门 + 预注册阈值 → `DECISION: ENABLE / DISABLE / INCONCLUSIVE`；出 `montage_pairs.wav` 供人耳 | `--self-test` 零重依赖（不加载 onnx/torch）；M5 用，见 ROADMAP M5 playbook |
 
 ### 5.1 命令
@@ -184,7 +185,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
-## 8. 当前状态（2026-11-14 14:00 · **M3/M4/M6 已完成并交付；stage 3 被否证；G3 在跑；剩判据校准与人耳验收**）
+## 8. 当前状态（2026-11-14 15:00 · **v1.0 已交付并冻结为基准；G3 已出；下一步 R1 对调实验**）
 
 ### 8.0 用户已拍板的两个决策
 
@@ -566,3 +567,51 @@ bash scripts/run_m6_export.sh           # 导出 + G4 四道门（~7 min）
 - **待用户拍板的三项门槛/口径**（同 §8.10）：声调 decisive 口径、G1/G2 DTW 论文锚点、RTF 两道门。
   其中 **RTF 两道门已在 `run_m6_export.sh` 与 `verify_artifact.sh` 落地并通过**（6/6 PASS）。
 - 若要继续提升质量（可选，不是阻塞）：stage 3 文档 §5 的两条对照实验；或按 §5 的「症状 → 旋钮」表调。
+
+<a id="state-baseline"></a>
+### 8.12 基准冻结与交接（2026-11-14 15:00；**compact 后从这里接**）
+
+#### 1. 基准 v1.0 已冻结（只读）
+
+- 清单 + 哈希 + 指标快照：`baseline/v1.0_manifest.json`；规则：`baseline/README.md`。
+- 权重与产物：`checkpoints/baseline_v1.0/{text_side.pt, decoder.pt, paradee_int8.onnx, config.json}`
+  （sha256 见清单；`decoder.pt` = stage1 20k + GAN 3000，`paradee_int8.onnx` = 8,462,135 字节）。
+- 报告快照：`checkpoints/baseline_v1.0/reports/{g1,g2,g3}.report.{json,md}` + `rtf.json`。
+- **禁止原地覆盖**。新候选必须与它在同一评测集对比；要换基准就新建 `v1.1` 并记一条。
+- `checkpoints/vh_zh_en_sf/`（stage 3）**不是基准**（12:50 REJECT）。
+
+#### 2. 优化路线已落文档
+
+[optimization-plan.md](reference/research/optimization-plan.md)：差距判断 → 第一性原理（误差在哪一段）→ R1–R6 路线
+（每步有预注册判据）→ 不做清单（有证据）→ 交接命令。写作遵守短句/主动语态/一词一义。
+
+#### 3. 下一步（R1，一条命令，约 25 分钟）
+
+```bash
+export HF_HUB_OFFLINE=1
+bash scripts/run_halfswap_eval.sh        # 教师文本端 + 我们的解码器 -> out/eval/g2_tt
+bash scripts/run_halfswap_eval.sh        # 冒烟：N=50 可先跑一遍
+$PY scripts/compare_reports.py --a out/eval/g3 --b out/eval/g2_tt
+```
+
+判据带（写在脚本与 `optimization-plan.md` §4 R1）：
+
+| 结果 | 结论 | 下一步 |
+|---|---|---|
+| DTW ≤ 0.80 | 解码器合格，差距在文本端特征形态 | **R5 测量收口，不训模型** |
+| DTW 0.80–0.95 | 解码器中游 | **R2**：1500 步 GAN + 学生特征，目标完整学生 ≤0.95 |
+| DTW > 0.95 | 解码器是主因 | R2 + 考虑 R4（单音色诊断） |
+
+**冒烟值（6 句，仅证明管线可用，不作判据）**：0.833（0.798–0.891）。
+
+#### 4. 仍等用户拍板的三项（不影响使用，只影响门禁报告）
+
+1. 声调门切 decisive 口径（1.36%）。
+2. G1/G2 的 DTW 门按论文锚点（0.90 / 0.90）。
+3. 中文 CER 门改为"不高于教师 +1 pp"（教师自己 8.66% > 现有门 8%）。
+
+#### 5. compact 后恢复顺序
+
+1. 读本文件 §0 → `baseline/README.md` → `reference/research/optimization-plan.md` §3–§4。
+2. `tail -5 .tmp/logs/halfswap.log` 看 R1 是否已跑。
+3. 起 R1（若未跑）→ 按判据带决定 R5 或 R2 → 每阶段做完写文档 + commit。

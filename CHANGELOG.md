@@ -15,6 +15,16 @@
 
 ## [Unreleased]
 
+### feat（基准冻结 + 优化路线 + R1 工具，2026-11-14 15:00）
+- **基准 v1.0 冻结**：`checkpoints/baseline_v1.0/`（文本端 48M / 解码器 79M / int8 8,462,135 B / config）
+  + 报告快照 + sha256 清单 `baseline/v1.0_manifest.json` + 只读规则 `baseline/README.md`。
+  后续所有候选与它对比；禁止原地覆盖；换基准必须新建 v1.1。
+- **优化路线落文档** `reference/research/optimization-plan.md`：差距判断 → 第一性原理（误差在解码器段）→
+  R1–R6（每步预注册判据）→ 不做清单（6 项，均有证据）→ 交接命令。
+- `make_eval_set.py` 新增 `--text-side {student,teacher}`：用**语料里已存的教师中间量**（`t_en/F0/N/pred_dur`）
+  驱动解码器，复现论文"教师文本端 + 学生解码器"那一格。新增 `scripts/run_halfswap_eval.sh` 一条命令跑 R1
+  （评测集 → 指标 → 与基准对比 → 试听包 → 打印预注册判据带）。冒烟 6 句 DTW 0.833（仅证明管线可用）。
+
 ### eval（正式 G3 + 交付验收，2026-11-14 14:01 / 14:22）
 - **G3（600 句，交付解码器 `vh_zh_en_gan`）**：`out/eval/g3/report.md`。3 PASS / 2 FAIL，**两条 FAIL 都是门/判据问题**：
   CER zh **8.83%**（教师 **8.66%**，而门是 ≤8% —— 门比教师自己还严）、声调 **8.60%**（legacy 口径 artifact；

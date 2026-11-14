@@ -209,7 +209,8 @@ RTF 是**真门**：1 线程 ≥25×（论文 Table 2 自己 25.0×）+ 2 线程
 
 ## 5. 现在要做的
 
-**紧凑交接点在 [AGENTS §8](AGENTS.md)——先读那里。**
+**紧凑交接点在 [AGENTS §8.12](AGENTS.md)——先读那里。基准 v1.0 已冻结（`baseline/README.md`），优化路线见
+[optimization-plan](reference/research/optimization-plan.md)（R1–R6，每步有预注册判据）。**
 
 | # | 事项 | 状态 |
 |---|---|---|
@@ -219,6 +220,8 @@ RTF 是**真门**：1 线程 ≥25×（论文 Table 2 自己 25.0×）+ 2 线程
 | 4 | 验收工具链的三个 BLOCKER（规则可消失 → 静默 PASS、陈旧 report、RTF 门不存在/导出原地覆盖） | ✅ 已修（AGENTS §8.10 §3） |
 | 5 | **M5 全量评测 → G3**（600 句，交付解码器） | 🔄 13:29 起跑，结果见 `out/eval/g3/report.md` |
 | 6 | ~~P3 分词合并 A/B~~ | ✅ 已定：**不启用**（[data-eval §G.4](reference/research/data-eval.md)） |
+| 7 | **冻结基准 v1.0**（权重 + 产物 + 报告 + 哈希 + 规则） | ✅ 2026-11-14 15:00，`baseline/README.md` |
+| 8 | **R1 对调实验**：教师文本端 + 我们的解码器（判定 DTW 差距归因） | ⬜ 下一步，`bash scripts/run_halfswap_eval.sh`（~25 min） |
 
 **待用户拍板（三项，都是「换尺子」；代码已支持、默认仍走旧口径）**：
 

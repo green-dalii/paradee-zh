@@ -1,0 +1,55 @@
+# baseline/ — 冻结的基准（只读）
+
+**v1.0**（冻结于 2026-11-14 14:55，git `3956f42`）
+
+## 这是什么
+
+本项目**当前最优**的模型与结果快照。后续所有优化都以它为对照。
+文件在 `checkpoints/baseline_v1.0/`（不入库）。本目录只放清单与哈希，入库以便交接。
+
+| 文件 | 作用 | 字节 | sha256 |
+|---|---|---|---|
+| `checkpoints/baseline_v1.0/text_side.pt` | 文本端（8000 步，`s+mlp`，双音色） | 50,493,179 | `f4433219…28c2a` |
+| `checkpoints/baseline_v1.0/decoder.pt` | 解码器（stage1 20k + GAN 3000） | 83,124,171 | `1dd6a779…07a61` |
+| `checkpoints/baseline_v1.0/paradee_int8.onnx` | 交付产物 int8 | **8,462,135** | `7a0de59c…9a9e30` |
+| `checkpoints/baseline_v1.0/config.json` | 交付配置（`["af_heart","zf_002"]` + 171 符号词表） | 2,502 | `00865f7f…7735f` |
+| `checkpoints/baseline_v1.0/reports/` | G1 / G2 / G3 的 `report.json` `report.md` `set.json` + `rtf.json` | — | — |
+
+完整哈希、训练来源、指标快照：`baseline/v1.0_manifest.json`。
+
+## 基准指标（引用时用这一份）
+
+| 指标 | 值 | 出处 |
+|---|---|---|
+| 体积 / 参数 | **8.46 MB** / **7.885M**（文本 4.232M + 解码器 3.653M） | 交付验收 |
+| 速度（空载） | 1 线程 **33.2×** / 2 线程 **53.2×** | `out/reports/rtf.json`、`verify_artifact.log` |
+| 交付验收 | **6/6 PASS**（体积、G4 金句、G4 G2P、金句 CER 4.53%、UTMOS、速度） | `out/accept/` |
+| G3 DTW | **1.0748** | `out/eval/g3/report.json` |
+| G3 CER（均值口径） | zh 8.83% / cs 10.06% / en 14.38%（教师 8.66 / 12.71 / 14.60） | 同上 |
+| G3 UTMOS | zh 3.72 / cs 4.05 / en 4.37（教师 3.94 / 4.19 / 4.52） | 同上 |
+| 混读英文词召回 | **0.8067**（教师 0.7667） | 同上 |
+| 说话人相似度比值 | 1.018–1.020 | 同上 |
+| 声调 | legacy 8.60% / 修正窗口 **1.36%**（decisive） | `out/reports/tone_g3_decisive.json` |
+| 文本端 G1 DTW | **0.8315**（论文 0.91） | `out/eval/g1/report.json` |
+
+## 使用规则
+
+1. **只读**。任何训练/导出/量化都不得写入 `checkpoints/baseline_v1.0/`。
+2. 新候选必须用**同一评测集、同一评测栈**与 v1.0 对比（G3 默认 600 句）。
+   对比工具：`$PY scripts/compare_reports.py --a out/eval/g3 --b out/eval/<new>`。
+3. 新候选只有在**预注册规则**全过时才替换基准。规则写在对应实验的脚本文件头。
+4. 替换基准 = 新建 `baseline/v1.1_manifest.json` + 复制成 `checkpoints/baseline_v1.1/`，
+   并在本文件追加一节。**禁止原地改 v1.0。**
+5. `checkpoints/vh_zh_en_sf/`（stage 3）**不是基准**：2026-11-14 12:50 已判决 REJECT
+   （DTW 1.1284、UTMOS(en) 3.513）。
+
+## 复核方式
+
+```bash
+# 哈希
+shasum -a 256 checkpoints/baseline_v1.0/*
+# 指标（读取已有报告，不重跑）
+$PY scripts/compare_reports.py --a out/eval/g3 --b out/eval/g3      # 自我对照，应全 0
+# 交付验收（空载机器；约 2 min）
+bash scripts/verify_artifact.sh
+```
