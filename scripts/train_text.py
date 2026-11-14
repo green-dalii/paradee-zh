@@ -22,6 +22,32 @@ What changed, and why:
   * --eval-ref-voice, per-style-row gradient norms (G0 / 风1 gate), --probe-voices (a routing
     assertion that voice=k really drives style row k).
 
+`f0_rmse_hz` frame axis (the bug this field had, fixed 2026-11-14; ONLY the metric changed, no loss):
+
+  * Teacher F0 lives in the corpus shard (`data/teacher/*/shard_*.pt` -> r["F0"], written by
+    gen_teacher_multi.py from `predictor.F0Ntrain(en, s)`) on the TEACHER's own duration axis:
+    len(r["F0"]) == 2*sum(r["pred_dur"]) == 2*mel frames (F0 runs at 2x the mel rate, StyleTTS2
+    convention -- so r["F0"] is *not* a mel-rate tensor and must not be compared to anything whose
+    axis was built from a different duration vector).
+  * The old eval built call 2 with `aln = alignment(pred_dur)` (the STUDENT's predicted durations,
+    :316) and compared that F0, index by index after `min(len)`, against `r["F0"]` (:323-324) -- no
+    resampling, no warp. Both sides are 2F tensors, so the factor of 2 is NOT the bug: the bug is
+    that the two 2F axes are warped by *different* duration vectors, and the resulting cumulative
+    boundary drift (mean 69 ms, max 140 ms ~= half a syllable) was 94% of the reported number
+    (reference/research/measurement-caveats.md §2).
+  * Now: `f0_rmse_hz` = F0 from a third call whose `aln` is built from `r["pred_dur"]` (teacher axis,
+    the same axis `l_f0` trains on, :229); `f0_rmse_hz_free` = the legacy student-axis value, kept
+    verbatim so old logs / ROADMAP numbers still reproduce. Both use the same `r["F0"] > 30` mask,
+    the same per-sentence RMSE, and the same mean over the same rows.
+  * Other places in this file that touch a frame axis (audited, NOT changed):
+      - `losses()` l_f0 / l_n: teacher aln from `collate()` (:172) -> correct axis already.
+      - `probe_voices()` (:351): teacher `r["pred_dur"]` -> correct axis already.
+      - evaluate()'s audio synthesis (:318-319: asr = pasr @ aln, pF0, pN, then `dtw_l1` /
+        `dur_delta_ms`): all three share the STUDENT axis -> self-consistent, and free-running
+        duration is the *intent* there (it is the paper's free-running DTW protocol). Not the bug;
+        but note `dtw_l1` therefore contains the duration error on purpose.
+      - no F0-correlation and no separate N-error metric exist in this file at all.
+
 usage:
   python scripts/train_text.py s+mlp --steps 10000 --voices en_af_heart,zh_zf_001 \\
       --init-hot hf/paradee13/text_side.pt --tag _zh_en
@@ -64,6 +90,9 @@ ap.add_argument("--eval-ref-voice", "--eval_ref_voice", dest="eval_ref_voice",
                      "Default comes from data/config_zh.json: the reference MUST be the voice the corpus "
                      "was synthesized with, or the eval scores a voice swap as student error.")
 ap.add_argument("--eval-rows", type=int, default=8, help="held-out sentences in the free-running eval (spread over buckets)")
+ap.add_argument("--eval-no-audio", action="store_true",
+                help="--eval-only: skip writing held_*.wav into the run dir. Metrics are unchanged; use this "
+                     "for a large metric-only check (e.g. --eval-rows 600) that must not write to checkpoints/")
 ap.add_argument("--allow-voice-mismatch", action="store_true", help="do not enforce bucket -> voice-row consistency")
 ap.add_argument("--style-grad-window", type=int, default=200, help="steps averaged for the per-row style gradient norms (风1 gate uses 200)")
 ap.add_argument("--assert-style-grads", action="store_true", help="fail at the end unless every style row has a >0 gradient and the rows are distinct")
@@ -303,7 +332,8 @@ def evaluate(n_audio=None, save=False):
     if nb: acc /= nb
     from common import compare
     rows = eval_rows(n_audio)
-    outs, refs, dmae, f0r, used = [], [], [], [], {}
+    outs, refs, dmae, f0r, f0t, used = [], [], [], [], [], {}
+    f0_by = {}                       # bucket -> {"free": [...], "teacher": [...]} per-sentence RMSEs
     for r in rows:
         bucket = bucket_key(r); repo, vname = eval_ref_for(bucket)
         pipe, teacher = teacher_bundle(repo, vname)
@@ -320,8 +350,21 @@ def evaluate(n_audio=None, save=False):
         outs.append(audio); refs.append(r["audio"].float() / 32767)
         used[bucket] = used.get(bucket, 0) + 1
         dmae.append((pred_dur.cpu() - r["pred_dur"]).abs().float().mean().item())
+        # --- F0 error on TWO frame axes; see the module docstring for the full explanation. -------
+        # `pF0` above was expanded with alignment(pred_dur) (student axis). r["F0"] is the teacher's
+        # F0 on the teacher's own duration axis, so the free comparison below measures cumulative
+        # boundary drift (94% of the old 51 Hz) and is kept ONLY for continuity: f0_rmse_hz_free.
         f = min(len(pF0[0]), len(r["F0"])); v = r["F0"][:f] > 30
-        f0r.append(((pF0[0, :f].cpu() - r["F0"][:f])[v] ** 2).mean().sqrt().item())
+        f0_free = ((pF0[0, :f].cpu() - r["F0"][:f])[v] ** 2).mean().sqrt().item()
+        f0r.append(f0_free)
+        # Default metric: the same F0 head, same mask, same statistic, but teacher-forced on the
+        # teacher's frame axis (the axis l_f0 trains on) -> geometry is comparable, drift is gone.
+        pF0_t = model(ids, L, alignment(r["pred_dur"].long().to(DEV))[None], voice=voice)[1]
+        ft = min(len(pF0_t[0]), len(r["F0"])); vt = r["F0"][:ft] > 30
+        f0_teacher = ((pF0_t[0, :ft].cpu() - r["F0"][:ft])[vt] ** 2).mean().sqrt().item()
+        f0t.append(f0_teacher)
+        f0_by.setdefault(bucket, {"free": [], "teacher": []})["free"].append(f0_free)
+        f0_by[bucket]["teacher"].append(f0_teacher)
         if save:
             sf.write(f"{RUN}/held_{len(outs)}_student.wav", audio.numpy(), 24000); sf.write(f"{RUN}/held_{len(outs)}_teacher.wav", refs[-1].numpy(), 24000)
     raw, dtw, ld = compare(refs, outs) if outs else (float("nan"),) * 3
@@ -333,7 +376,14 @@ def evaluate(n_audio=None, save=False):
               l_td=(float(acc[4]) if nb and len(acc) > 4 else None),
               dur_mae_frames=float(np.mean(dmae)) if dmae else None,
               dur_mae_ms=(float(np.mean(dmae)) * FRAME_MS) if dmae else None,
-              f0_rmse_hz=float(np.mean(f0r)) if f0r else None, dtw_l1=dtw, dur_delta_ms=ld,
+              # f0_rmse_hz = teacher frame axis (default, comparable to l_f0); f0_rmse_hz_free = the
+              # legacy student-axis value, kept so every historical log/ROADMAP number reproduces.
+              f0_rmse_hz=float(np.mean(f0t)) if f0t else None,
+              f0_rmse_hz_free=float(np.mean(f0r)) if f0r else None,
+              f0_rmse_hz_by_bucket={b: dict(f0_rmse_hz=float(np.mean(d["teacher"])),
+                                            f0_rmse_hz_free=float(np.mean(d["free"])), n=len(d["teacher"]))
+                                    for b, d in sorted(f0_by.items())},
+              dtw_l1=dtw, dur_delta_ms=ld,
               eval_buckets=used)
     return ev
 
@@ -375,7 +425,7 @@ def probe_voices(model):
 if A.probe_voices:
     VOICE_PROBE = probe_voices(model)
 if A.eval_only:
-    print(json.dumps(evaluate(save=True), indent=1)); sys.exit()
+    print(json.dumps(evaluate(save=not A.eval_no_audio), indent=1)); sys.exit()
 print(f"student {A.preset}: {nparam/1e6:.2f}M params, {model.style.shape[0]} voices, device {DEV}", flush=True)
 model.train(); t0 = time.time(); s0 = step; log = open(os.path.join(RUN, "log.jsonl"), "a")
 style_win = deque(maxlen=max(1, A.style_grad_window)); style_used = np.zeros(len(VOICES), dtype=int)

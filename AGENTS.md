@@ -487,6 +487,8 @@ bash scripts/run_m6_export.sh           # 导出 + G4 四道门（~7 min）
 | G2 DTW 绝对值 | 1.07 vs 论文 0.81，「解码器不容忍」 | 设备差异 **3.5e−6**（无）；但 16-bit 写盘会让近静音 bin 的 floor 从 13.3%→0.2%，同一音频 DTW 动 **0.36** → 配对比较有效、跨格式不可比 | [measurement-caveats §3](reference/research/measurement-caveats.md) |
 
 结论：**不要再为「8.6%」或「51 Hz」去加训**；文本端的真实误差比文档里小 5–9 倍。
+> 2026-11-14 16:20 更正并落地（R5 第 1 项，见 §8.13-5 与 [measurement-caveats §2.1](reference/research/measurement-caveats.md)）：
+> `train_text.py` 的 `f0_rmse_hz` 已改到**教师帧轴**（600 行 **14.25 Hz**），旧值保留为 `f0_rmse_hz_free`（**47.96 Hz**）。
 声调门要不要正式切到 decisive 口径（1.36%）、G1/G2 的 DTW 门要不要按论文锚点重校准 —— **两个都是「换尺子」，等用户拍板**。
 
 #### 3. 验收工具链自己的三个 BLOCKER（对抗式审计 + 已修）
@@ -682,3 +684,14 @@ $PY scripts/compare_reports.py --a out/eval/g3 --b out/eval/g2_tt
   ACCEPT → `bash scripts/run_m6_export.sh` 重新导出并新建 `baseline/v1.1`；REJECT → v1.0 继续交付，转 R5。
 - 仍等用户拍板的三项（换尺子，不改代码）：声调 decisive 口径、G1/G2 DTW 门 0.90/0.90、
   中文 CER 门「不高于教师 +1 pp」。
+
+#### 5. R5 第 1 项已落地：`f0_rmse_hz` 改到教师帧轴（只动评测，不动损失）
+
+- 根因：两边都是 2F，但**两条 2F 轴被两个不同的时长向量各弯一次、零重采样**（累积漂移均值 66 ms / 最大 138 ms；
+  600 行里 540 行长度都不同）。
+- 结果：`f0_rmse_hz` = 教师轴（cs 12.63 / en 17.36 / zh 12.76，**ALL 14.25**），
+  `f0_rmse_hz_free` = 旧学生轴（ALL **47.96**）。12 句老口径 51.119 → 12.633（与日志逐位一致）；
+  教师→教师 sanity **0.0 Hz 整**；反向对照证明旧数字几乎全是几何量。
+- 新增开关 `--eval-no-audio`（`--eval-only` 大批量核对时不要往 `checkpoints/` 写 wav）。
+- **读历史**：旧日志/文档的 `f0_rmse_hz`（51 那一串）= 现在的 `f0_rmse_hz_free`；引用时必须写「自由轴」。
+- **坑**：`--eval-only` 不传 `--tag _zh_en` 会加载未训练的 hotstart 模型，读出 200+ Hz、`dur_delta` 54 s。

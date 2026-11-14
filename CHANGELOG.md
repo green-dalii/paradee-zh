@@ -15,6 +15,23 @@
 
 ## [Unreleased]
 
+### fixed（R5-1：`f0_rmse_hz` 的帧轴 —— 只动评测，不动损失，2026-11-14 16:20）
+- 根因比原记录更具体：两边**都是 2F**，错的不因子 2，而是**两条 2F 轴被两个不同的时长向量各弯一次、中间零重采样**
+  （`aln=alignment(pred_dur)` 铺学生轴 vs `r["F0"]` 的教师轴，只做 `min` 截断）。累积漂移均值 66 ms / 最大 138 ms，
+  600 行里 540 行长度不同。
+- `f0_rmse_hz` 改到**教师帧轴**（与 `l_f0` 同一轴）：600 行 ALL **14.25 Hz**（cs 12.63 / en 17.36 / zh 12.76）。
+  旧值原样保留为 `f0_rmse_hz_free`（ALL **47.96 Hz**）。12 句老口径 51.119 → 12.633（与训练日志逐位一致）。
+- 自证：教师→教师 **0.0 Hz 整**；反向对照（教师 F0 放到错轴）旧口径仍给 50.4 Hz → 旧数字几乎全是几何量。
+- 新开关 `--eval-no-audio`：`--eval-only` 大批量核对时不往 `checkpoints/` 写 wav。
+- 证据与「历史数字怎么读」：`reference/research/measurement-caveats.md` §2.1。
+
+### feat（基准冻结工具，2026-11-14 16:15）
+- `scripts/freeze_baseline.py`：`--freeze`（拒绝覆盖已有版本、`cp -c` clone、逐文件 sha256、从 `report.json` 抽指标快照、
+  记 git commit/provenance）、`--verify`（重算哈希，任一不符 exit≠0；断言 onnx ≤9 MB）、`--selftest`（8 case，
+  含「改一字节 → verify 必须红」「9.5 MB → 体积门必须红」）。实测 `--verify v1.0` = PASS。
+- `baseline/v1.0_manifest.json` 增 `notes`：记录 tone decisive 两个窗口口径（0.0136 vs 冻结报告里的 0.0071）
+  与两次 RTF 测量的来源差异；不改任何 sha256 或原值。
+
 ### eval（R1 对调实验 + DTW 底噪：解码器占超额误差 73%，2026-11-14 15:48）
 - **R1（600 句，无训练）**：教师文本端特征 + 我们的解码器 → `out/eval/g2_tt/`。
   DTW **1.0748 → 0.8670（−19.3%）**、raw log-mel L1 **2.5676 → 0.8696（−66.1%）**、时长差 101.8 → 0 ms；
