@@ -170,7 +170,13 @@ def make_g2p(A):
         pipe = KPipeline(lang_code=A.lang, repo_id=A.repo, device="cpu", en_callable=en_call)
     model = pipe.model.eval()
     ref = pipe.load_voice(A.voice)
-    return (lambda text: pipe.g2p(text)[0]), model, ref
+    # Same text normalisation the DEPLOYMENT runtime applies (paradee_zh.normalize_text): currency
+    # symbols, thousands separators and ISO dates. Without this a corpus rebuild would read "268,000"
+    # while the shipped runtime reads "268000", i.e. train/deploy divergence on exactly the patterns the
+    # normaliser fixed. NOTE: the shipped 24,022-row corpus predates this line, so ~0.5% of rows carry
+    # the old reading until the affected sentences are re-synthesised.
+    import paradee_zh
+    return (lambda text: pipe.g2p(paradee_zh.normalize_text(text))[0]), model, ref
 
 
 def speed_for(len_ps):
