@@ -15,6 +15,14 @@
 
 ## [Unreleased]
 
+### feat（R8 P0：读音修订的 `为`+代词守卫 + `enable()` 顺序，2026-11-14 21:40）
+- Tier 1 A/B 发现 6 句 wèi 守卫里 2 句被误读：jieba 把 `为`+代词切成两词 → 短语表失效、翻转后的单字默认接管。
+  修法 `RevFrontend`：单字 token `为` 的下一个实词以 我/你/他/她/它/您/咱/谁/民/人/此/何 开头 → 把该 token 的 `为2` 改回 `为4`（只换一个调号，结构不变）。
+- `--selftest` 现覆盖 4 句守卫 + 5 句系词，PASS（结构契约 0 违例）；运行时实测 `为我/为人民/为了` 保持 wèi、系词 `为` → wéi，len 与 `/` 数不变。
+- 修死顺序坑：`ZHFrontend.__init__` 会 `large_pinyin.load()`，必须**先装 frontend、再打字典补丁**；新增 `enable(g2p)` 固定这一顺序，
+  `paradee_zh.py` 的 `PARADEE_ZH_READING_REV=1` 与 `g2p_reading.build_g2p(True)` 都走它。
+- 记一条新坑：同进程构造两个 `ParadeeZhEn` 后退出偶发 `recursive_mutex lock failed`（exit 134），结果不受影响。
+
 ### docs（用户 2026-11-14 21:15 拍板：P0/P1/P2 批准；三项门禁照建议改；P3 等 P1）
 - **决策落文档** → `ROADMAP §6`（决策记录 + **§6.1 读音修订 trade-off 表**：体积零、性能零、风险全在读音正确性）
   与 `ROADMAP §7`（P0→P1→P2 执行表 + 每项预注册判据；P3 推迟）。
