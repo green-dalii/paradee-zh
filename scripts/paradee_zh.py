@@ -86,7 +86,10 @@ class ParadeeZhEn:
                 # which would overwrite the patches (see scripts/g2p_reading.py).
                 if os.environ.get("PARADEE_ZH_READING_REV") == "1":
                     import g2p_reading
-                    g2p_reading.apply(True, force=True)
+                    # enable() = install the pronoun-aware frontend FIRST (its __init__ reloads
+                    # large_pinyin), THEN patch the dictionaries. Doing it the other way round lets
+                    # the reload overwrite 为着/更为 (measured).
+                    g2p_reading.enable(self._g2p[lang])
                     self.reading_rev = True
             else:
                 self._g2p[lang] = en.G2P(trf=False, british=str(lang).endswith("gb"),

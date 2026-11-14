@@ -64,14 +64,76 @@ REV_PHRASES = {
 }
 
 # Copula / wéi contexts we expect to be FIXED by the revision (single-character 为).
+# Single-character 为 + pronoun/person = "for somebody" = wèi; jieba splits these, so they exercise
+# the pronoun-context guard (the Tier-1 A/B measured 2 of them flipping to wéi before the guard).
+GUARD_WEI = [
+    "他这么做全是为我考虑。",
+    "政府为人民服务。",
+    "这个方案不是为他准备的。",
+    "你这么做到底是为了谁？",
+]
+
 FIX_TO_WEI2 = [
     # 注意：`更为` 本来就对（pypinyin 给出 geng4 wei2），不要当错例。真正的错例是单字系词。
     "这个方案为最佳选择。",
     "中共和寮小学支部活动旧址的历史年代为抗日战争时期。",
     "中心城市为沙罗什保陶克。",
-    "陆家荡是一个位于中国浙江省嘉兴市的淡水湖，面积约为1.54平方公里。",
+    "陆家荡是一个位于中国浙江省嘉兴市的淡水湖，面积约为三百平方公里。",
     "当选为全国人大代表。",
 ]
+
+# Single-character `为` followed by a pronoun / person word is the "for somebody" sense = wèi.
+# jieba splits those into `为` + `我` / `为` + `人民`, so the phrase table never sees them and the
+# flipped single-character default would read wéi (measured: 2 of 6 wèi guards in the Tier-1 A/B).
+PRONOUN_HEADS = set("我你他她它您咱谁民人此何")
+
+_WEI2_BARE = "为2"      # misaki ZH_MAP: uei -> 为, tone appended
+_WEI4_BARE = "为4"
+
+
+def make_frontend(unk="❓"):
+    """A ZHFrontend that only differs from the parent in the pronoun-context rule above."""
+    from misaki.zh_frontend import ZHFrontend
+
+    class RevFrontend(ZHFrontend):
+        def __call__(self, text, with_erhua=True):
+            result, tokens = super().__call__(text, with_erhua)
+            if "为" not in text:
+                return result, tokens
+            fixed = 0
+            for i, tk in enumerate(tokens):
+                if tk.text != "为" or tk.phonemes != _WEI2_BARE:
+                    continue
+                nxt = next((t for t in tokens[i + 1:] if t.tag not in ("x", "eng") and t.text), None)
+                if nxt is not None and nxt.text[0] in PRONOUN_HEADS:
+                    tk.phonemes = _WEI4_BARE
+                    fixed += 1
+            if fixed:
+                # same tokens, same separators: only one tone digit differs, so length/'/' are identical
+                result = "".join((unk if tk.phonemes is None else tk.phonemes) + tk.whitespace
+                                 for tk in tokens)
+            return result, tokens
+
+    return RevFrontend(unk=unk)
+
+
+def install(g2p, unk="❓"):
+    """Swap the reading-revised frontend into an existing ZHG2P.
+
+    ORDER MATTERS: `RevFrontend.__init__` calls `ZHFrontend._init_pypinyin()`, which runs
+    `large_pinyin.load()` and therefore RE-ADDS the big phrase table (overwriting 为着/更为 etc.).
+    So the dict patches must be applied AFTER this call -- use `enable()`, which does both.
+    """
+    g2p.frontend = make_frontend(getattr(g2p, "unk", unk) or unk)
+    return g2p
+
+
+def enable(g2p, unk="❓"):
+    """Install the revised frontend, then patch the dictionaries (the order that survives init)."""
+    install(g2p, unk)
+    apply(True, force=True)
+    return g2p
+
 
 _APPLIED = False
 
@@ -103,7 +165,7 @@ def build_g2p(revision: bool = False):
                     fallback=espeak.EspeakFallback(british=False), unk="")
     g2p = zh.ZHG2P(version="1.1", en_callable=lambda t: en_g2p(t)[0])
     if revision:
-        apply(True, force=True)          # after construction -- see apply() docstring
+        enable(g2p)                      # frontend first (its __init__ reloads large_pinyin), then patches
     return g2p
 
 
@@ -137,6 +199,22 @@ def selftest() -> int:
         if want not in " ".join(got):
             fails.append(f"phrase patch not applied: {w} -> {got} (want {want})")
 
+    # 0b) pronoun guards: single-character 为 before 我/人民/他 must stay wèi (jieba splits these).
+    # Assert per TOKEN, never by substring: 谁 (shéi) is spelled ㄕ + 为2, so "为2" also occurs in
+    # syllables that are not the character 为.
+    def wei_tones(g2p, t):
+        # ZHG2P.__call__ drops the token list (zh.py returns (str, None)), so read the FRONTEND
+        # directly -- these probe sentences are pure Chinese, no cn2an/punctuation rewriting needed.
+        # Return every token that STARTS with 为 (为 / 为了 / 为什么): in the guard sentences the
+        # first character of each of them must be wèi.
+        _ps, toks = g2p.frontend(t)
+        return [tk.phonemes for tk in toks if tk.text and tk.text[0] == "为"]
+
+    for t in GUARD_WEI:
+        got = wei_tones(rev, t)
+        if not got or any(not p.startswith(_WEI4_BARE) for p in got):
+            fails.append(f"pronoun guard not applied: {t} -> {got}")
+
     # 1) the wèi words must keep wei4
     for w in KEEP_WEI4:
         got = py(w)
@@ -153,13 +231,14 @@ def selftest() -> int:
         if ps_of(rev, w) != base[w]:
             fails.append(f"KEEP_WEI2 phonemes changed: {w}")
 
-    # 3) copula sentences must actually change, and change towards wei2
+    # 3) copula sentences must actually change, and change towards wei2 (token-level again)
     for t in FIX_TO_WEI2:
         after = ps_of(rev, t)
+        tones = wei_tones(rev, t)
         if after == base[t]:
             fails.append(f"copula NOT fixed: {t}")
-        if "为2" not in after:
-            fails.append(f"copula fixed but not to wei2: {t} -> {after}")
+        if not tones or any(not p.startswith(_WEI2_BARE) for p in tones):
+            fails.append(f"copula fixed but not to wei2: {t} -> {tones}")
 
     # 4) HARD CONTRACT: same length, same '/' count, same punctuation positions, same token count
     PUNCT = set(';:,.!?—…"()“” ')
