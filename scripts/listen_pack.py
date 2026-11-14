@@ -8,11 +8,15 @@ G3 held-out listening) so "sounds fine" always points at a file someone can re-c
 Three input modes (combinable):
   --shards 'data/teacher/*/shard_*.pt'   random rows from teacher corpus shards -> wavs
   --pairs  checkpoints/run               held_N_student.wav / held_N_teacher.wav pairs -> wavs
+  --manifest out/eval/g2/manifest.jsonl  the eval set itself: student+teacher pairs per bucket,
+                                          labelled with the per-row CER from cer_*.json
   --voice-switch                       same text, every style row, from a trained checkpoint
 
 usage:
   # M0: 12 random teacher utterances + montage
   listen_pack.py --shards 'data/teacher_smoke/*/shard_*.pt' --n 12 --out out/listen/m0
+  # G2/G3: the pairs behind the report numbers (this is what a human should judge)
+  listen_pack.py --manifest out/eval/g2/manifest.jsonl --per-bucket 4 --out out/listen/g2
   # M5: student vs teacher pairs already written by train_text.py --eval
   listen_pack.py --pairs checkpoints/text_s+mlp_zh_en --out out/listen/m5_text
 """
@@ -74,9 +78,80 @@ def from_shards(pattern, n, seed, out):
     return meta
 
 
+def from_manifest(manifest, out, per_bucket=4, seed=0):
+    """Listening pack straight from an eval-set manifest (what G2/G3 actually produced).
+
+    This is the *only* mode whose pairs are the ones the report numbers were measured on: the
+    manifest records bucket / text / ref / student_wav / teacher_wav together. The `--pairs` mode
+    reads a training run's `eval_<step>/held_*` dumps, which is a different (trainer-side) set --
+    and on 2026-11-14 `out/listen/g2` came out EMPTY because those dumps sit one directory deeper
+    than the glob looked, so G2 shipped a listening pack of 0 files. Hence: take the pairs from
+    the manifest, and hard-fail when a pack would be empty.
+    """
+    rows = [json.loads(l) for l in open(manifest, encoding="utf-8") if l.strip()]
+    assert rows, f"empty manifest {manifest!r}"
+    # per-row scores make the pack self-documenting ("these 4 are the student at its best/worst")
+    scores = {}
+    for tag in ("student", "teacher"):
+        p = os.path.join(os.path.dirname(os.path.abspath(manifest)), f"cer_{tag}.json")
+        if os.path.exists(p):
+            try:
+                for r in json.load(open(p))["rows"]:
+                    scores.setdefault(os.path.basename(r["wav"]), {})[tag] = r["cer"]
+            except Exception as e:      # a missing/broken score file must not lose the pack
+                print(f"WARN: could not read {p}: {e}")
+    by_bucket = {}
+    for r in rows:
+        by_bucket.setdefault(r.get("bucket", "?"), []).append(r)
+    rng = random.Random(seed)
+    entries, meta = [], []
+    for bucket in sorted(by_bucket):
+        rs = sorted(by_bucket[bucket], key=lambda r: r.get("idx", 0))
+        take = rng.sample(rs, min(per_bucket, len(rs)))
+        bentries = []
+        for r in take:
+            idx = r.get("idx", 0)
+            for arm in ("student", "teacher"):
+                src = r.get(f"{arm}_wav")
+                assert src and os.path.exists(src), f"manifest row {bucket}#{idx} missing {arm}_wav {src!r}"
+                wav, _ = sf.read(src, dtype="float32")
+                assert len(wav) > 0, f"empty wav {src!r}"
+                dst = f"{out}/{bucket}_{idx:03d}_{arm}.wav"
+                write(dst, wav)
+                sc = scores.get(os.path.basename(src), {}).get(arm)
+                label = f"{bucket}#{idx} {arm.upper()}" + (f" cer={sc:.3f}" if sc is not None else "")
+                entries.append((label, wav)); bentries.append((label, wav))
+                meta.append(dict(bucket=bucket, idx=idx, arm=arm, text=r.get("text", ""),
+                                 ref_norm=r.get("ref_norm", ""), wav=os.path.abspath(dst),
+                                 cer=None if sc is None else round(sc, 4),
+                                 dur=round(len(wav) / SR, 3),
+                                 peak=round(float(np.abs(wav).max()), 4)))
+        montage(bentries, f"{out}/montage_{bucket}.wav")
+    if not entries:
+        raise SystemExit(f"ABORT: manifest {manifest!r} produced an empty listening pack")
+    montage(entries, f"{out}/montage_all.wav")
+    # human-readable play order, so "学生 vs 教师" is judgeable without reading JSON
+    with open(f"{out}/listen_pack.md", "w", encoding="utf-8") as f:
+        f.write("# 试听包\n\n播放顺序（每个音频内：先 STUDENT 后 TEACHER，交错排列）：\n\n")
+        for m in meta:
+            f.write(f"- `{os.path.basename(m['wav'])}` [{m['bucket']}#{m['idx']:03d} {m['arm']}] "
+                    f"CER={m['cer']} {m['dur']}s\n  - 文本：{m['text']}\n")
+        f.write("\n整段联播：`montage_all.wav`（每桶另有 `montage_<bucket>.wav`）\n")
+    return meta
+
+
 def from_pairs(run, out):
-    studs = sorted(glob.glob(f"{run}/held_*_student.wav"))
-    assert studs, f"no held_*_student.wav under {run}"
+    # train_vhead.py writes held_*_student.wav inside eval_<step>/ (nested), so a flat glob missed
+    # them and G2's pack came out empty; prefer the highest-step dump when there are several.
+    flat = sorted(glob.glob(f"{run}/held_*_student.wav"))
+    if flat:
+        studs = flat
+    else:
+        nested = sorted(glob.glob(f"{run}/eval_*/held_*_student.wav"),
+                        key=lambda p: os.path.basename(os.path.dirname(p)))
+        studs = [p for p in nested
+                 if os.path.dirname(p) == os.path.dirname(nested[-1])] if nested else []
+    assert studs, f"no held_*_student.wav under {run} (flat or nested in eval_*/)"
     entries, meta = [], []
     for s in studs:
         t = s.replace("_student.wav", "_teacher.wav")
@@ -134,6 +209,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shards", default="")
     ap.add_argument("--pairs", default="")
+    ap.add_argument("--manifest", default="", help="eval-set manifest.jsonl (G2/G3): student/teacher "
+                                                   "pairs the report numbers were actually measured on")
+    ap.add_argument("--per-bucket", type=int, default=4, help="utterances per bucket for --manifest")
     ap.add_argument("--voice-switch", action="store_true")
     ap.add_argument("--n", type=int, default=12)
     ap.add_argument("--seed", type=int, default=0)
@@ -151,6 +229,8 @@ def main():
         report["shards"] = from_shards(A.shards, A.n, A.seed, A.out)
     if A.pairs:
         report["pairs"] = from_pairs(A.pairs, A.out)
+    if A.manifest:
+        report["manifest"] = from_manifest(A.manifest, A.out, A.per_bucket, A.seed)
     if A.voice_switch:
         import json as _j
         from kokoro import KPipeline

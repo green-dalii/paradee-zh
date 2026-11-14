@@ -53,8 +53,8 @@ RC=$?; say "eval_report exit=$RC"
 sed -n '1,60p' "$SET/report.md" | tee -a "$L/g3_eval.log"
 
 say "step 3/3 building the listening pack"
-$PY scripts/listen_pack.py --pairs "${DEC%/last.pt}" --out out/listen/g3 > "$L/g3_listen.log" 2>&1
-RC=$?; say "listen_pack exit=$RC (the gate verdict does not depend on it)"
+$PY scripts/listen_pack.py --manifest "$SET/manifest.jsonl" --per-bucket 5 --out out/listen/g3 > "$L/g3_listen.log" 2>&1
+RC=$?; say "listen_pack exit=$RC ($(ls out/listen/g3/*.wav 2>/dev/null | wc -l | tr -d ' ') wavs; the gate verdict does not depend on it)"
 [ "$RC" -ne 0 ] && say "WARN: listening pack failed -- see $L/g3_listen.log"
 
 # The verdict line is the one thing to read; the table above it is evidence.

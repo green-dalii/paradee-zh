@@ -293,6 +293,11 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 2. `eval_report.py`：`run()` 返回码被丢弃 + 空 verdict 使 `all_ok=None` → **G3 可以不测声调还打印 PASS**。现：失败记 `errors`、缺指标显式 `ok=False`、有 errors 则 `all_ok=False`。
 3. `g2p_consistency.py`：磁盘缺 shard 时 `skipped` 不改变 `all_pass` → **G4 缺唯一落盘证据仍 exit 0**。现 `present=False` 判 FAIL。
 4. `export_paradee_zh_en.py`：`--voices` 默认是 v1.3 的 4 音色，且 docstring 声称的"asserted against the config"**并不存在** → 错序导出会静默交换语种。现默认取 config，并在**加载模型之前**断言顺序（1 秒失败）。
+5. `listen_pack.py`（2026-11-14 发现）：G2/G3 用 `--pairs <ckpt>` 取试听对，而 `train_vhead.py` 把 `held_*.wav` 写在
+   `eval_<step>/` 子目录里 → glob 落空 → **`out/listen/g2` 是空目录（0 文件），而 "listening pack" 那步仍然打印成功**。
+   现：新增 `--manifest <eval set>/manifest.jsonl` 模式（取**报告数字真正测的那批对**，带逐条 CER 标签 + `listen_pack.md`
+   播放顺序 + `montage_<bucket>.wav`），`--pairs` 兼容嵌套目录，空包直接 `SystemExit`。**判据：试听包必须在报告同一步生成，
+   且人耳要听的是 manifest 里的那批句子，而不是训练期的 `eval_<step>` 抽样。**
 
 **保持原则**：门禁必须能区分"通过"和"没测"；子进程返回码是证据的一部分；默认值就是契约，集中到
 `scripts/voices.py`；断言放在能最早失败的位置。

@@ -32,8 +32,12 @@ RC=$?; say "eval_report exit=$RC"
 [ -f "$SET/report.md" ] || { say "ABORT: report.md missing although eval_report exited 0"; exit 1; }
 sed -n '1,70p' "$SET/report.md" | tee -a "$L/g2_driver.log"
 
-$PY scripts/listen_pack.py --pairs "${DEC%/last.pt}" --out out/listen/g2 > "$L/g2_listen.log" 2>&1
-say "listening pack exit=$? (the verdict does not depend on it)"
+# The pack must be the pairs the numbers were measured on -> build it from the manifest, and treat an
+# empty pack as a failure: on 2026-11-14 this step "passed" while writing 0 files (AGENTS.md 8.6 class).
+$PY scripts/listen_pack.py --manifest "$SET/manifest.jsonl" --per-bucket 5 --out out/listen/g2 \
+  > "$L/g2_listen.log" 2>&1
+RC=$?; say "listening pack exit=$RC ($(ls out/listen/g2/*.wav 2>/dev/null | wc -l | tr -d ' ') wavs)"
+[ "$RC" -ne 0 ] && say "WARN: listening pack failed -- see $L/g2_listen.log"
 if grep -qE "^\*\*G2: PASS" "$SET/report.md"; then say "G2 PASS"; exit 0; fi
 say "G2 FAILED (read the DTW row's reference column before concluding the model is bad -- see"
 say "silent-pass-audit section 12: the 0.40 gate is stricter than the paper's own 0.81)"
