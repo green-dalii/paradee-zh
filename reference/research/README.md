@@ -24,5 +24,6 @@
 | [reading-rev-ab.md](reading-rev-ab.md) | **读音修订层端到端 A/B**：可启用，范围限 `为` | T1 CER **9.04%→7.84%（−1.20 pp，p=0.0034）**；mel-L1 是地板的 **2.62×**；契约 160/160；`为我/为人民` 守卫 2/6 误伤 | `.tmp/bench/reading_ab.py` |
 | [voice-selection.md](voice-selection.md) | 音色选型（决策 D3）：`zf_002` 胜出的两套料数据 | 比 `zf_001` **+0.49/+0.42 MOS**；CER 2.26%；jitter 0.054 | `scripts/voice_ab.py` |
 | [pipeline-anatomy.md](pipeline-anatomy.md) | **链路解剖**：文字→语音 6 段数据流、三档帧率、误差来源、杠杆象限图（Mermaid） | 时长单位 **25 ms / 40 Hz**、声码器帧 **12.5 ms / 80 Hz**（F0/N 在此）、`S=600·F` | `.tmp/bench/pipeline_probe.py` |
+| [teacher-in-the-loop.md](teacher-in-the-loop.md) | **Paradee 后续论文**：我们的 stage-1 目标依赖整句 AdaIN 统计 + 随机激励（教师自己也差 log-mel **1.24** = 学生误差 2 倍）；修法=目标重渲染+学逆 STFT 头+**对抗 30k 步** | en **4.37→4.47**（同 8M/同 9.17 MB/同 24–26×）；照原配方从零重跑只有 **1.94/2.89** | 只读文献（[Zenodo](https://zenodo.org/records/23400040)） |
 | [reading-prize.md](reading-prize.md) | **读音通道收益上界实测**：0.15–0.18 pp CER，`为` 一个字拿走 98 %；最小对测试 ASR 81.2 % 听不出；读音是共模 → 不改变 `+1 pp` 相对门 | 上界 **0.15–0.18 pp**（CI 0.086–0.249）；93.1 % 错是声调-only；`为` S1 **52/85=61.2 %**；配对 CER ±0.59 pp | `.tmp/bench/prize/{a_classify,b_arith,c_minpair}.py` |
 | [training-headroom.md](training-headroom.md) | **训练还能不能提升上限**：配方对比 + 配对 CER + 教师可行性 | 文本端 **1.00×** 论文配方、数据 **1.90×**；zh CER 差 **0.167 pp 不存在**（p=1.00）；前端贡献上界 **0.15–0.18 pp**；教师代价链 **13.9 h** | `.tmp/bench/ceiling/paired_cer.py` |
