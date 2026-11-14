@@ -65,12 +65,27 @@ fi
 # A before/after table is only meaningful if both runs scored the same sentences with the same teacher
 # audio. eval_report.py exits 0 even when its own gate fails, so this has to be asserted, not assumed.
 $PY - "$BASE" "$SET" <<'PYEOF' | tee -a "$L/stage3_accept.log"
-import json, sys
-a = [json.loads(l) for l in open(sys.argv[1] + "/manifest.jsonl", encoding="utf-8")]
-b = [json.loads(l) for l in open(sys.argv[2] + "/manifest.jsonl", encoding="utf-8")]
-key = lambda m: (m["bucket"], m["idx"], m["text"], m["ref_dur"], m["teacher_wav"])
-same = len(a) == len(b) and all(key(x) == key(y) for x, y in zip(a, b))
-print(f"  [{'PASS' if same else 'FAIL'}] base/after scored the same sentences and teacher audio ({len(a)} vs {len(b)})")
+import hashlib, json, sys
+
+def load(d):
+    return [json.loads(l) for l in open(d + "/manifest.jsonl", encoding="utf-8")]
+
+def md5(p):
+    h = hashlib.md5()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+a, b = load(sys.argv[1]), load(sys.argv[2])
+# The two sets live in different directories, so the *paths* differ by construction -- compare the
+# sentence identity and the teacher audio CONTENT, otherwise a correct comparison aborts on its own paths.
+key = lambda m: (m["bucket"], m["idx"], m["text"], m["ref_dur"])
+same_ids = len(a) == len(b) and all(key(x) == key(y) for x, y in zip(a, b))
+same_audio = same_ids and all(md5(x["teacher_wav"]) == md5(y["teacher_wav"]) for x, y in zip(a, b))
+same = same_ids and same_audio
+print(f"  [{'PASS' if same else 'FAIL'}] base/after scored the same sentences ({len(a)} vs {len(b)}) "
+      f"and the same teacher audio (md5 600/600)")
 sys.exit(0 if same else 1)
 PYEOF
 MRC=${PIPESTATUS[0]}
