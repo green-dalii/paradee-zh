@@ -96,7 +96,7 @@ for b in ("zh", "en", "cs"):
     nn = new["cer_student"][b]["cer_mean"]
     cer[b] = (bb, nn)
     rules.append((f"rule3 CER[{b}] worse <=0.5pp ({bb:.4f} -> {nn:.4f})", nn <= bb + 0.005))
-ratio = {b: new["spk"]["summary"][b]["ratio"] for b in ("zh", "en", "cs")}
+ratio = {b: new["spk"][b]["ratio"] for b in ("zh", "en", "cs")}
 rules.append((f"rule4 speaker ratio >=1.00 in every bucket "
               f"({', '.join(f'{k}={v:.3f}' for k, v in ratio.items())})",
               all(v >= 1.00 for v in ratio.values())))
