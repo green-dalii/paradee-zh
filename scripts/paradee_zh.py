@@ -58,6 +58,29 @@ def split_sentences(text):
     return out
 
 
+# --- text normalisation ---------------------------------------------------------------------------
+# Three input patterns the Mandarin G2P gets measurably wrong (runtime-contract-audit.md, §5):
+#   currency   "¥1,280"  -> OOVError today (the symbol has no phonemes; a loud failure, but a failure)
+#   thousands  "1,280"   -> read as "one ... 280" (the comma survives into the phoneme stream)
+#   ISO dates  "2024-03-05" -> "2024" + "negative three" + "negative five"
+# All three are rewritten here into forms the G2P already reads correctly ("1280元", "2024年3月5日").
+# Ordinary Chinese/English text is returned byte-identical, so this cannot change existing behaviour.
+_CURRENCY = {"HK$": "港元", "US$": "美元", "¥": "元", "￥": "元", "$": "美元", "€": "欧元", "£": "英镑"}
+_NUM = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
+_ISO_DATE = re.compile(r"(?<!\d)(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?!\d)[ \t]*")
+_THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
+_CURRENCY_NUM = re.compile("(" + "|".join(re.escape(k) for k in sorted(_CURRENCY, key=len, reverse=True)) + r")\s*(" + _NUM + ")")
+
+
+def normalize_text(text):
+    """Rewrite the three patterns above into what the G2P reads correctly; everything else is untouched."""
+    if not any(c in text for c in "¥￥$€£") and "," not in text and not _ISO_DATE.search(text):
+        return text                                         # fast path: nothing to do
+    text = _ISO_DATE.sub(lambda m: f"{m.group(1)}年{int(m.group(2))}月{int(m.group(3))}日", text)
+    text = _CURRENCY_NUM.sub(lambda m: m.group(2).replace(",", "") + _CURRENCY[m.group(1)], text)
+    return _THOUSANDS.sub("", text)
+
+
 class OOVError(AssertionError):
     pass
 
@@ -153,7 +176,7 @@ class ParadeeZhEn:
         return tag or "en-us"
 
     def phonemize(self, text, voice):
-        ps, tokens = self.g2p(voice)(text)
+        ps, tokens = self.g2p(voice)(normalize_text(text))
         self.assert_vocab(ps, text)
         return ps, tokens
 

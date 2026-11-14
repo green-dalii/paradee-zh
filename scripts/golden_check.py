@@ -27,6 +27,7 @@ AI = os.path.expanduser("~/miniconda3/envs/ai/bin/python")
 
 def train_time_phonemes(text, lang):
     """The G2P the corpus was made with -- must be constructed exactly like gen_teacher_multi.py."""
+    from paradee_zh import normalize_text
     from kokoro import KPipeline
     if lang == "zh":
         en = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M-v1.1-zh", device="cpu", model=False)
@@ -34,7 +35,7 @@ def train_time_phonemes(text, lang):
                       en_callable=lambda t: en.g2p(t)[0])
     else:
         p = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M", device="cpu")
-    ps, _ = p.g2p(text)
+    ps, _ = p.g2p(normalize_text(text))   # same pre-normalisation the runtime applies (paradee_zh.normalize_text)
     return ps
 
 
@@ -45,7 +46,7 @@ def main():
     ap.add_argument("--out", default="out/golden")
     ap.add_argument("--with-asr", action="store_true")
     A = ap.parse_args()
-    from paradee_zh import ParadeeZhEn
+    from paradee_zh import ParadeeZhEn, normalize_text
     os.makedirs(os.path.join(ROOT, A.out), exist_ok=True)
     gold = json.load(open(GOLDEN, encoding="utf-8"))["sentences"]
     tts = ParadeeZhEn(os.path.join(ROOT, A.onnx), os.path.join(ROOT, A.config))

@@ -140,7 +140,11 @@ class PathA:
                 pipe = self._KPipeline(lang_code=b["lang"], repo_id=b["repo"], device="cpu",
                                        model=False, en_callable=en_call)
             self._pipes[key] = pipe
-        return self._pipes[key].g2p        # KPipeline.g2p == the misaki G2P callable itself
+        import paradee_zh
+        raw = self._pipes[key].g2p          # KPipeline.g2p == the misaki G2P callable itself
+        # the deploy path runs normalize_text() before the G2P, so the training-time side must too,
+        # otherwise this gate would compare raw-vs-normalised text on the currency/ISO fixtures
+        return lambda t: raw(paradee_zh.normalize_text(t))
 
 
 # -------------------------------------------------------------------------- path B (deploy)

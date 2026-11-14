@@ -120,6 +120,21 @@
    "id": "en_version_dot",
    "voice": "en",
    "text": "We shipped v1.2.3 last week."
+  },
+  {
+   "id": "zh_currency",
+   "voice": "zh",
+   "text": "这台机器的售价是¥1,280。"
+  },
+  {
+   "id": "zh_iso_date",
+   "voice": "zh",
+   "text": "2024-03-05 发布的版本。"
+  },
+  {
+   "id": "zh_thousands",
+   "voice": "zh",
+   "text": "一共1,280元，比去年多了25.99%。"
   }
  ]
 }
