@@ -184,6 +184,24 @@ def main():
                 else:
                     torch.manual_seed(A.seed + i)          # deterministic noise -> reproducible metric
                     audio = vd(asr, pF0, pN, voice=vo).squeeze().cpu().numpy()
+                # P-F0-a: dump the EXACT F0 curves + frame budget, so F0-contour fidelity can be judged
+                # WITHOUT re-estimating F0 from audio. The project's estimator has 10-20% octave errors and
+                # 80-91 cent noise, i.e. it cannot resolve the quantity being judged
+                # (reference/research/f0-contour-fidelity.md §6). Deliberately defensive: this must never
+                # break an eval run, so any failure degrades to a warning and an empty manifest field.
+                f0_rel, f0_src = "", ("predicted" if A.text_side == "student" else "corpus")
+                try:
+                    os.makedirs(os.path.join(out, "f0"), exist_ok=True)
+                    f0_rel = os.path.join("f0", f"{b}_{i:03d}.npz")
+                    _pd = pred_dur.detach().cpu().numpy() if torch.is_tensor(pred_dur) else pred_dur
+                    np.savez(os.path.join(out, f0_rel),
+                             f0_student=np.asarray(pF0.detach().float().cpu()).reshape(-1),
+                             f0_teacher=np.asarray(r["F0"].float()).reshape(-1),
+                             pred_dur=np.asarray(_pd).reshape(-1),
+                             f0_source=f0_src)
+                except Exception as _e:                    # never fatal
+                    print(f"WARN: exact-F0 dump failed for {b}_{i:03d}: {type(_e).__name__}: {_e}")
+                    f0_rel = ""
                 sw = os.path.join(out, "wavs", f"{b}_{i:03d}_student.wav")
                 tw = os.path.join(out, "wavs", f"{b}_{i:03d}_teacher.wav")
                 sf.write(sw, audio, SR)
@@ -196,7 +214,8 @@ def main():
                                      student_wav=os.path.abspath(sw), teacher_wav=os.path.abspath(tw),
                                      dur=round(len(audio) / SR, 3),
                                      ref_dur=round(len(r["audio"]) / SR, 3),
-                                     tokens=len(r["ids"]), pred_frames=int(pred_dur.sum())))
+                                     tokens=len(r["ids"]), pred_frames=int(pred_dur.sum()),
+                                     f0_npz=f0_rel, f0_source=f0_src))
                 n_written += 1
                 if n_written % 20 == 0 and torch.backends.mps.is_available():
                     torch.mps.empty_cache()      # the decoder's cache would otherwise creep to the cap
