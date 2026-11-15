@@ -28,6 +28,18 @@
 4. **唯一有外部证据的突破方向**：stage-1 目标重渲染（TiTL）——计划与判据已预注册，**尚未开跑**。
 5. **一条旧结论被推翻**：「对抗 3k 已饱和」不成立——3k→6k 那段的 lr 是 **1e-4 → 0**（末 1000 步 ≤1.3e-5），见 `fix（学习率调度审计）` 与 [plateau §8](reference/research/plateau-vs-local-minimum.md#schedule-audit)。
 
+### eval（P-R0 = MIDDLE：峰值 lr 重加热只值 +0.022 且 400 步内饱和 → 对抗阶段关线，2026-11-15 12:29）
+- **探针**：`vh_zh_en_gan3` step6000 → `vh_zh_en_pr`，`--lr-restart 2e-4 --lr-hold 700 --lr-decay 100 --steps 6800`（其余超参与 v1.0 一致），
+  800 步 × 3.4–3.8 s = **45 min**；启动日志 `LR_RESTART_SCHEDULE` 与设计逐点一致、14 条进度行落在 `lr 2.00e-04`（本次是**真在峰值 lr 上训**）。
+- **读数**（同一 100 句/桶，脚本内成对）：step6000 zh 3.6851 / en 4.3794 / cs 4.0538 → step6400 **3.7105** → step6800（退火终点）**3.7069**；
+  **配对 6800−6000：zh +0.0218、en +0.0116、cs −0.0027**。G-B PASS（无桶被拉坏），**P-R1（≥3.7403）/ P-R2（±0.015，实测 +0.0166）双 FAIL → MIDDLE**。
+- **三条结论**：① 「平台是余弦尾巴造成的」**被否证** —— 真在峰值 lr 上训 700 步，zh 只动 +0.022（G-C 要 +0.05）；
+  ② **400 步内就饱和**（6400 +0.0202 → 6800 +0.0166）→ 再跑更久连 +0.02 也拿不到；
+  ③ 与 G1（余弦尾巴 3k→6k ≈ 0.000）一起定出「对抗阶段可动空间 ≈**0.02 上限**」，离 G-C 的 0.05 差一半以上。
+- **执行**：按预注册中间地带规则——**记录、不做产品级投入**；**第二臂（1e-3 大扰动）不做**（已有两条反向证据：小扰动 700 步内饱和 + 训练侧目标同步平稳；
+  45 min 的期望收益低于 stage-1 目标重渲染）。**v1.0 继续交付**，GPU 转 [stage1-target-rerender-plan](reference/research/stage1-target-rerender-plan.md)。
+  证据 → [plateau §9](reference/research/plateau-vs-local-minimum.md#pr0-result)。
+
 ### feat（多音色管线 + 音色 2→3 的最小验证，2026-11-15 11:55；用户已批准）
 - **用户拍板**：先做 **+1 中文音色**的最小验证，候选 **`zf_023`**（[voice-selection](reference/research/voice-selection.md) §4 两套料交叉确认均值 **3.841**，仅次于 `zf_078` 3.845，
   但后者 padding 1.77 s 最差，而死气 25.7 % 已是已知短板）。计划与判据 → [voice-expansion](reference/research/voice-expansion.md)。

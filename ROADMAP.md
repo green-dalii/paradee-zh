@@ -96,7 +96,7 @@
 | 6 | **stage-1 目标重渲染（TiTL 路线）** | ✅ **2026-11-15 10:30 用户批准"走这条路尝试"**；预注册计划见 [stage1-target-rerender-plan](reference/research/stage1-target-rerender-plan.md) | 对抗预算已饱和（[adversarial-budget §10](reference/research/adversarial-budget.md)）；这是唯一有外部证据能突破 UTMOS 的方向 |
 | 7 | **确定性推理（P4）** | ✅ **2026-11-15 10:30 用户批准"也可以做"**；定位=**工程价值**（可复现/可回归/可缓存/可配对 A/B），**不是听感提升**（人耳听不出随机激励差异，见 [caveats §9](reference/research/measurement-caveats.md)） | 同链接 |
 | 8 | **音色 2 → 6–8** | ✅ **2026-11-15 11:55 用户批准最小验证**，进行中：候选 **`zf_023`**（两套料交叉确认均值 3.841，第一非主行、padding 1.01 s、jitter 0.076），语料 **zh 2,500 + cs 1,000**，文本端短程重训 **2,500 步**，判据 **G-B**（逐桶 CER ≤+0.3 pp 且 UTMOS ≥−0.05）。计划/判据/已知局限 → [voice-expansion](reference/research/voice-expansion.md)。**与 D3 不冲突**（`zf_002` 仍是 row 1 / 中文主推）。**本实验的边界**：新音色的解码器行是**占位**（未训），所以只回答「加了第三行/第三份语料会不会拖累已交付的两个音色」，不回答「新音色好不好听」 | 见 §7.2 C2；体积成本 ≈192 B/音色 |
-| 9 | **平台期 vs 局部最优** | ✅ **决定：先做探针（现为 P-R0），在它出结果前不再跑任何「同参数延长」训练**。**2026-11-15 11:20 更正**：原计划（1e-3 热重启 800 步）**判据与设计都有缺陷**——审计发现交付点（step3000）与 3k→6k 延长段**都落在 `lr→0` 的余弦尾巴上**（延长段 lr ≤1e-4，末 1000 步 ≤1.3e-5），所以"对抗 3k 已饱和"**不是已证结论**。P-R0 改为**同一峰值 lr 2e-4 恒值 700 步 + 退火 100 步**，**只看退火终点 step6800** 与 step6000 同尺对比；判据 P-R1（zh ≥ 3.7403）/ P-R2（3.6903±0.015 → 关线）。细节 [plateau-vs-local-minimum §8](reference/research/plateau-vs-local-minimum.md#schedule-audit) | 全局 `sched()` 按**绝对步/绝对预算**归一化，`step==--steps` 时 lr=0；resume 时加载的 param_groups 每步都被重写，所以"调大 `--lr`"会被调度稀释成 3.4e-5。代码已加 `--lr-restart/--lr-kick/--lr-hold/--lr-decay` + `lr` 进日志 |
+| 9 | **平台期 vs 局部最优** | ✅ **决定：先做探针（现为 P-R0），在它出结果前不再跑任何「同参数延长」训练**。**2026-11-15 11:20 更正**：原计划（1e-3 热重启 800 步）**判据与设计都有缺陷**——审计发现交付点（step3000）与 3k→6k 延长段**都落在 `lr→0` 的余弦尾巴上**（延长段 lr ≤1e-4，末 1000 步 ≤1.3e-5），所以"对抗 3k 已饱和"**不是已证结论**。P-R0 改为**同一峰值 lr 2e-4 恒值 700 步 + 退火 100 步**，**只看退火终点 step6800** 与 step6000 同尺对比；判据 P-R1（zh ≥ 3.7403）/ P-R2（3.6903±0.015 → 关线）。细节 [plateau-vs-local-minimum §8](reference/research/plateau-vs-local-minimum.md#schedule-audit) | 全局 `sched()` 按**绝对步/绝对预算**归一化，`step==--steps` 时 lr=0；resume 时加载的 param_groups 每步都被重写，所以"调大 `--lr`"会被调度稀释成 3.4e-5。代码已加 `--lr-restart/--lr-kick/--lr-hold/--lr-decay` + `lr` 进日志 | **→ 已跑完（12:29）：VERDICT = MIDDLE**。峰值 lr 2e-4 上 700 步后 zh **+0.0218**（en +0.0116、cs −0.0027，G-B PASS），P-R1（≥3.7403）与 P-R2（±0.015）**都 FAIL** → 平台**不只是**调度，且 **400 步内就饱和**（6400 +0.0202 → 6800 +0.0166）。**结论：对抗阶段可动空间 ≈0.02 上限，离 G-C 的 0.05 差一半 → 关线，GPU 转 stage-1 重渲染**；第二臂（1e-3）不做。结果 → [plateau §9](reference/research/plateau-vs-local-minimum.md#pr0-result)
 
 ### 6.1 打开读音修订的 trade-off（决定第 4 项时要权衡的只有这三条）
 
@@ -180,6 +180,7 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
 |---|---|---|---|
 | **S0** | 检查点选择（GAN 1k/2k/3k 用真指标比） | ✅ | zh **3.6225→3.6715→3.6903**、cs **4.0052→4.0366→4.0502** 单调上升；en 4.374/4.383/4.370 饱和 → **对抗阶段没跑够** |
 | **G1** | 对抗续训 3k→6k | ❌ **REJECT（KEEP v1.0）** | step5000/6000 的 Δ = zh **−0.001/−0.005**、en +0.012/+0.009、cs +0.006/+0.004 → **G-B 过、G-C 失败**；→ 原判「对抗阶段在 3k 已饱和」。**⚠️ 2026-11-15 11:20 更正**：该延长段 lr 为 1e-4→0（末 1000 步 ≤1.3e-5），所以只证明了「**加在余弦尾巴上的预算**无收益」，**不能**推出「饱和」；是否真饱和由 P-R0 判（决策 9 / [§8.4](reference/research/plateau-vs-local-minimum.md#schedule-audit)）。[adversarial-budget §10](reference/research/adversarial-budget.md) |
+| **P-R0** | **峰值 lr 重加热**（2e-4 × 700 步 + 退火 100，起点 step6000） | ⚠️ **MIDDLE（关线）** | 配对 6800−6000：zh **+0.0218**、en +0.0116、cs −0.0027（G-B PASS）；P-R1（≥3.7403）/ P-R2（±0.015，实测 +0.0166）**双 FAIL**；6400 +0.0202 → 6800 +0.0166 = **400 步内饱和** → 平台不是调度造成的，可动空间 ≈0.02（[§9](reference/research/plateau-vs-local-minimum.md#pr0-result)） |
 | **Q1** | int8 量化配置扫描（17 种） | ❌ **null** | Δ UTMOS zh **−0.013** / en **+0.002**，低于测量自身 RNG 地板 **±0.011**；[quantization-audit](reference/research/quantization-audit.md) |
 | **Q2** | QAT | ❌ **NO-GO** | 剩余可回收 ≤0.02 UTMOS；同链接 |
 | **D2** | 接缝特征统计正则（原 P3） | ❌ **NO-GO** | 完美文本端让 UTMOS **−0.04/−0.01**、cs CER **+1.72 pp** → 抢不到 G-C、还破 G-B |
@@ -194,7 +195,7 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
 |---|---|---|---|---|
 | **C2** | **音色 2 → 6–8**（✅ 2026-11-15 11:55 用户批准 → **+1 音色最小验证进行中**：候选 `zf_023`，见 [voice-expansion](reference/research/voice-expansion.md)） | **≈192 B/音色**（文本端 style 32 + 解码器 style 16 个浮点） | 每音色 4k 句 CPU 合成 ≈**26 min**（45.46 h 音频实测 2.65 h/4 进程，**外推**；直接实测被配置断言挡住——`gen_teacher_multi` 会要求先把该音色写进 `data/config_zh.json`，这是决策不是测量）＋文本端重训 **3–5 h** | 竞品在 8–18 MB 档是 **30–118 音色**，我们只有 2；这是唯一"一眼看出差距"的维度，且体积几乎免费 |
 | **C1** | 容量再分配（文本端↓ / 解码器↑，总参数不变） | **0** | 两半重训 ≈**10 h** | E4 显示文本端完美化对 UTMOS 是 0（甚至负），而解码器侧还有 **+0.15~+0.22** 的 UTMOS 空间 → 方向明确 |
-| ~~G1+~~ | ~~对抗阶段 6k → 30k~~ | — | — | ❌ **已作废（原判）**；**2026-11-15 11:20 部分撤回**：3k→6k 的 +0.01 是在 lr≤1e-4 的尾巴上测的，不足以否定「峰值 lr 预算」。**由 P-R0 重新裁决**：若 P-R1 成立则此线以「维持 2e-4」的形式重开；TiTL 的收益主因仍是**目标重渲染**不是步数（[teacher-in-the-loop](reference/research/teacher-in-the-loop.md)） |
+| ~~G1+~~ | ~~对抗阶段 6k → 30k~~ | — | — | ❌ **已作废（原判）**；**2026-11-15 11:20 部分撤回**：3k→6k 的 +0.01 是在 lr≤1e-4 的尾巴上测的，不足以否定「峰值 lr 预算」。**P-R0 已裁决（12:29）**：峰值 lr 700 步只值 **+0.0218** 且 400 步内饱和 → **此线维持作废**；TiTL 的收益主因仍是**目标重渲染**不是步数（[teacher-in-the-loop](reference/research/teacher-in-the-loop.md)、[plateau §9](reference/research/plateau-vs-local-minimum.md#pr0-result)） |
 | **P2** | pad 裁剪 / 句间静音整形 | 0 | 0（运行时） | 死气 **25.7 %**（教师遗产）→ ~10 %，段落时长 **−15 %** |
 | **P4** | **确定性激励**（噪声导出成图输入 + 运行时固定 seed） | **0** | ≈2 h（导出+运行时+G4 门） | 现模型同一句两次可差 **0.38 UTMOS**（[caveats §8](reference/research/measurement-caveats.md)）→ 回归/缓存/A-B 不可靠；修完 A/B 噪声地板归零 |
 | **P3** | 文本规范化补完：电话/工单号按位读、货币单位语序 | 0 | 0（运行时） | `010-6234-5678` / `20240305001` 目前读错（且 CER 测不出） |
@@ -203,13 +204,9 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
 <a id="next-start"></a>
 ### 7.3 compact 之后的起点（按用户 2026-11-15 10:30 的决定）
 
-0. **先做（≈43 min GPU + 15 min 评测，见决策 9）**：**P-R0**，计划与判据在 [plateau-vs-local-minimum §8.4](reference/research/plateau-vs-local-minimum.md#schedule-audit)
-   —— 从 `vh_zh_en_gan3` 拷贝 `last.pt`（step6000，**必须带 `D`**）到 `vh_zh_en_pr`，用 `--lr-restart` 跑
-   **2e-4 恒值 700 步 → 退火 100 步**（`--steps 6800`），只看退火终点 step6800 vs step6000：
-   **P-R1 = zh ≥ 3.7403**（→ 平台是调度造成的，峰值 lr 预算才是杠杆）/ **P-R2 = 3.6903 ± 0.015**（→ 这才可关线）。
-   **★ 预算口径更正**：v1.0 链与 3k→6k 延长段都在 `lr→0` 的余弦尾巴上跑（≤1e-4，末段 ≤1.3e-5），
-   所以"对抗已饱和/加预算无用"**不能成立**——本模型从未在峰值 lr 上连续训练超过约 500 步。
-   此探针可与 **P4 确定性推理**（CPU）**并行**，互不抢资源。
+0. ~~**P-R0 探针**~~ ✅ **已跑完（2026-11-15 12:29）= MIDDLE**：峰值 lr 2e-4 上 700 步让 zh **+0.0218**、en +0.0116、cs −0.0027（G-B PASS），
+   但 P-R1/P-R2 都 FAIL，且**400 步内饱和** → 「平台是调度造成的」**被否证**，对抗阶段可动空间 **≈0.02 上限**。
+   **这条线关掉**，第二臂（1e-3 大扰动）不做；v1.0 继续交付。证据 [plateau §9](reference/research/plateau-vs-local-minimum.md#pr0-result)。
 1. **第一件做**：按 [stage1-target-rerender-plan](reference/research/stage1-target-rerender-plan.md) §6 的三步走
    —— 先写 `teacher_trunk()` + 噪声注入并在 20 句上自检，再用 200 句跑 2k 步判 **P-A（ST 臂 DTW ≤ −0.03）**，通过才上全量。
 2. **第二件做**：P4 确定性推理（噪声导出成图输入 + 运行时固定 seed）—— 验收 = 同输入两次 **逐字节相同** + 体积/RTF 不变 + G4 27 句 PASS。
