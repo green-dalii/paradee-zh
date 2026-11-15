@@ -96,6 +96,9 @@ ap.add_argument("--eval-rows", type=int, default=8, help="held-out sentences in 
 ap.add_argument("--eval-no-audio", action="store_true",
                 help="--eval-only: skip writing held_*.wav into the run dir. Metrics are unchanged; use this "
                      "for a large metric-only check (e.g. --eval-rows 600) that must not write to checkpoints/")
+ap.add_argument("--ignore-unlisted-corpora", action="store_true",
+                help="skip corpus directories whose voice is not in --voices instead of failing. Needed to run a "
+                     "2-voice experiment while a 3-voice corpus is on disk; every skipped directory is printed.")
 ap.add_argument("--allow-voice-mismatch", action="store_true", help="do not enforce bucket -> voice-row consistency")
 ap.add_argument("--style-grad-window", type=int, default=200, help="steps averaged for the per-row style gradient norms (风1 gate uses 200)")
 ap.add_argument("--assert-style-grads", action="store_true", help="fail at the end unless every style row has a >0 gradient and the rows are distinct")
@@ -140,7 +143,13 @@ def shard_list():
     for d in dirs:
         sh = sorted(glob.glob(os.path.join(d, "shard_*.pt")))[:A.shards]
         if sh:
-            out.append((hotstart.bucket_of(d), hotstart.voice_row_for_dir(d, VOICES), sh))
+            try:
+                row = hotstart.voice_row_for_dir(d, VOICES)
+            except SystemExit:
+                if not A.ignore_unlisted_corpora: raise
+                print(f"  SKIP corpus {os.path.basename(d)} (voice not in --voices, --ignore-unlisted-corpora)", flush=True)
+                continue
+            out.append((hotstart.bucket_of(d), row, sh))
     return out
 
 

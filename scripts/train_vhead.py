@@ -45,6 +45,14 @@ ap.add_argument("--lr-restart", type=float, default=0.0,
 ap.add_argument("--lr-kick", type=int, default=200); ap.add_argument("--lr-hold", type=int, default=500)
 ap.add_argument("--lr-decay", type=int, default=100)
 ap.add_argument("--gan", action="store_true"); ap.add_argument("--gan-weight", type=float, default=1.0); ap.add_argument("--fm-weight", type=float, default=2.0)
+ap.add_argument("--rel-gan", action="store_true",
+                help="replace the per-sample LSGAN objective with a RELATIVISTIC one (D judges real-vs-fake by the "
+                     "difference of its own scores) plus an R1 zero-centred gradient penalty on real samples. "
+                     "Rationale: our adversarial stage is only 3k steps, and relative objectives buy quality per step "
+                     "(T-PRLSGAN: better PESQ/MCD/MOS across five vocoders, lower MOS variance). Discriminators are "
+                     "never exported, so this costs 0 bytes; only training time. Default off = byte-identical to before.")
+ap.add_argument("--r1-weight", type=float, default=10.0, help="R1 gamma (only with --rel-gan)")
+ap.add_argument("--r1-every", type=int, default=7, help="apply the R1 penalty every N steps (0 = never)")
 ap.add_argument("--mel-weight", type=float, default=3.0,
                 help="weight of the mel+stft losses when --gan (default 3; upstream default 45 is a pit, AGENTS.md 坑2)")
 ap.add_argument("--init-from", default="", help="vhead checkpoint to start from (fresh optimiser)")
@@ -74,6 +82,9 @@ ap.add_argument("--feat-ckpt", default="",
 ap.add_argument("--feat-preset", default="s+mlp", help="TextStudent preset of --feat-ckpt")
 ap.add_argument("--held-rows", type=int, default=200, help="held-out rows per bucket (upstream fixed 200)")
 ap.add_argument("--eval-rows", type=int, default=8, help="held-out sentences in the DTW eval (spread over buckets)")
+ap.add_argument("--ignore-unlisted-corpora", action="store_true",
+                help="skip corpus directories whose voice is not in --voices instead of failing. Needed to run a "
+                     "2-voice experiment while a 3-voice corpus is on disk; every skipped directory is printed.")
 ap.add_argument("--allow-voice-mismatch", action="store_true", help="do not enforce bucket -> voice-row consistency")
 ap.add_argument("--style-grad-window", type=int, default=200, help="steps averaged for the per-row style gradient norms (风1 gate uses 200)")
 ap.add_argument("--assert-style-grads", action="store_true", help="fail at the end unless every style row has a >0 gradient and the rows are distinct")
@@ -100,7 +111,13 @@ def shard_list():
     for d in dirs:
         sh = sorted(glob.glob(os.path.join(d, "shard_*.pt")))[:A.shards]
         if sh:
-            out.append((hotstart.bucket_of(d), hotstart.voice_row_for_dir(d, VOICES), sh))
+            try:
+                row = hotstart.voice_row_for_dir(d, VOICES)
+            except SystemExit:
+                if not A.ignore_unlisted_corpora: raise
+                print(f"  SKIP corpus {os.path.basename(d)} (voice not in --voices, --ignore-unlisted-corpora)", flush=True)
+                continue
+            out.append((hotstart.bucket_of(d), row, sh))
     return out
 
 
@@ -276,6 +293,35 @@ def spec_losses(y, t):
         Y = torch.stft(y, n, n // 4, window=w, return_complex=True).abs(); T = torch.stft(t, n, n // 4, window=w, return_complex=True).abs()
         ls = ls + (T - Y).norm() / T.norm().clamp_min(1e-5) + F.l1_loss(torch.log(Y.clamp_min(1e-5)), torch.log(T.clamp_min(1e-5)))
     return lm, ls / len(SZ)
+
+def _softplus(x): return F.softplus(x)
+
+
+def d_loss_rel(D, real, fake):
+    """Relativistic (average) discriminator loss: D scores real and fake RELATIVE to each other, so the
+    objective cannot be satisfied by shifting all scores. Symmetric softplus form, per sub-discriminator."""
+    loss = 0
+    for (r, _), (f, _) in zip(D(real), D(fake.detach())):
+        loss = loss + _softplus(-(r - f.mean())).mean() + _softplus(-(f - r.mean())).mean()
+    return loss
+
+
+def g_loss_rel(D, real, fake):
+    """Generator side of the same objective (+ feature matching, unchanged)."""
+    adv, fm = 0, 0
+    for (r, rf), (f, ff) in zip(D(real), D(fake)):
+        adv = adv + _softplus(-(f - r.mean().detach())).mean()      # only this term depends on G
+        fm = fm + sum(F.l1_loss(a, b.detach()) for a, b in zip(ff, rf)) / len(ff)
+    return adv, fm
+
+
+def r1_penalty(D, real):
+    """Zero-centred gradient penalty on REAL samples (R3GAN/R1). Needs graph-enable on `real`."""
+    x = real.detach().requires_grad_(True)
+    outs = D(x)
+    g = torch.autograd.grad(sum(o.sum() for o, _ in outs), x, create_graph=False)[0]
+    return 0.5 * g.pow(2).flatten(1).sum(1).mean()
+
 
 model = VDecoder(head=A.head, dim=A.dim, blocks=A.blocks, n_voices=len(VOICES))   # CPU first (hotstart compares tensors)
 HREP = None
@@ -463,6 +509,10 @@ def probe_voices(model):
 if A.probe_voices:
     VOICE_PROBE = probe_voices(model)
 if A.eval_only: print(json.dumps(evaluate())); sys.exit()
+if A.rel_gan and not A.gan:
+    raise SystemExit("--rel-gan replaces the adversarial objective, so it needs --gan")
+if A.gan:
+    print(f"GAN objective: {'RELATIVISTIC (softplus pair) + R1 gamma ' + str(A.r1_weight) + ' every ' + str(A.r1_every) + ' steps' if A.rel_gan else 'LSGAN (per-sample, upstream)'}", flush=True)
 print(f"{sum(p.numel() for p in model.parameters()) / 1e6:.2f}M params (head {sum(p.numel() for p in model.head.parameters()) / 1e6:.2f}M), "
       f"{model.style.shape[0]} voices, device {DEV}", flush=True)
 model.train(); t0 = time.time(); s0 = step; log = open(os.path.join(RUN, "log.jsonl"), "a")
@@ -515,8 +565,16 @@ while step < A.steps:
     y = model(asr, F0, N, c0=c0, voice=voice)          # <-- per-row timbre, wired through
     lm, ls = spec_losses(y, au)
     if A.gan:
-        ld = d_loss(D, au, y); optD.zero_grad(); ld.backward(); optD.step()
-        adv, fm = g_loss(D, au, y); loss = A.mel_weight * (lm + ls) + A.gan_weight * adv + A.fm_weight * fm
+        if A.rel_gan:
+            ld = d_loss_rel(D, au, y)
+            if A.r1_every and step % A.r1_every == 0:
+                ld = ld + A.r1_weight * r1_penalty(D, au)
+            optD.zero_grad(); ld.backward(); optD.step()
+            adv, fm = g_loss_rel(D, au, y)
+        else:
+            ld = d_loss(D, au, y); optD.zero_grad(); ld.backward(); optD.step()
+            adv, fm = g_loss(D, au, y)
+        loss = A.mel_weight * (lm + ls) + A.gan_weight * adv + A.fm_weight * fm
     else: loss = lm + ls
     if A.phase_weight > 0: lp = phase_loss(au); loss = loss + A.phase_weight * lp
     if A.flat_weight > 0: lf = flat_loss(y, au); loss = loss + A.flat_weight * lf
