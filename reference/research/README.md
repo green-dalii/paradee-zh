@@ -37,3 +37,4 @@
 | [reading-prize.md](reading-prize.md) | **读音通道收益上界实测**：0.15–0.18 pp CER，`为` 一个字拿走 98 %；最小对测试 ASR 81.2 % 听不出；读音是共模 → 不改变 `+1 pp` 相对门 | 上界 **0.15–0.18 pp**（CI 0.086–0.249）；93.1 % 错是声调-only；`为` S1 **52/85=61.2 %**；配对 CER ±0.59 pp | `.tmp/bench/prize/{a_classify,b_arith,c_minpair}.py` |
 | [training-headroom.md](training-headroom.md) | **训练还能不能提升上限**：配方对比 + 配对 CER + 教师可行性 | 文本端 **1.00×** 论文配方、数据 **1.90×**；zh CER 差 **0.167 pp 不存在**（p=1.00）；前端贡献上界 **0.15–0.18 pp**；教师代价链 **13.9 h** | `.tmp/bench/ceiling/paired_cer.py` |
 | [harmonic-band-profile](harmonic-band-profile.md) | 谐波对比度的**分频带**剖面：我们缺的不是"2 kHz 以上"，而是 **1–2 kHz**（en −0.61 / zh −0.27 / cs −0.24）；≥5 kHz 教师自己≈0，`\|gap\|` 的高频部分是噪声 → 文献的"2–8 kHz 子带判别器"在本栈给错方向 |
+| [p2-silence-trim](p2-silence-trim.md) | P2 静音整形 = **NO-GO**：裁到 80/250 ms 让 UTMOS −0.040（三桶同向、511/600 变差、地板 3.6×）；产品价值需换口径证明 |
