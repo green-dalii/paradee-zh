@@ -397,7 +397,7 @@
   （`ZHFrontend.__init__` 的 `large_pinyin.load()` 会覆盖补丁）；保住 wèi 的多字用法（因为/为了/为此/为何 + 为人民/为着/为他…）。
 - 契约：`--selftest` 断言 len / `/` 数 / 标点位置与原版逐字相同；60 句语料 changed=10、0 违例；3000 句 changed=442 = **14.73%**、0 违例。
 - `scripts/paradee_zh.py`：`PARADEE_ZH_READING_REV=1` 时启用，**默认关闭**（交付行为不变，直到端到端 A/B 通过）。
-- 与 [AGENTS §8.1](AGENTS.md#state-r8) 同步：Tier 1 已落地，但**打开它之前必须先过 A/B**。
+- 与 [AGENTS §8.1](AGENTS.md#state-opt) 同步：Tier 1 已落地，但**打开它之前必须先过 A/B**。
 
 ### eval（R2 → REJECT：解码器适配学生特征这条路两次都失败，2026-11-14 18:05）
 - R2（v1.0 解码器热启动 + 学生特征 + **保留对抗损失** 1500 步）跑完 600 句：四条预注册规则里

@@ -149,7 +149,7 @@ bash scripts/run_m2_corpus.sh                 # 加 --dry-run 只做 G2P/OOV/长
 $PY scripts/merge_teacher_shards.py --raw data/teacher_raw --out data/teacher
 
 # 3) 文本端（热启动 + 双音色；G0/G1 必带两个断言开关）
-$PY scripts/train_text.py s+mlp --steps 10000 --bs 32 \
+$PY scripts/train_text.py s+mlp --steps 8000 --bs 32 \
     --voices "$($PY scripts/voices.py | awk '/^--voices/{print $2}')" \
     --init-hot hf/paradee13/text_side.pt \
     --probe-voices --assert-style-grads --tag _zh_en

@@ -1,0 +1,34 @@
+# 数据安全审计（2026-11-16 01:20，route-audit）
+
+## 1. 结论：**没有数据事故**
+
+`checkpoints/vh_zh_en_v3stub/last.pt` **从未被删除**（inode=123724542，birth=mtime=ctime=2026-11-15 11:32:25/26，14,644,790 B，内部 step=3000、3 行 style）。
+
+E-V2 在 00:29:43 报 "missing" 的真因是**路径 bug**（今晚第三次同型）：
+`.tmp/bench/v2/ev2_run.sh:19` 写 `cd "$(dirname "$0")/../.."`，脚本在 `.tmp/bench/v2/` 上退两级只到 `.tmp`；
+于是 `[ -f checkpoints/... ]` 检查的是 `.tmp/checkpoints/...`。铁证：`.tmp/.tmp/` 的 birth = 00:29:43，
+其 `logs/ev2.log` 全文只有那一行 ABORT。已修（改 `../../..`）。
+
+## 2. 能删/覆盖 `checkpoints/` 的调用链（全仓 grep，无 glob、无 find -delete）
+
+| 脚本 | 行为 | 默认目标 | 风险 |
+|---|---|---|---|
+| `run_m4_stage2.sh:29-31` | `rm -rf checkpoints/vh$TAG` | `_zh_en_gan` = **v1.0 交付解码器** | 手跑默认参数 = 高危；chain 调用时传 `${TAG}_gan` 安全 |
+| `run_m4_student_feat.sh:38-41` / `run_r2_gan_feat.sh:50-53` | 同上 | `_zh_en_sf` / `_zh_en_r2`（两次 REJECT 的证据） | 重跑即删 |
+| `run_m6_export.sh:40,113-120` | `rm -rf staging`；成功后把 `models/paradee_zh_en` 移成 `.bak` 再上位 | **交付目录** | 默认 `DEC=vh_zh_en_gan`（row1=zf_002）而 config 已是 zf_023，只断言顺序字符串、不断言 ckpt 自带 voices → **会把 zf_002 贴 zf_023 标签并覆盖交付** |
+| `run_m4_vhead.sh:59-71` | 不 rm 但硬编码 `--tag _zh_en` | `vh_zh_en`,`vh_zh_en_gan` | `train_vhead.py:123` resume 优先于 `--init-from` → **改写** v1.0 产物 |
+
+## 3. 不可再生清单（夜链期间禁碰）
+
+- **A 级唯一证据**：`checkpoints/baseline_v1.0/*`（sha256 冻结）、`models/paradee_zh_en/*`、各实验 ckpt
+  （`vh_zh_en_gan3`/`vh_zh_en_pr`/`vh_ph_*`/`vh_seg128`/`vh_zh_en_flat`/`vh_zh_en_sf`/`vh_zh_en_r2`/`vh_rel_*`/`vh_style_zf023`/`vh_zh_en_v3stub`）、
+  `out/eval|reports|listen|analyze/**`、`data/teacher/**`、`.tmp/bench/**` 的 verdict/json。
+- **B 级 <5 min 可重建**：`vh_zh_en_v3stub`（`build_decoder3.py` 固定 seed，位级可复现）、`hotstart_pair`、`data/config_zh.json`（3 行副本 `.tmp/cfg3_keep.json`）。
+- **C 级 cp 恢复**：`text_s+mlp_zh_en` ← baseline `text_side.pt`；`vh_zh_en_gan` ← baseline `decoder.pt`（sha256 实测相同）。
+- **D 级需重训**：`vh_zh_en`(1.8 h)、文本端(5.3 h)、各 GAN(0.5–3 h)。
+
+## 4. 对"并行"的操作结论
+
+1. 只读/静态分析随便跑；2. 不启 MPS trainer/eval（chain 随后自己起）；3. **不跑** `run_m4_vhead.sh` / `run_m4_stage2.sh` /
+   `run_m4_student_feat.sh` / `run_r2_gan_feat.sh` / `run_m6_export.sh` 的**默认参数**（会删/覆盖 v1.0）；
+4. E-V2 可补（`cp .tmp/cfg3_keep.json data/config_zh.json` → `build_decoder3.py` → 修好的 `ev2_run.sh`），但必须在 chain 起 trainer 前。
