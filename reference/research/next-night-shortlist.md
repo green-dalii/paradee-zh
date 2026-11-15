@@ -27,8 +27,14 @@ titl-deepdive 读一手论文（Table 5）+ 训练代码后分解：
 | + stage-1 谱损失 20k→50k（其中 20k 是 warm restart） | 4.414 | +0.043 |
 | + GAN3 **5k→30k**（final recipe） | 4.467 | +0.053 |
 
-→ **配方 1 %，步数 99 %**。且我们自己的配置只有 **stage1 20k + GAN3 3k**，而 vendor 配方是 **40k + 15k**
-（`run_m4_vhead.sh` / `run_m4_stage2.sh` 的相对路径即证据）——**我们只跑了 vendor 预算的一半**。
+→ **配方 1 %，步数 99 %**。且我们自己的配置只有 **stage1 20k + GAN3 3k**，而 vendor v1.1 配方是 **40k + 15k**
+（权威出处 `vendor/paradee/training/README.md:77,79`；我们脚本自己写的是 20k/10k/3k，`run_m4_vhead.sh:59`、`run_m4_stage2.sh:20`）
+——**我们只跑了 vendor 预算的 1/2 与 1/5**。
+
+recipe-gap 的逐参数对账（`--mel-weight 3` / `--harm-weight 2` / `--mod-weight 5` / lr 2e-4+warmup 500 / seg 64 / shards 999 /
+MPD+MRD 判别器 / LSGAN / 无 EMA）**全部就是 vendor 自己的值**——我们**没有偷偷改过任何默认值**，故 zh 的 0.24 缺口不能归给配方。
+两个结构性差异：① 每桶只覆盖 **13.7 epoch（vendor 53，差 3.9×）**；② 起点是 v1.3 热启动，vendor 是 `dec_A_gan3`（血统不同，未知）。
+术语澄清：**warm restart（在已冷却权重上重热）是复现论文 Table 5 那行的正确形状**；"直接跑满 40k"是另一个实验（模型与 Adam 状态都不同）。
 
 三条"不可移植/不需要"（已核）：
 1. **显式 inverse-STFT 头蒸馏**：论文前提是 "the student's generator has exactly the same head"。
@@ -47,10 +53,11 @@ titl-deepdive 读一手论文（Table 5）+ 训练代码后分解：
 | **3** | **P2 静音整形（推理期）** | UTMOS ±0，段落时长 **−8.7 %**（实测 600 句：3902.5→3563.3 s；头部均值 80 ms、尾部均值 365 ms、最大 565 ms） | **0 GPU h** | 纯波形后处理；产品侧直接可感（首尾死气） | body 字/秒 p50 变 ≤0.1；zh CER 不劣 0.1 pp；配对 UTMOS ≥ −0.02；20 句抽听无截断 |
 | **4** | **E-V3：style_dim 16→64（零填充，函数保持）+ 只训 style 行** | 把"冻结网络表达不了 zf_023"从**条件容量**侧排除 | **1.8 h** | E-V2 的 0.754 只否证"16 维行 + SGD"；64 维零填充第 0 步**逐位等于 v1.0**（自检 `max|\|Δw\|\| < 1e-6`），是干净的容量变量 | CAM++ ratio ≥ 0.90 → 行优化可行；≤ 0.80 → 才允许加宽 trunk |
 | **5** | **GAN10（recon×10）5k 前置** | 论文 +0.014 | 4.3 h | 全仓 `--mel-weight` 只有 3（和历史 45），**从没跑过 10** | 同 1 的主/不劣门；且曲线必须 谱点 → gan10 单调 |
-| **6** | **GAN3 长程 fresh cosine（10k）** | 我们的 GAN 边际 1k→3k = **+0.068**，但 3k→6k≈0 是在 lr→0 尾巴上量的（不合法起点）；fresh cosine 10k 未测 | **8.6 h** | 与"对抗延长"实验的关键差异：那条是 resume 已跑完的 run（lr 已≈0） | ΔUTMOS ≥ +0.03 且单调；否则判"GAN 预算已吃满"并关线 |
-| 7 | harm_loss **频带加权**（1–2 kHz ×5，>4 kHz ×0）+ λ 2→8 | \|gap\| −15 %，UTMOS ±0.01 | 1.3 h | 现等权 8 带，缺口 93 % 在 1–2 kHz；**但** flat 损失前科说明"统计量损失可能推不动"，须先由 #8 归因 | \|gap\| ≤ 0.099（噪声地板 0.001 → 17σ）且 UTMOS zh ≥ −0.01 |
+| **6** | **GAN3 长程 fresh cosine（8k，8.6→9.5 h 按 3.42 s/步实测）** | 我们的 GAN 边际 1k→3k = **+0.068**，但 3k→6k≈0 是在 lr→0 尾巴上量的（不合法起点）；fresh cosine 10k 未测 | **8.6 h** | 与"对抗延长"实验的关键差异：那条是 resume 已跑完的 run（lr 已≈0） | ΔUTMOS ≥ +0.03 且单调；否则判"GAN 预算已吃满"并关线 |
+| ~~7~~ | ~~harm_loss 频带加权（1–2 kHz ×5）~~ **撤回 00:25** | — | — | 目标本身是伪影：1–2 kHz 缺口 85–95 % 来自掩码/F0（F0 误差 109–169 音分 vs 掩码容差 20 音分），真值 ≤1 dB | 由 §4c 的 P-L1/L2/L3 取代 |
 | 8 | **谐波路径反事实消融**（head 的 `gb`/`gn`/`a` 逐项置零，纯推理期） | 诊断：一句决定 1–2 kHz 是"损失指错地方"还是"容量" | 0.7 h | 不改损失、不改权重，只做反事实；与 E1b（改损失）正交 | gb=0 或 gn=0 使 \|gap\| ≥ 30 % → 进 #7；< 10 % → 判容量，改走 #4/加宽 |
 | 9 | 1–2 kHz **子带判别器** | \|gap\| −15 %，UTMOS +0~0.02 | 3.5 h | 文献是 2–8 kHz；我们实测缺口在 1–2 kHz | 同上；**且 E2 若 CLOSE，不允许再叠第二个判别器改动** |
+| ~~9~~ | ~~1–2 kHz 子带判别器~~ **撤回 00:25** | — | — | 同上：会去优化一个不存在的缺口 | 同上 |
 
 ## 3. 明确不做（本次新增，附理由）
 
@@ -87,6 +94,21 @@ $PY scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft --harm-wei
 - **重复文件必须去重**：`flat` ≡ `gan`、`gan3/step3000` ≡ `gan/step3000`、`baseline/*` ≡ `last.pt`（sha256 相同）——否则隐性双倍权重。
 - **`--train-style-row` 产物不能当成员**：非 style 键 138/138 逐字节相同（trunk 0 位移），平均只会破坏 row2 语义。
 - **评估陷阱**：`data/config_zh.json` 现为 3 音色 → `make_eval_set` 的 `n_voices=len(voices)` 会让 2 行 ckpt **shape mismatch**；草案已写死 `--voices en_af_heart,zh_zf_002`。另：`make_eval_set` 的噪声种子按**序号**而非句子 → soup 臂之间噪声不配平，**只信配对 CI 下界**。
+
+## 4c. 谐波仪器修正（P-L 系列，2026-11-16 00:25）
+
+发现（[harmonic-band-profile](harmonic-band-profile.md) §6 勘误）：1–2 kHz “缺口” 85–95 % 是**掩码/F0 伪影**，
+真值 ≤1 dB；`train_vhead.harm_loss` 用的是同一条错位映射（帧配窗口起点的 F0，错 1024 采样 = 42.7 ms；
+掩码宽度在 1–2 kHz 只容 20 音分，而 tracker F0 误差 109–169 音分）。
+
+| 任务 | 内容 | 成本 | 判据 |
+|---|---|---|---|
+| **P-L1** | `harm_metric.py` 改窗口中心 + 逐帧 F0 精修；输出 published / corpus / refined 三口径 | 20 min CPU | 回归自检必须复现 gap_pub（−0.57/−0.25/−0.42）与 gap_truth（−0.08/0.00/−0.12） |
+| **P-L2** | 修 `train_vhead.harm_loss` 同一条映射 → 700 步热 lr 探针 A/B | 50 min GPU | 修好指标后 gap 不复原 **且** 配对 UTMOS CI ≥ 0；若无变化 → **删掉该损失** |
+| **P-L3** | 只把 `gn` 在 1–2 kHz 降 3 dB 后重渲染 60 句 | 20 min CPU | 指标改善 ≥0.05 且谱平坦度差 ≤0.01 且 UTMOS 不降 |
+
+**E1b（相位损失）从 CLOSE 降级为 UNKNOWN**：那条零结果是在伪影主导的仪器上测的（“相位不改幅度谱”的量纲论证仍成立，
+但“实验证明相位损失无用”不成立）。
 
 ## 5. route-audit 的口径问题（必须修，否则会继续误导预算）
 
