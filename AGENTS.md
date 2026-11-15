@@ -106,7 +106,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_g3_eval.sh` | **G3 一条命令**：评测集 → 全指标（DTW/CER/UTMOS/CAM++/混读/声调）→ 试听包 → PASS/FAIL 判定 | `N=100` 可缩规模；`SET=` 换目录 |
 | `verify_artifact.sh` | **交付验收一条命令**：体积门 ≤9 MB → G4 金句 → G4 G2P → **中文 CER** → UTMOS → RTF（1T ≥25× + 2T ≥40×） | `ONNX=` 指向任意产物；RTF 必须空载测 |
 | `run_m6_export.sh` | **M6 一把过**：导出到 staging → 体积门 → G4 金句 → G4 G2P → RTF；全过才 `mv` 上位 | 交付用；`NO_INT8=1` 只出 fp32 |
-| `paradee_zh.py` | 纯 onnxruntime 中英运行时（中文 G2P + en_callable + OOV 断言 + 时间戳）；含 `normalize_text()`（货币/千分位/ISO 日期）与句级流式 `stream()`（首包 645→121 ms）；`PARADEE_ZH_READING_REV=1` 开读音修订（模块，无 argparse） | 部署 |
+| `paradee_zh.py` | 纯 onnxruntime 中英运行时（中文 G2P + en_callable + OOV 断言 + 时间戳）；含 `normalize_text()`（货币/千分位/ISO 日期/**符号·电话号·工单号·区间·时刻**）与句级流式 `stream()`（首包 645→121 ms）；`PARADEE_ZH_READING_REV=1` 开读音修订（模块，无 argparse） | 部署 |
 | `make_eval_set.py` | 用 held-out 句合成 student/teacher 对 + `manifest.jsonl`（`--dec teacher` 走底噪，`--dec CKPT` 走 G2/G3） | 每个门先跑它 |
 | `eval_report.py` | 一把跑完 DTW/CER/UTMOS/CAM++/Whisper-混读/声调，输出 `report.md` + 逐项 PASS/FAIL | G1/G2/G3 验收 |
 | `run_g1_then_m4.sh` | 看门狗：M3 结束 → G1 报告 → M4（vhead 两阶段）+ G2 报告 | 无人值守主链 |
@@ -115,7 +115,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_m4_student_feat.sh` | **M4 stage 3**：vhead 改吃文本端自己预测的特征（`--feat-ckpt`） | **已 REJECT**，见 [ROADMAP §3](ROADMAP.md) 实验线 + [stage3 证据](reference/research/stage3-cascade-experiment.md) |
 | `g2p_consistency.py` | **G4 端侧 G2P 一致性门**：训练期 KPipeline vs 部署期运行时逐字符比对；`--reading-rev` 让两条路径都带读音修订 | 已 PASS（n=100） |
 | `plot_training.py` | 训练看板：解析 stdout → `out/reports/dashboard/index.html`，`--watch 300` 实时刷新 | 看曲线 |
-| `golden_check.py` + `golden_zh_en.json` | **G4 金句回归**：**27 句**（中/英/混读/数字/多音字/儿化/**小数·货币·ISO日期**）× G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频；`--with-asr` 加 CER/召回 | 每次导出必跑；训练期与部署期两侧都过 `normalize_text()` |
+| `golden_check.py` + `golden_zh_en.json` | **G4 金句回归**：**32 句**（中/英/混读/数字/多音字/儿化/**小数·货币·ISO日期**）× G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频；`--with-asr` 加 CER/召回 | 每次导出必跑；训练期与部署期两侧都过 `normalize_text()` |
 | `zh_seg.py` | 中文分词韵律：`merge_single_syllable_runs()`（P3 用；模块，无 argparse） | 结论=不启用，见 [data-eval §G](reference/research/data-eval.md) |
 | `cs_cer_split.py` | **CER 按书写系统拆分**：汉字部分 / 拉丁部分 / 整体，逐桶逐臂；torch-free + `--self-test` | 混读归因，见 [why-cs-beats-teacher](reference/research/why-cs-beats-teacher.md) |
 | `check_teacher.py` | 教师侧自检：音色/仓库/lang_code/OOV 是否与 config 一致 | 换音色后先跑 |

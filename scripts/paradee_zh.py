@@ -97,12 +97,18 @@ def split_sentences(text):
 
 
 # --- text normalisation ---------------------------------------------------------------------------
-# Three input patterns the Mandarin G2P gets measurably wrong (runtime-contract-audit.md, §5):
-#   currency   "¥1,280"  -> OOVError today (the symbol has no phonemes; a loud failure, but a failure)
+# Input patterns the Mandarin G2P gets measurably wrong (runtime-contract-audit.md §5, §11):
+#   currency   "¥1,280"  -> OOVError (the symbol has no phonemes; a loud failure, but a failure)
 #   thousands  "1,280"   -> read as "one ... 280" (the comma survives into the phoneme stream)
 #   ISO dates  "2024-03-05" -> "2024" + "negative three" + "negative five"
-# All three are rewritten here into forms the G2P already reads correctly ("1280元", "2024年3月5日").
+#   symbols    "-5℃"/"3×5"/"≈20" -> OOVError on ℃ ‰ ≤ ≥ ≈ × ÷ or a wrong reading
+#   phone/IDs  "13800138000", "010-6234-5678" -> read as 一百三十八亿… instead of digit by digit
+#   ranges     "3-5天" -> "三负五" (hyphen read as a minus sign)
+#   clock      "9:30" -> the colon is dropped
+# Each is rewritten into a form the G2P already reads correctly ("1280元", "2024年3月5日",
+# "负5摄氏度", "13800138000" digit-by-digit, "3到5天", "9点30分").
 # Ordinary Chinese/English text is returned byte-identical, so this cannot change existing behaviour.
+# NOTE: the corpus generator wraps its G2P with this same function, so a future corpus rebuild shares it.
 _CURRENCY = {"HK$": "港元", "US$": "美元", "¥": "元", "￥": "元", "$": "美元", "€": "欧元", "£": "英镑"}
 _NUM = r"\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?"
 _ISO_DATE = re.compile(r"(?<!\d)(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?!\d)[ \t]*")
@@ -110,13 +116,38 @@ _THOUSANDS = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
 _CURRENCY_NUM = re.compile("(" + "|".join(re.escape(k) for k in sorted(_CURRENCY, key=len, reverse=True)) + r")\s*(" + _NUM + ")")
 
 
+_SYMBOLS = {"℃": "摄氏度", "℉": "华氏度", "‰": "千分之", "°": "度", "×": "乘以", "÷": "除以",
+            "≈": "约", "≤": "小于等于", "≥": "大于等于", "±": "正负", "→": "到", "～": "到", "~": "到"}
+_SYMBOLS_RE = re.compile("|".join(re.escape(k) for k in sorted(_SYMBOLS, key=len, reverse=True)))
+_CN_DIGIT = "零一二三四五六七八九"
+# identifier-like digit runs: a phone/order number is read digit by digit, a quantity is not.
+_PHONE_GROUPS = re.compile(r"(?<![\d.])0?\d{2,4}(?:-\d{3,5}){1,3}(?![\d.])")   # 010-6234-5678, 400-800-1234
+_LONG_DIGITS = re.compile(r"(?<![\d.])\d{10,}(?![\d.])")                       # 13800138000, 20240305001
+_RANGE = re.compile(r"(?<=\d)\s*[-–—]\s*(?=\d)")                               # 3-5 -> 3到5 (after phones)
+_NEGATIVE = re.compile(r"(?<![\d.\w])-(?=\d)")                                  # -5 -> 负5
+_CLOCK = re.compile(r"(?<!\d)(\d{1,2}):(\d{2})(?![\d:])")                       # 9:30 -> 9点30分
+
+
+def _digit_by_digit(m):
+    return "".join(_CN_DIGIT[int(c)] for c in m.group(0) if c.isdigit())
+
+
 def normalize_text(text):
-    """Rewrite the three patterns above into what the G2P reads correctly; everything else is untouched."""
-    if not any(c in text for c in "¥￥$€£") and "," not in text and not _ISO_DATE.search(text):
+    """Rewrite the patterns above into what the G2P reads correctly; everything else is untouched."""
+    if (not any(c in text for c in "¥￥$€£") and "," not in text and not _ISO_DATE.search(text)
+            and not _SYMBOLS_RE.search(text) and not _PHONE_GROUPS.search(text)
+            and not _LONG_DIGITS.search(text) and not re.search(r"\d\s*[-–—]\s*\d", text)
+            and not re.search(r"(?<![\d.\w])-\d", text) and not _CLOCK.search(text)):
         return text                                         # fast path: nothing to do
     text = _ISO_DATE.sub(lambda m: f"{m.group(1)}年{int(m.group(2))}月{int(m.group(3))}日", text)
     text = _CURRENCY_NUM.sub(lambda m: m.group(2).replace(",", "") + _CURRENCY[m.group(1)], text)
-    return _THOUSANDS.sub("", text)
+    text = _THOUSANDS.sub("", text)
+    text = _SYMBOLS_RE.sub(lambda m: _SYMBOLS[m.group(0)], text)
+    text = _PHONE_GROUPS.sub(_digit_by_digit, text)         # before the range rule: a phone's '-' is not a range
+    text = _LONG_DIGITS.sub(_digit_by_digit, text)
+    text = _CLOCK.sub(lambda m: f"{m.group(1)}点整" if m.group(2) == "00" else f"{m.group(1)}点{m.group(2)}分", text)
+    text = _RANGE.sub("到", text)
+    return _NEGATIVE.sub("负", text)
 
 
 class OOVError(AssertionError):

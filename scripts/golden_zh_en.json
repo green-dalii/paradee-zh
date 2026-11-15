@@ -135,6 +135,31 @@
    "id": "zh_thousands",
    "voice": "zh",
    "text": "一共1,280元，比去年多了25.99%。"
+  },
+  {
+   "id": "zh_phone",
+   "voice": "zh",
+   "text": "客服电话 010-6234-5678，工作时间九点到六点。"
+  },
+  {
+   "id": "zh_order_no",
+   "voice": "zh",
+   "text": "订单号 20240305001 已经发货了。"
+  },
+  {
+   "id": "zh_range",
+   "voice": "zh",
+   "text": "预计 3-5 天到货。"
+  },
+  {
+   "id": "zh_temperature",
+   "voice": "zh",
+   "text": "明天最低气温 -5℃，注意保暖。"
+  },
+  {
+   "id": "zh_symbol_math",
+   "voice": "zh",
+   "text": "3×5 等于 15，增长 ≥ 20%。"
   }
  ]
 }
