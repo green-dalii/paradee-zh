@@ -85,7 +85,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `make_configs.py` | 从两份教师 config 生成 `data/config_zh.json` / `config_en.json` / `vocab_map.json` | 幂等，先跑它；`--zh-voice X` 换中文音色 |
 | `voices.py` | **音色/风格行/教师仓库的唯一口径**（torch-free）：`voice_spec()` / `teacher_refs()` / `bucket_glob()` / `bucket_lang()` | 换音色后跑 `--selftest`；见 §6.1 |
 | `prepare_corpus.py` | 句源：zh 12k / en 8k / cs 4k → `data/sents/*.json` | `--all` 或 `--zh/--en/--cs` |
-| `gen_teacher_multi.py` | 教师合成 → 分片；OOV 断言 + 按音素切句 + 断点续跑；`--reading-rev` 只用于未来重建语料 | 唯一允许的语料合成器 |
+| `gen_teacher_multi.py` | 教师合成 → 分片；OOV 断言 + 按音素切句 + 断点续跑；文本先过 `normalize_text(text, <桶语言>)`（**非 zh 桶必须原样**）| 唯一允许的语料合成器；**没有** `--reading-rev` 开关（R8 关闭，别再找）|
 | `merge_teacher_shards.py` | 并行进程的局部 shard → `data/teacher/<bucket>_<voice>/` 全局连续编号 | 合成后必跑 |
 | `run_m2_corpus.sh` | M2 驱动：4 进程 × 2 线程，按音频时长均衡 | 后台跑 ≈3.7 h |
 | `run_m2_voice.sh` | M2 换音色驱动：`bash scripts/run_m2_voice.sh zf_002`，重做 zh + cs 两桶并等 en 桶 | 契约同 `m2_driver.log` 的 `done ` 行 |
@@ -106,7 +106,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_g3_eval.sh` | **G3 一条命令**：评测集 → 全指标（DTW/CER/UTMOS/CAM++/混读/声调）→ 试听包 → PASS/FAIL 判定 | `N=100` 可缩规模；`SET=` 换目录 |
 | `verify_artifact.sh` | **交付验收一条命令**：体积门 ≤9 MB → G4 金句 → G4 G2P → **中文 CER** → UTMOS → RTF（1T ≥25× + 2T ≥40×） | `ONNX=` 指向任意产物；RTF 必须空载测 |
 | `run_m6_export.sh` | **M6 一把过**：导出到 staging → 体积门 → G4 金句 → G4 G2P → RTF；全过才 `mv` 上位 | 交付用；`NO_INT8=1` 只出 fp32 |
-| `paradee_zh.py` | 纯 onnxruntime 中英运行时（中文 G2P + en_callable + OOV 断言 + 时间戳）；含 `normalize_text()`（货币/千分位/ISO 日期/**符号·电话号·工单号·区间·时刻**）与句级流式 `stream()`（首包 645→121 ms）；`PARADEE_ZH_READING_REV=1` 开读音修订（模块，无 argparse） | 部署 |
+| `paradee_zh.py` | 纯 onnxruntime 中英运行时（中文 G2P + en_callable + OOV 断言 + 时间戳）；含 `normalize_text(text, lang)`（货币/千分位/ISO 日期/**符号·电话号·工单号·区间·时刻**；**按音色语言门控，非 zh 原样返回**）与句级流式 `stream()`（首包 645→121 ms）；`PARADEE_ZH_READING_REV=1` 开读音修订（模块，无 argparse） | 部署 |
 | `make_eval_set.py` | 用 held-out 句合成 student/teacher 对 + `manifest.jsonl`（`--dec teacher` 走底噪，`--dec CKPT` 走 G2/G3） | 每个门先跑它 |
 | `eval_report.py` | 一把跑完 DTW/CER/UTMOS/CAM++/Whisper-混读/声调，输出 `report.md` + 逐项 PASS/FAIL | G1/G2/G3 验收 |
 | `run_g1_then_m4.sh` | 看门狗：M3 结束 → G1 报告 → M4（vhead 两阶段）+ G2 报告 | 无人值守主链 |
@@ -115,11 +115,12 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_m4_student_feat.sh` | **M4 stage 3**：vhead 改吃文本端自己预测的特征（`--feat-ckpt`） | **已 REJECT**，见 [ROADMAP §3](ROADMAP.md) 实验线 + [stage3 证据](reference/research/stage3-cascade-experiment.md) |
 | `g2p_consistency.py` | **G4 端侧 G2P 一致性门**：训练期 KPipeline vs 部署期运行时逐字符比对；`--reading-rev` 让两条路径都带读音修订 | 已 PASS（n=100） |
 | `plot_training.py` | 训练看板：解析 stdout → `out/reports/dashboard/index.html`，`--watch 300` 实时刷新 | 看曲线 |
-| `golden_check.py` + `golden_zh_en.json` | **G4 金句回归**：**32 句**（中/英/混读/数字/多音字/儿化/**小数·货币·ISO日期**）× G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频；`--with-asr` 加 CER/召回 | 每次导出必跑；训练期与部署期两侧都过 `normalize_text()` |
+| `golden_check.py` + `golden_zh_en.json` | **G4 金句回归**：**34 句**（中/英/混读/数字/多音字/儿化/**小数·货币·ISO日期**/英文 `$`·区间）× G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频；`--with-asr` 加 CER/召回 | 每次导出必跑；训练期与部署期两侧都过 `normalize_text(text, lang)` |
 | `zh_seg.py` | 中文分词韵律：`merge_single_syllable_runs()`（P3 用；模块，无 argparse） | 结论=不启用，见 [data-eval §G](reference/research/data-eval.md) |
 | `cs_cer_split.py` | **CER 按书写系统拆分**：汉字部分 / 拉丁部分 / 整体，逐桶逐臂；torch-free + `--self-test` | 混读归因，见 [why-cs-beats-teacher](reference/research/why-cs-beats-teacher.md) |
 | `check_teacher.py` | 教师侧自检：音色/仓库/lang_code/OOV 是否与 config 一致 | 换音色后先跑 |
 | `run_m2_m3_chain.sh` | M2 收尾链：归并 → G0b → M3（**契约：`m2_driver.log` 必须有以 `done ` 开头的行**） | 无人值守 |
+| `run_v11_chain.sh` | **换音色一条命令**：配置切换 → 重做 zh/cs 语料 → G0b×3 → 文本端 8k → 解码器 20k+GAN 3k → G3 报告（全部 `TAG` 命名空间，不碰 v1.0 产物） | `ALLOW_CONFIG_SWITCH=1 bash scripts/run_v11_chain.sh`；有别的训练器在跑会拒绝启动；每阶段断言 checkpoint step；状态行 `v11_status.txt` |
 | `run_g2_report.sh` | **G2 一条命令**：评测集 → 全指标 → 试听包；`DEC=` / `SET=` / `TRAINLOG=` / `LISTEN=` 可覆盖 | 每次换解码器都跑 |
 | `run_stage3_accept.sh` | **stage 3 一把验收**：RTF → G2 重测 → 前后对比 → 四条预注册规则 → 通过才导出 | 已判 REJECT |
 | `compare_reports.py` | 两次 `eval_report` 的 before/after/verdict 表（带指标方向） | `--a/--b` 指两个 eval 目录 |
@@ -249,7 +250,8 @@ G0b 判 **p5/p95 是否落在分桶带内**：zh 实测 p5/p50/p95 = 3.87/4.32/4
   且增益**集中在最差 25 % 句子**（zh +0.090 vs +0.058，corr −0.17）。依据 [adversarial-budget](reference/research/adversarial-budget.md)。⚠️ **3k→5k 只再涨 +0.011、3k→6k 归零**，但**该延长段的 lr 是 1e-4→0**（末 1000 步 ≤1.3e-5）→ 这**不能**证明饱和，只证明「加在余弦尾巴上的预算无用」；v1.0 链同样在 `step==--steps`（lr=0）处交付，**从未在峰值 lr 上连训超过约 500 步**。TiTL 的 4.37→4.47 主因仍是它改了 stage-1 目标（teacher-in-the-loop 重渲染），不是步数。→ **P-R0 已跑（12:29）：峰值 lr 2e-4 上 700 步让 zh +0.0218、en +0.0116、cs −0.0027（G-B PASS），P-R1/P-R2 双 FAIL，且 400 步内饱和** → 「平台是调度造成的」**被否证**，可动空间 **≈0.02 上限**（G-C 要 0.05）→ **关线**。见 [plateau §9](reference/research/plateau-vs-local-minimum.md#pr0-result)。
 - **已修（运行时，零体积零 RTF）**：① `SENT_END` 把 ASCII 小数点当句末 → 数字句 CER **25.47 %→3.44 %**；② `normalize_text()` 修货币符号硬 OOV / 千分位（`268,000人` 原读"二百六十,零八人"）/ ISO 日期（原读"负三负五"），语料生成器同源；
   ③ 句级流式 `stream()`，首包 **645→121 ms**；④ `normalize_text()` 第二轮：**符号（`℃`×÷≈≤≥ 等，`-5℃` 原为硬 OOVError）/电话号/工单号/区间/时刻**。
-  金句门 **32 句**、两条 G2P 门全部 PASS（[runtime-contract-audit §11](reference/research/runtime-contract-audit.md)）。
+  金句门 **34 句**、两条 G2P 门全部 PASS（[runtime-contract-audit §11–§12](reference/research/runtime-contract-audit.md)）。
+- **2026-11-15 22:40 第五个运行时缺陷（英文侧被中文化）**：`normalize_text()` 不区分语言，而它的每条规则都产出中文字（`元/到/负/点`）→ en 桶 **24/8000 = 0.30 %** 句子被改写（`$ 31 million → 31美元 million`、`2013 - 2015 → 2013到2015`），**v1.0 交付产物的英文音色读这类句子就是错读**。已改成 `normalize_text(text, lang)`（非 zh 原样返回），部署端按**音色语言**、生成器按**桶语言**传参，金句 32→**34**（`en_currency`/`en_range`）锁死；`golden_check` PASS 34 句、`g2p_consistency` PASS。零体积零 RTF、**不需要重训**。见 [runtime-contract-audit §12](reference/research/runtime-contract-audit.md)。
 - **新发现**：交付模型**不确定** —— 同句两次调用可差 **0.38 UTMOS**（中位 0.12），成因 `RandomNormalLike`；**均值地板仍只有 ±0.011**，所以"单句听起来更好"不成立，A/B 必须成对多次。
   修法（未做，P4）：噪声导出成图输入 + 固定 seed。
 - **用户 2026-11-15 10:30 已拍板**：① ✅ 走 **stage-1 目标重渲染**（计划见 [stage1-target-rerender-plan](reference/research/stage1-target-rerender-plan.md)，判据写死 P-A~P-E）；② ✅ 做 **P4 确定性推理**（工程价值，非听感）；③ ⏳ 音色 2→6–8 **待拍板**（建议先 +1 音色最小验证；不推翻 D3）。

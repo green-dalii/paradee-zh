@@ -213,10 +213,18 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
 1. **E-V2（20 min）**：`--train-style-row 2 --lr 1e-2` 跑 500 步 → 测 CAM++ 相似度。
    ≥0.90 → 换音色可用"长行优化"（≈4 h）；≤0.80 → 必须全网络重训。
 2. **无论 E-V2 结果如何都做**：`make_configs.py --zh-voice zf_023` → `run_m2_voice.sh zf_023`（zh 12k + cs 4k，≈1.8 h）→ merge → G0b。
-3. 文本端 8k 步（`--voices en_af_heart,zh_zf_023 --ignore-unlisted-corpora`，热启动 v1.3 文本端）≈3.5 h。
-4. 解码器 stage1 20k + stage2 GAN 3k ≈4.5 h（不覆盖 `vh_zh_en_gan`）。
-5. 门：**CAM++ 学生 vs 教师 zf_023 ≥0.90**（v1.0 对 zf_002 是 0.974）+ G-B（同夜 100 句/桶成对）+ G3 600 句 + 导出/体积/RTF/G4 32 句。
+   **只重做 zh/cs 两个桶；en 桶与音色无关，原样沿用 v1.0 语料**（所以英文侧不会因这次换音色而变）。
+3. 文本端 **8000 步** bs 32（`--voices en_af_heart,zh_zf_023 --ignore-unlisted-corpora`，热启动 v1.3 文本端）——
+   **实测 2.39 s/步 ≈5.3 h**（早前手册写的"3.5 h"是乐观吞吐，以 checkpoint 步数/日志为准）。
+4. 解码器 stage1 **20k 步** bs 16 + stage2 GAN **3k 步** bs 8（实测 0.33 / 3.10 s/步 ≈4.4 h；不覆盖 `vh_zh_en*`）。
+5. 门：**CAM++ 学生 vs 教师 zf_023 ≥0.90**（v1.0 对 zf_002 是 0.974）+ G-B（同夜 100 句/桶成对）+ G3 600 句 + 导出/体积/RTF/G4 **34 句**。
 6. **A/B 音频**（与 P4 同一套、同噪声条件）→ 用户人耳 → PASS 则 **v1.1 交付**（`models/paradee_zh_en_v1.1/` + `baseline/v1.1_manifest.json`，v1.0 不动）；FAIL 则转 B。
+7. **一条命令跑完 2–5**：`ALLOW_CONFIG_SWITCH=1 bash scripts/run_v11_chain.sh`（带"别的训练器在跑就拒绝启动"、
+   `voices[1]` 断言、逐阶段 exit code + **checkpoint step 断言**、`v11_status.txt` 的 `done` 行；实测总时长 **≈11.5 h**）。
+
+**继承清单（回答"已验证的优化能不能留到 v1.1"）** → [v11-zf023-plan §9](reference/research/v11-zf023-plan.md#inherit)：
+运行时修复（normalize_text 两轮 / SENT_END 小数点 / 句级流式 / P4 确定性）**自动继承**（与权重无关）；
+语料侧继承 normalize_text（**zh 105 句 = 0.88%** 读法修正，cs 0 句；en 桶不重做）；**读音修订不启用**（R8 已关闭）。
 
 **不要再做（都已实测封死）**：对抗延长、峰值 lr 重加热、相位损失（量纲不可能）、训练片段加长、高带平坦度损失、接缝正则、int8 配置/QAT、读音消歧、best-of-N、TiTL 片段级重渲染（本栈前提不成立）、只训 style 行换音色（CAM++ 0.924 ≈ 没变）。
 
