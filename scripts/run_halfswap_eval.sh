@@ -26,6 +26,10 @@ DEC=${DEC:-checkpoints/baseline_v1.0/decoder.pt}
 SET=${SET:-out/eval/g2_tt}
 BASE=${BASE:-out/eval/g3}          # the v1.0 baseline (student text side + our decoder)
 N=${N:-200}
+# optional: pin the style-row order when data/config_zh.json holds more voices than the checkpoint
+# under test (e.g. the 3-voice config while a 2-voice decoder is being evaluated). Empty = config order.
+VOICES=${VOICES:-}
+VOPT=(); [ -n "$VOICES" ] && VOPT=(--voices "$VOICES")
 mkdir -p "$L" out/reports
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/halfswap.log"; }
 
@@ -34,7 +38,7 @@ say "R1 half-swap: TEACHER text-side features -> OUR decoder ($DEC), n=$N/bucket
 
 say "step 1/3 building the eval set with --text-side teacher"
 $PY scripts/make_eval_set.py --text-ckpt "$TEXT" --dec "$DEC" --text-side teacher \
-  --n "$N" --held-rows 200 --out "$SET" > "$L/halfswap_make_eval.log" 2>&1
+  --n "$N" --held-rows 200 --out "$SET" "${VOPT[@]}" > "$L/halfswap_make_eval.log" 2>&1
 RC=$?; say "make_eval_set exit=$RC"
 [ "$RC" -ne 0 ] && { say "ABORT: eval set build failed -- see $L/halfswap_make_eval.log"; exit 1; }
 [ -f "$SET/manifest.jsonl" ] || { say "ABORT: no manifest"; exit 1; }

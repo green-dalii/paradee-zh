@@ -19,6 +19,8 @@ What changed:
 usage: python scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft \\
            --harm-weight 2 --mod-weight 5 --voices en_af_heart,zh_zf_002 \\
            --init-hot hf/paradee13/decoder.pt --steps 20000 --tag _zh_en_full
+       # TiTL stage-1 target re-render (scripts/teacher_render.py, reference/research/titl-stage1-rerender.md):
+       ... --titl   # teacher re-renders each segment with the student's own excitation (noise=nz, c0)
 """
 import sys, os, glob, math, time, json, argparse, warnings, random
 from collections import deque
@@ -87,6 +89,14 @@ ap.add_argument("--eval-rows", type=int, default=8, help="held-out sentences in 
 ap.add_argument("--ignore-unlisted-corpora", action="store_true",
                 help="skip corpus directories whose voice is not in --voices instead of failing. Needed to run a "
                      "2-voice experiment while a 3-voice corpus is on disk; every skipped directory is printed.")
+# ---- TiTL (teacher in the loop): stage-1 target re-render (reference/research/stage1-target-render-plan.md)
+ap.add_argument("--titl", action="store_true",
+                help="re-render the stage-1 target: instead of regressing onto a crop of the WHOLE-SENTENCE teacher "
+                     "render (which depends on whole-utterance AdaIN statistics and on excitation the student never "
+                     "sees), run the frozen teacher on the SAME segment with the SAME excitation the student's head "
+                     "gets (noise=nz, c0), so the target is a function of (segment, excitation). Teacher is CPU "
+                     "(AGENTS.md #5) via scripts/teacher_render.py; measured +0.16 s per 1.6 s segment.")
+ap.add_argument("--titl-buckets", default="", help="comma list of buckets to re-render (default: all buckets in the run)")
 ap.add_argument("--allow-voice-mismatch", action="store_true", help="do not enforce bucket -> voice-row consistency")
 ap.add_argument("--style-grad-window", type=int, default=200, help="steps averaged for the per-row style gradient norms (风1 gate uses 200)")
 ap.add_argument("--assert-style-grads", action="store_true", help="fail at the end unless every style row has a >0 gradient and the rows are distinct")
@@ -152,8 +162,9 @@ def load_rows():
     def load(sh):
         rows = torch.load(sh, map_location="cpu")
         for r in rows:
-            # "ids" stays only when --feat-ckpt needs to re-run the text side on the row
-            for k in ("audio_mps", "audio_cpu", "d", "dur") + (() if A.feat_ckpt else ("ids",)):
+            # "ids" stays only when --feat-ckpt needs to re-run the text side on the row, or when
+            # --titl needs len(ids) to index the teacher's length-keyed style pack
+            for k in ("audio_mps", "audio_cpu", "d", "dur") + (() if (A.feat_ckpt or A.titl) else ("ids",)):
                 r.pop(k, None)
         return rows
     for bucket, row, shards in shard_list():
@@ -301,6 +312,88 @@ def collate(rows, seg):
         x = [segment(r, seg) for r in rows]
     voice = torch.tensor([t[5] for t in x], dtype=torch.long, device=DEV)   # the per-row timbre id
     return [torch.stack([t[i] for t in x]).to(DEV) for i in range(5)] + [voice]
+
+
+# ---- TiTL: stage-1 target re-render (reference/research/stage1-target-render-plan.md) -------------
+TITL = {}
+if A.titl:
+    if A.feat_ckpt:
+        raise SystemExit("--titl does not combine with --feat-ckpt: the re-rendered target must be the "
+                         "TEACHER's render of the segment, so it needs the teacher's own features, while "
+                         "--feat-ckpt feeds the student the text side's predictions. Run --titl on the "
+                         "teacher-forced arm (which is what P-A is).")
+    from teacher_render import TeacherRenderer, load_teacher
+    _refs = dict(x.split("=", 1) for x in voicecfg.teacher_refs().split(","))
+    _want = [b.strip() for b in A.titl_buckets.split(",") if b.strip()] or sorted({bucket_key(r) for r in train})
+    _loaded = {}       # one frozen teacher per LANGUAGE: cs and zh share the zh checkpoint
+    for _b in _want:
+        _lang = voicecfg.bucket_lang(_b)
+        _repo, _tvoice = _refs[_lang].split(":")
+        if _lang not in _loaded:
+            _t0 = time.time()
+            _pipe, _tm, _pack = load_teacher(_repo, _tvoice.strip(),
+                                             lang_code="z" if _lang == "zh" else "a", device="cpu")
+            _loaded[_lang] = (TeacherRenderer(_tm.decoder).eval().requires_grad_(False), _pack)
+            print(f"TiTL teacher for {_lang} (buckets {[x for x in _want if voicecfg.bucket_lang(x) == _lang]}): "
+                  f"{_repo}:{_tvoice.strip()} ({time.time() - _t0:.1f}s, CPU, AGENTS.md #5)", flush=True)
+        TITL[_b] = _loaded[_lang]
+    if not TITL:
+        raise SystemExit("--titl selected no bucket")
+
+
+def teacher_full(r):
+    """The teacher's own features for a corpus row, on the 40 fps grid (stored: t_en / pred_dur / F0 / N)."""
+    aln = alignment(r["pred_dur"])
+    Fr = aln.shape[1]
+    return r["t_en"].float() @ aln, r["F0"][:2 * Fr], r["N"][:2 * Fr], Fr
+
+
+def collate_titl(rows, seg):
+    """TiTL target: the frozen teacher renders THIS segment with THIS step's excitation.
+
+    The student's crop rule is reused verbatim (segment_feats): same `a`, same zero padding, same
+    `c0` (the phase accumulated before the crop), and the SAME noise tensor. The target is therefore a
+    function of (segment, excitation) instead of a crop of a whole-sentence render that no decoder can
+    reproduce (teacher itself: log-mel L1 1.31 on a crop vs 0.11 when the whole sentence is re-rendered).
+    Teacher runs on CPU. Returns the same 6 tensors as collate() plus the noise.
+    """
+    B = len(rows)
+    nz = torch.randn(B, 600 * seg)
+    asr_b, F0_b, N_b, c0_b, styles = [], [], [], [], []
+    au = torch.zeros(B, 600 * seg)
+    groups = {}
+    for i, r in enumerate(rows):
+        asr, F0, N, Fr = teacher_full(r)
+        if Fr <= seg:
+            a = 0
+            pad = seg - Fr
+            asr = F.pad(asr, (0, pad)); F0 = F.pad(F0, (0, 2 * pad)); N = F.pad(N, (0, 2 * pad))
+        else:
+            a = random.randint(0, Fr - seg)
+        asr_b.append(asr[:, a:a + seg])
+        F0_b.append(F0[2 * a:2 * (a + seg)])
+        N_b.append(N[2 * a:2 * (a + seg)])
+        c0_b.append((F0[:2 * a].float().cpu().double() * 300 / 24000).sum() % 1)
+        b = bucket_key(r)
+        if b not in TITL:
+            raise SystemExit(f"bucket {b!r} has training rows but no TiTL teacher; add it to --titl-buckets "
+                             f"or restrict the corpus")
+        groups.setdefault(b, []).append(i)
+        styles.append(TITL[b][1][len(r["ids"]) - 3][0, :128].float())   # pack row is [1, 256]
+    for b, idx in groups.items():
+        rend = TITL[b][0]
+        asr = torch.stack([asr_b[i] for i in idx])
+        F0 = torch.stack([F0_b[i] for i in idx])
+        N = torch.stack([N_b[i] for i in idx])
+        c0 = torch.stack([c0_b[i] for i in idx])
+        st = torch.stack([styles[i] for i in idx])
+        y = rend.render(asr, F0, N, st, noise=nz[idx], c0=c0).reshape(len(idx), -1)
+        au[idx] = y                      # same noise + same c0 the student's head will be given
+    voice = torch.tensor([int(r["voice"]) for r in rows], dtype=torch.long, device=DEV)
+    # c0 must be float32 before .to(DEV): MPS has no float64 (AGENTS.md 4), and vhead's sine_bank
+    # re-promotes it to double on CPU itself
+    return (torch.stack(asr_b).to(DEV), torch.stack(F0_b).to(DEV), torch.stack(N_b).to(DEV),
+            au.to(DEV), torch.stack(c0_b).float().to(DEV), voice, nz.to(DEV))
 
 
 mel = torchaudio.transforms.MelSpectrogram(24000, n_fft=1024, hop_length=256, n_mels=80).to(DEV)
@@ -582,9 +675,14 @@ else:
     lr_at = lambda s: A.lr * sched(s)
 skips = 0
 while step < A.steps:
-    asr, F0, N, au, c0, voice = collate(random.sample(train, min(A.bs, len(train))), A.seg)
+    rows_step = random.sample(train, min(A.bs, len(train)))
+    if A.titl:
+        asr, F0, N, au, c0, voice, nz = collate_titl(rows_step, A.seg)
+    else:
+        asr, F0, N, au, c0, voice = collate(rows_step, A.seg)
+        nz = None
     for g in opt.param_groups: g["lr"] = lr_at(step)
-    y = model(asr, F0, N, c0=c0, voice=voice)          # <-- per-row timbre, wired through
+    y = model(asr, F0, N, noise=nz, c0=c0, voice=voice)   # <-- per-row timbre; same nz as the TiTL target
     lm, ls = spec_losses(y, au)
     if A.gan:
         if A.rel_gan:
