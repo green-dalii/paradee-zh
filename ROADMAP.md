@@ -97,6 +97,7 @@
 | 7 | **确定性推理（P4）** | ✅ **2026-11-15 10:30 用户批准"也可以做"**；定位=**工程价值**（可复现/可回归/可缓存/可配对 A/B），**不是听感提升**（人耳听不出随机激励差异，见 [caveats §9](reference/research/measurement-caveats.md)） | 同链接 |
 | 8 | **音色 2 → 6–8** | ✅ **2026-11-15 11:55 用户批准最小验证**，进行中：候选 **`zf_023`**（两套料交叉确认均值 3.841，第一非主行、padding 1.01 s、jitter 0.076），语料 **zh 2,500 + cs 1,000**，文本端短程重训 **2,500 步**，判据 **G-B**（逐桶 CER ≤+0.3 pp 且 UTMOS ≥−0.05）。计划/判据/已知局限 → [voice-expansion](reference/research/voice-expansion.md)。**与 D3 不冲突**（`zf_002` 仍是 row 1 / 中文主推）。**本实验的边界**：新音色的解码器行是**占位**（未训），所以只回答「加了第三行/第三份语料会不会拖累已交付的两个音色」，不回答「新音色好不好听」 | 见 §7.2 C2；体积成本 ≈192 B/音色 |
 | 9 | **平台期 vs 局部最优** | ✅ **决定：先做探针（现为 P-R0），在它出结果前不再跑任何「同参数延长」训练**。**2026-11-15 11:20 更正**：原计划（1e-3 热重启 800 步）**判据与设计都有缺陷**——审计发现交付点（step3000）与 3k→6k 延长段**都落在 `lr→0` 的余弦尾巴上**（延长段 lr ≤1e-4，末 1000 步 ≤1.3e-5），所以"对抗 3k 已饱和"**不是已证结论**。P-R0 改为**同一峰值 lr 2e-4 恒值 700 步 + 退火 100 步**，**只看退火终点 step6800** 与 step6000 同尺对比；判据 P-R1（zh ≥ 3.7403）/ P-R2（3.6903±0.015 → 关线）。细节 [plateau-vs-local-minimum §8](reference/research/plateau-vs-local-minimum.md#schedule-audit) | 全局 `sched()` 按**绝对步/绝对预算**归一化，`step==--steps` 时 lr=0；resume 时加载的 param_groups 每步都被重写，所以"调大 `--lr`"会被调度稀释成 3.4e-5。代码已加 `--lr-restart/--lr-kick/--lr-hold/--lr-decay` + `lr` 进日志 | **→ 已跑完（12:29）：VERDICT = MIDDLE**。峰值 lr 2e-4 上 700 步后 zh **+0.0218**（en +0.0116、cs −0.0027，G-B PASS），P-R1（≥3.7403）与 P-R2（±0.015）**都 FAIL** → 平台**不只是**调度，且 **400 步内就饱和**（6400 +0.0202 → 6800 +0.0166）。**结论：对抗阶段可动空间 ≈0.02 上限，离 G-C 的 0.05 差一半 → 关线，GPU 转 stage-1 重渲染**；第二臂（1e-3）不做。结果 → [plateau §9](reference/research/plateau-vs-local-minimum.md#pr0-result)
+| 10 | **「UTMOS 看不见的改进」怎么判** | ⏳ **待拍板（三选一，见 [beyond-plateau-levers §6](reference/research/beyond-plateau-levers.md)）**：**A** 不动门（只在 UTMOS 能看见的 A 堆里找收益）／**B（推荐）** 门不变、但给「UTMOS 平 + 机制读数移动」的候选一条**人耳 A/B 签字**的晋级通道／**C** 把新仪器升为主指标（需先做耳校准）。**背景**：新仪器 `harm_metric` 实测 \|gap\| 0.116（最差 1–2 kHz），但它对 GAN 1k→3k（UTMOS +0.068）与 P-R0（+0.022）**都不动** → 已被我撤回「加进 G-C」的提议，只作机制检查 | 轴② 的缺陷 UTMOS 不记录（TiTL 独立结论 + 我们 4 个对照点）；现有门只能奖励轴①，而轴① 只剩 +0.02~+0.10 |
 
 ### 6.1 打开读音修订的 trade-off（决定第 4 项时要权衡的只有这三条）
 
@@ -209,6 +210,10 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
    **这条线关掉**，第二臂（1e-3 大扰动）不做；v1.0 继续交付。证据 [plateau §9](reference/research/plateau-vs-local-minimum.md#pr0-result)。
 1. **第一件做**：按 [stage1-target-rerender-plan](reference/research/stage1-target-rerender-plan.md) §6 的三步走
    —— 先写 `teacher_trunk()` + 噪声注入并在 20 句上自检，再用 200 句跑 2k 步判 **P-A（ST 臂 DTW ≤ −0.03）**，通过才上全量。
+1b. **并行候选队列（2026-11-15 调研轮，见 [beyond-plateau-levers](reference/research/beyond-plateau-levers.md) §5）**：
+   **P4（前置）** 确定性推理 → **E1** 相位损失冗余检查（30 min，不需训练）→ **E2** 相对判别+R1 两臂各 1500 步（≈3 h）→
+   **E3** 把 `harm_metric`/`flat_metric` 作为**机制读数**接进 `eval_report`（不是门）→ **E4** CQT/子带判别器 → **E5** head 加宽（最后做）。
+   每条都要求「同步数对照臂」；A 堆（UTMOS 能看见）才能过现有 ④ 门，B 堆先看机制读数有没有动。
 2. **第二件做**：P4 确定性推理（噪声导出成图输入 + 运行时固定 seed）—— 验收 = 同输入两次 **逐字节相同** + 体积/RTF 不变 + G4 27 句 PASS。
 3. **音色扩展最小验证**（✅ 已批准，2026-11-15 11:55 起跑）：`zf_023`、zh 2,500 + cs 1,000 → 文本端 2,500 步 → 3 行解码器**占位**（rows 0/1 逐参数与 v1.0 相同）→
    同一 100 句/桶成对评 G-B。管线与判据写死在 [voice-expansion](reference/research/voice-expansion.md)；脚本 `.tmp/bench/voice3/{synth,train_v3,eval_v3}.sh`。
