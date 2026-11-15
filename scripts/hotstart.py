@@ -101,6 +101,41 @@ def bucket_voice_map(voices):
     return m
 
 
+def dir_bucket_voice(path_or_name):
+    """'data/teacher/zh_zf_023/shard_0000.pt' -> ('zh', 'zf_023'). Name parsing only (no config read)."""
+    base = os.path.basename(os.path.normpath(str(path_or_name)))
+    prefix, _, name = base.partition("_")
+    if prefix not in REPO_FOR_LANG or not name:
+        raise SystemExit(f"corpus directory {base!r} must be named <bucket>_<voice>, "
+                         f"bucket in {sorted(REPO_FOR_LANG)}")
+    return prefix, name
+
+
+def voice_row_for_dir(path_or_name, voices):
+    """Corpus directory -> style row, using the voice that is IN the directory name.
+
+    'data/teacher/zh_zf_023/shard_0000.pt' with --voices en_af_heart,zh_zf_002,zh_zf_023 -> 2.
+    A directory without a role in `voices` is a hard error: the old bucket->row map silently sent
+    every zh directory to the FIRST zh row, which would have trained the second Mandarin voice into
+    zf_002's style row (the exact silent timbre bug AGENTS.md #7 exists to prevent).
+    """
+    prefix, name = dir_bucket_voice(path_or_name)
+    base = os.path.basename(os.path.normpath(str(path_or_name)))
+    for i, (lang, vname) in enumerate(voices):
+        if vname == name and (prefix == lang or (prefix == "cs" and lang == "zh")):
+            return i
+    raise SystemExit(
+        f"corpus directory {base!r} does not match any voice in --voices "
+        f"{','.join(f'{l}_{n}' for l, n in voices)}. Directories must be named <bucket>_<voice>, "
+        f"where the voice appears in --voices (and in data/config_zh.json's `voices`).")
+
+
+def primary_rows(voices):
+    """The canonical row per bucket: the first voice of each language (rows are order-significant).
+    Evaluation/held-out stay on these rows only; extra voices contribute TRAINING rows only."""
+    return bucket_voice_map(voices)
+
+
 def bucket_of(path_or_name):
     """'data/teacher/zh_zf_002/shard_0000.pt' -> 'zh' (the corpus bucket is the dir name)."""
     base = os.path.basename(os.path.normpath(path_or_name))
@@ -170,6 +205,35 @@ def style_table_for(dst, src, style_jitter=STYLE_JITTER, seed=STYLE_SEED, src_vo
     }
     if n > 1:
         assert not rep["rows_equal"], "style rows are identical -> no symmetry breaking, voice 1 can never learn"
+    return t, rep
+
+
+def extend_style(src, n_rows, style_jitter=STYLE_JITTER, seed=STYLE_SEED):
+    """Grow a style table from what a checkpoint already has: keep rows 0..n_src-1 EXACTLY, and build
+    every missing row from the LAST existing row + a fixed-seed jitter.
+
+    This is the rule for "add a voice to our own model" (style_table_for is the rule for importing
+    someone else's table from row 0). Keeping the existing rows bit-identical is what makes a
+    voice-expansion experiment measurable: rows 0/1 must not move, or the A/B also measures a
+    silent re-initialisation of the delivered timbres.
+    """
+    if src.dim() != 2:
+        raise RuntimeError(f"style must be 2-D, got {tuple(src.shape)}")
+    n_src = src.shape[0]
+    if n_rows < n_src:
+        raise RuntimeError(f"cannot shrink the style table: checkpoint has {n_src} rows, model wants {n_rows}")
+    rows = [r.detach().float().clone() for r in src]
+    g = torch.Generator().manual_seed(int(seed))
+    while len(rows) < n_rows:
+        rows.append(rows[-1] + style_jitter * torch.randn(rows[-1].shape, generator=g))
+    t = torch.stack(rows)
+    rep = {"src_shape": list(src.shape), "dst_shape": list(t.shape),
+           "kept_exactly": int(n_src), "jitter": float(style_jitter), "seed": int(seed),
+           "row_l2_from_last_kept": [round(float((t[i] - src[-1]).norm()), 6) for i in range(n_src, n_rows)]}
+    for i in range(n_src):
+        assert torch.equal(t[i], src[i]), f"row {i} must be copied verbatim"
+    if n_rows > n_src:
+        assert not torch.equal(t[n_src], src[-1]), "new row identical to the last kept row -> no symmetry break"
     return t, rep
 
 

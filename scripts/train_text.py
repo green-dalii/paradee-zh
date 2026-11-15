@@ -81,6 +81,9 @@ ap.add_argument("--voices", default=voicecfg.voice_spec(),
                 help="style-row order (== export --voices order == config.json voices order, AGENTS.md #7). "
                      "Each entry is <lang>_<teacher_voice>. Default is derived from data/config_zh.json.")
 ap.add_argument("--init-hot", default="", help="hot-start from Paradee v1.3's text half, e.g. hf/paradee13/text_side.pt")
+ap.add_argument("--init-from", default="", help="initialise from OUR OWN text-side checkpoint (e.g. the delivered "
+                                                "checkpoints/text_s+mlp_zh_en/last.pt) with a FRESH optimiser; the style "
+                                                "table is grown in place if the model has more voices (rows kept verbatim)")
 ap.add_argument("--data-glob", default="data/teacher/*/shard_*.pt",
                 help="one directory per bucket; held-out = each bucket's shard_0000.pt first --held-rows rows")
 ap.add_argument("--held-rows", type=int, default=200, help="held-out rows per bucket (upstream fixed 200)")
@@ -103,7 +106,8 @@ A = ap.parse_args(); DEV = A.device
 RUN = os.path.join(ROOT, f"checkpoints/text_{A.preset}{A.tag}"); os.makedirs(RUN, exist_ok=True)
 
 VOICES = hotstart.parse_voices(A.voices)
-BUCKET_VOICE = hotstart.bucket_voice_map(VOICES)     # {'en': 0, 'zh': 1, 'cs': 1}
+BUCKET_VOICE = hotstart.bucket_voice_map(VOICES)     # {'en': 0, 'zh': 1, 'cs': 1} -- first voice per language
+PRIMARY_ROWS = hotstart.primary_rows(VOICES)         # evaluation/held-out stay on these rows only
 EVAL_REF = {}
 for _item in A.eval_ref_voice.split(","):
     if not _item.strip():
@@ -123,7 +127,12 @@ NFILES = 0
 
 
 def shard_list():
-    """[(bucket, [shard paths])] in a stable order, one entry per bucket directory."""
+    """[(bucket, style_row, [shard paths])] one entry per corpus directory.
+
+    The VOICE comes from the directory name, not from the bucket: with one voice per language the
+    two are the same thing, but a second Mandarin voice lives in `zh_<voice2>/` and mapping it to the
+    bucket's first zh row would train it into the wrong style row (AGENTS.md #7, silently).
+    """
     global NFILES
     paths = glob.glob(os.path.join(ROOT, A.data_glob)); NFILES = len(paths)
     dirs = sorted({os.path.dirname(p) for p in paths})
@@ -131,7 +140,7 @@ def shard_list():
     for d in dirs:
         sh = sorted(glob.glob(os.path.join(d, "shard_*.pt")))[:A.shards]
         if sh:
-            out.append((hotstart.bucket_of(d), sh))
+            out.append((hotstart.bucket_of(d), hotstart.voice_row_for_dir(d, VOICES), sh))
     return out
 
 
@@ -153,15 +162,23 @@ def load_rows():
         r.pop("audio_mps", None); r.pop("d", None)
         if tr and not A.through_decoder: r.pop("audio", None)
         return r
-    for bucket, shards in shard_list():
+    for bucket, row, shards in shard_list():
         rows0 = torch.load(shards[0], map_location="cpu")
-        h = [lean(dict(r), False) for r in rows0[:A.held_rows]]
-        t = [lean(dict(r), True) for r in rows0[A.held_rows:]]
+        # Held-out (= what evaluate() and every gate measure) is the CANONICAL voice's job. A corpus
+        # directory for an extra voice contributes training rows only, so no measurement can ever
+        # compare a student speaking voice A against a teacher reference of voice B.
+        canon = row == PRIMARY_ROWS.get(bucket)
+        h = [lean(dict(r), False) for r in rows0[:A.held_rows]] if canon else []
+        t = [lean(dict(r), True) for r in (rows0[A.held_rows:] if canon else rows0)]
         t += [lean(dict(r), True) for sh in shards[1:] for r in torch.load(sh, map_location="cpu")]
         for r in h + t:
             r.setdefault("bucket", bucket)
-            r.setdefault("voice", BUCKET_VOICE.get(bucket, 0))
-        held += h; train += t; buckets.append((bucket, len(h), len(t), len(shards)))
+            v = int(r.setdefault("voice", row))
+            if not A.allow_voice_mismatch and v != row:   # compare the shard's own voice to the dir name
+                raise SystemExit(f"corpus directory for {bucket}:{VOICES[row][1]} holds rows with voice={v} "
+                                 f"but its name resolves to style row {row}. Rename the directory to match "
+                                 f"its content, or pass --allow-voice-mismatch deliberately.")
+        held += h; train += t; buckets.append((f"{bucket}:{VOICES[row][1]}", len(h), len(t), len(shards)))
     return held, train, buckets
 
 
@@ -175,17 +192,15 @@ def voice_rows_seen(held, train):
 
 held, train, BUCKETS = load_rows()
 for b, nh, nt, ns in BUCKETS:
-    print(f"  bucket {b:3s}: {nt:6d} train / {nh:4d} held-out rows from {ns} shard(s)  (expected voice row {BUCKET_VOICE.get(b)})", flush=True)
-print(f"{len(train)} train / {len(held)} held-out sentences from {len(BUCKETS)} buckets", flush=True)
+    print(f"  corpus {b:16s}: {nt:6d} train / {nh:4d} held-out rows from {ns} shard(s)", flush=True)
+print(f"{len(train)} train / {len(held)} held-out sentences from {len(BUCKETS)} corpora", flush=True)
 for b, vs in sorted(voice_rows_seen(held, train).items()):
-    print(f"  voice check bucket {b}: voice ids {sorted(vs)}", flush=True)
-    if not A.allow_voice_mismatch:
-        exp = BUCKET_VOICE.get(b)
-        if exp is None:
-            raise SystemExit(f"bucket {b!r} has voice rows {sorted(vs)} but --voices {A.voices!r} has no row for it")
-        assert vs == {exp}, (f"bucket {b!r} carries voice rows {sorted(vs)} but --voices makes it row {exp}; "
-                             f"training it would put one language's prosody on the other language's voice row "
-                             f"(pass --allow-voice-mismatch to override deliberately)")
+    print(f"  voice check bucket {b}: voice rows {sorted(vs)} "
+          f"(a bucket may hold several rows once it has several voices)", flush=True)
+    bad = [v for v in vs if v not in range(len(VOICES))]
+    if bad and not A.allow_voice_mismatch:
+        raise SystemExit(f"bucket {b!r} carries voice row(s) {bad} but --voices {A.voices!r} has only "
+                         f"rows 0..{len(VOICES)-1}")
 if not train:
     raise SystemExit(f"no training rows under {A.data_glob} (held-out took everything? check --shards/--held-rows)")
 
@@ -283,6 +298,17 @@ if A.init_hot:     # CPU first: hotstart compares checkpoint tensors against the
           f"{HREP['kept_random']['embedding_rows']} rows kept random, "
           f"style {HREP['style_rows']['src_shape']} -> {HREP['style_rows']['dst_shape']} "
           f"(row0={HREP['style_rows']['row0_from']}, row1=row0+{HREP['style_rows']['jitter']}*randn)", flush=True)
+if A.init_from:    # continue from OUR own text side (v1.0) instead of the v1.3 teacher half
+    _ckd = torch.load(A.init_from, map_location="cpu"); st = _ckd["model"]
+    if st["style"].shape[0] != model.style.shape[0]:
+        st["style"], _srep = hotstart.extend_style(st["style"], model.style.shape[0])
+        print(f"--init-from: style table {_srep['src_shape']} -> {_srep['dst_shape']} "
+              f"(kept {_srep['kept_exactly']} rows verbatim, new rows = last + {_srep['jitter']}*randn "
+              f"seed {_srep['seed']})", flush=True)
+    _res = model.load_state_dict(st, strict=False)
+    assert not _res.unexpected_keys and not _res.missing_keys, _res
+    print(f"initialised from {A.init_from} (fresh optimiser, step counter at 0 -- the cosine schedule "
+          f"therefore starts its warmup here, not at the checkpoint's step)", flush=True)
 if A.through_decoder:
     import torchaudio
     from common import cpu_source_stft

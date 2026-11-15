@@ -28,6 +28,22 @@
 4. **唯一有外部证据的突破方向**：stage-1 目标重渲染（TiTL）——计划与判据已预注册，**尚未开跑**。
 5. **一条旧结论被推翻**：「对抗 3k 已饱和」不成立——3k→6k 那段的 lr 是 **1e-4 → 0**（末 1000 步 ≤1.3e-5），见 `fix（学习率调度审计）` 与 [plateau §8](reference/research/plateau-vs-local-minimum.md#schedule-audit)。
 
+### feat（多音色管线 + 音色 2→3 的最小验证，2026-11-15 11:55；用户已批准）
+- **用户拍板**：先做 **+1 中文音色**的最小验证，候选 **`zf_023`**（[voice-selection](reference/research/voice-selection.md) §4 两套料交叉确认均值 **3.841**，仅次于 `zf_078` 3.845，
+  但后者 padding 1.77 s 最差，而死气 25.7 % 已是已知短板）。计划与判据 → [voice-expansion](reference/research/voice-expansion.md)。
+- **代码（全部是"加法"，2 音色行为不变）**：
+  - `scripts/hotstart.py`：新增 `dir_bucket_voice()` / `voice_row_for_dir()` / `primary_rows()` / `extend_style()`。
+    修掉的隐患：旧 `bucket_voice_map()` 把**每个 zh 目录**都映射到第一个 zh 行 → 第二个中文音色的语料会被**静默训进 `zf_002` 的行**（AGENTS #7 那类串音色）。
+  - `scripts/make_configs.py --extra-zh-voices`：追加 row 2,3,…，**rows 0/1 永不移动**；`voices.py` 的 `voice_spec()` 输出全部行，而 `pairs()`/`bucket_glob()`/`teacher_refs()` 仍只指主行（**测量只用主行**）。
+  - `scripts/train_text.py` / `train_vhead.py`：语料 → style 行改为**按目录名解析**；**held-out 只属于主行**；加载时把「shard 自带的 `voice`」与「目录名解析出的行」比对，不一致**直接退出**（把数据与名字对上，而不是与产生它的映射对上）。
+  - `scripts/make_eval_set.py`：跳过非主行目录并打印原因（否则新音色的句子会混进 zh 桶，而教师参考仍是 `zf_002` → 把"音色切换"测成"质量变化"）。
+  - `scripts/train_text.py --init-from`：从**我们自己的**文本端继续（新优化器 + `extend_style` 原地长表），原来只能从 v1.3 教师半热启动。
+- **代码自检**：`voices.py --selftest` **PASS**（新增 3 行用例：第 2 个中文音色进 `--voices`，但 globs/refs 仍指 row 1）；
+  `extend_style` 单测：rows 0/1 bit-equal、新行 L2 0.071、拒绝缩表；`build_decoder3.py` 断言**138 个非 style 张量全等**、rows 0/1 bit-equal。
+- **已起跑**：`data/config_zh.json` 临时改为 3 行（**实验后恢复 2 行**；实验期间交付门须用 `CFG=models/paradee_zh_en/config.json`），
+  教师合成 `zh_zf_023` 2,500 句 + `cs_zf_023` 1,000 句 → 文本端 2,500 步 → 3 行解码器**占位**（rows 0/1 照抄 v1.0）→ 同集 100 句/桶成对 G-B。
+- **边界（不要误读）**：新音色的解码器行是**占位**，所以本次只回答「加第三行/第三份语料会不会拖累已交付的两个音色」，**不**回答「新音色好不好听」。
+
 ### docs（CHANGELOG 按版本重划：`0.0.1 → 0.1.0 → 0.2.0 → 0.3.0 → 0.4.0 → 1.0.0 交付 → Unreleased`，2026-11-15 11:45）
 - **问题**：文件开头那张"版本设计"表**一直没有落地**——实际只有 `0.0.1`、`0.1.0` 和一大坨 `[Unreleased]`；
   **v1.0 交付本身没有版本号**，只能在 `[Unreleased]` 里翻。用户 2026-11-15 11:40 指出后重划。

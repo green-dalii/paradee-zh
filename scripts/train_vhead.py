@@ -94,12 +94,13 @@ def bucket_key(r):
 
 
 def shard_list():
+    """[(bucket, style_row, [shard paths])] one entry per corpus directory (voice = dir name)."""
     dirs = sorted({os.path.dirname(p) for p in glob.glob(os.path.join(ROOT, A.data_glob))})
     out = []
     for d in dirs:
         sh = sorted(glob.glob(os.path.join(d, "shard_*.pt")))[:A.shards]
         if sh:
-            out.append((hotstart.bucket_of(d), sh))
+            out.append((hotstart.bucket_of(d), hotstart.voice_row_for_dir(d, VOICES), sh))
     return out
 
 
@@ -119,32 +120,40 @@ def load_rows():
             for k in ("audio_mps", "audio_cpu", "d", "dur") + (() if A.feat_ckpt else ("ids",)):
                 r.pop(k, None)
         return rows
-    for bucket, shards in shard_list():
+    for bucket, row, shards in shard_list():
         rows0 = load(shards[0])
-        h = rows0[:A.held_rows]; t = rows0[A.held_rows:]
+        canon = row == BUCKET_VOICE.get(bucket)   # held-out belongs to the canonical voice only
+        h = rows0[:A.held_rows] if canon else []
+        t = rows0[A.held_rows:] if canon else rows0
         t += [r for sh in shards[1:] for r in load(sh)]
         for r in h + t:
             r.setdefault("bucket", bucket)
-            r.setdefault("voice", BUCKET_VOICE.get(bucket, 0))
-        held += h; train += t; buckets.append((bucket, len(h), len(t), len(shards)))
+            v = int(r.setdefault("voice", row))
+            # the shard carries the voice the generator wrote; the directory name says which row it
+            # belongs to. Compare DATA against NAME here, at load time, so a renamed/mis-symlinked
+            # corpus fails before an hour of training instead of training the wrong timbre row.
+            if not A.allow_voice_mismatch and v != row:
+                raise SystemExit(f"corpus directory for {bucket}:{VOICES[row][1]} holds rows with voice={v} "
+                                 f"but its name resolves to style row {row}. Rename the directory to "
+                                 f"match its content, or pass --allow-voice-mismatch deliberately.")
+        held += h; train += t; buckets.append((f"{bucket}:{VOICES[row][1]}", len(h), len(t), len(shards)))
     return held, train, buckets
 
 
 held, train, BUCKETS = load_rows()
 for b, nh, nt, ns in BUCKETS:
-    print(f"  bucket {b:3s}: {nt:6d} train / {nh:4d} held-out rows from {ns} shard(s)  (expected voice row {BUCKET_VOICE.get(b)})", flush=True)
-print(f"{len(train)} train / {len(held)} held-out sentences from {len(BUCKETS)} buckets", flush=True)
+    print(f"  corpus {b:16s}: {nt:6d} train / {nh:4d} held-out rows from {ns} shard(s)", flush=True)
+print(f"{len(train)} train / {len(held)} held-out sentences from {len(BUCKETS)} corpora", flush=True)
 seen = {}
 for r in held + train:
     seen.setdefault(bucket_key(r), set()).add(int(r["voice"]))
 for b, vs in sorted(seen.items()):
-    print(f"  voice check bucket {b}: voice ids {sorted(vs)}", flush=True)
-    if not A.allow_voice_mismatch:
-        exp = BUCKET_VOICE.get(b)
-        if exp is None:
-            raise SystemExit(f"bucket {b!r} has voice rows {sorted(vs)} but --voices {A.voices!r} has no row for it")
-        assert vs == {exp}, (f"bucket {b!r} carries voice rows {sorted(vs)} but --voices makes it row {exp}; "
-                             f"that would train the wrong timbre row (pass --allow-voice-mismatch to override)")
+    print(f"  voice check bucket {b}: voice rows {sorted(vs)} "
+          f"(a bucket may hold several rows once it has several voices)", flush=True)
+    bad = [v for v in vs if v not in range(len(VOICES))]
+    if bad and not A.allow_voice_mismatch:
+        raise SystemExit(f"bucket {b!r} carries voice row(s) {bad} but --voices {A.voices!r} has only "
+                         f"rows 0..{len(VOICES)-1}")
 if not train:
     raise SystemExit(f"no training rows under {A.data_glob} (held-out took everything? check --shards/--held-rows)")
 

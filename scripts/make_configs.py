@@ -68,13 +68,22 @@ def cfg(version, teacher, vocab, voices, languages, note):
 # section H) -- row 1 is whatever --zh-voice says, and it must match every corpus dir / --voices spec.
 _ap = argparse.ArgumentParser()
 _ap.add_argument("--zh-voice", default="zf_002", help="row-1 Mandarin voice (must exist in the v1.1-zh repo)")
+_ap.add_argument("--extra-zh-voices", default="",
+                 help="comma-separated EXTRA Mandarin voices appended as rows 2,3,... (rows 0/1 never move). "
+                      "Every consumer of config['voices'] then sees more rows: trainers get more style rows, "
+                      "the exporter emits them, and each extra voice needs its own <bucket>_<voice> corpus dir. "
+                      "Default is empty == the delivered 2-row layout.")
 _A, _ = _ap.parse_known_args()
-VOICES = ["af_heart", _A.zh_voice]
-LANGS = {"af_heart": "en-us", _A.zh_voice: "zh"}
+_EXTRA = [v.strip() for v in _A.extra_zh_voices.split(",") if v.strip()]
+if len(set(_EXTRA)) != len(_EXTRA) or _A.zh_voice in _EXTRA:
+    raise SystemExit(f"--extra-zh-voices {_EXTRA} must not repeat or contain the row-1 voice {_A.zh_voice!r}")
+VOICES = ["af_heart", _A.zh_voice] + _EXTRA
+LANGS = {"af_heart": "en-us", **{v: "zh" for v in VOICES[1:]}}
 
 zh = cfg("1.3-zh-en", "hexgrad/Kokoro-82M-v1.1-zh", v11, VOICES, LANGS,
          f"student vocab = Kokoro-82M-v1.1-zh (171 symbols / 178 slots); "
-         f"row0 en v1.0 af_heart, row1 zh {_A.zh_voice}")
+         f"row0 en v1.0 af_heart, row1 zh {_A.zh_voice}"
+         + (f", extra zh rows {_EXTRA}" if _EXTRA else ""))
 en = cfg("1.0-ref", "hexgrad/Kokoro-82M", v10, VOICES, LANGS,
          "Kokoro-82M v1.0 vocab, reference only")
 

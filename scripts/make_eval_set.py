@@ -107,12 +107,25 @@ def main():
     for p in sorted(glob.glob(os.path.join(ROOT, A.data_glob))):
         dirs.setdefault(os.path.dirname(p), []).append(p)
     rows = {}
+    skipped = []
     for d, shards in dirs.items():
         b = hotstart.bucket_of(d)
         if b not in BUCKETS:
             continue
+        # Held-out / evaluation belongs to the CANONICAL voice of each bucket. Directories of extra
+        # voices (e.g. a second Mandarin voice, used for training only) must never enter a manifest:
+        # the teacher reference is the canonical voice, so mixing them would measure a voice swap.
+        _, vname = hotstart.dir_bucket_voice(d)
+        if vname not in [n for _, n in V]:
+            skipped.append(f"{os.path.basename(d)} (voice not in --voices)")
+            continue
+        if hotstart.voice_row_for_dir(d, V) != bv.get(b):
+            skipped.append(f"{os.path.basename(d)} (row {hotstart.voice_row_for_dir(d, V)} != canonical row {bv.get(b)})")
+            continue
         first = torch.load(sorted(shards)[0], map_location="cpu")
         rows.setdefault(b, []).extend(first[:A.held_rows])
+    for sk in skipped:
+        print(f"  eval set: skipping {sk}", flush=True)
     for b in rows:
         rows[b] = rows[b][:A.n]
     # An empty set used to be written with exit 0: the caller said "eval set ok", eval_report ran on

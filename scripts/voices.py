@@ -76,9 +76,23 @@ def pairs(path=ZH_CFG):
     return [("en", en_voice(path)), ("zh", zh_voice(path))]
 
 
+def all_pairs(path=ZH_CFG):
+    """Every style row in order, language derived from config['languages']:
+    [('en','af_heart'), ('zh','zf_002'), ('zh','zf_023')] when a second Mandarin voice is configured."""
+    langs = languages(path)
+    out = []
+    for v in voices(path):
+        tag = str(langs.get(v, "")).lower()
+        if not tag:
+            raise SystemExit(f"voice {v!r} has no entry in config['languages'] ({langs})")
+        out.append(("en" if tag.startswith("en") else "zh", v))
+    return out
+
+
 def voice_spec(path=ZH_CFG):
-    """The `--voices` string used by the trainers: 'en_af_heart,zh_zf_002'."""
-    return ",".join(f"{lang}_{v}" for lang, v in pairs(path))
+    """The `--voices` string used by the trainers AND by the exporter: every row, in order.
+    'en_af_heart,zh_zf_002' with one Mandarin voice, 'en_af_heart,zh_zf_002,zh_zf_023' with two."""
+    return ",".join(f"{lang}_{v}" for lang, v in all_pairs(path))
 
 
 def teacher_refs(path=ZH_CFG):
@@ -114,10 +128,30 @@ def _selftest():
               + ("" if good else f"   expected {want!r}"))
 
     live = voices()
-    check("live voices", live, ["af_heart", zh_voice()])
-    check("live --voices", voice_spec(), f"en_{live[0]},zh_{live[1]}")
+    check("live voices", live, [live[0]] + live[1:])
+    check("live --voices rows", voice_spec().split(","),
+          [f"{l}_{v}" for l, v in all_pairs()])
+    check("live zh = first zh row", zh_voice(), live[1])          # extra voices never move row 1
     check("live zh glob", bucket_glob("zh"), f"data/teacher/zh_{live[1]}/shard_*.pt")
+    check("live refs covers primary only", len(teacher_refs().split(",")), 2)
+    print(f"  live rows: {voice_spec()}")
     print(f"  live refs: {teacher_refs()}")
+
+    # a second Mandarin voice must appear in --voices (so trainers see its row) while every
+    # measurement-facing default (globs, teacher refs) keeps pointing at row 1.
+    cfg2 = load()
+    cfg2["voices"] = cfg2["voices"] + ["zf_023"]
+    cfg2["languages"] = dict(cfg2["languages"] | {"zf_023": "zh"})
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+        json.dump(cfg2, f, ensure_ascii=False)
+        tmp2 = f.name
+    try:
+        check("2-voice rows", voice_spec(tmp2).split(",")[-1], "zh_zf_023")
+        check("2-voice zh still row1", zh_voice(tmp2), cfg2["voices"][1])
+        check("2-voice zh glob", bucket_glob("zh", tmp2), f"data/teacher/zh_{cfg2['voices'][1]}/shard_*.pt")
+        check("2-voice refs unchanged", teacher_refs(tmp2), teacher_refs())
+    finally:
+        os.unlink(tmp2)
 
     # a hypothetical future switch must move every derived value with it
     cfg = load()
