@@ -52,7 +52,7 @@ wav, words = tts.with_timestamps("hello there", voice="en")            # 词级�
 |---|---|---|
 | [ROADMAP.md](ROADMAP.md) | 目标/阶段/**验收门**/当前进度/待决策/下一步 | 每次开工 |
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（硬约束/环境/脚本/坑/纪律/最近 3 段状态） | 每次动手前 |
-| [CHANGELOG.md](CHANGELOG.md) | 按时间发生了什么（只追加） | 接手 / 复盘 |
+| [CHANGELOG.md](CHANGELOG.md) | **按版本**发生了什么（`0.0.1 → 0.1.0 → 0.2.0 → 0.3.0 → 0.4.0 → 1.0.0 交付 → Unreleased`，只追加） | 接手 / 复盘 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查） | 加文件 / 提交前 |
 | [reference/research/README.md](reference/research/README.md) | **证据索引**：每个数字的出处与复现命令 | 质疑某结论时 |
 | [reference/paradee_zh_en_feasibility_v2.md](reference/paradee_zh_en_feasibility_v2.md) | 为什么这么做（方案主文档，细节都在这里） | 设计 / 遇阻 |

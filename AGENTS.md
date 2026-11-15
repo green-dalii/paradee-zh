@@ -227,7 +227,7 @@ G0b 判 **p5/p95 是否落在分桶带内**：zh 实测 p5/p50/p95 = 3.87/4.32/4
 <a id="docs-discipline"></a>
 ## 7. 文档纪律（docs-first）
 
-1. **每个阶段结束**必须：更新 [ROADMAP.md](ROADMAP.md) 状态/验收门 → 追加 [CHANGELOG.md](CHANGELOG.md) 一条 → 证据写进 `reference/research/` → **立即 commit，再进下一阶段**。阶段没写文档/没 commit = 阶段没结束。
+1. **每个阶段结束**必须：更新 [ROADMAP.md](ROADMAP.md) 状态/验收门 → 追加 [CHANGELOG.md](CHANGELOG.md) 的 **`[Unreleased]`** 一条 → 证据写进 `reference/research/` → **立即 commit，再进下一阶段**。阶段没写文档/没 commit = 阶段没结束。（CHANGELOG 按**版本**分节：交付之后的改动全在 `[Unreleased]`，发版时才切成新版本号。）
 2. **新结论**写进 `reference/research/`（追加小节，保留历史结论；若推翻，在 CHANGELOG 记 `Fixed` 并注明）。
 3. **方案主文档不轻易改**；确需变更决策时，改 [ROADMAP.md](ROADMAP.md) 的「关键决策」并在此留痕，而不是散落各处。
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
