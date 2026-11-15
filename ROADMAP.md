@@ -96,6 +96,7 @@
 | 6 | **stage-1 目标重渲染（TiTL 路线）** | ✅ **2026-11-15 10:30 用户批准"走这条路尝试"**；预注册计划见 [stage1-target-rerender-plan](reference/research/stage1-target-rerender-plan.md) | 对抗预算已饱和（[adversarial-budget §10](reference/research/adversarial-budget.md)）；这是唯一有外部证据能突破 UTMOS 的方向 |
 | 7 | **确定性推理（P4）** | ✅ **2026-11-15 10:30 用户批准"也可以做"**；定位=**工程价值**（可复现/可回归/可缓存/可配对 A/B），**不是听感提升**（人耳听不出随机激励差异，见 [caveats §9](reference/research/measurement-caveats.md)） | 同链接 |
 | 8 | **音色 2 → 6–8** | ⏳ **待用户拍板**（已问，未决）：建议先做**最小验证**（+1 个中文音色、2–3k 句、短程重训 ≈2 h，用 G-B 检验现有两行是否劣化），成功再扩。**注意：这与决策 D3（zf_001→zf_002 的"选哪一个"）不冲突**，D3 的主推行保留 | 见 §7.2 C2；体积成本 ≈192 B/音色，成本在语料与训练 |
+| 9 | **平台期 vs 局部最优** | ✅ **决定：先做 45 分钟的学习率扰动探针（P-R），在它出结果前不再跑任何「同参数延长」训练**；判据写死 P-R1（zh ≥ 3.7403 → 盆地可逃）/ P-R2（落回 3.6903±0.015 → 关线，GPU 全转 stage-1 重渲染）。计划见 [plateau-vs-local-minimum](reference/research/plateau-vs-local-minimum.md) | 「加轮数」在恒定 lr 下**不能区分**两个假设（同盆地随机游走）；必须改动力学才能区分。实现坑：resume 会覆盖命令行 lr（`train_vhead.py:269`），必须显式写 `param_group['lr']` |
 
 ### 6.1 打开读音修订的 trade-off（决定第 4 项时要权衡的只有这三条）
 
@@ -202,6 +203,10 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
 <a id="next-start"></a>
 ### 7.3 compact 之后的起点（按用户 2026-11-15 10:30 的决定）
 
+0. **先做（45 min GPU，见决策 9）**：[plateau-vs-local-minimum](reference/research/plateau-vs-local-minimum.md) 的 **P-R 扰动探针**
+   —— 从 `checkpoints/vh_zh_en_gan3/step6000.pt` 用 lr 热重启 800 步，按 P-R1/P-R2 判"盆地可逃"还是"容量到顶"。
+   **⚠️ 实现坑**：`train_vhead.py:269` 的 `opt.load_state_dict` 会覆盖命令行 `--lr`，必须显式改 `param_group['lr']`。
+   此探针可与 **P4 确定性推理**（CPU）**并行**，互不抢资源。
 1. **第一件做**：按 [stage1-target-rerender-plan](reference/research/stage1-target-rerender-plan.md) §6 的三步走
    —— 先写 `teacher_trunk()` + 噪声注入并在 20 句上自检，再用 200 句跑 2k 步判 **P-A（ST 臂 DTW ≤ −0.03）**，通过才上全量。
 2. **第二件做**：P4 确定性推理（噪声导出成图输入 + 运行时固定 seed）—— 验收 = 同输入两次 **逐字节相同** + 体积/RTF 不变 + G4 27 句 PASS。

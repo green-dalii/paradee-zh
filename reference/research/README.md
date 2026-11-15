@@ -25,6 +25,7 @@
 | [voice-selection.md](voice-selection.md) | 音色选型（决策 D3）：`zf_002` 胜出的两套料数据 | 比 `zf_001` **+0.49/+0.42 MOS**；CER 2.26%；jitter 0.054 | `scripts/voice_ab.py` |
 | [pipeline-anatomy.md](pipeline-anatomy.md) | **链路解剖**：文字→语音 6 段数据流、三档帧率、误差来源、杠杆象限图（Mermaid） | 时长单位 **25 ms / 40 Hz**、声码器帧 **12.5 ms / 80 Hz**（F0/N 在此）、`S=600·F` | `.tmp/bench/pipeline_probe.py` |
 | [runtime-contract-audit.md](runtime-contract-audit.md) | **运行时契约审计**：模型在真实条件下几乎不掉，短板全在运行时；小数点切句已修 | 数字句 CER **25.47%→3.44%（−22.03 pp）**；zh 段落 CER **7.33%**；首包 145 ms/5 s 句，段落 0.7–2 s；>510 音素切点 F0 **+9.1 半音** | `.tmp/bench/longform/`、`.tmp/bench/sentfix/` |
+| [plateau-vs-local-minimum.md](plateau-vs-local-minimum.md) | **平台期 vs 局部最优怎么区分**：加轮数不能区分，扰动才能（45 min 探针） | 三点 zh 3.6903/3.6896/3.6851 非单调；训练损失同样平稳；方案=lr 热重启 800 步，判据 P-R1/P-R2；resume 会覆盖 lr | 计划文档（未执行） |
 | [stage1-target-rerender-plan.md](stage1-target-rerender-plan.md) | **stage-1 目标重渲染（TiTL 路线）预注册实施计划**：已获批准、未开始 | 目标不可达性：教师自己对同片段也差 log-mel **1.24**；方案 A 离线重渲染（≈13.9 h）/ B 在线（+21 %/步）；判据写死 P-A~P-E | 计划文档（未执行） |
 | [high-band-deficit.md](high-band-deficit.md) | **高带谐波对比缺陷 = 架构决定，训不动**（negative）：UTMOS 看不见的那一维 | 平坦度差 **0.311**，GAN 1k/2k/3k 为 0.3109/0.3107/0.3107；`--flat-weight 8` 训 400 步目标值前8点=后8点=**0.1940** | `.tmp/bench/flat/flat_metric.py`、`.tmp/logs/g1_flatb.log` |
 | [adversarial-budget.md](adversarial-budget.md) | **对抗预算没跑满**：v1.0 解码器不是训到顶，是 stage2 只跑了 3k 步（论文 5k、TiTL 30k） | GAN 1k→3k 配对自举：zh **+0.0677** [CI +0.052,+0.083] **91/9**、cs **+0.0450**、en 平 | `.tmp/bench/s0/screen.sh`、`.tmp/bench/g1/s0_paired_utmos.json` |
