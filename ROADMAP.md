@@ -225,6 +225,11 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
 8. **一条命令跑完 2–5**：`ALLOW_CONFIG_SWITCH=1 bash scripts/run_v11_chain.sh`（带"别的训练器在跑就拒绝启动"、
    `voices[1]` 断言、逐阶段 exit code + **checkpoint step 断言**、`v11_status.txt` 的 `done` 行；实测总时长 **≈11.5 h**）。
 
+9. **今夜已关闭的三条线**（详见 [research 索引](reference/research/README.md)）：E2 相对判别+R1 = **CLOSE**（zh −0.0127 / cs −0.0100、cs CER +0.75 pp）；
+   P2 静音整形 = **NO-GO**（−0.0398，511/600 变差）；谐波对比度轴 = **CLOSE**（旧仪器 3.4 帧错位 + 跨音高比较，真实差 ≤1 dB）。
+   新增待查线：**F0 轮廓保真度**（逐帧差 146–244 音分、相关 0.23–0.37，判据用 tone_check decisive + 20 对 ABX，不用 UTMOS）。
+   可视化站点已同步到 24 节：`reference/pipeline-deck/`。
+
 **继承清单（回答"已验证的优化能不能留到 v1.1"）** → [v11-zf023-plan §9](reference/research/v11-zf023-plan.md#inherit)：
 运行时修复（normalize_text 两轮 / SENT_END 小数点 / 句级流式 / P4 确定性）**自动继承**（与权重无关）；
 语料侧继承 normalize_text（**zh 105 句 = 0.88%** 读法修正，cs 0 句；en 桶不重做）；**读音修订不启用**（R8 已关闭）。
