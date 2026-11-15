@@ -137,3 +137,124 @@
 | **4** | 文本规范化层 | 货币符号（否则 OOV 硬失败）、ISO 日期/工单号/千分位 | ✅ **已实现 3/4**：`normalize_text()` 覆盖货币/千分位/ISO 日期；语料生成器同源修改（重建才生效）；⚠️ 现役语料 600 句里 **3 句** 仍带旧读音。**未做**：电话/工单号按位读 |
 
 **不建议再往模型上投**：in-domain 质量已贴教师上界，真实产品条件下的损失几乎全在运行时。
+
+---
+
+## 10. P4：把交付 ONNX 变成确定性推理（2026-11-15）
+
+### 10.1 缺陷的准确形状（比"随机"更窄）
+
+v1.0 图里有一个 `RandomNormalLike`（`/head/RandomNormalLike_output_0`，**恰好 1 个**），
+即 `scripts/export_paradee_zh_en.py` 的 `HeadX.forward` 在 `noise is None` 时执行 `torch.randn_like(e)`。
+实测（`models/paradee_zh_en/paradee_int8.onnx`，1 线程）：同 feed 连调两次 `max|Δw|` **0.13–0.32**、
+`.tobytes()` 不等；400 组（句, 音色）里 `frames/token` p50 2.49 / p95 2.74 / max 2.82。
+
+**新事实**：ORT 的 `RandomNormalLike` 是**每 session 用固定默认种子播种、按调用推进**的流 ——
+所以"同 session 第 2 次调用"必不同，但**新建 session 会重放同一序列**（实测：s1.call1 == s2.call1，
+s1.call2 == s2.call2，而 call1 ≠ call2）。含义有两条：
+① 交付物对外的不可复现性是**按调用序**发生的，用户同一句话骂两次（同一个 runtime）必得两段音频；
+② 历史日志里"跨进程能复现"是**巧合同序**，不是可依赖的性质。
+
+### 10.2 为什么选"噪声进图 + 单趟"（而不是两趟）
+
+方案 (a) 的两趟（先拿 `durations` 再送噪声）在 ORT 上**不便宜**：ORT 在 **session 构建**时剪枝，
+不按每次请求的输出剪枝 —— 实测只请求 `durations` 与整图同价：
+
+| 请求 | 耗时（1 线程，同一 session） |
+|---|---|
+| `sess.run(None, feed)` 全图 | 192.5 ms |
+| `sess.run(["durations"], feed)` | **179.5 ms**（0.93×） |
+
+→ 两趟 ≈ **1.93×** 每段成本（TTFC 121 ms → ≈240 ms），否决。
+方案 (b)（图内纯算子 PRNG，如 `frac(sin(k·x+φ))`）能 0 额外调用，但要改噪声的**分布**（不再是 iid 正态，
+训练时见的是正态）、把逐位一致性押在 ORT 的 `Sin/Cos/Mod` 实现上（跨 ORT 版本/平台不稳），
+并且**丧失"同一噪声注入"这个唯一能证明"数学没变"的手段**。两条都不可接受，于是取
+**(a) 的单趟变体**：噪声仍是图输入，运行时**用固定 seed 的 numpy 生成**（分布与训练完全一致，
+跨平台可复现），长度按 token 数给足，**图内 `Tile+Slice` 适配到真正的 S = 600·Σdurations**。
+
+### 10.3 改了什么
+
+**图（`scripts/export_paradee_zh_en.py`）**
+- 默认 `--noise-input`：`Paradee2.forward(input_ids, speed, voice, noise)` 的噪声成为第 4 个图输入
+  `noise [1, noise_len] float32`；`--no-random-noise` 复现 v1.0（图内自抽）。
+- 导出后**图手术** 10 个节点（无 torch 改动）：
+  `S = 600·ReduceSum(durations)`；`reps = ceil(S/N)`；`nz = Slice(Tile(noise,[1,reps]), 0, S)`。
+  `Tile` 是安全网：缓冲区短了不会在 head 深处炸 shape，而是重复一次（确定性、语噪本底无感）。
+  插入的节点依赖 `durations`，而导出不保证该生产者排在 head 之前 → 导出脚本内做了 **Kahn 拓扑排序**
+  （`onnx.utils.toposort` 在本机 onnx 1.22 里不存在）。
+- `--noise-seed`（默认 20261115）只用于导出期自检噪声，使日志可复现；产物的 seed 在运行时。
+- `--voices` 断言改为**以 `--config` 的 voices 为准**（原先硬比 `data/config_zh.json`，那会
+  在"3 音色实验在跑"时**无法导出 2 音色交付包**）；仅当配置就是 `data/config_zh.json` 时才退化为旧口径，
+  否则打印 NOTE。AGENTS #7 的意图（导出序 == 运行时配置序）不变，且检查更贴实际。
+- 步骤 4 自检新增：同 feed 两次 → **字节相等**断言；fp32 图 vs torch 同噪声 `max|Δ|` 断言；
+  并打印 `durations` 仍是第 2 输出。
+
+**运行时（`scripts/paradee_zh.py`，API 不变）**
+- `__init__` 探测 session 是否声明 `noise` 输入 → `self._noise_in`。老图走原路径（不喂噪声）。
+- `excitation_noise(phonemes, voice_row, speed, n_tokens)`：`np.random.default_rng([seed, crc32(phonemes),
+  voice_row, round(speed*1000)])` 的 `standard_normal`，长度 `ceil(4.0·n_tokens/max(speed,0.25))+32` 帧 ×600。
+  seed 来自 `PARADEE_ZH_NOISE_SEED`（默认 20261115）；用 `zlib.crc32` 而非 `hash()`（后者进程间随机化）。
+- 真短了会自动报警（一次性 `warnings.warn`），并保持确定性。
+
+**产物**：`models/cand_p4/{paradee.onnx, paradee_int8.onnx, config.json}`（+ 4 句 × 2 音色试听 wav）。
+`models/paradee_zh_en/` 未动（只读校验过）。
+
+### 10.4 验收（全部可复现）
+
+复现入口：`.tmp/bench/p4/`（`verify_p4.py` 13 项、`p4_ttfc.py`、`p4_cer_ab.py`、`p4_utmos_seeds.py`、
+`p4_stats.py`）。
+
+| # | 项 | 实测 | 判定 |
+|---|---|---|---|
+| 1 | 同输入两次逐字节相同 | 同 session / 双 session / **两个独立进程** sha256 全等 `803622a0…`；`max|Δ|` **0.0** | ✅ |
+| 2 | 体积不增 | int8 **8,462,409 B** = v1.0 + **274 B**（门 +1024） | ✅ |
+| 3 | G4 金句 27 句 | `golden_check.py` **PASS（27 句、2 音色、G2P 全同）**；逐音色 `max|diff|` 0.6064（v1.0 0.6054） | ✅ |
+| 4 | G4 G2P 一致性 | `g2p_consistency.py` **PASS**（zh 113/113、en 110/110、cs 109/109、金句 3/3、shard 20/20×3） | ✅ |
+| 5 | 中文 CER 不劣 | 与基线同仪器（`verify_artifact.sh` 步骤 4：6 zh + 2 cs、`ref_norm=cn2an`）：**4.53 %**，与 CHANGELOG 基线**同值**；7 个 seed 全 4.53 % | ✅ |
+| 6 | 向后兼容 | 新运行时跑 v1.0 老图正常出音（仍按旧行为非确定，`max|Δw|` 0.15–0.31）；新图两次调用 0.0 | ✅ |
+| 7 | `durations` 仍为显式第 2 输出 | `['waveform','durations']`，`Σdurations·600 == len(wave)`；`with_timestamps()` 正常（9 词、首词 0.23–0.30 s） | ✅ |
+
+**"生成器数学未改"的直接证据**（比任何指标都硬）：取 v1.0 老图，把它唯一的 `RandomNormalLike`
+**就地替换成携带同一噪声的 `Constant`**，与新图喂**完全相同的噪声** →
+`max|Δ| = 0.000e+00` 逐样本相等、`durations` 也完全相同。即"只换了噪声的来源，没换任何运算"。
+导出脚本自检同时保留：新图 vs 训练代码（vhead）同噪声 `max|Δ|` **2.69e-04 / 1.67e-04**（导出既有容差，峰值 0.40）。
+
+**代价（本机非空载，绝对值只当相对量）**
+- 单趟：**TTFC 125.1 → 125.7 ms（+0.5 ms）**；整段 863 → 862 ms（−0.2 %，噪声生成 ≈0.6–2 ms/段）。
+- 两趟原生方案（若采用）：≈ +180 ms TTFC（见 10.2），已否决。
+
+**音质有没有变**：噪声是**抽签**，所以拿单次 A/B 判"变好/变坏"是错的（这正是交付物原来的问题）。
+用同一仪器扫**多个抽签**（`p4_utmos_seeds.py`，8 句金句）：
+
+| 抽签 | UTMOS 均值 | 范围 | CER |
+|---|---|---|---|
+| P4，7 个 seed | 3.8874 ± 0.0154 | 3.8697–3.9151 | 4.53 %（每个 seed） |
+| v1.0，6 种调用序 | 3.8896 ± 0.0126 | 3.8751–3.9078 | 4.53 % |
+
+→ 均值差 **−0.0021**，落在抽签方差内 ⇒ 无质量变化。**注意默认 seed 20261115 恰好是 7 个里最低的**
+（3.8697）：这是抽签，不是缺陷；换 seed 属于在 8 句上做选择（每句单次抽签 UTMOS 抖动中位 0.12、最坏 0.38），
+若要"平均意义上的好听"只能多抽几次取平均（N× 算力），不要靠挑 seed。
+
+**顺带记录**：新图 fp32 vs int8 **样本级**差异很大（rms(d) 0.074 vs 信号 rms 0.053，同 durations 下也这样）——
+相位对 F0 极敏感，int8 微扰 F0 就让波形逐样本去相关；这是 **v1.0 就有的性质**，判据只能是质量指标
+（fp32 UTMOS 3.8990 / CER 4.53 % vs int8 3.8697 / 4.53 %，历史量化代价 −0.013±0.011 一致）。
+不要拿 `max|Δw|` 判 int8 保真。
+
+### 10.5 风险与未做
+
+1. **确定性 = 每句冻结一次噪声抽签**。单句 UTMOS 抽签抖动中位 0.12、最坏 0.38（v1.0 每次不同，
+   平均掉；现在固定）。这是"确定性"必然的代价，不是可以再优化的 bug。
+2. **确定性是"同一产物 + 同一 ORT 构建 + 同一线程数"下的**：实测 `threads=1/2/4` 各自"两次调用字节相同"，
+   但**不同线程数之间字节不同**（ORT 归约的分块顺序变了）——部署必须**钉死线程数**（运行时默认 1）。
+3. **跨 ORT 版本/平台的逐位一致性**：噪声在**图外**（numpy PCG64，稳定），图内只多了
+   `ReduceSum/Mul/Shape/Gather/Add/Sub/Div/Concat/Tile/Slice` —— 全是整型与拷贝，没有浮点超越函数，
+   所以"同一 ONNX 在别的 ORT 构建上给出同一字节"的把握比图内 PRNG 方案高得多；但仍**只保证同一构建内**。
+4. **搬产物不能用 `run_m6_export.sh`**：它硬编码 `--config data/config_zh.json` 并 `cp data/config_zh.json`，
+   而该文件当前是 **3 音色**临时状态（音色实验在跑）→ 金句门会找不到 `zf_023` 而崩。
+   本次是手动导出 + 手动跑门。要恢复一把过，需要把该脚本的 config 参数化（1 行，属交付者的文件）。
+5. **`rtf_bench.py --profile` 的 `profile_ops()` 自建 feed**（`dict(ids=…, voice=…)`，键名不是
+   `input_ids`、且没有 `speed`/`noise`）——今天是坏的，加了第 4 输入后更跑不动。非 `--profile`
+   路径走 `ParadeeZhEn`，不受影响。**G-D（RTF 门）必须在空载时重测**，本次没测。
+6. **`golden_check.py --with-asr` 的 CER 不可比**：它把 27 句全塞进 manifest 且用**原始 `ref`**
+   （未 `cn2an`、含英文句）→ 实测 25.11 %，与 CHANGELOG 的 4.53 % 不是同一把尺子。
+   要比 CER 就用 `verify_artifact.sh` 步骤 4 的仪器（本报告 10.4 的 4.53 % 即它）。

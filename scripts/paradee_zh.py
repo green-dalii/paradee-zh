@@ -16,6 +16,13 @@ editing vendor/. Differences that matter:
     with_timestamps() does not depend on an internal node name like "/Clip_output_0".
     Timestamps for Mandarin are word-level-approximate: misaki's zh G2P returns no per-word tokens,
     so the durations are spread over the sentence's characters in proportion to their phoneme count.
+  * P4 (deterministic inference): the v1.0 graph drew its excitation noise with `torch.randn_like`
+    INSIDE the head, so the same phonemes twice gave different audio (measured max|dw| 0.13-0.24,
+    0.12-0.38 UTMOS between two calls of one sentence). The P4 graph instead takes that noise as a
+    4th input, and this runtime supplies it from `excitation_noise()`: iid N(0,1) exactly as in
+    training, but seeded by (PARADEE_ZH_NOISE_SEED, phonemes, voice row, speed). Two calls of the
+    same request are therefore byte-identical. The v1.0 graph still loads and behaves as before --
+    the feed only grows when the session actually declares a `noise` input.
 
 usage:
   from paradee_zh import ParadeeZhEn
@@ -23,12 +30,43 @@ usage:
   wav = tts("帮我 check 一下 latency。", voice="zh")   # any voice of the package, or omit it
   wav, words = tts.with_timestamps("hello there", voice="af_heart")
 """
-import json, os, re
+import json, math, os, re, warnings, zlib
 import numpy as np
 import onnxruntime as ort
 
 SAMPLE_RATE = 24000
 MAX_PHONEMES = 510
+FRAME_HOP = 600              # samples per duration frame = 2 * vhead.FHOP (300); sum(durations) * FRAME_HOP == len(wave)
+# P4: deterministic excitation. The seed is part of the deployed contract -- change it and every
+# waveform changes (still deterministically). Override for A/B, not for shipping.
+NOISE_SEED = int(os.environ.get("PARADEE_ZH_NOISE_SEED", "20261115"))
+# noise frames per phoneme-token. Measured on 400 (held-out sentence, voice) pairs with the shipped
+# weights: p50 2.49, p95 2.74, p99 2.80, max 2.82 -> 4.0 is a 42% margin. If a longer utterance ever
+# exceeds it the GRAPH tiles the buffer (deterministic, noise repeats once) instead of failing.
+NOISE_FRAMES_PER_TOKEN = 4.0
+NOISE_MIN_FRAMES = 32
+_warned_short_noise = False
+
+
+def excitation_noise(phonemes, voice_row, speed, n_tokens, seed=None):
+    """The head's excitation noise as a pure function of the request.
+
+    iid standard normal, the same distribution the model was trained with -- only the SOURCE is now
+    seeded instead of `torch.randn_like` inside the graph. Deterministic across processes and
+    platforms (numpy PCG64 + SeedSequence, not Python's randomised hash()).
+
+    Length comes from the token count because the exact length is 600 * sum(durations) and the
+    durations are predicted by the text side: asking the graph for them in a first pass costs a full
+    forward (ORT does not prune per requested output: 179 vs 192 ms measured), which would nearly
+    double TTFC. So we send a padded buffer and let the graph Slice/Tile it to the exact length.
+    """
+    seed = NOISE_SEED if seed is None else seed
+    frames = int(math.ceil(NOISE_FRAMES_PER_TOKEN * max(n_tokens, 1) / max(float(speed), 0.25))) + NOISE_MIN_FRAMES
+    rng = np.random.default_rng([int(seed), zlib.crc32(phonemes.encode("utf-8")),
+                                 int(voice_row), int(round(float(speed) * 1000))])
+    return rng.standard_normal((1, frames * FRAME_HOP), dtype=np.float32)
+
+
 def split_sentences(text):
     """Sentence split that does not cut through numbers or dotted tokens.
 
@@ -98,6 +136,9 @@ class ParadeeZhEn:
         so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         self.session = ort.InferenceSession(model_path, so, providers=[provider])
         self._out_names = [o.name for o in self.session.get_outputs()]
+        # P4: the new graph declares a 4th input `noise`; the v1.0 graph does not and draws its own.
+        # One code path, decided by the artifact, so old and new artifacts both run through this class.
+        self._noise_in = any(i.name == "noise" for i in self.session.get_inputs())
         self._g2p = {}
 
     @classmethod
@@ -211,13 +252,23 @@ class ParadeeZhEn:
         ids = [0] + [self.vocab[c] for c in phonemes] + [0]
         feed = {"input_ids": np.array([ids], dtype=np.int64),
                 "speed": np.array([speed], dtype=np.float32)}
+        voice_row = self.voices.index(voice) if voice in self.voices else 0
         if len(self.voices) > 1:
-            feed["voice"] = np.array([self.voices.index(voice)], dtype=np.int64)
+            feed["voice"] = np.array([voice_row], dtype=np.int64)
+        if getattr(self, "_noise_in", False):
+            feed["noise"] = excitation_noise(phonemes, voice_row, speed, len(ids))
         out = self.session.run(None, feed)
         wave = out[0][0]
         durs = out[1].reshape(-1).astype(np.int64) if len(out) > 1 else None
+        if "noise" in feed and durs is not None and int(durs.sum()) * FRAME_HOP > feed["noise"].shape[1]:
+            global _warned_short_noise
+            if not _warned_short_noise:
+                _warned_short_noise = True
+                warnings.warn(f"noise buffer short ({feed['noise'].shape[1]} samples for "
+                              f"{int(durs.sum()) * FRAME_HOP} needed): the graph tiled it. Deterministic, "
+                              f"but raise NOISE_FRAMES_PER_TOKEN if this happens in production.")
         if durs is not None:
-            assert int(durs.sum()) * 600 == len(wave), \
+            assert int(durs.sum()) * FRAME_HOP == len(wave), \
                 f"duration/audio mismatch: {int(durs.sum())} frames vs {len(wave)} samples"
         return wave, durs, ids
 
@@ -235,8 +286,9 @@ class ParadeeZhEn:
         fixed cost is <10 ms and each token costs 0.42 ms
         (numbers: reference/research/runtime-contract-audit.md section 4).
 
-        The concatenation of this generator is byte-for-byte the same audio `__call__` returns, up to the
-        graph's random excitation (measured floor: max|dw| ~0.12 between any two calls).
+        The concatenation of this generator is byte-for-byte the same audio `__call__` returns, and with
+        the P4 graph both are byte-for-byte reproducible (v1.0 artifacts still have the old
+        `RandomNormalLike` excitation: max|dw| ~0.12-0.24 between any two calls).
         """
         voice = self.resolve_voice(voice or self.voices[0])
         for sentence in self._sentences(text or ""):

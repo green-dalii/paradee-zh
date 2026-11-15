@@ -200,7 +200,9 @@ path = f"{A.out}/paradee.onnx"; ids = held[1]["ids"][None]
 with torch.no_grad():
     _, dur_x, _ = m.text(ids, m.ts.style[torch.zeros(1, dtype=torch.long)])
     n_ex = int(torch.clamp(torch.round(dur_x / torch.ones(1)), min=1).long().sum())
-nz0 = torch.randn(1, n_ex * FHOP, generator=noise_gen)
+# the head's sample count is 600 * sum(durations); it is data-dependent, so the example must match or
+# the trace would broadcast a wrong-length noise into the head
+nz0 = torch.randn(1, n_ex * 600, generator=noise_gen)
 if A.noise_input:
     torch.onnx.export(m, (ids, torch.ones(1), torch.zeros(1, dtype=torch.long), nz0), path,
                       input_names=["input_ids", "speed", "voice", "noise"],
@@ -259,7 +261,8 @@ if A.noise_input:
         helper.make_node("Concat", [p + "ax1", p + "reps"], [p + "rp"], axis=0),
         helper.make_node("Tile", ["noise", p + "rp"], [p + "t"]),
         helper.make_node("Slice", [p + "t", p + "st", p + "S", p + "ax1"], [p + "nz"])]
-    g.graph.input.append(helper.make_tensor_value_info("noise", TensorProto.FLOAT, [1, "noise_len"]))
+    if not any(i.name == "noise" for i in g.graph.input):     # torch.onnx.export already declared it
+        g.graph.input.append(helper.make_tensor_value_info("noise", TensorProto.FLOAT, [1, "noise_len"]))
     g.graph.initializer.extend([
         numpy_helper.from_array(np.array(600, np.int64), p + "k600"),
         numpy_helper.from_array(np.array(1, np.int64), p + "one"),
@@ -308,21 +311,51 @@ for n_ in reversed(new_nodes): g.graph.node.insert(0, n_)
 qpath = f"{A.out}/paradee_int8.onnx"; onnx.checker.check_model(g); onnx.save(g, qpath)
 print(f"int8 weights for {nq} tensors, fp16 for {nh}, {nb} DFT bases generated -> {qpath}: {os.path.getsize(qpath)/1e6:.2f} MB")
 
-# 4. ORT: matches torch on fixed lengths, speed on one thread, listening files per voice
+# 4. ORT: same feed twice must give the same BYTES (P4's whole point), the graph must still match torch
+# on the same noise, `durations` must stay the real second output, speed on one thread, listening files.
 import onnxruntime as ort, soundfile as sf
 so = ort.SessionOptions(); so.intra_op_num_threads = 1; so.inter_op_num_threads = 1
+CAP = 4.0        # noise frames per token the runtime feeds (measured p95 2.74, max 2.82 over 400 pairs)
+def noise_for(ids, vi, extra=32):
+    """The runtime's buffer: iid N(0,1), length from the token count only (S is not known up front)."""
+    n = int(np.ceil(CAP * ids.shape[0])) + extra                      # frames, 1 frame = 600 samples
+    r = np.random.default_rng([A.noise_seed, int(ids.sum()), vi])     # any stable seed will do here
+    return r.standard_normal((1, n * 600), dtype=np.float32)
+def feed_of(ids, vi, noise, speed=1.0):
+    f = {"input_ids": ids[None], "speed": np.array([speed], np.float32), "voice": np.array([vi], np.int64)}
+    if noise is not None: f["noise"] = noise
+    return f
+bad = 0
 for p in (path, qpath):
     sess = ort.InferenceSession(p, so, providers=["CPUExecutionProvider"]); tot = secs = 0
+    has_noise = any(i.name == "noise" for i in sess.get_inputs())
     for vi, v in enumerate(VOICES):
+        ids = held[0]["ids"].numpy(); nz = noise_for(ids, vi) if has_noise else None
+        f = feed_of(ids, vi, nz)
+        y1 = sess.run(None, f); y2 = sess.run(None, f)
+        same = y1[0].tobytes() == y2[0].tobytes()
+        S = int(y1[1].sum()) * 600
+        # int8 can round a duration by one frame, so only the fp32 graph is compared 1:1 against torch
+        d = float("nan"); n_t = -1
+        if has_noise and p == path:
+            with torch.no_grad():
+                yt = m(torch.from_numpy(ids[None]), torch.ones(1), torch.tensor([vi]),
+                       noise=torch.from_numpy(nz[:, :S]))[0][0]
+            d = float(np.abs(y1[0][0] - yt.numpy()).max()); n_t = yt.shape[0]
+        print(f"{os.path.basename(p)} {v}: repeat bytes equal {same} max|dw| {np.abs(y1[0] - y2[0]).max():.1e}"
+              f" | vs torch on the same noise max|d| {d:.1e} | length {y1[0].shape[1]} vs torch {n_t}"
+              f" | durations sum {int(y1[1].sum())} == length/600: {S == y1[0].shape[1]}")
+        if has_noise and not same: bad += 1
+        if has_noise and p == path and d > 1e-2: bad += 1   # fp32 vs torch; tolerance ~3e-4
+        feeds = [(i, feed_of(r["ids"].numpy(), vi,
+                             noise_for(r["ids"].numpy(), vi) if has_noise else None)) for i, r in enumerate(held)]
         for rep in range(2):
-            for i, r in enumerate(held):
-                feed = {"input_ids": r["ids"][None].numpy(), "speed": np.ones(1, np.float32), "voice": np.array([vi], np.int64)}
-                t = time.perf_counter(); y = sess.run(None, feed)[0]; dt = time.perf_counter() - t
+            for i, ff in feeds:
+                t = time.perf_counter(); y = sess.run(None, ff)[0]; dt = time.perf_counter() - t
                 if rep: tot += dt; secs += y.shape[1] / SR; sf.write(f"{A.out}/held_{i + 1}_{v}_{os.path.basename(p)[:-5]}.wav", y[0], SR)
-        with torch.no_grad(): yt = m(held[0]["ids"][None], torch.ones(1), torch.tensor([vi]))[0][0]
-        y2 = sess.run(None, {'input_ids': held[0]['ids'][None].numpy(), 'speed': np.ones(1, np.float32), 'voice': np.array([vi], np.int64)})
-    print(f"{os.path.basename(p)} {v}: length {y2[0].shape[1]} vs torch {yt.shape[0]} | durations {y2[1].reshape(-1).tolist()} sum {int(y2[1].sum())} (== length/600: {int(y2[1].sum()) * 600 == y2[0].shape[1]})")
     print(f"{os.path.basename(p)}: {secs:.1f}s audio in {tot:.2f}s -> {secs / tot:.1f}x realtime on 1 thread")
+if A.noise_input and bad:
+    raise SystemExit(f"P4 SELF-CHECK FAILED: {bad} (voice, graph) pairs are not a pure function of the inputs")
 
 # Hard exit on success, exactly like scripts/g2p_consistency.py: with onnxruntime AND espeak-ng loaded in
 # one process this macOS/torch stack has been seen to abort in static destructors AFTER all work and all
