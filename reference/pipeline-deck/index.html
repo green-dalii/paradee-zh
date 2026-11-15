@@ -7,135 +7,142 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#070b14; --panel:#0d1523; --panel2:#111c2d; --line:#1d2b42; --line2:#2a3f5e;
-  --tx:#e8eefb; --tx2:#a9bbd4; --tx3:#7b8ea9;
-  --cyan:#37d6cf; --amber:#f0a63f; --red:#e8697a; --violet:#9b8cf0; --ok:#4dd08a; --dead:#5f7288;
+  --paper:#f7f5ef; --surface:#fffefb; --wash:#f1eee6; --wash2:#eae6db;
+  --ink:#1c1b17; --ink2:#55524a; --ink3:#8c877b; --ink4:#a9a496;
+  --rule:#e4dfd3; --rule2:#cfc8b8;
+  --blue:#2f5d80; --blue-soft:#e9eff4; --blue-mid:#9db4c6;
+  --ochre:#a2742c; --ochre-soft:#f6efe1;
+  --plum:#6e4e63; --plum-soft:#f2edf0;
+  --brick:#a34a3a; --olive:#4a6b52;
+  --shadow:0 1px 2px rgba(28,27,23,.05),0 10px 30px rgba(28,27,23,.055);
 }
-html{scroll-behavior:smooth;background:var(--bg)}
+html{scroll-behavior:smooth;background:var(--paper)}
 body{
-  background:radial-gradient(1200px 700px at 78% -12%,#123049 0%,transparent 62%),
-             radial-gradient(900px 600px at -8% 18%,#1a1330 0%,transparent 55%),
-             var(--bg);
-  color:var(--tx);
+  background:
+    radial-gradient(1100px 620px at 84% -10%,#efe9db 0%,rgba(239,233,219,0) 62%),
+    radial-gradient(880px 560px at -8% 10%,#eaece2 0%,rgba(234,236,226,0) 58%),
+    var(--paper);
+  color:var(--ink);
   font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
   font-size:17px;line-height:1.62;
   padding-left:250px;
   -webkit-font-smoothing:antialiased;
 }
-a{color:var(--cyan);text-decoration:none}
+a{color:var(--blue);text-decoration:none}
 /* ---------- top progress ---------- */
-#pbar{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));z-index:60;transition:width .1s linear}
+#pbar{position:fixed;top:0;left:0;height:2px;width:0;background:var(--blue);z-index:60;transition:width .1s linear}
 /* ---------- nav ---------- */
-#nav{position:fixed;left:0;top:0;bottom:0;width:250px;padding:22px 14px 20px 22px;border-right:1px solid var(--line);
-  background:rgba(7,11,20,.93);backdrop-filter:blur(6px);overflow-y:auto;z-index:50}
-#nav .brand{font-size:15px;font-weight:700;letter-spacing:.02em}
-#nav .brand em{color:var(--cyan);font-style:normal}
-#nav .sub{font-size:12px;color:var(--tx3);margin:6px 0 16px}
-#nav .grp{font-size:11px;letter-spacing:.14em;color:var(--tx3);margin:16px 0 6px;text-transform:uppercase}
-#nav a{display:block;font-size:13.5px;color:var(--tx2);padding:4.5px 9px;border-radius:6px;border-left:2px solid transparent;transition:.15s}
-#nav a:hover{color:var(--tx);background:var(--panel)}
-#nav a.on{color:var(--cyan);background:#0e2330;border-left-color:var(--cyan)}
-#nav .foot{font-size:11.5px;color:var(--tx3);margin-top:20px;line-height:1.5}
-#pmode{position:fixed;right:18px;top:14px;z-index:55;background:var(--panel);color:var(--tx2);
-  border:1px solid var(--line2);border-radius:8px;padding:7px 12px;font-size:12.5px;cursor:pointer;font-family:inherit}
-#pmode:hover{color:var(--tx);border-color:var(--cyan)}
+#nav{position:fixed;left:0;top:0;bottom:0;width:250px;padding:24px 14px 20px 22px;border-right:1px solid var(--rule);
+  background:rgba(247,245,239,.94);backdrop-filter:blur(8px);overflow-y:auto;z-index:50}
+#nav .brand{font-size:15px;font-weight:700;letter-spacing:.01em}
+#nav .brand em{color:var(--blue);font-style:normal}
+#nav .sub{font-size:12px;color:var(--ink3);margin:6px 0 16px}
+#nav .grp{font-size:10.5px;letter-spacing:.16em;color:var(--ink4);margin:17px 0 5px;text-transform:uppercase}
+#nav a{display:block;font-size:13.5px;color:var(--ink2);padding:4.5px 9px;border-radius:5px;border-left:2px solid transparent;transition:.15s}
+#nav a:hover{color:var(--ink);background:var(--wash)}
+#nav a.on{color:var(--blue);background:var(--wash);border-left-color:var(--blue);font-weight:600}
+#nav .foot{font-size:11.5px;color:var(--ink4);margin-top:20px;line-height:1.55}
+#pmode{position:fixed;right:18px;top:14px;z-index:55;background:var(--surface);color:var(--ink2);
+  border:1px solid var(--rule2);border-radius:6px;padding:7px 12px;font-size:12.5px;cursor:pointer;font-family:inherit;
+  box-shadow:0 1px 2px rgba(28,27,23,.06)}
+#pmode:hover{color:var(--blue);border-color:var(--blue)}
 /* ---------- layout ---------- */
 .wrap{max-width:1080px;margin:0 auto;padding:0 42px}
-.sec{padding:78px 0 86px;border-top:1px solid rgba(29,43,66,.65);scroll-margin-top:8px;position:relative}
+.sec{padding:80px 0 88px;border-top:1px solid var(--rule);scroll-margin-top:8px;position:relative}
 .sec:first-of-type{border-top:0}
-.kicker{font-size:12px;letter-spacing:.16em;color:var(--cyan);text-transform:uppercase;margin-bottom:12px}
-.kicker b{color:var(--tx3);font-weight:600}
-h1{font-size:clamp(32px,4.1vw,54px);line-height:1.14;letter-spacing:-.02em;font-weight:800}
-h2{font-size:clamp(25px,2.7vw,34px);line-height:1.24;letter-spacing:-.01em;font-weight:750}
-.lead{font-size:19.5px;color:var(--tx2);margin-top:14px;max-width:78ch}
-.lead b,.sec p b{color:var(--tx);font-weight:650}
-.src{font-size:11.5px;color:var(--tx3);font-weight:500}
-sup.s{font-size:10.5px;color:var(--tx3);font-weight:500;margin-left:2px}
+.kicker{font-size:11.5px;letter-spacing:.17em;color:var(--blue);text-transform:uppercase;margin-bottom:14px;font-weight:600}
+.kicker b{color:var(--ink4);font-weight:600}
+h1{font-size:clamp(32px,4.1vw,54px);line-height:1.12;letter-spacing:-.025em;font-weight:800}
+h2{font-size:clamp(25px,2.7vw,34px);line-height:1.22;letter-spacing:-.015em;font-weight:750}
+.lead{font-size:19.5px;color:var(--ink2);margin-top:14px;max-width:78ch}
+.lead b,.sec p b{color:var(--ink);font-weight:650}
+.src{font-size:11.5px;color:var(--ink4);font-weight:500}
+sup.s{font-size:10.5px;color:var(--ink4);font-weight:500;margin-left:2px}
 p{margin:12px 0}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;color:var(--ink)}
 /* ---------- number cards ---------- */
 .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:34px 0 8px}
 .nums.n3{grid-template-columns:repeat(3,1fr)}
 .nums.n2{grid-template-columns:repeat(2,1fr)}
-.num{background:linear-gradient(160deg,#101c2d,#0b1320);border:1px solid var(--line);border-radius:12px;padding:16px 16px 13px}
-.num .v{font-size:29px;font-weight:800;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
-.num .v small{font-size:15px;font-weight:600;color:var(--tx2)}
-.num .l{font-size:13px;color:var(--tx2);margin-top:6px}
-.num .s{font-size:11px;color:var(--tx3);margin-top:5px}
-.num.cy .v{color:var(--cyan)} .num.am .v{color:var(--amber)} .num.vi .v{color:var(--violet)} .num.ok .v{color:var(--ok)}
+.num{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:16px 16px 13px;box-shadow:var(--shadow)}
+.num .v{font-size:29px;font-weight:800;letter-spacing:-.025em;line-height:1.1;font-variant-numeric:tabular-nums}
+.num .v small{font-size:15px;font-weight:600;color:var(--ink3)}
+.num .l{font-size:13px;color:var(--ink2);margin-top:6px}
+.num .s{font-size:11px;color:var(--ink4);margin-top:5px}
+.num.cy .v{color:var(--blue)} .num.am .v{color:var(--ochre)} .num.vi .v{color:var(--plum)} .num.ok .v{color:var(--olive)}
 /* ---------- cards / grids ---------- */
 .cards{display:grid;gap:14px;margin:26px 0}
 .c3{grid-template-columns:repeat(3,1fr)} .c2{grid-template-columns:repeat(2,1fr)} .c4{grid-template-columns:repeat(4,1fr)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px 18px 16px;box-shadow:var(--shadow)}
 .card h3{font-size:16px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
-.card p{font-size:14.5px;color:var(--tx2);margin:0}
-.card .big{font-size:24px;font-weight:800;color:var(--cyan);line-height:1.2;margin:2px 0 6px;font-variant-numeric:tabular-nums}
-.card.dead{border-color:#243247;background:#0b1220;opacity:.86}
-.card.dead h3,.card.dead .big{color:var(--dead)}
-.card.dead .big{text-decoration:line-through;text-decoration-color:#c05b6b;text-decoration-thickness:2px}
-.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 auto}
-.dot.cy{background:var(--cyan)} .dot.am{background:var(--amber)} .dot.rd{background:var(--red)} .dot.vi{background:var(--violet)} .dot.dd{background:var(--dead)} .dot.ok{background:var(--ok)}
-.tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--tx2);margin:2px 6px 2px 0}
-.tag.ok{color:var(--ok);border-color:#1f5540;background:#0c2018}
-.tag.no{color:var(--red);border-color:#5a2733;background:#1d0d12}
-.tag.run{color:var(--violet);border-color:#3b3268;background:#141024}
-.tag.grey{color:var(--tx3)}
+.card p{font-size:14.5px;color:var(--ink2);margin:0}
+.card .big{font-size:24px;font-weight:800;color:var(--blue);line-height:1.2;margin:2px 0 6px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.card.dead{border-color:var(--rule);background:var(--wash);box-shadow:none}
+.card.dead h3,.card.dead .big{color:#8f8a7e}
+.card.dead .big{text-decoration:line-through;text-decoration-color:var(--brick);text-decoration-thickness:1.5px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.dot.cy{background:var(--blue)} .dot.am{background:var(--ochre)} .dot.rd{background:var(--brick)} .dot.vi{background:var(--plum)} .dot.dd{background:#9c968a} .dot.ok{background:var(--olive)}
+.tag{display:inline-block;white-space:nowrap;font-size:11.5px;padding:2px 8px;border-radius:3px;border:1px solid var(--rule2);color:var(--ink2);margin:2px 6px 2px 0;background:var(--surface)}
+.tag.ok{color:#3d6046;border-color:#c3d2c6;background:#eef3ee}
+.tag.no{color:#8f3c2e;border-color:#e0c6c0;background:#f8ece9}
+.tag.run{color:#5c4152;border-color:#d9cbd4;background:#f4eef2}
+.tag.grey{color:var(--ink4)}
 /* ---------- figures ---------- */
-.fig{background:linear-gradient(180deg,#0b1421,#0a111c);border:1px solid var(--line);border-radius:14px;padding:20px 18px 14px;margin:26px 0 6px}
+.fig{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:20px 18px 14px;margin:26px 0 6px;box-shadow:var(--shadow)}
 .fig svg{width:100%;height:auto;display:block;overflow:visible}
-.figcap{font-size:13px;color:var(--tx3);margin-top:10px;line-height:1.55}
-.figcap b{color:var(--tx2)}
-.fig .ttl{font-size:13px;letter-spacing:.1em;color:var(--tx3);text-transform:uppercase;margin-bottom:12px}
+.figcap{font-size:13px;color:var(--ink2);margin-top:10px;line-height:1.55}
+.figcap b{color:var(--ink)}
+.fig .ttl{font-size:11.5px;letter-spacing:.13em;color:var(--ink4);text-transform:uppercase;margin-bottom:12px;font-weight:600}
 /* ---------- table ---------- */
 .tbl{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}
-.tbl th,.tbl td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-.tbl th{font-size:12px;letter-spacing:.06em;color:var(--tx3);font-weight:600;text-transform:uppercase}
+.tbl th,.tbl td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.tbl th{font-size:11px;letter-spacing:.09em;color:var(--ink4);font-weight:600;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid var(--rule2)}
 .tbl td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
-.tbl tr:hover td{background:#0c1626}
+.tbl tr:hover td{background:var(--wash)}
 /* ---------- terms / tooltip ---------- */
-.term{border-bottom:1px dashed var(--line2);cursor:help;color:inherit}
-.term:hover{border-bottom-color:var(--cyan);color:var(--cyan)}
-#tip{position:fixed;z-index:80;max-width:340px;background:#0a1624;border:1px solid var(--line2);border-radius:9px;
-  padding:9px 12px;font-size:13px;line-height:1.5;color:var(--tx);box-shadow:0 12px 34px rgba(0,0,0,.55);
+.term{border-bottom:1px dashed var(--rule2);cursor:help;color:inherit}
+.term:hover{border-bottom-color:var(--blue);color:var(--blue)}
+#tip{position:fixed;z-index:80;max-width:340px;background:#fffdf7;border:1px solid var(--rule2);border-radius:7px;
+  padding:9px 12px;font-size:13px;line-height:1.5;color:var(--ink);box-shadow:0 14px 36px rgba(28,27,23,.16);
   pointer-events:none;opacity:0;transition:opacity .12s}
 #tip.on{opacity:1}
-#tip b{color:var(--cyan)}
-#tip .k{color:var(--tx3)}
+#tip b{color:var(--blue)}
+#tip .k{color:var(--ink3)}
 /* ---------- dashboard ---------- */
-.dash{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:22px}
+.dash{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:16px;margin-top:22px;box-shadow:var(--shadow)}
 .dashrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.dashrow .lbl{font-size:11.5px;letter-spacing:.1em;color:var(--tx3);text-transform:uppercase;margin-right:2px}
-.chip{font-family:inherit;font-size:12.5px;padding:5px 11px;border-radius:999px;border:1px solid var(--line2);
-  background:#0c1626;color:var(--tx2);cursor:pointer;transition:.14s;line-height:1.3}
-.chip:hover{border-color:var(--cyan);color:var(--tx)}
-.chip.on{background:#0e2b33;border-color:var(--cyan);color:var(--cyan)}
-.chip.run.on{background:#191436;border-color:var(--violet);color:#c3b6ff}
+.dashrow .lbl{font-size:10.5px;letter-spacing:.12em;color:var(--ink4);text-transform:uppercase;margin-right:2px;font-weight:600}
+.chip{font-family:inherit;font-size:12.5px;padding:5px 11px;border-radius:4px;border:1px solid var(--rule2);
+  background:var(--surface);color:var(--ink2);cursor:pointer;transition:.14s;line-height:1.3}
+.chip:hover{border-color:var(--blue);color:var(--blue)}
+.chip.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue);font-weight:600}
+.chip.run.on{background:var(--plum-soft);border-color:var(--plum);color:#5c4152}
 .chip.sw{font-size:12px;padding:5px 10px}
 .chip:disabled{opacity:.32;cursor:not-allowed}
 .cwrap{position:relative;margin-top:6px}
-#chart{width:100%;height:430px;display:block;cursor:crosshair;border-radius:8px;
-  background:linear-gradient(180deg,#0a1220,#080f1a);border:1px solid #16233a}
-.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12.5px;color:var(--tx2)}
+#chart{width:100%;height:430px;display:block;cursor:crosshair;border-radius:6px;
+  background:#fffdf8;border:1px solid var(--rule)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12.5px;color:var(--ink2)}
 .legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
-.legend .ev{width:10px;height:10px;border-radius:50%;border:2px solid #cfe0f5;background:transparent}
-.hintline{font-size:12px;color:var(--tx3);margin-top:8px}
+.legend .ev{width:10px;height:10px;border-radius:50%;border:2px solid var(--blue);background:transparent}
+.hintline{font-size:12px;color:var(--ink3);margin-top:8px}
 .sumbar{margin-top:18px;overflow-x:auto}
 .sumbar .tbl{font-size:12.5px;margin:8px 0 0}
 .sumbar .tbl th,.sumbar .tbl td{padding:7px 9px}
 /* ---------- mini charts ---------- */
 .minis{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:24px}
-.mini{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px}
+.mini{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px 14px 10px;box-shadow:var(--shadow)}
 .mini h4{font-size:14.5px;font-weight:700;margin-bottom:2px}
-.mini .cap{font-size:12.5px;color:var(--tx2);margin-top:6px;min-height:52px}
+.mini .cap{font-size:12.5px;color:var(--ink2);margin-top:6px;min-height:52px}
 .mini canvas{width:100%;height:120px;display:block;cursor:crosshair}
-.mini .mnum{font-size:12px;color:var(--tx3);margin-top:4px;font-variant-numeric:tabular-nums}
+.mini .mnum{font-size:12px;color:var(--ink3);margin-top:4px;font-variant-numeric:tabular-nums}
 /* ---------- gates ---------- */
 .gates{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
-.gate{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.gate{background:var(--wash);border:1px solid var(--rule);border-radius:10px;padding:14px;text-align:center}
 .gate .ring{width:100%;max-width:120px;margin:0 auto;display:block}
 .gate h4{font-size:14px;margin-top:8px}
-.gate .gv{font-size:13px;color:var(--tx2);margin-top:3px;font-variant-numeric:tabular-nums}
-.gate .gs{font-size:11px;color:var(--tx3);margin-top:3px}
+.gate .gv{font-size:13px;color:var(--ink2);margin-top:3px;font-variant-numeric:tabular-nums}
+.gate .gs{font-size:11px;color:var(--ink3);margin-top:3px}
 /* ---------- quadrant ---------- */
 .qwrap svg text{font-family:inherit}
 /* ---------- present mode ---------- */
@@ -147,9 +154,9 @@ body.present .nums{margin-top:22px}
 html.present{scroll-snap-type:y proximity}
 #pnav{display:none;position:fixed;right:18px;bottom:18px;z-index:56;gap:8px}
 body.present #pnav{display:flex}
-#pnav button{font-family:inherit;font-size:13px;padding:9px 14px;border-radius:8px;border:1px solid var(--line2);
-  background:#0d1523;color:var(--tx2);cursor:pointer}
-#pnav button:hover{color:var(--cyan);border-color:var(--cyan)}
+#pnav button{font-family:inherit;font-size:13px;padding:9px 14px;border-radius:6px;border:1px solid var(--rule2);
+  background:var(--surface);color:var(--ink2);cursor:pointer;box-shadow:var(--shadow)}
+#pnav button:hover{color:var(--blue);border-color:var(--blue)}
 .reveal{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease}
 .reveal.in{opacity:1;transform:none}
 @media (max-width:1000px){
@@ -163,10 +170,10 @@ body.present #pnav{display:flex}
 @media print{
   #nav,#pmode,#pbar,#pnav,#tip{display:none!important}
   body{padding-left:0;background:#fff;color:#111}
-  .sec{page-break-inside:avoid;page-break-after:always;padding:24px 0}
-  .card,.num,.fig,.dash,.mini,.gate{background:#fff;border-color:#bbb;color:#111}
+  .sec{page-break-inside:avoid;page-break-after:always;padding:24px 0;border-top:1px solid #ddd}
+  .card,.num,.fig,.dash,.mini,.gate{background:#fff;border-color:#ccc;box-shadow:none}
   .lead,.card p,.num .l{color:#333}
-  .num .v,.card .big{color:#0a6b6b!important}
+  .num .v,.card .big{color:#2f5d80!important}
   -webkit-print-color-adjust:exact;print-color-adjust:exact;
 }
 </style>
@@ -293,76 +300,76 @@ body.present #pnav{display:flex}
     <svg viewBox="0 0 1000 372" role="img" aria-label="教师到学生两半的中间量数据流">
       <defs>
         <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0 L10 5 L0 10 z" fill="#37d6cf"/></marker>
+          <path d="M0 0 L10 5 L0 10 z" fill="#2f5d80"/></marker>
         <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0 L10 5 L0 10 z" fill="#9b8cf0"/></marker>
+          <path d="M0 0 L10 5 L0 10 z" fill="#6e4e63"/></marker>
       </defs>
 
       <!-- teacher -->
       <g class="hot" data-tip="<b>教师 Kokoro-82M</b><br>两个教师：中文 v1.1-zh / zf_002，英文 v1.0 / af_heart。同源同架构。<br><span class='k'>ROADMAP §2 D1</span>">
-        <rect x="18" y="96" width="176" height="130" rx="10" fill="#12233a" stroke="#2c4b6e"/>
-        <text x="106" y="128" text-anchor="middle" fill="#e8eefb" font-size="15" font-weight="700">教师 Kokoro-82M</text>
-        <text x="106" y="150" text-anchor="middle" fill="#a9bbd4" font-size="12">zh: zf_002 · en: af_heart</text>
-        <text x="106" y="172" text-anchor="middle" fill="#7b8ea9" font-size="11.5">它只负责"出题"</text>
-        <text x="106" y="194" text-anchor="middle" fill="#f0a63f" font-size="12">82M 参数</text>
-        <text x="106" y="214" text-anchor="middle" fill="#7b8ea9" font-size="11">学生只有它的 1/10</text>
+        <rect x="18" y="96" width="176" height="130" rx="10" fill="#eef2f6" stroke="#cfc8b8"/>
+        <text x="106" y="128" text-anchor="middle" fill="#1c1b17" font-size="15" font-weight="700">教师 Kokoro-82M</text>
+        <text x="106" y="150" text-anchor="middle" fill="#55524a" font-size="12">zh: zf_002 · en: af_heart</text>
+        <text x="106" y="172" text-anchor="middle" fill="#8c877b" font-size="11.5">它只负责"出题"</text>
+        <text x="106" y="194" text-anchor="middle" fill="#a2742c" font-size="12">82M 参数</text>
+        <text x="106" y="214" text-anchor="middle" fill="#8c877b" font-size="11">学生只有它的 1/10</text>
       </g>
 
       <!-- 5 chips -->
       <g font-size="12.5">
         <g class="hot" data-tip="<b>音素 id</b><br>文本先变成 178 槽位里的符号 id（171 个符号 + pad）。中英共用一套，OOV 必须为 0。<br><span class='k'>AGENTS §2 #1</span>">
-          <rect x="258" y="30" width="250" height="38" rx="8" fill="#0e2230" stroke="#2f6f76"/>
-          <text x="272" y="54" fill="#37d6cf">音素 id</text><text x="360" y="54" fill="#a9bbd4">178 槽位 / 171 符号</text>
+          <rect x="258" y="30" width="250" height="38" rx="8" fill="#f4f2ea" stroke="#b9c7d1"/>
+          <text x="272" y="54" fill="#2f5d80">音素 id</text><text x="360" y="54" fill="#55524a">178 槽位 / 171 符号</text>
         </g>
         <g class="hot" data-tip="<b>dur [T]</b><br>每个音素占几个「25 ms 时长单位」。它是学出来的，也是全链的坐标系：错一位，后面全歪。<br><span class='k'>pipeline-anatomy §2</span>">
-          <rect x="258" y="80" width="250" height="38" rx="8" fill="#0e2230" stroke="#2f6f76"/>
-          <text x="272" y="104" fill="#37d6cf">逐音素时长 dur[T]</text><text x="424" y="104" fill="#a9bbd4">25 ms 单位</text>
+          <rect x="258" y="80" width="250" height="38" rx="8" fill="#f4f2ea" stroke="#b9c7d1"/>
+          <text x="272" y="104" fill="#2f5d80">逐音素时长 dur[T]</text><text x="424" y="104" fill="#55524a">25 ms 单位</text>
         </g>
         <g class="hot" data-tip="<b>F0 [2F]</b><br>逐帧基频（音高曲线）。长度是 2F，因为谐波源按 80 fps 工作——音高必须比音素网格更细才能画出调型。<br><span class='k'>pipeline-anatomy §2</span>">
-          <rect x="258" y="130" width="250" height="38" rx="8" fill="#0e2230" stroke="#2f6f76"/>
-          <text x="272" y="154" fill="#37d6cf">逐帧 F0 [2F]</text><text x="386" y="154" fill="#a9bbd4">音高曲线 · 80 fps</text>
+          <rect x="258" y="130" width="250" height="38" rx="8" fill="#f4f2ea" stroke="#b9c7d1"/>
+          <text x="272" y="154" fill="#2f5d80">逐帧 F0 [2F]</text><text x="386" y="154" fill="#55524a">音高曲线 · 80 fps</text>
         </g>
         <g class="hot" data-tip="<b>N [2F]</b><br>逐帧浊音能量（噪声/清音包络）。和 F0 一样住在 12.5 ms 这一档。<br><span class='k'>pipeline-anatomy §2</span>">
-          <rect x="258" y="180" width="250" height="38" rx="8" fill="#0e2230" stroke="#2f6f76"/>
-          <text x="272" y="204" fill="#37d6cf">逐帧 N [2F]</text><text x="386" y="204" fill="#a9bbd4">浊音能量 · 80 fps</text>
+          <rect x="258" y="180" width="250" height="38" rx="8" fill="#f4f2ea" stroke="#b9c7d1"/>
+          <text x="272" y="204" fill="#2f5d80">逐帧 N [2F]</text><text x="386" y="204" fill="#55524a">浊音能量 · 80 fps</text>
         </g>
         <g class="hot" data-tip="<b>t_en [512, T]</b><br>教师文本端输出的 512 维逐帧特征，是<b>两半之间唯一的握手接口</b>。学生用两层非线性 MLP 投影（+mlp 变体）：教师 512 维里 99% 方差只占约 430 维（降秩接口）。<br><span class='k'>pipeline-anatomy §4</span>">
-          <rect x="258" y="230" width="250" height="40" rx="8" fill="#161033" stroke="#6b5bc0"/>
-          <text x="272" y="255" fill="#c3b6ff">t_en [512, T]</text><text x="386" y="255" fill="#a9bbd4">唯一握手接口</text>
+          <rect x="258" y="230" width="250" height="40" rx="8" fill="#f3eef2" stroke="#6e4e63"/>
+          <text x="272" y="255" fill="#6e4e63">t_en [512, T]</text><text x="386" y="255" fill="#55524a">唯一握手接口</text>
         </g>
       </g>
 
       <!-- arrows teacher -> chips -->
-      <path d="M196 140 C226 140 226 49 252 49" stroke="#37d6cf" stroke-width="1.4" fill="none" marker-end="url(#a1)" opacity=".5"/>
-      <path d="M196 152 C226 152 226 99 252 99" stroke="#37d6cf" stroke-width="1.4" fill="none" marker-end="url(#a1)" opacity=".5"/>
-      <path d="M196 164 C226 164 226 149 252 149" stroke="#37d6cf" stroke-width="1.4" fill="none" marker-end="url(#a1)" opacity=".5"/>
-      <path d="M196 176 C226 176 226 199 252 199" stroke="#37d6cf" stroke-width="1.4" fill="none" marker-end="url(#a1)" opacity=".5"/>
-      <path d="M196 188 C226 188 226 249 252 249" stroke="#9b8cf0" stroke-width="1.4" fill="none" marker-end="url(#a2)" opacity=".7"/>
+      <path d="M196 140 C226 140 226 49 252 49" stroke="#2f5d80" stroke-width="1.4" fill="none" marker-end="url(#a1)" opacity=".5"/>
+      <path d="M196 152 C226 152 226 99 252 99" stroke="#2f5d80" stroke-width="1.4" fill="none" marker-end="url(#a1)" opacity=".5"/>
+      <path d="M196 164 C226 164 226 149 252 149" stroke="#2f5d80" stroke-width="1.4" fill="none" marker-end="url(#a1)" opacity=".5"/>
+      <path d="M196 176 C226 176 226 199 252 199" stroke="#2f5d80" stroke-width="1.4" fill="none" marker-end="url(#a1)" opacity=".5"/>
+      <path d="M196 188 C226 188 226 249 252 249" stroke="#6e4e63" stroke-width="1.4" fill="none" marker-end="url(#a2)" opacity=".7"/>
 
       <!-- student halves -->
       <g class="hot" data-tip="<b>学生文本端 4.232M</b><br>ALBERT 256×6 → bert_encoder → ProsodyPredictor：负责回答「说多快、什么调、什么重音」。<br><span class='k'>pipeline-anatomy §3/§4</span>">
-        <rect x="588" y="44" width="390" height="112" rx="10" fill="#0f2333" stroke="#37d6cf"/>
-        <text x="606" y="76" fill="#e8eefb" font-size="15" font-weight="700">文本端 4.232M</text>
-        <text x="606" y="99" fill="#a9bbd4" font-size="12.5">音素 id → dur / F0 / N / t_en</text>
-        <text x="606" y="121" fill="#7b8ea9" font-size="11.5">ALBERT 256×6 → ProsodyPredictor</text>
-        <text x="606" y="142" fill="#37d6cf" font-size="11.5">决定「说多快、什么调」</text>
+        <rect x="588" y="44" width="390" height="112" rx="10" fill="#ffffff" stroke="#2f5d80"/>
+        <text x="606" y="76" fill="#1c1b17" font-size="15" font-weight="700">文本端 4.232M</text>
+        <text x="606" y="99" fill="#55524a" font-size="12.5">音素 id → dur / F0 / N / t_en</text>
+        <text x="606" y="121" fill="#8c877b" font-size="11.5">ALBERT 256×6 → ProsodyPredictor</text>
+        <text x="606" y="142" fill="#2f5d80" font-size="11.5">决定「说多快、什么调」</text>
       </g>
       <g class="hot" data-tip="<b>学生解码器 3.653M</b><br>AdaIN trunk 5 块（256ch@40fps）→ 帧率头 dim160/4 块（80fps）→ iSTFT：负责回答「这段音素在声学上长什么样」。<br><span class='k'>pipeline-anatomy §3/§4</span>">
-        <rect x="588" y="204" width="390" height="112" rx="10" fill="#0f2333" stroke="#2f6f76"/>
-        <text x="606" y="236" fill="#e8eefb" font-size="15" font-weight="700">解码器 3.653M</text>
-        <text x="606" y="259" fill="#a9bbd4" font-size="12.5">t_en + F0/N + 展开后的帧 → 波形</text>
-        <text x="606" y="281" fill="#7b8ea9" font-size="11.5">SourceFilterHead2(dim160/4 块) → iSTFT</text>
-        <text x="606" y="302" fill="#37d6cf" font-size="11.5">决定「声音像不像人」</text>
+        <rect x="588" y="204" width="390" height="112" rx="10" fill="#ffffff" stroke="#b9c7d1"/>
+        <text x="606" y="236" fill="#1c1b17" font-size="15" font-weight="700">解码器 3.653M</text>
+        <text x="606" y="259" fill="#55524a" font-size="12.5">t_en + F0/N + 展开后的帧 → 波形</text>
+        <text x="606" y="281" fill="#8c877b" font-size="11.5">SourceFilterHead2(dim160/4 块) → iSTFT</text>
+        <text x="606" y="302" fill="#2f5d80" font-size="11.5">决定「声音像不像人」</text>
       </g>
-      <path d="M532 250 C560 250 560 100 584 100" stroke="#9b8cf0" stroke-width="1.6" fill="none" marker-end="url(#a2)" opacity=".8"/>
-      <path d="M532 250 C560 250 560 258 584 258" stroke="#9b8cf0" stroke-width="1.6" fill="none" marker-end="url(#a2)" opacity=".8"/>
-      <text x="540" y="236" fill="#8f83d8" font-size="11">t_en</text>
-      <text x="540" y="278" fill="#8f83d8" font-size="11">t_en</text>
-      <path d="M775 156 L775 200" stroke="#37d6cf" stroke-width="1.4" fill="none" marker-end="url(#a1)" stroke-dasharray="4 3" opacity=".75"/>
-      <text x="784" y="182" fill="#7b8ea9" font-size="11">F0 / N 直接喂给解码器</text>
-      <text x="18" y="266" fill="#7b8ea9" font-size="11.5">学生的两半各有约一半责任：</text>
-      <text x="18" y="286" fill="#37d6cf" font-size="12.5">Shapley 解码器 52.2% / 文本端 47.8%</text>
-      <text x="18" y="306" fill="#7b8ea9" font-size="11">（measurement-caveats §3.3）</text>
+      <path d="M532 250 C560 250 560 100 584 100" stroke="#6e4e63" stroke-width="1.6" fill="none" marker-end="url(#a2)" opacity=".8"/>
+      <path d="M532 250 C560 250 560 258 584 258" stroke="#6e4e63" stroke-width="1.6" fill="none" marker-end="url(#a2)" opacity=".8"/>
+      <text x="540" y="236" fill="#8a6f84" font-size="11">t_en</text>
+      <text x="540" y="278" fill="#8a6f84" font-size="11">t_en</text>
+      <path d="M775 156 L775 200" stroke="#2f5d80" stroke-width="1.4" fill="none" marker-end="url(#a1)" stroke-dasharray="4 3" opacity=".75"/>
+      <text x="784" y="182" fill="#8c877b" font-size="11">F0 / N 直接喂给解码器</text>
+      <text x="18" y="266" fill="#8c877b" font-size="11.5">学生的两半各有约一半责任：</text>
+      <text x="18" y="286" fill="#2f5d80" font-size="12.5">Shapley 解码器 52.2% / 文本端 47.8%</text>
+      <text x="18" y="306" fill="#8c877b" font-size="11">（measurement-caveats §3.3）</text>
     </svg>
     <div class="figcap"><b>读法</b>：教师被切成"上半身/下半身"，学生不去复现波形，而是回归教师暴露的 5 个中间量。
       副作用：这个 512 维接口也成了唯一的<b>结构性弱点</b>（两半缺陷在这里重叠，交互项 −0.48，占总缺陷 52%）。<sup class="s">measurement-caveats §6</sup></div>
@@ -394,61 +401,61 @@ body.present #pnav{display:flex}
     <svg viewBox="0 0 1000 404" role="img" aria-label="帧阶梯：音素、时长单位、声码器帧、采样">
       <defs>
         <pattern id="tk" width="10" height="16" patternUnits="userSpaceOnUse">
-          <rect width="1" height="16" fill="#37d6cf" opacity=".5"/>
+          <rect width="1" height="16" fill="#2f5d80" opacity=".5"/>
         </pattern>
         <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0 L10 5 L0 10 z" fill="#f0a63f"/></marker>
+          <path d="M0 0 L10 5 L0 10 z" fill="#a2742c"/></marker>
       </defs>
 
       <!-- labels -->
       <g font-size="12.5">
-        <text x="0" y="42" fill="#e8eefb" font-weight="700">音素 T</text>
-        <text x="0" y="60" fill="#7b8ea9" font-size="11">本例全句 84 个</text>
-        <text x="0" y="104" fill="#e8eefb" font-weight="700">时长单位 F</text>
-        <text x="0" y="122" fill="#7b8ea9" font-size="11">253 个 · 25 ms</text>
-        <text x="0" y="166" fill="#e8eefb" font-weight="700">声码器帧 2F</text>
-        <text x="0" y="184" fill="#7b8ea9" font-size="11">506 个 · 12.5 ms</text>
-        <text x="0" y="228" fill="#e8eefb" font-weight="700">波形采样 S</text>
-        <text x="0" y="246" fill="#7b8ea9" font-size="11">151,800 · 24 kHz</text>
+        <text x="0" y="42" fill="#1c1b17" font-weight="700">音素 T</text>
+        <text x="0" y="60" fill="#8c877b" font-size="11">本例全句 84 个</text>
+        <text x="0" y="104" fill="#1c1b17" font-weight="700">时长单位 F</text>
+        <text x="0" y="122" fill="#8c877b" font-size="11">253 个 · 25 ms</text>
+        <text x="0" y="166" fill="#1c1b17" font-weight="700">声码器帧 2F</text>
+        <text x="0" y="184" fill="#8c877b" font-size="11">506 个 · 12.5 ms</text>
+        <text x="0" y="228" fill="#1c1b17" font-weight="700">波形采样 S</text>
+        <text x="0" y="246" fill="#8c877b" font-size="11">151,800 · 24 kHz</text>
       </g>
 
       <!-- row 1: phonemes -->
       <g class="hot" data-tip="<b>音素层</b>：中文约 1 字 ≈ 1–2 音素。长度不定，由 G2P 决定。<br>图上这 7 个音素占了 8 个时长单位。">
-        <rect x="160" y="18" width="80" height="38" rx="5" fill="#12303b" stroke="#37d6cf"/>
-        <text x="200" y="43" text-anchor="middle" fill="#cdeef0" font-size="14">今</text>
-        <rect x="240" y="18" width="130" height="38" rx="5" fill="#12303b" stroke="#37d6cf"/>
-        <text x="305" y="43" text-anchor="middle" fill="#cdeef0" font-size="14">天（拖长）</text>
-        <rect x="370" y="18" width="105" height="38" rx="5" fill="#12303b" stroke="#37d6cf"/>
-        <text x="422" y="43" text-anchor="middle" fill="#cdeef0" font-size="14">天</text>
-        <rect x="475" y="18" width="160" height="38" rx="5" fill="#12303b" stroke="#37d6cf"/>
-        <text x="555" y="43" text-anchor="middle" fill="#cdeef0" font-size="14">气（拉长）</text>
-        <rect x="635" y="18" width="125" height="38" rx="5" fill="#12303b" stroke="#37d6cf"/>
-        <text x="697" y="43" text-anchor="middle" fill="#cdeef0" font-size="14">很</text>
-        <rect x="760" y="18" width="100" height="38" rx="5" fill="#12303b" stroke="#37d6cf"/>
-        <text x="810" y="43" text-anchor="middle" fill="#cdeef0" font-size="14">好</text>
-        <rect x="860" y="18" width="100" height="38" rx="5" fill="#12303b" stroke="#37d6cf"/>
-        <text x="910" y="43" text-anchor="middle" fill="#cdeef0" font-size="14">吧</text>
+        <rect x="160" y="18" width="80" height="38" rx="5" fill="#e9eff4" stroke="#2f5d80"/>
+        <text x="200" y="43" text-anchor="middle" fill="#1c1b17" font-size="14">今</text>
+        <rect x="240" y="18" width="130" height="38" rx="5" fill="#e9eff4" stroke="#2f5d80"/>
+        <text x="305" y="43" text-anchor="middle" fill="#1c1b17" font-size="14">天（拖长）</text>
+        <rect x="370" y="18" width="105" height="38" rx="5" fill="#e9eff4" stroke="#2f5d80"/>
+        <text x="422" y="43" text-anchor="middle" fill="#1c1b17" font-size="14">天</text>
+        <rect x="475" y="18" width="160" height="38" rx="5" fill="#e9eff4" stroke="#2f5d80"/>
+        <text x="555" y="43" text-anchor="middle" fill="#1c1b17" font-size="14">气（拉长）</text>
+        <rect x="635" y="18" width="125" height="38" rx="5" fill="#e9eff4" stroke="#2f5d80"/>
+        <text x="697" y="43" text-anchor="middle" fill="#1c1b17" font-size="14">很</text>
+        <rect x="760" y="18" width="100" height="38" rx="5" fill="#e9eff4" stroke="#2f5d80"/>
+        <text x="810" y="43" text-anchor="middle" fill="#1c1b17" font-size="14">好</text>
+        <rect x="860" y="18" width="100" height="38" rx="5" fill="#e9eff4" stroke="#2f5d80"/>
+        <text x="910" y="43" text-anchor="middle" fill="#1c1b17" font-size="14">吧</text>
       </g>
-      <text x="470" y="72" fill="#f0a63f" font-size="11.5">× dur（学出来的：每个音素占几个单位）</text>
+      <text x="470" y="72" fill="#a2742c" font-size="11.5">× dur（学出来的：每个音素占几个单位）</text>
 
       <!-- row 2: 25ms units -->
       <g class="hot" data-tip="<b>时长单位 F</b>：600 采样 = 25 ms = 40 fps。<br>dur 未取整；pred_dur 取整后求和即 F。S = 600·F。">
-        <g fill="#132a26" stroke="#2f6f76">
+        <g fill="#f0ecdf" stroke="#b9c7d1">
           <rect x="160" y="80" width="100" height="38" rx="3"/><rect x="260" y="80" width="100" height="38" rx="3"/>
           <rect x="360" y="80" width="100" height="38" rx="3"/><rect x="460" y="80" width="100" height="38" rx="3"/>
           <rect x="560" y="80" width="100" height="38" rx="3"/><rect x="660" y="80" width="100" height="38" rx="3"/>
           <rect x="760" y="80" width="100" height="38" rx="3"/><rect x="860" y="80" width="100" height="38" rx="3"/>
         </g>
-        <g fill="#8fd4d9" font-size="12" text-anchor="middle">
+        <g fill="#2f5d80" font-size="12" text-anchor="middle">
           <text x="210" y="104">600</text><text x="310" y="104">600</text><text x="410" y="104">600</text><text x="510" y="104">600</text>
           <text x="610" y="104">600</text><text x="710" y="104">600</text><text x="810" y="104">600</text><text x="910" y="104">600</text>
         </g>
       </g>
-      <text x="470" y="134" fill="#f0a63f" font-size="11.5">× 2 → 声码器帧（F0 / N 住在这档）</text>
+      <text x="470" y="134" fill="#a2742c" font-size="11.5">× 2 → 声码器帧（F0 / N 住在这档）</text>
 
       <!-- row 3: 12.5ms frames -->
       <g class="hot" data-tip="<b>声码器帧 2F</b>：300 采样 = 12.5 ms = 80 fps。谐波源（SineGen）按这个步长工作，所以音高曲线住在这里。">
-        <g fill="#0f2431" stroke="#2a5568">
+        <g fill="#efece1" stroke="#d6d0c2">
           <rect x="160" y="142" width="50" height="32" rx="2"/><rect x="210" y="142" width="50" height="32" rx="2"/>
           <rect x="260" y="142" width="50" height="32" rx="2"/><rect x="310" y="142" width="50" height="32" rx="2"/>
           <rect x="360" y="142" width="50" height="32" rx="2"/><rect x="410" y="142" width="50" height="32" rx="2"/>
@@ -458,33 +465,33 @@ body.present #pnav{display:flex}
           <rect x="760" y="142" width="50" height="32" rx="2"/><rect x="810" y="142" width="50" height="32" rx="2"/>
           <rect x="860" y="142" width="50" height="32" rx="2"/><rect x="910" y="142" width="50" height="32" rx="2"/>
         </g>
-        <text x="185" y="163" fill="#8fd4d9" font-size="10.5" text-anchor="middle">300</text>
-        <text x="235" y="163" fill="#5f8697" font-size="10.5" text-anchor="middle">300</text>
-        <text x="285" y="163" fill="#5f8697" font-size="10.5" text-anchor="middle">300</text>
+        <text x="185" y="163" fill="#2f5d80" font-size="10.5" text-anchor="middle">300</text>
+        <text x="235" y="163" fill="#8c877b" font-size="10.5" text-anchor="middle">300</text>
+        <text x="285" y="163" fill="#8c877b" font-size="10.5" text-anchor="middle">300</text>
       </g>
 
       <!-- row 4: samples -->
       <g class="hot" data-tip="<b>波形采样</b>：1 采样 = 1/24000 秒。S = 600·F，由导出脚本断言。">
-        <rect x="160" y="204" width="800" height="16" fill="url(#tk)" stroke="#1d3b47"/>
+        <rect x="160" y="204" width="800" height="16" fill="url(#tk)" stroke="#d6d0c2"/>
       </g>
-      <text x="500" y="240" fill="#7b8ea9" font-size="11.5" text-anchor="middle">一帧 = 300 个采样；一个时长单位 = 600 个采样</text>
+      <text x="500" y="240" fill="#8c877b" font-size="11.5" text-anchor="middle">一帧 = 300 个采样；一个时长单位 = 600 个采样</text>
 
       <!-- ruler -->
       <g class="hot" data-tip="<b>时间尺</b>：把时间放大来看，同一个 200 ms 窗口在四层上分别是：7 个音素 / 8 个时长单位 / 16 个声码器帧 / 4,800 个采样。">
-        <line x1="160" y1="286" x2="960" y2="286" stroke="#2a3f5e" stroke-width="1.5"/>
-        <g stroke="#2a3f5e" stroke-width="1.5">
+        <line x1="160" y1="286" x2="960" y2="286" stroke="#cfc8b8" stroke-width="1.5"/>
+        <g stroke="#cfc8b8" stroke-width="1.5">
           <line x1="160" y1="280" x2="160" y2="292"/><line x1="360" y1="280" x2="360" y2="292"/>
           <line x1="560" y1="280" x2="560" y2="292"/><line x1="760" y1="280" x2="760" y2="292"/>
           <line x1="960" y1="280" x2="960" y2="292"/>
         </g>
-        <g fill="#a9bbd4" font-size="11.5" text-anchor="middle">
+        <g fill="#55524a" font-size="11.5" text-anchor="middle">
           <text x="160" y="310">0</text><text x="360" y="310">50 ms</text><text x="560" y="310">100 ms</text>
           <text x="760" y="310">150 ms</text><text x="960" y="310">200 ms</text>
         </g>
-        <text x="160" y="336" fill="#7b8ea9" font-size="11.5">↑ 放大 200 ms 窗口：8 个时长单位 · 16 个声码器帧 · 4,800 个采样</text>
+        <text x="160" y="336" fill="#8c877b" font-size="11.5">↑ 放大 200 ms 窗口：8 个时长单位 · 16 个声码器帧 · 4,800 个采样</text>
       </g>
-      <text x="160" y="368" fill="#37d6cf" font-size="12.5">真实一句：T = 84 音素 → F = 253 → 2F = 506 → S = 151,800（= 6.325 s @ 24 kHz）</text>
-      <text x="160" y="389" fill="#7b8ea9" font-size="11">反推校验：F0.shape[0] == 2·pred_dur.sum()，audio.shape[0] == 600·pred_dur.sum()（真实语料上同时成立）</text>
+      <text x="160" y="368" fill="#2f5d80" font-size="12.5">真实一句：T = 84 音素 → F = 253 → 2F = 506 → S = 151,800（= 6.325 s @ 24 kHz）</text>
+      <text x="160" y="389" fill="#8c877b" font-size="11">反推校验：F0.shape[0] == 2·pred_dur.sum()，audio.shape[0] == 600·pred_dur.sum()（真实语料上同时成立）</text>
     </svg>
     <div class="figcap"><b>为什么 F0/N 是 2F</b>：解码器开头的 F0_conv / N_conv 是 stride=2 的卷积，把 80 Hz 的 F0/N 压回 25 ms 网格去和音素拼接；
       而谐波源仍按 80 Hz 生成。所以「F0 在 2 倍帧率上」不是存储冗余，是<b>架构决定</b>的。<sup class="s">pipeline-anatomy §2</sup></div>
@@ -509,58 +516,58 @@ body.present #pnav{display:flex}
     <div class="ttl">从一句话到可以开训（悬停每一段看细节）</div>
     <svg viewBox="0 0 1000 236" role="img" aria-label="数据流水线">
       <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-        <path d="M0 0 L10 5 L0 10 z" fill="#f0a63f"/></marker></defs>
+        <path d="M0 0 L10 5 L0 10 z" fill="#a2742c"/></marker></defs>
       <g font-size="12">
         <g class="hot" data-tip="<b>句源</b><br>zh 12k / en 8k / cs 4k（混读）。按音素切句：单段 ≤250（硬上限 510），超长句套 speed_callable。<br><span class='k'>AGENTS §2 #3</span>">
-          <rect x="6" y="34" width="150" height="98" rx="9" fill="#12233a" stroke="#2c4b6e"/>
-          <text x="81" y="62" text-anchor="middle" fill="#e8eefb" font-size="13" font-weight="700">句源</text>
-          <text x="81" y="84" text-anchor="middle" fill="#a9bbd4">zh 12k / en 8k</text>
-          <text x="81" y="102" text-anchor="middle" fill="#a9bbd4">cs 4k（混读）</text>
-          <text x="81" y="121" text-anchor="middle" fill="#7b8ea9" font-size="10.5">切句 ≤250 音素</text>
+          <rect x="6" y="34" width="150" height="98" rx="9" fill="#eef2f6" stroke="#cfc8b8"/>
+          <text x="81" y="62" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">句源</text>
+          <text x="81" y="84" text-anchor="middle" fill="#55524a">zh 12k / en 8k</text>
+          <text x="81" y="102" text-anchor="middle" fill="#55524a">cs 4k（混读）</text>
+          <text x="81" y="121" text-anchor="middle" fill="#8c877b" font-size="10.5">切句 ≤250 音素</text>
         </g>
         <g class="hot" data-tip="<b>教师合成（CPU 一遍）</b><br>4 进程 × 2 线程聚合吞吐 11.0×（音频小时 / 11 = 机时）。OOV 断言每 shard 打印，必须为 0。禁 MPS：MPS 与 CPU 波形有相位差（DTW ≈0.3）。<br><span class='k'>ROADMAP §8 / AGENTS §2 #5</span>">
-          <rect x="180" y="34" width="160" height="98" rx="9" fill="#12233a" stroke="#f0a63f"/>
-          <text x="260" y="62" text-anchor="middle" fill="#e8eefb" font-size="13" font-weight="700">教师 CPU 合成</text>
-          <text x="260" y="84" text-anchor="middle" fill="#a9bbd4">11.0× 聚合吞吐</text>
-          <text x="260" y="102" text-anchor="middle" fill="#a9bbd4">≈3.7 h 机时</text>
-          <text x="260" y="121" text-anchor="middle" fill="#f0a63f" font-size="10.5">只跑一遍，不复渲染</text>
+          <rect x="180" y="34" width="160" height="98" rx="9" fill="#eef2f6" stroke="#a2742c"/>
+          <text x="260" y="62" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">教师 CPU 合成</text>
+          <text x="260" y="84" text-anchor="middle" fill="#55524a">11.0× 聚合吞吐</text>
+          <text x="260" y="102" text-anchor="middle" fill="#55524a">≈3.7 h 机时</text>
+          <text x="260" y="121" text-anchor="middle" fill="#a2742c" font-size="10.5">只跑一遍，不复渲染</text>
         </g>
         <g class="hot" data-tip="<b>分片</b><br>每个并行进程写自己的 shard_*.pt（存在即跳过 → 断点续跑）。绝不落 d 张量（旧生成器写它但不读，会让语料虚胖 19%）。<br><span class='k'>AGENTS §6.1</span>">
-          <rect x="364" y="34" width="140" height="98" rx="9" fill="#12233a" stroke="#2c4b6e"/>
-          <text x="434" y="62" text-anchor="middle" fill="#e8eefb" font-size="13" font-weight="700">分片</text>
-          <text x="434" y="84" text-anchor="middle" fill="#a9bbd4">4 进程并行写</text>
-          <text x="434" y="102" text-anchor="middle" fill="#a9bbd4">断点续跑</text>
-          <text x="434" y="121" text-anchor="middle" fill="#7b8ea9" font-size="10.5">data/teacher_raw</text>
+          <rect x="364" y="34" width="140" height="98" rx="9" fill="#eef2f6" stroke="#cfc8b8"/>
+          <text x="434" y="62" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">分片</text>
+          <text x="434" y="84" text-anchor="middle" fill="#55524a">4 进程并行写</text>
+          <text x="434" y="102" text-anchor="middle" fill="#55524a">断点续跑</text>
+          <text x="434" y="121" text-anchor="middle" fill="#8c877b" font-size="10.5">data/teacher_raw</text>
         </g>
         <g class="hot" data-tip="<b>归并</b><br>局部 shard → data/teacher/&lt;bucket&gt;_&lt;voice&gt;/ 全局连续编号。合成后必跑，否则 shard 编号断层。<br><span class='k'>AGENTS §5.0</span>">
-          <rect x="528" y="34" width="130" height="98" rx="9" fill="#12233a" stroke="#2c4b6e"/>
-          <text x="593" y="62" text-anchor="middle" fill="#e8eefb" font-size="13" font-weight="700">归并</text>
-          <text x="593" y="84" text-anchor="middle" fill="#a9bbd4">全局连续编号</text>
-          <text x="593" y="102" text-anchor="middle" fill="#a9bbd4">9.69 GiB</text>
-          <text x="593" y="121" text-anchor="middle" fill="#7b8ea9" font-size="10.5">merge_teacher_shards</text>
+          <rect x="528" y="34" width="130" height="98" rx="9" fill="#eef2f6" stroke="#cfc8b8"/>
+          <text x="593" y="62" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">归并</text>
+          <text x="593" y="84" text-anchor="middle" fill="#55524a">全局连续编号</text>
+          <text x="593" y="102" text-anchor="middle" fill="#55524a">9.69 GiB</text>
+          <text x="593" y="121" text-anchor="middle" fill="#8c877b" font-size="10.5">merge_teacher_shards</text>
         </g>
         <g class="hot" data-tip="<b>G0b 语料门</b><br>行数 / 时长 / 磁盘 / 字段契约 / 字每秒分布 / 音素长度 / OOV / voice 归属一把过：24,022 行 / 45.46 h / 10.4 GB / <b>0 problems</b>。语速按正文算、判 p5/p95 分布（zh 带 3.60–5.00、cs 2.60–4.20），不判每一行。<br><span class='k'>ROADMAP §4 / AGENTS §6.3</span>">
-          <rect x="682" y="34" width="140" height="98" rx="9" fill="#0d2a22" stroke="#4dd08a"/>
-          <text x="752" y="62" text-anchor="middle" fill="#e8eefb" font-size="13" font-weight="700">G0b 语料门</text>
-          <text x="752" y="84" text-anchor="middle" fill="#4dd08a">0 problems</text>
-          <text x="752" y="102" text-anchor="middle" fill="#a9bbd4">0 OOV</text>
-          <text x="752" y="121" text-anchor="middle" fill="#7b8ea9" font-size="10.5">corpus_gate.py</text>
+          <rect x="682" y="34" width="140" height="98" rx="9" fill="#eef3ee" stroke="#4a6b52"/>
+          <text x="752" y="62" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">G0b 语料门</text>
+          <text x="752" y="84" text-anchor="middle" fill="#4a6b52">0 problems</text>
+          <text x="752" y="102" text-anchor="middle" fill="#55524a">0 OOV</text>
+          <text x="752" y="121" text-anchor="middle" fill="#8c877b" font-size="10.5">corpus_gate.py</text>
         </g>
         <g class="hot" data-tip="<b>训练</b><br>M3 文本端 → M4 解码器 stage1（谱损失）+ stage2（GAN）→ int8 导出 + 四道门。<br><span class='k'>ROADMAP §3</span>">
-          <rect x="846" y="34" width="148" height="98" rx="9" fill="#161033" stroke="#6b5bc0"/>
-          <text x="920" y="62" text-anchor="middle" fill="#e8eefb" font-size="13" font-weight="700">训练</text>
-          <text x="920" y="84" text-anchor="middle" fill="#a9bbd4">文本端 → 解码器</text>
-          <text x="920" y="102" text-anchor="middle" fill="#a9bbd4">→ 导出 / 门禁</text>
-          <text x="920" y="121" text-anchor="middle" fill="#7b8ea9" font-size="10.5">见下一节</text>
+          <rect x="846" y="34" width="148" height="98" rx="9" fill="#f3eef2" stroke="#6e4e63"/>
+          <text x="920" y="62" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">训练</text>
+          <text x="920" y="84" text-anchor="middle" fill="#55524a">文本端 → 解码器</text>
+          <text x="920" y="102" text-anchor="middle" fill="#55524a">→ 导出 / 门禁</text>
+          <text x="920" y="121" text-anchor="middle" fill="#8c877b" font-size="10.5">见下一节</text>
         </g>
       </g>
-      <g stroke="#f0a63f" stroke-width="1.5" fill="none" marker-end="url(#a4)">
+      <g stroke="#a2742c" stroke-width="1.5" fill="none" marker-end="url(#a4)">
         <path d="M156 83 L176 83"/><path d="M340 83 L360 83"/><path d="M504 83 L524 83"/><path d="M658 83 L678 83"/><path d="M822 83 L842 83"/>
       </g>
-      <text x="6" y="170" fill="#e8eefb" font-size="12.5" font-weight="700">结果：24,022 行 / 45.46 h / 10.4 GB</text>
-      <text x="330" y="170" fill="#a9bbd4" font-size="12">zh 23.27 h · en 16.37 h · cs 5.82 h</text>
-      <text x="6" y="192" fill="#7b8ea9" font-size="11.5">每条音频 = 600·F 个采样，含 0.30 s 头 + 0.76 s 尾近静音（所以字/秒门要按正文算）</text>
-      <text x="6" y="213" fill="#7b8ea9" font-size="11.5">旧的 42.4 h 是估算值，勿用；磁盘 10.4 GB = 9.69 GiB</text>
+      <text x="6" y="170" fill="#1c1b17" font-size="12.5" font-weight="700">结果：24,022 行 / 45.46 h / 10.4 GB</text>
+      <text x="330" y="170" fill="#55524a" font-size="12">zh 23.27 h · en 16.37 h · cs 5.82 h</text>
+      <text x="6" y="192" fill="#8c877b" font-size="11.5">每条音频 = 600·F 个采样，含 0.30 s 头 + 0.76 s 尾近静音（所以字/秒门要按正文算）</text>
+      <text x="6" y="213" fill="#8c877b" font-size="11.5">旧的 42.4 h 是估算值，勿用；磁盘 10.4 GB = 9.69 GiB</text>
     </svg>
     <div class="figcap">数据量已经是论文的 <b>1.90×</b>（45.46 h vs 23.9 h）、<b>1.95×</b> 小时/参数——同分布加量已实测为 0 收益。<sup class="s">pipeline-anatomy §8 / training-headroom</sup></div>
   </div>
@@ -587,62 +594,62 @@ body.present #pnav{display:flex}
     <svg viewBox="0 0 1000 286" role="img" aria-label="训练链时间轴">
       <g font-size="12">
         <!-- axis -->
-        <line x1="60" y1="132" x2="930" y2="132" stroke="#2a3f5e" stroke-width="1.5"/>
-        <g stroke="#2a3f5e"><line x1="60" y1="126" x2="60" y2="138"/><line x1="277" y1="126" x2="277" y2="138"/>
+        <line x1="60" y1="132" x2="930" y2="132" stroke="#cfc8b8" stroke-width="1.5"/>
+        <g stroke="#cfc8b8"><line x1="60" y1="126" x2="60" y2="138"/><line x1="277" y1="126" x2="277" y2="138"/>
           <line x1="494" y1="126" x2="494" y2="138"/><line x1="711" y1="126" x2="711" y2="138"/><line x1="928" y1="126" x2="928" y2="138"/></g>
-        <g fill="#7b8ea9" font-size="11" text-anchor="middle">
+        <g fill="#8c877b" font-size="11" text-anchor="middle">
           <text x="60" y="156">0 h</text><text x="277" y="156">2 h</text><text x="494" y="156">4 h</text>
           <text x="711" y="156">6 h</text><text x="928" y="156">8 h</text>
         </g>
 
         <!-- start node -->
         <g class="hot" data-tip="<b>热启动 Paradee v1.3 两半</b><br>方案 R2 主线：两半都从同架构权重出发，不从零训。省解码器约 16 h。<br><span class='k'>ROADMAP §2 D2</span>">
-          <circle cx="48" cy="100" r="9" fill="#161033" stroke="#9b8cf0" stroke-width="2"/>
-          <text x="14" y="78" fill="#c3b6ff" font-size="11.5">热启动</text>
+          <circle cx="48" cy="100" r="9" fill="#f3eef2" stroke="#6e4e63" stroke-width="2"/>
+          <text x="14" y="78" fill="#6e4e63" font-size="11.5">热启动</text>
         </g>
 
         <!-- text side -->
         <g class="hot" data-tip="<b>M3 文本端 8,000 步</b><br>实测 1.45–1.75 s/步（MPS, bs 8）→ 3.2–3.9 h。<br>10k 步 ≈ 4–5 h。冷启动 + 双音色 + G0/G1 断言开关全带。<br><span class='k'>ROADMAP §8 / §3</span>">
-          <rect x="60" y="70" width="330" height="46" rx="6" fill="#0f2b2c" stroke="#37d6cf"/>
-          <text x="225" y="90" text-anchor="middle" fill="#e8eefb" font-size="13" font-weight="700">M3 文本端 8k 步</text>
-          <text x="225" y="108" text-anchor="middle" fill="#8fd4d9" font-size="11">1.45–1.75 s/步 → ≈3.2–3.9 h</text>
+          <rect x="60" y="70" width="330" height="46" rx="6" fill="#edf2f4" stroke="#2f5d80"/>
+          <text x="225" y="90" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">M3 文本端 8k 步</text>
+          <text x="225" y="108" text-anchor="middle" fill="#2f5d80" font-size="11">1.45–1.75 s/步 → ≈3.2–3.9 h</text>
         </g>
         <!-- stage1 -->
         <g class="hot" data-tip="<b>M4 stage1 谱损失 20,000 步</b><br>实测 0.33 s/步 → ≈1.83 h。这一步教会解码器「画谱」：mel 从 0.984 降到 0.592。<br><span class='k'>ROADMAP §8</span>">
-          <rect x="390" y="70" width="200" height="46" rx="6" fill="#0f2333" stroke="#2f6f76"/>
-          <text x="490" y="90" text-anchor="middle" fill="#e8eefb" font-size="13" font-weight="700">stage1 谱损失 20k</text>
-          <text x="490" y="108" text-anchor="middle" fill="#8fd4d9" font-size="11">0.33 s/步 → ≈1.83 h</text>
+          <rect x="390" y="70" width="200" height="46" rx="6" fill="#ffffff" stroke="#b9c7d1"/>
+          <text x="490" y="90" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">stage1 谱损失 20k</text>
+          <text x="490" y="108" text-anchor="middle" fill="#2f5d80" font-size="11">0.33 s/步 → ≈1.83 h</text>
         </g>
         <!-- stage2 -->
         <g class="hot" data-tip="<b>M4 stage2 GAN 3,000 步</b><br>实测 3.16 s/步 → ≈2.6 h。<br><b>关键读数</b>：GAN 1k→3k 让中文 UTMOS +0.0677 [+0.052,+0.083]（91/9），cs +0.0450，en 平。<br><span class='k'>ROADMAP §8 / adversarial-budget §3</span>">
-          <rect x="590" y="70" width="240" height="46" rx="6" fill="#231a12" stroke="#f0a63f"/>
-          <text x="710" y="90" text-anchor="middle" fill="#e8eefb" font-size="13" font-weight="700">stage2 GAN 3k 步</text>
-          <text x="710" y="108" text-anchor="middle" fill="#f0b45f" font-size="11">3.16 s/步 → ≈2.6 h</text>
+          <rect x="590" y="70" width="240" height="46" rx="6" fill="#f7efe3" stroke="#a2742c"/>
+          <text x="710" y="90" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">stage2 GAN 3k 步</text>
+          <text x="710" y="108" text-anchor="middle" fill="#b98a45" font-size="11">3.16 s/步 → ≈2.6 h</text>
         </g>
         <!-- export -->
         <g class="hot" data-tip="<b>int8 导出 + 四道门</b><br>体积门 → G4 金句 → G4 G2P 一致性 → 中文 CER → UTMOS → RTF（1T/2T）。<br>全过才 mv 上位；交付验收 6/6 PASS。<br><span class='k'>scripts/run_m6_export.sh</span>">
-          <circle cx="848" cy="93" r="10" fill="#0d2a22" stroke="#4dd08a" stroke-width="2"/>
-          <text x="838" y="68" fill="#4dd08a" font-size="11.5">导出 + 门禁</text>
-          <text x="856" y="121" fill="#7b8ea9" font-size="10.5">6/6</text>
+          <circle cx="848" cy="93" r="10" fill="#eef3ee" stroke="#4a6b52" stroke-width="2"/>
+          <text x="838" y="68" fill="#4a6b52" font-size="11.5">导出 + 门禁</text>
+          <text x="856" y="121" fill="#8c877b" font-size="10.5">6/6</text>
         </g>
 
         <!-- rejected branch -->
         <g class="hot" data-tip="<b>stage 3 / 实验 R2 = REJECT</b><br>解码器改吃学生自己预测的特征：DTW +5.0%、UTMOS(en) 4.369→3.513；R2 保留 GAN 也只压小一半崩塌。<br>两次独立实验都崩 → 「解码器短程再训」这条线关闭。<br><span class='k'>ROADMAP §3 / optimization-plan</span>">
-          <path d="M710 70 L710 40" stroke="#e8697a" stroke-width="1.4" stroke-dasharray="4 3"/>
-          <path d="M700 34 L720 54 M720 34 L700 54" stroke="#e8697a" stroke-width="2"/>
-          <text x="728" y="42" fill="#e8697a" font-size="11.5">stage 3 / R2 短程再训 ❌ 两次 REJECT</text>
+          <path d="M710 70 L710 40" stroke="#a34a3a" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <path d="M700 34 L720 54 M720 34 L700 54" stroke="#a34a3a" stroke-width="2"/>
+          <text x="728" y="42" fill="#a34a3a" font-size="11.5">stage 3 / R2 短程再训 ❌ 两次 REJECT</text>
         </g>
 
         <!-- pr0 mark -->
         <g class="hot" data-tip="<b>P-R0 探针：峰值 lr 上再训 700 步</b><br>从 step6000 起，lr 2e-4 恒值 700 步 + 退火 100 步（≈45 min）→ zh 只 +0.0218 且 400 步内饱和 → 关线。<br><span class='k'>plateau §9</span>">
-          <path d="M832 118 L832 140" stroke="#9b8cf0" stroke-width="1.4"/>
-          <circle cx="832" cy="118" r="4" fill="#9b8cf0"/>
-          <text x="700" y="176" fill="#c3b6ff" font-size="11.5">P-R0：6k→6.8k 峰值 lr 探针（+0.0218 → 关线）</text>
+          <path d="M832 118 L832 140" stroke="#6e4e63" stroke-width="1.4"/>
+          <circle cx="832" cy="118" r="4" fill="#6e4e63"/>
+          <text x="700" y="176" fill="#6e4e63" font-size="11.5">P-R0：6k→6.8k 峰值 lr 探针（+0.0218 → 关线）</text>
         </g>
 
-        <text x="60" y="214" fill="#7b8ea9" font-size="11.5">折算依据（ROADMAP §8 实测常数）：文本端 MPS bs 8 → 1.45–1.75 s/步 · vhead 0.33 s/步 · GAN 3.16 s/步 · 10k 文本步 ≈ 4–5 h</text>
-        <text x="60" y="236" fill="#7b8ea9" font-size="11.5">M4 常驻内存 ≈10.4 GB（load_rows 保留 audio + t_en + dur/F0/N）→ run_m4_vhead.sh 门槛 ≥14 GB，留 3.6 GB 余量</text>
-        <text x="60" y="258" fill="#7b8ea9" font-size="11.5">训练速度是真瓶颈：整条链 ≈8 h 机时，而任何"多训几小时"的改动都在这个尺度上竞争预算</text>
+        <text x="60" y="214" fill="#8c877b" font-size="11.5">折算依据（ROADMAP §8 实测常数）：文本端 MPS bs 8 → 1.45–1.75 s/步 · vhead 0.33 s/步 · GAN 3.16 s/步 · 10k 文本步 ≈ 4–5 h</text>
+        <text x="60" y="236" fill="#8c877b" font-size="11.5">M4 常驻内存 ≈10.4 GB（load_rows 保留 audio + t_en + dur/F0/N）→ run_m4_vhead.sh 门槛 ≥14 GB，留 3.6 GB 余量</text>
+        <text x="60" y="258" fill="#8c877b" font-size="11.5">训练速度是真瓶颈：整条链 ≈8 h 机时，而任何"多训几小时"的改动都在这个尺度上竞争预算</text>
       </g>
     </svg>
     <div class="figcap"><b>为什么时间轴很重要</b>：所有"再训久一点"的提案都要在这里排队。P-R0 用 45 min 换掉了一个价值 +0.02 的假设——
@@ -758,60 +765,7 @@ body.present #pnav{display:flex}
 
   <div class="fig">
     <div class="ttl">三桶锚点：学生 vs 教师（数字是同一套 600 句评测集）</div>
-    <svg viewBox="0 0 1000 330" role="img" aria-label="三桶 UTMOS 与 CER 对比">
-      <g font-size="12">
-        <!-- UTMOS panel -->
-        <text x="30" y="24" fill="#a9bbd4" font-size="12.5" font-weight="700">UTMOS（自然度，越高越好）</text>
-        <line x1="30" y1="256" x2="470" y2="256" stroke="#2a3f5e"/>
-        <g stroke="#16233a"><line x1="30" y1="200" x2="470" y2="200"/><line x1="30" y1="144" x2="470" y2="144"/><line x1="30" y1="88" x2="470" y2="88"/></g>
-        <g fill="#5f7288" font-size="10.5"><text x="6" y="260">3.4</text><text x="6" y="204">3.8</text><text x="6" y="148">4.2</text><text x="6" y="92">4.6</text></g>
-        <g class="hot" data-tip="<b>中文</b>：学生 3.72 / 教师 3.94（−0.22）<br>这是三桶里最弱的一支，也是唯一还有 +0.22 天花板的桶。<br><span class='k'>ROADMAP §4 G2/G3</span>">
-          <rect x="60" y="207" width="34" height="49" fill="#37d6cf"/><rect x="98" y="178" width="34" height="78" fill="#245b60"/>
-          <text x="77" y="200" text-anchor="middle" fill="#bfe9ea" font-size="11">3.72</text>
-          <text x="115" y="171" text-anchor="middle" fill="#7b8ea9" font-size="11">3.94</text>
-          <text x="96" y="274" text-anchor="middle" fill="#a9bbd4" font-size="11.5">zh</text>
-        </g>
-        <g class="hot" data-tip="<b>英文</b>：学生 4.37 / 教师 4.52（−0.15）<br>学生已等于 Paradee 发布值 4.37，英文这支已饱和。<br><span class='k'>adversarial-budget §3</span>">
-          <rect x="190" y="121" width="34" height="135" fill="#37d6cf"/><rect x="228" y="101" width="34" height="155" fill="#245b60"/>
-          <text x="207" y="114" text-anchor="middle" fill="#bfe9ea" font-size="11">4.37</text>
-          <text x="245" y="94" text-anchor="middle" fill="#7b8ea9" font-size="11">4.52</text>
-          <text x="226" y="274" text-anchor="middle" fill="#a9bbd4" font-size="11.5">en</text>
-        </g>
-        <g class="hot" data-tip="<b>混读（cs）</b>：学生 4.05 / 教师 4.19（−0.14）<br>混读走中文音色，跟着中文一起涨。<br><span class='k'>ROADMAP §4 G2</span>">
-          <rect x="320" y="163" width="34" height="93" fill="#37d6cf"/><rect x="358" y="144" width="34" height="112" fill="#245b60"/>
-          <text x="337" y="156" text-anchor="middle" fill="#bfe9ea" font-size="11">4.05</text>
-          <text x="375" y="137" text-anchor="middle" fill="#7b8ea9" font-size="11">4.19</text>
-          <text x="356" y="274" text-anchor="middle" fill="#a9bbd4" font-size="11.5">cs</text>
-        </g>
-        <g><rect x="404" y="292" width="12" height="10" fill="#37d6cf"/><text x="421" y="301" fill="#a9bbd4" font-size="11">学生</text>
-           <rect x="460" y="292" width="12" height="10" fill="#245b60"/><text x="477" y="301" fill="#a9bbd4" font-size="11">教师</text></g>
-
-        <!-- CER panel -->
-        <text x="540" y="24" fill="#a9bbd4" font-size="12.5" font-weight="700">CER（字错率 %，越低越好）</text>
-        <line x1="540" y1="256" x2="980" y2="256" stroke="#2a3f5e"/>
-        <g stroke="#16233a"><line x1="540" y1="200" x2="980" y2="200"/><line x1="540" y1="144" x2="980" y2="144"/><line x1="540" y1="88" x2="980" y2="88"/></g>
-        <g fill="#5f7288" font-size="10.5"><text x="516" y="260">0</text><text x="516" y="204">5</text><text x="516" y="148">10</text><text x="516" y="92">15</text></g>
-        <g class="hot" data-tip="<b>中文 CER</b>：学生 8.83% / 教师 8.66%（+0.17 pp）<br>配对检验显示这 0.167 pp <b>在统计上不存在</b>（p=1.00）→ 「追教师」这个目标已达成。<br><span class='k'>pipeline-anatomy §6 / training-headroom</span>">
-          <rect x="570" y="162" width="34" height="94" fill="#37d6cf"/><rect x="608" y="163" width="34" height="93" fill="#245b60"/>
-          <text x="587" y="155" text-anchor="middle" fill="#bfe9ea" font-size="11">8.83</text>
-          <text x="625" y="156" text-anchor="middle" fill="#7b8ea9" font-size="11">8.66</text>
-          <text x="606" y="274" text-anchor="middle" fill="#a9bbd4" font-size="11.5">zh</text>
-        </g>
-        <g class="hot" data-tip="<b>混读 CER</b>：学生 10.06% / 教师 12.71%（<b>好于教师</b>）<br>三套口径都真实：Paraformer 逐句 10.06% / 字级 9.91% / Whisper 通道 5.41%（教师 7.04%）——引用时必须写明仪器。<br><span class='k'>ROADMAP §4 口径警告③</span>">
-          <rect x="700" y="149" width="34" height="107" fill="#37d6cf"/><rect x="738" y="123" width="34" height="133" fill="#245b60"/>
-          <text x="717" y="142" text-anchor="middle" fill="#bfe9ea" font-size="11">10.06</text>
-          <text x="755" y="116" text-anchor="middle" fill="#7b8ea9" font-size="11">12.71</text>
-          <text x="736" y="274" text-anchor="middle" fill="#a9bbd4" font-size="11.5">cs</text>
-        </g>
-        <g class="hot" data-tip="<b>英文 CER 是个仪器 artifact</b>：14.38%（教师 14.60%）是 Paraformer-zh 在评英文——它会把英文翻成中文再比对。同一批音频用 Whisper large-v3 只有 CER 0.54% / WER 2.53%。<br>所以这个数不能当质量引用，但学生 vs 教师的相对比较仍成立。<br><span class='k'>caveats §7</span>">
-          <rect x="830" y="106" width="34" height="150" fill="#3a4a5e" stroke="#e8697a" stroke-dasharray="3 3"/><rect x="868" y="104" width="34" height="152" fill="#2b3a4c" stroke="#e8697a" stroke-dasharray="3 3"/>
-          <text x="847" y="99" text-anchor="middle" fill="#e8697a" font-size="11">14.38</text>
-          <text x="885" y="97" text-anchor="middle" fill="#7b8ea9" font-size="11">14.60</text>
-          <text x="866" y="274" text-anchor="middle" fill="#a9bbd4" font-size="11.5">en ⚠</text>
-        </g>
-        <text x="830" y="300" fill="#e8697a" font-size="10.5">虚线 = 仪器失真</text>
-      </g>
-    </svg>
+    <svg viewBox="0 0 1000 330" role="img" aria-label="三桶 UTMOS 与 CER 对比"><g font-size="12"><text x="30" y="24" fill="#55524a" font-size="12.5" font-weight="700">UTMOS（自然度，越高越好）</text><line x1="30" y1="256" x2="470" y2="256" stroke="#cfc8b8"/><g stroke="#e6e0d2"><line x1="30" y1="200" x2="470" y2="200"/><line x1="30" y1="144" x2="470" y2="144"/><line x1="30" y1="88" x2="470" y2="88"/></g><g fill="#9a958a" font-size="10.5"><text x="8" y="260">3.4</text><text x="8" y="204">3.8</text><text x="8" y="148">4.2</text><text x="8" y="92">4.6</text></g><g class="hot" data-tip="<b>中文</b>：学生 3.72 / 教师 3.94（−0.22）。<br>这是三桶里最弱的一支，也是唯一还有 +0.22 天花板的桶。<br><span class='k'>ROADMAP §4 G2/G3</span>"><rect x="60" y="211.2" width="34" height="44.8" fill="#2f5d80"/><rect x="98" y="180.4" width="34" height="75.6" fill="#9db4c6"/><text x="77" y="204.2" text-anchor="middle" fill="#2f5d80" font-size="11">3.72</text><text x="115" y="173.4" text-anchor="middle" fill="#8c877b" font-size="11">3.94</text><text x="96" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">zh</text></g><g class="hot" data-tip="<b>英文</b>：学生 4.37 / 教师 4.52（−0.15）。<br>学生已等于 Paradee 发布值 4.37，英文这支已饱和。<br><span class='k'>adversarial-budget §3</span>"><rect x="190" y="120.2" width="34" height="135.8" fill="#2f5d80"/><rect x="228" y="99.2" width="34" height="156.8" fill="#9db4c6"/><text x="207" y="113.2" text-anchor="middle" fill="#2f5d80" font-size="11">4.37</text><text x="245" y="92.2" text-anchor="middle" fill="#8c877b" font-size="11">4.52</text><text x="226" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">en</text></g><g class="hot" data-tip="<b>混读（cs）</b>：学生 4.05 / 教师 4.19（−0.14）。<br>混读走中文音色，跟着中文一起涨。<br><span class='k'>ROADMAP §4 G2</span>"><rect x="320" y="165.0" width="34" height="91.0" fill="#2f5d80"/><rect x="358" y="145.4" width="34" height="110.6" fill="#9db4c6"/><text x="337" y="158.0" text-anchor="middle" fill="#2f5d80" font-size="11">4.05</text><text x="375" y="138.4" text-anchor="middle" fill="#8c877b" font-size="11">4.19</text><text x="356" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">cs</text></g><g><rect x="404" y="292" width="12" height="10" fill="#2f5d80"/><text x="421" y="301" fill="#55524a" font-size="11">学生</text><rect x="460" y="292" width="12" height="10" fill="#9db4c6"/><text x="477" y="301" fill="#55524a" font-size="11">教师</text></g><text x="540" y="24" fill="#55524a" font-size="12.5" font-weight="700">CER（字错率 %，越低越好）</text><line x1="540" y1="256" x2="980" y2="256" stroke="#cfc8b8"/><g stroke="#e6e0d2"><line x1="540" y1="200" x2="980" y2="200"/><line x1="540" y1="144" x2="980" y2="144"/><line x1="540" y1="88" x2="980" y2="88"/></g><g fill="#9a958a" font-size="10.5"><text x="518" y="260">0</text><text x="518" y="204">5</text><text x="518" y="148">10</text><text x="518" y="92">15</text></g><g class="hot" data-tip="<b>中文 CER</b>：学生 8.83% / 教师 8.66%（+0.17 pp）<br>配对检验显示这 0.167 pp <b>在统计上不存在</b>（p=1.00）→ 「追教师」这个目标已达成。<br><span class='k'>pipeline-anatomy §6 / training-headroom</span>"><rect x="570" y="157.1" width="34" height="98.9" fill="#2f5d80"/><rect x="608" y="159.0" width="34" height="97.0" fill="#9db4c6"/><text x="587" y="150.1" text-anchor="middle" fill="#2f5d80" font-size="11">8.83</text><text x="625" y="152.0" text-anchor="middle" fill="#8c877b" font-size="11">8.66</text><text x="606" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">zh</text></g><g class="hot" data-tip="<b>混读 CER</b>：学生 10.06% / 教师 12.71%（<b>好于教师</b>）<br>三套口径都真实：Paraformer 逐句 10.06% / 字级 9.91% / Whisper 通道 5.41%（教师 7.04%）——引用时必须写明仪器。<br><span class='k'>ROADMAP §4 口径警告③</span>"><rect x="700" y="143.3" width="34" height="112.7" fill="#2f5d80"/><rect x="738" y="113.6" width="34" height="142.4" fill="#9db4c6"/><text x="717" y="136.3" text-anchor="middle" fill="#2f5d80" font-size="11">10.06</text><text x="755" y="106.6" text-anchor="middle" fill="#8c877b" font-size="11">12.71</text><text x="736" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">cs</text></g><g class="hot" data-tip="<b>英文 CER 是个仪器 artifact</b>：14.38%（教师 14.60%）是 Paraformer-zh 在评英文——它会把英文翻成中文再比对。同一批音频用 Whisper large-v3 只有 CER 0.54% / WER 2.53%。<br>所以这个数不能当质量引用，但学生 vs 教师的相对比较仍成立。<br><span class='k'>caveats §7</span>"><rect x="830" y="94.9" width="34" height="161.1" fill="#cdc7b9" stroke="#a34a3a" stroke-dasharray="3 3"/><rect x="868" y="92.5" width="34" height="163.5" fill="#e0dacd" stroke="#a34a3a" stroke-dasharray="3 3"/><text x="847" y="87.9" text-anchor="middle" fill="#a34a3a" font-size="11">14.38</text><text x="885" y="85.5" text-anchor="middle" fill="#8c877b" font-size="11">14.60</text><text x="866" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">en ⚠</text></g><text x="830" y="300" fill="#a34a3a" font-size="10.5">虚线 = 仪器失真</text></g></svg>
     <div class="figcap">学生已经贴住教师：<b>en 96.6% / cs 96.8% / zh 94.5%</b> 的教师保留率（按 G2 三桶实测折算）。
       zh 这一支最松，也正是"还有 +0.22 空间"的那一支。<sup class="s">plateau §2 / ROADMAP §7.1</sup></div>
   </div>
@@ -854,41 +808,41 @@ body.present #pnav{display:flex}
     <div class="gates">
       <div class="gate hot" data-tip="<b>G-A 体积</b><br>硬门：交付 ONNX ≤10,000,000 B；目标 ≤9,000,000 B。<br>当前：8,462,135 B（用掉硬门的 84.6%，目标档的 94.0%）→ 余量约 <b>1.5 MB</b>。<br><span class='k'>ROADMAP §7.1</span>">
         <svg class="ring" viewBox="0 0 120 120">
-          <circle cx="60" cy="60" r="44" fill="none" stroke="#1d2b42" stroke-width="10"/>
-          <circle cx="60" cy="60" r="44" fill="none" stroke="#f0a63f" stroke-width="10" stroke-linecap="round"
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#e4dfd3" stroke-width="10"/>
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#a2742c" stroke-width="10" stroke-linecap="round"
             stroke-dasharray="276.5" stroke-dashoffset="42.6" transform="rotate(-90 60 60)"/>
-          <text x="60" y="57" text-anchor="middle" fill="#e8eefb" font-size="17" font-weight="700">84.6%</text>
-          <text x="60" y="76" text-anchor="middle" fill="#7b8ea9" font-size="10.5">of 10 MB</text>
+          <text x="60" y="57" text-anchor="middle" fill="#1c1b17" font-size="17" font-weight="700">84.6%</text>
+          <text x="60" y="76" text-anchor="middle" fill="#8c877b" font-size="10.5">of 10 MB</text>
         </svg>
         <h4>G-A 体积</h4><div class="gv">8.46 / 10 MB</div><div class="gs">目标 ≤9 MB · 余 1.5 MB</div>
       </div>
       <div class="gate hot" data-tip="<b>G-B 不劣</b><br>三桶 CER 与 UTMOS 都不劣；实质劣化 = CER 差 ≥0.3 pp 或 UTMOS 差 ≥0.05（且配对显著）。<br>P-R0 实测最大劣化 −0.0027 → 只用了 5.4% 的容差。<br><span class='k'>ROADMAP §7.1</span>">
         <svg class="ring" viewBox="0 0 120 120">
-          <circle cx="60" cy="60" r="44" fill="none" stroke="#1d2b42" stroke-width="10"/>
-          <circle cx="60" cy="60" r="44" fill="none" stroke="#4dd08a" stroke-width="10" stroke-linecap="round"
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#e4dfd3" stroke-width="10"/>
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#4a6b52" stroke-width="10" stroke-linecap="round"
             stroke-dasharray="276.5" stroke-dashoffset="261.5" transform="rotate(-90 60 60)"/>
-          <text x="60" y="57" text-anchor="middle" fill="#e8eefb" font-size="15" font-weight="700">−0.0027</text>
-          <text x="60" y="76" text-anchor="middle" fill="#7b8ea9" font-size="10.5">容差 −0.05</text>
+          <text x="60" y="57" text-anchor="middle" fill="#1c1b17" font-size="15" font-weight="700">−0.0027</text>
+          <text x="60" y="76" text-anchor="middle" fill="#8c877b" font-size="10.5">容差 −0.05</text>
         </svg>
         <h4>G-B 不劣</h4><div class="gv">最大 Δ = −0.0027</div><div class="gs">门槛 −0.05 · 守卫 PASS</div>
       </div>
       <div class="gate hot" data-tip="<b>G-C 有意义</b><br>至少要一项达最小可察觉差：UTMOS +≥0.05 或 CER −≥0.3 pp（配对 p&lt;0.05），且无其它桶劣化。<br>对抗阶段可动空间只有 ≈0.02 → 差一半以上。<br><span class='k'>ROADMAP §7.1 / plateau §9</span>">
         <svg class="ring" viewBox="0 0 120 120">
-          <circle cx="60" cy="60" r="44" fill="none" stroke="#1d2b42" stroke-width="10"/>
-          <circle cx="60" cy="60" r="44" fill="none" stroke="#37d6cf" stroke-width="10" stroke-linecap="round"
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#e4dfd3" stroke-width="10"/>
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#2f5d80" stroke-width="10" stroke-linecap="round"
             stroke-dasharray="276.5" stroke-dashoffset="155.9" transform="rotate(-90 60 60)"/>
-          <text x="60" y="57" text-anchor="middle" fill="#e8eefb" font-size="17" font-weight="700">43.6%</text>
-          <text x="60" y="76" text-anchor="middle" fill="#7b8ea9" font-size="10.5">+0.0218 / 0.05</text>
+          <text x="60" y="57" text-anchor="middle" fill="#1c1b17" font-size="17" font-weight="700">43.6%</text>
+          <text x="60" y="74" text-anchor="middle" fill="#8c877b" font-size="9.5">+0.0218 / 0.05</text>
         </svg>
         <h4>G-C 有意义</h4><div class="gv">已达到 +0.0218</div><div class="gs">要 +0.05 · 未过</div>
       </div>
       <div class="gate hot" data-tip="<b>G-D 性能</b><br>RTF 1T ≥30×（v1.0 35.7× 的 84%）、2T ≥48×；<b>必须空载测</b>（机器不空闲时 rtf_bench 拒测）。<br>当前 1T 35.7× / 2T 53.4×（空载）。<br><span class='k'>ROADMAP §7.1 / §4</span>">
         <svg class="ring" viewBox="0 0 120 120">
-          <circle cx="60" cy="60" r="44" fill="none" stroke="#1d2b42" stroke-width="10"/>
-          <circle cx="60" cy="60" r="44" fill="none" stroke="#4dd08a" stroke-width="10" stroke-linecap="round"
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#e4dfd3" stroke-width="10"/>
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#4a6b52" stroke-width="10" stroke-linecap="round"
             stroke-dasharray="276.5" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
-          <text x="60" y="57" text-anchor="middle" fill="#e8eefb" font-size="17" font-weight="700">119%</text>
-          <text x="60" y="76" text-anchor="middle" fill="#7b8ea9" font-size="10.5">35.7× / 30×</text>
+          <text x="60" y="57" text-anchor="middle" fill="#1c1b17" font-size="17" font-weight="700">119%</text>
+          <text x="60" y="76" text-anchor="middle" fill="#8c877b" font-size="10.5">35.7× / 30×</text>
         </svg>
         <h4>G-D 性能</h4><div class="gv">1T 35.7× / 2T 53.4×</div><div class="gs">门槛 30× / 48× · PASS</div>
       </div>
@@ -945,38 +899,7 @@ body.present #pnav{display:flex}
 
   <div class="fig">
     <div class="ttl">三桶差距：还差多少，最多能差多少</div>
-    <svg viewBox="0 0 1000 250" role="img" aria-label="三桶学生与教师差距">
-      <g font-size="12">
-        <g fill="#7b8ea9" font-size="11"><text x="0" y="52">zh</text><text x="0" y="112">en</text><text x="0" y="172">cs</text></g>
-        <g stroke="#16233a"><line x1="140" y1="20" x2="140" y2="200"/><line x1="400" y1="20" x2="400" y2="200"/><line x1="660" y1="20" x2="660" y2="200"/><line x1="920" y1="20" x2="920" y2="200"/></g>
-        <g fill="#5f7288" font-size="10.5"><text x="128" y="216">3.4</text><text x="388" y="216">3.8</text><text x="648" y="216">4.2</text><text x="908" y="216">4.6</text></g>
-        <!-- zh -->
-        <g class="hot" data-tip="<b>中文</b>：3.72 → 教师 3.94。差 0.22，是三桶里唯一还有明显空间的一支（教师 zh 音色本身最弱）。">
-          <rect x="140" y="34" width="208" height="20" rx="4" fill="#37d6cf"/>
-          <rect x="140" y="58" width="230" height="20" rx="4" fill="#245b60"/>
-          <text x="357" y="48" fill="#bfe9ea" font-size="11">3.72</text>
-          <text x="379" y="72" fill="#7b8ea9" font-size="11">3.94</text>
-          <text x="470" y="56" fill="#f0a63f" font-size="12">差 0.22 ← 天花板</text>
-        </g>
-        <!-- en -->
-        <g class="hot" data-tip="<b>英文</b>：4.37 → 教师 4.52。学生已等于 Paradee 发布值 4.37；要再上去必须换目标或换架构。">
-          <rect x="140" y="94" width="421" height="20" rx="4" fill="#37d6cf"/>
-          <rect x="140" y="118" width="437" height="20" rx="4" fill="#245b60"/>
-          <text x="570" y="108" fill="#bfe9ea" font-size="11">4.37</text>
-          <text x="586" y="132" fill="#7b8ea9" font-size="11">4.52</text>
-          <text x="700" y="116" fill="#7b8ea9" font-size="11.5">已 = 发布值</text>
-        </g>
-        <!-- cs -->
-        <g class="hot" data-tip="<b>混读（cs）</b>：4.05 → 教师 4.19。混读走中文音色，跟着中文一起动。">
-          <rect x="140" y="154" width="301" height="20" rx="4" fill="#37d6cf"/>
-          <rect x="140" y="178" width="324" height="20" rx="4" fill="#245b60"/>
-          <text x="450" y="168" fill="#bfe9ea" font-size="11">4.05</text>
-          <text x="473" y="192" fill="#7b8ea9" font-size="11">4.19</text>
-          <text x="600" y="176" fill="#7b8ea9" font-size="11.5">差 0.14</text>
-        </g>
-        <text x="140" y="240" fill="#7b8ea9" font-size="11">青 = 学生 · 暗青 = 教师；横轴为 UTMOS（3.4–4.6）</text>
-      </g>
-    </svg>
+    <svg viewBox="0 0 1000 250" role="img" aria-label="三桶学生与教师差距"><g font-size="12"><g fill="#8c877b" font-size="11"><text x="0" y="52">zh</text><text x="0" y="112">en</text><text x="0" y="172">cs</text></g><g stroke="#e6e0d2"><line x1="140" y1="20" x2="140" y2="200"/><line x1="400" y1="20" x2="400" y2="200"/><line x1="660" y1="20" x2="660" y2="200"/><line x1="920" y1="20" x2="920" y2="200"/></g><g fill="#9a958a" font-size="10.5"><text x="128" y="216">3.4</text><text x="388" y="216">3.8</text><text x="648" y="216">4.2</text><text x="908" y="216">4.6</text></g><g class="hot" data-tip="<b>中文</b>：3.72 → 教师 3.94。差 0.22，是三桶里唯一还有明显空间的一支（教师 zh 音色本身最弱）。"><rect x="140" y="34" width="208" height="20" rx="4" fill="#2f5d80"/><rect x="140" y="58" width="351" height="20" rx="4" fill="#9db4c6"/><text x="356" y="48" fill="#2f5d80" font-size="11" text-anchor="start">3.72</text><text x="499" y="72" fill="#8c877b" font-size="11" text-anchor="start">3.94</text></g><g class="hot" data-tip="<b>英文</b>：4.37 → 教师 4.52。学生已等于 Paradee 发布值 4.37；要再上去必须换目标或换架构。"><rect x="140" y="94" width="631" height="20" rx="4" fill="#2f5d80"/><rect x="140" y="118" width="728" height="20" rx="4" fill="#9db4c6"/><text x="779" y="108" fill="#2f5d80" font-size="11" text-anchor="start">4.37</text><text x="876" y="132" fill="#8c877b" font-size="11" text-anchor="start">4.52</text></g><g class="hot" data-tip="<b>混读（cs）</b>：4.05 → 教师 4.19。混读走中文音色，跟着中文一起动。"><rect x="140" y="154" width="422" height="20" rx="4" fill="#2f5d80"/><rect x="140" y="178" width="514" height="20" rx="4" fill="#9db4c6"/><text x="570" y="168" fill="#2f5d80" font-size="11" text-anchor="start">4.05</text><text x="662" y="192" fill="#8c877b" font-size="11" text-anchor="start">4.19</text></g><text x="140" y="240" fill="#8c877b" font-size="11">青 = 学生 · 暗青 = 教师；横轴 UTMOS（3.4–4.6）；差：zh 0.22 / en 0.15 / cs 0.14</text></g></svg>
   </div>
 
   <p class="lead" style="margin-top:20px">换算成决策语言：<b>就算把中文桶吃满，也只有 +0.22</b>；而 G-C 要求的最小可察觉差是 +0.05。
@@ -1042,32 +965,32 @@ body.present #pnav{display:flex}
     <div class="ttl">zh UTMOS 沿 GAN 步数的读数（注意纵轴被放大到 0.07 宽度）</div>
     <svg viewBox="0 0 1000 300" role="img" aria-label="P-R0 zh UTMOS 轨迹">
       <g font-size="12">
-        <line x1="90" y1="240" x2="700" y2="240" stroke="#2a3f5e"/>
+        <line x1="90" y1="240" x2="700" y2="240" stroke="#cfc8b8"/>
         <!-- grid -->
-        <g stroke="#16233a"><line x1="90" y1="200" x2="700" y2="200"/><line x1="90" y1="160" x2="700" y2="160"/><line x1="90" y1="120" x2="700" y2="120"/></g>
-        <g fill="#5f7288" font-size="10.5"><text x="62" y="244">3.68</text><text x="62" y="204">3.70</text><text x="62" y="164">3.72</text><text x="62" y="124">3.74</text></g>
+        <g stroke="#e6e0d2"><line x1="90" y1="200" x2="700" y2="200"/><line x1="90" y1="160" x2="700" y2="160"/><line x1="90" y1="120" x2="700" y2="120"/></g>
+        <g fill="#9a958a" font-size="10.5"><text x="62" y="244">3.68</text><text x="62" y="204">3.70</text><text x="62" y="164">3.72</text><text x="62" y="124">3.74</text></g>
         <!-- baseline -->
-        <line x1="90" y1="216" x2="700" y2="216" stroke="#5f7288" stroke-dasharray="4 4"/>
-        <text x="706" y="220" fill="#7b8ea9" font-size="11">v1.0 交付点 3.6903</text>
+        <line x1="90" y1="216" x2="700" y2="216" stroke="#9a958a" stroke-dasharray="4 4"/>
+        <text x="706" y="220" fill="#8c877b" font-size="11">v1.0 交付点 3.6903</text>
         <!-- target -->
-        <line x1="90" y1="102" x2="700" y2="102" stroke="#e8697a" stroke-dasharray="5 4"/>
-        <text x="706" y="106" fill="#e8697a" font-size="11">P-R1 / G-C 需要的 3.7403（+0.05）</text>
+        <line x1="90" y1="102" x2="700" y2="102" stroke="#a34a3a" stroke-dasharray="5 4"/>
+        <text x="706" y="106" fill="#a34a3a" font-size="11">P-R1 / G-C 需要的 3.7403（+0.05）</text>
 
         <!-- polyline -->
-        <polyline points="180,228 340,186 500,190" fill="none" stroke="#37d6cf" stroke-width="2.5"/>
+        <polyline points="180,228 340,186 500,190" fill="none" stroke="#2f5d80" stroke-width="2.5"/>
         <g class="hot" data-tip="<b>step6000（起点）</b><br>zh 3.6851 · en 4.3794 · cs 4.0538<br>这是余弦终点：lr = 0。用它当起点，「起点偏差」不会混进结论。">
-          <circle cx="180" cy="228" r="6" fill="#37d6cf"/><text x="180" y="252" text-anchor="middle" fill="#a9bbd4" font-size="11">6000</text>
+          <circle cx="180" cy="228" r="6" fill="#2f5d80"/><text x="180" y="238" text-anchor="middle" fill="#55524a" font-size="11">6000</text>
         </g>
         <g class="hot" data-tip="<b>step6400（峰值 lr 中段）</b><br>zh 3.7105 · en 4.3829 · cs 4.0579<br>注意：中间高点<b>不能当判决</b>——它的 lr 还是 2e-4，与端点不同尺。">
-          <circle cx="340" cy="186" r="6" fill="#37d6cf"/><text x="340" y="216" text-anchor="middle" fill="#a9bbd4" font-size="11">6400</text>
+          <circle cx="340" cy="186" r="6" fill="#2f5d80"/><text x="340" y="238" text-anchor="middle" fill="#55524a" font-size="11">6400</text>
         </g>
         <g class="hot" data-tip="<b>step6800（退火终点，主判点）</b><br>zh 3.7069 · en 4.3910 · cs 4.0511<br>配对 6800−6000：zh <b>+0.0218</b>、en +0.0116、cs −0.0027（G-B PASS）。<br>P-R2 要求 |zh−3.6903| ≤0.015，实测 +0.0166 → 超出 0.0016。">
-          <circle cx="500" cy="190" r="6" fill="#37d6cf"/><text x="500" y="220" text-anchor="middle" fill="#a9bbd4" font-size="11">6800</text>
+          <circle cx="500" cy="190" r="6" fill="#2f5d80"/><text x="500" y="238" text-anchor="middle" fill="#55524a" font-size="11">6800</text>
         </g>
-        <text x="180" y="272" fill="#37d6cf" font-size="11">+0.0202</text>
-        <text x="470" y="272" fill="#37d6cf" font-size="11">+0.0166（相对 v1.0）</text>
-        <text x="90" y="292" fill="#7b8ea9" font-size="11">配对口径：同一 100 句/桶 held-out；UTMOS 均值地板 ±0.011，所以 +0.0218 可分辨但幅度有限。</text>
-        <text x="90" y="36" fill="#e8eefb" font-size="12.5" font-weight="700">lr 调度：2e-4 恒值 700 步 → 余弦退火 100 步到 0</text>
+        <text x="180" y="266" fill="#2f5d80" font-size="11" text-anchor="middle">+0.0202</text>
+        <text x="500" y="266" fill="#2f5d80" font-size="11" text-anchor="middle">+0.0166</text>
+        <text x="90" y="292" fill="#8c877b" font-size="11">配对口径：同一 100 句/桶 held-out；UTMOS 均值地板 ±0.011，所以 +0.0218 可分辨但幅度有限。</text>
+        <text x="90" y="36" fill="#1c1b17" font-size="12.5" font-weight="700">lr 调度：2e-4 恒值 700 步 → 余弦退火 100 步到 0</text>
       </g>
     </svg>
     <div class="figcap"><b>为什么这条实验值 45 分钟</b>：它同时否证了两件事——① "平台是余弦尾巴造成的"（真在峰值 lr 上训也几乎不动）；
@@ -1156,70 +1079,70 @@ body.present #pnav{display:flex}
     <svg viewBox="0 0 1000 470" role="img" aria-label="机会地图象限图">
       <defs>
         <pattern id="hz" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="2" height="7" fill="#26313f"/>
+          <rect width="2" height="7" fill="#d5cfbf"/>
         </pattern>
       </defs>
       <g font-size="12">
         <!-- plot frame -->
-        <rect x="90" y="40" width="550" height="360" fill="#0a1320" stroke="#1d2b42"/>
+        <rect x="90" y="40" width="550" height="360" fill="#fffefb" stroke="#e4dfd3"/>
         <!-- dead band -->
         <rect x="90" y="352" width="550" height="48" fill="url(#hz)" opacity=".7"/>
-        <text x="100" y="381" fill="#7b8ea9" font-size="11">增益 ≤ 测量地板（已证否区）</text>
+        <text x="100" y="381" fill="#8c877b" font-size="11">增益 ≤ 测量地板（已证否区）</text>
         <!-- grid -->
-        <g stroke="#16233a"><line x1="227" y1="40" x2="227" y2="400"/><line x1="365" y1="40" x2="365" y2="400"/><line x1="502" y1="40" x2="502" y2="400"/>
+        <g stroke="#e6e0d2"><line x1="227" y1="40" x2="227" y2="400"/><line x1="365" y1="40" x2="365" y2="400"/><line x1="502" y1="40" x2="502" y2="400"/>
            <line x1="90" y1="310" x2="640" y2="310"/><line x1="90" y1="220" x2="640" y2="220"/><line x1="90" y1="130" x2="640" y2="130"/></g>
         <!-- axis labels -->
-        <text x="90" y="424" fill="#a9bbd4" font-size="11.5">0（零体积）</text>
-        <text x="470" y="424" fill="#a9bbd4" font-size="11.5">+1.5 MB 余量</text>
-        <text x="590" y="424" fill="#a9bbd4" font-size="11.5">架构级</text>
-        <text x="365" y="446" text-anchor="middle" fill="#f0a63f" font-size="12">体积代价 →</text>
-        <text x="22" y="404" fill="#37d6cf" font-size="12" transform="rotate(-90 22 404)" text-anchor="start">可能的质量增益 →</text>
+        <text x="90" y="424" fill="#55524a" font-size="11.5">0（零体积）</text>
+        <text x="470" y="424" fill="#55524a" font-size="11.5">+1.5 MB 余量</text>
+        <text x="590" y="424" fill="#55524a" font-size="11.5">架构级</text>
+        <text x="365" y="446" text-anchor="middle" fill="#a2742c" font-size="12">体积代价 →</text>
+        <text x="22" y="404" fill="#2f5d80" font-size="12" transform="rotate(-90 22 404)" text-anchor="start">可能的质量增益 →</text>
 
         <!-- bubbles -->
         <g class="hot" data-tip="<b>① stage-1 目标重渲染</b><br>体积代价 0 · 工程 ≈13.9 h 全链（可先 200 句判 P-A）<br>外部证据：TiTL 同 8M 档 en 4.37→4.47；根因实测（教师自己差 1.24）。<br>状态：已批准，未开跑 —— <b>唯一有外部证据能过 G-C 的方向</b>。">
-          <circle cx="145" cy="94" r="21" fill="#37d6cf" opacity=".9"/>
-          <text x="145" y="100" text-anchor="middle" fill="#04191c" font-size="14" font-weight="800">1</text>
+          <circle cx="145" cy="94" r="21" fill="#2f5d80" opacity=".9"/>
+          <text x="145" y="100" text-anchor="middle" fill="#fffefb" font-size="14" font-weight="800">1</text>
         </g>
         <g class="hot" data-tip="<b>② 容量再分配（C1）</b><br>文本端↓ / 解码器↑，总参数不变 · 体积代价 0 · ≈10 h<br>依据：文本端完美化对 UTMOS 是 0（甚至负），而解码器侧还有 +0.15~+0.22 的空间。状态：待证据。">
-          <circle cx="118" cy="141" r="17" fill="#9b8cf0" opacity=".9"/>
-          <text x="118" y="146" text-anchor="middle" fill="#14102c" font-size="13" font-weight="800">2</text>
+          <circle cx="118" cy="141" r="17" fill="#6e4e63" opacity=".9"/>
+          <text x="118" y="146" text-anchor="middle" fill="#fffefb" font-size="13" font-weight="800">2</text>
         </g>
         <g class="hot" data-tip="<b>③ 加宽生成器通道</b><br>体积代价：喊到 ~2× 通道 → <b>超出 1.5 MB 余量</b>；且要从零训 head（&gt;1 天）、RTF 一起变差。<br>论文：变宽/翻倍都没帮助；TiTL：要再往前必须加宽通道，但 UTMOS 不记录这一维 → 无法进自动门禁。<br>状态：<b>双门否决</b>（体积 + 无法证明价值）。">
-          <circle cx="612" cy="196" r="23" fill="#5f7288" opacity=".85"/>
-          <text x="612" y="202" text-anchor="middle" fill="#0b1119" font-size="14" font-weight="800">3</text>
-          <path d="M598 182 L626 210 M626 182 L598 210" stroke="#e8697a" stroke-width="2"/>
+          <circle cx="612" cy="196" r="23" fill="#9a958a" opacity=".85"/>
+          <text x="612" y="202" text-anchor="middle" fill="#fffefb" font-size="14" font-weight="800">3</text>
+          <path d="M602 186 L622 206 M622 186 L602 206" stroke="#a34a3a" stroke-width="1.8"/>
         </g>
         <g class="hot" data-tip="<b>④ 音色扩展（C2，2→6–8）</b><br>体积代价 ≈<b>192 B/音色</b>（文本端 style 32 + 解码器 style 16 个浮点）≈ 免费。<br>但它不是「质量维」：它是唯一一眼能看出差距的产品维（竞品 30–118 音色，我们 2）。<br>状态：<b>正在做最小验证</b>（+1 音色，判据 G-B）。">
-          <circle cx="189" cy="278" r="21" fill="#f0a63f" opacity=".92"/>
-          <text x="189" y="284" text-anchor="middle" fill="#241503" font-size="14" font-weight="800">4</text>
+          <circle cx="189" cy="278" r="21" fill="#a2742c" opacity=".92"/>
+          <text x="189" y="284" text-anchor="middle" fill="#fffefb" font-size="14" font-weight="800">4</text>
         </g>
         <g class="hot" data-tip="<b>⑤ 静音整形（P2）</b><br>体积代价 0 · 纯运行时 · 0 成本<br>死气（句间静音）<b>25.7%</b>（教师遗产）→ ~10%，段落时长 −15%。<br>状态：未做。这是「产品短板」而不是「质量提升」，G-C 不适用。">
-          <circle cx="106" cy="292" r="15" fill="#4dd08a" opacity=".85"/>
-          <text x="106" y="297" text-anchor="middle" fill="#04170d" font-size="12" font-weight="800">5</text>
+          <circle cx="106" cy="292" r="15" fill="#4a6b52" opacity=".85"/>
+          <text x="106" y="297" text-anchor="middle" fill="#fffefb" font-size="12" font-weight="800">5</text>
         </g>
         <g class="hot" data-tip="<b>⑥ 难例挖掘 + 课程式对抗（H1）</b><br>体积代价 0 · ≈40 min 打分 + 2.7 h 训练<br>已证对抗增益<b>集中在最差 25% 句子</b>（zh +0.090 vs +0.058，corr −0.17）→ 同预算偏向难例理论上更划算。状态：<b>未验证</b>。">
-          <circle cx="200" cy="206" r="18" fill="#37d6cf" opacity=".55"/>
-          <text x="200" y="211" text-anchor="middle" fill="#04191c" font-size="13" font-weight="800">6</text>
+          <circle cx="200" cy="206" r="18" fill="#2f5d80" opacity=".55"/>
+          <text x="200" y="211" text-anchor="middle" fill="#fffefb" font-size="13" font-weight="800">6</text>
         </g>
 
         <!-- legend -->
         <g font-size="11.5">
-          <text x="664" y="52" fill="#e8eefb" font-size="12" font-weight="700">图例</text>
-          <circle cx="672" cy="74" r="8" fill="#37d6cf"/><text x="688" y="78" fill="#a9bbd4">① 目标重渲染 · 已批准未开跑</text>
-          <circle cx="672" cy="100" r="8" fill="#9b8cf0"/><text x="688" y="104" fill="#a9bbd4">② 容量再分配 · 待证据</text>
-          <circle cx="672" cy="126" r="8" fill="#5f7288" stroke="#e8697a" stroke-width="1.2"/><text x="688" y="130" fill="#7b8ea9">③ 加宽生成器 · 双门否决</text>
-          <circle cx="672" cy="152" r="8" fill="#f0a63f"/><text x="688" y="156" fill="#a9bbd4">④ 音色扩展 · 进行中</text>
-          <circle cx="672" cy="178" r="8" fill="#4dd08a"/><text x="688" y="182" fill="#a9bbd4">⑤ 静音整形 · 未做</text>
-          <circle cx="672" cy="204" r="8" fill="#37d6cf" opacity=".55"/><text x="688" y="208" fill="#a9bbd4">⑥ 难例挖掘 · 未验证</text>
+          <text x="664" y="52" fill="#1c1b17" font-size="12" font-weight="700">图例</text>
+          <circle cx="672" cy="74" r="8" fill="#2f5d80"/><text x="688" y="78" fill="#55524a">① 目标重渲染 · 已批准未开跑</text>
+          <circle cx="672" cy="100" r="8" fill="#6e4e63"/><text x="688" y="104" fill="#55524a">② 容量再分配 · 待证据</text>
+          <circle cx="672" cy="126" r="8" fill="#9a958a" stroke="#a34a3a" stroke-width="1.2"/><text x="688" y="130" fill="#8c877b">③ 加宽生成器 · 双门否决</text>
+          <circle cx="672" cy="152" r="8" fill="#a2742c"/><text x="688" y="156" fill="#55524a">④ 音色扩展 · 进行中</text>
+          <circle cx="672" cy="178" r="8" fill="#4a6b52"/><text x="688" y="182" fill="#55524a">⑤ 静音整形 · 未做</text>
+          <circle cx="672" cy="204" r="8" fill="#2f5d80" opacity=".55"/><text x="688" y="208" fill="#55524a">⑥ 难例挖掘 · 未验证</text>
 
-          <text x="664" y="248" fill="#e8eefb" font-size="12" font-weight="700">灰带（已证否）里躺着</text>
-          <text x="664" y="270" fill="#7b8ea9">int8 配置扫描 / QAT（到噪声地板 ±0.011）</text>
-          <text x="664" y="290" fill="#7b8ea9">接缝统计正则（cs CER +1.72 pp）</text>
-          <text x="664" y="310" fill="#7b8ea9">读音通道（上界 0.15–0.18 pp）</text>
-          <text x="664" y="330" fill="#7b8ea9">高带平坦度损失（目标不动）</text>
-          <text x="664" y="350" fill="#7b8ea9">对抗续训（P-R0：≈0.02 上限）</text>
-          <text x="664" y="370" fill="#7b8ea9">解码器短程再训（两次 REJECT）</text>
-          <text x="664" y="396" fill="#f0a63f">共同点：都"零体积"，但都过不了 G-C。</text>
+          <text x="664" y="248" fill="#1c1b17" font-size="12" font-weight="700">灰带（已证否）里躺着</text>
+          <text x="664" y="270" fill="#8c877b">int8 配置扫描 / QAT（到噪声地板 ±0.011）</text>
+          <text x="664" y="290" fill="#8c877b">接缝统计正则（cs CER +1.72 pp）</text>
+          <text x="664" y="310" fill="#8c877b">读音通道（上界 0.15–0.18 pp）</text>
+          <text x="664" y="330" fill="#8c877b">高带平坦度损失（目标不动）</text>
+          <text x="664" y="350" fill="#8c877b">对抗续训（P-R0：≈0.02 上限）</text>
+          <text x="664" y="370" fill="#8c877b">解码器短程再训（两次 REJECT）</text>
+          <text x="664" y="396" fill="#a2742c">共同点：都"零体积"，但都过不了 G-C。</text>
         </g>
       </g>
     </svg>
@@ -1349,7 +1272,7 @@ body.present #pnav{display:flex}
 <div id="tip"></div>
 <div id="pnav"><button type="button" id="pv">←</button><button type="button" id="nx">→</button></div>
 
-<script type="application/json" id="runs-data">{"meta":{"built":"2026-11-15 13:21","points":690},"runs":[{"id":"m3","label":"文本端 M3","short":"文本端 M3","log":".tmp/logs/m3_train.log","status":"done","steps":[2050,2100,2150,2200,2250,2300,2350,2400,2450,2500,2550,2600,2650,2700,2750,2800,2850,2900,2950,3000,3050,3100,3150,3200,3250,3300,3350,3400,3450,3500,3550,3600,3650,3700,3750,3800,3850,3900,3950,4000,4050,4100,4150,4200,4250,4300,4350,4400,4450,4500,4550,4600,4650,4700,4750,4800,4850,4900,4950,5000,5050,5100,5150,5200,5250,5300,5350,5400,5450,5500,5550,5600,5650,5700,5750,5800,5850,5900,5950,6000,6050,6100,6150,6200,6250,6300,6350,6400,6450,6500,6550,6600,6650,6700,6750,6800,6850,6900,6950,7000,7050,7100,7150,7200,7250,7300,7350,7400,7450,7500,7550,7600,7650,7700,7750,7800,7850,7900,7950,8000],"series":{"asr":[0.0664,0.0648,0.0652,0.0653,0.0662,0.0632,0.0631,0.0647,0.0613,0.0641,0.0645,0.0642,0.064,0.0643,0.0645,0.0661,0.0649,0.0613,0.0612,0.0645,0.0633,0.0617,0.0633,0.0635,0.0615,0.064,0.0601,0.0652,0.0671,0.0652,0.06,0.067,0.0635,0.0652,0.065,0.0624,0.063,0.0603,0.0625,0.0632,0.0611,0.0633,0.0626,0.0628,0.0589,0.0626,0.0644,0.063,0.0622,0.064,0.0631,0.0624,0.0606,0.0605,0.0623,0.0586,0.0631,0.062,0.0618,0.0597,0.0597,0.0619,0.0594,0.063,0.0607,0.0611,0.0605,0.0605,0.0619,0.0571,0.0617,0.0608,0.0624,0.0617,0.0634,0.0591,0.0574,0.0616,0.0621,0.0603,0.06,0.0634,0.0607,0.0648,0.0615,0.0584,0.063,0.0612,0.0628,0.0636,0.0626,0.0598,0.0601,0.0608,0.0602,0.0611,0.0624,0.0591,0.0617,0.0631,0.0609,0.0622,0.0643,0.0626,0.058,0.0595,0.0589,0.06,0.0594,0.0592,0.0617,0.0583,0.0596,0.0636,0.0612,0.0586,0.0616,0.0578,0.0627,0.0591],"dur":[0.0655,0.0703,0.0662,0.0713,0.0617,0.0659,0.0728,0.0628,0.0681,0.0691,0.0603,0.0695,0.0647,0.0589,0.0605,0.0614,0.0625,0.0631,0.0633,0.06,0.0611,0.0615,0.0557,0.0606,0.0583,0.0623,0.0621,0.0582,0.054,0.0548,0.0629,0.0531,0.0626,0.0564,0.0613,0.057,0.0617,0.0544,0.0535,0.0575,0.0569,0.0611,0.0567,0.0548,0.0567,0.0575,0.0543,0.0658,0.0592,0.0574,0.0527,0.0546,0.0553,0.056,0.0529,0.0615,0.0543,0.0549,0.0561,0.0571,0.0535,0.0579,0.0605,0.0561,0.0513,0.0583,0.0513,0.056,0.0547,0.0521,0.0504,0.0575,0.0496,0.06,0.051,0.0561,0.0542,0.0523,0.0513,0.0504,0.048,0.0558,0.0543,0.0498,0.0492,0.0487,0.0481,0.0491,0.0505,0.0521,0.047,0.0506,0.0497,0.0505,0.0489,0.053,0.0523,0.0423,0.0444,0.0485,0.053,0.0465,0.0505,0.048,0.049,0.0484,0.0444,0.0485,0.0492,0.0493,0.0492,0.0494,0.0487,0.0487,0.0471,0.0449,0.0492,0.0464,0.0507,0.051],"f0":[0.0699,0.0665,0.0732,0.074,0.0675,0.0704,0.0698,0.0697,0.0661,0.0668,0.0666,0.0718,0.0644,0.0671,0.0643,0.0639,0.0641,0.0618,0.0634,0.0629,0.0643,0.0697,0.0629,0.0674,0.0597,0.0648,0.0623,0.0655,0.0684,0.0667,0.0628,0.0663,0.0666,0.0645,0.0657,0.0567,0.0635,0.0606,0.0626,0.0616,0.0636,0.0644,0.0639,0.0624,0.0564,0.0579,0.0589,0.0622,0.0604,0.0682,0.0608,0.0572,0.0559,0.0602,0.0586,0.0562,0.0611,0.0581,0.0583,0.0593,0.0604,0.0599,0.0567,0.0588,0.0589,0.0588,0.0587,0.0563,0.0569,0.0561,0.0579,0.0601,0.0595,0.0546,0.0596,0.0558,0.054,0.0587,0.0571,0.0582,0.0569,0.0568,0.0562,0.0614,0.0598,0.0566,0.0577,0.0587,0.0544,0.0579,0.0564,0.0516,0.0612,0.0594,0.0578,0.0556,0.0561,0.0509,0.0535,0.0591,0.0547,0.0576,0.0555,0.058,0.0555,0.0545,0.0535,0.0555,0.0533,0.0549,0.06,0.0557,0.0536,0.0619,0.0535,0.0532,0.0548,0.0541,0.0565,0.0571],"loss":[0.3873,0.4211,0.3946,0.4156,0.3747,0.3885,0.3995,0.3953,0.3839,0.3821,0.3835,0.397,0.3713,0.3737,0.3688,0.3714,0.3644,0.3586,0.3653,0.3614,0.3725,0.3748,0.3588,0.3719,0.3504,0.3713,0.3595,0.3688,0.3637,0.3626,0.3587,0.365,0.3724,0.3594,0.3705,0.3447,0.3601,0.337,0.344,0.3521,0.3463,0.3504,0.3498,0.3514,0.3257,0.332,0.3431,0.3617,0.3562,0.3655,0.334,0.3306,0.3242,0.3365,0.3334,0.3314,0.3437,0.3267,0.3334,0.3382,0.3284,0.3433,0.3291,0.3321,0.3275,0.3311,0.3146,0.3236,0.3327,0.3143,0.3199,0.3426,0.3208,0.3247,0.3289,0.3194,0.315,0.3278,0.3242,0.3157,0.3155,0.3271,0.3239,0.3299,0.3222,0.303,0.324,0.3208,0.3127,0.3261,0.3135,0.3049,0.3249,0.3191,0.3237,0.3195,0.3192,0.2865,0.3021,0.3199,0.3125,0.3108,0.3132,0.3154,0.3059,0.3071,0.2949,0.3099,0.3017,0.3061,0.3171,0.3056,0.3037,0.3272,0.3054,0.2979,0.3086,0.2955,0.323,0.3179],"n":[0.1854,0.2195,0.19,0.205,0.1792,0.1889,0.1938,0.1981,0.1884,0.1821,0.192,0.1916,0.1783,0.1834,0.1796,0.18,0.1728,0.1725,0.1774,0.174,0.1838,0.182,0.1769,0.1803,0.171,0.1802,0.175,0.1799,0.1742,0.1759,0.173,0.1785,0.1798,0.1733,0.1785,0.1687,0.1719,0.1616,0.1654,0.1697,0.1647,0.1616,0.1667,0.1715,0.1538,0.154,0.1656,0.1708,0.1744,0.1758,0.1574,0.1564,0.1524,0.1597,0.1597,0.1551,0.1653,0.1517,0.1571,0.1621,0.1549,0.1636,0.1526,0.1542,0.1566,0.1529,0.1441,0.1508,0.1593,0.1489,0.1499,0.1641,0.1494,0.1483,0.1549,0.1484,0.1494,0.1553,0.1538,0.1468,0.1507,0.1512,0.1527,0.1538,0.1516,0.1393,0.1551,0.1517,0.145,0.1525,0.1475,0.1429,0.154,0.1483,0.1568,0.1499,0.1483,0.1342,0.1424,0.1491,0.1439,0.1445,0.1428,0.1468,0.1435,0.1447,0.1381,0.1459,0.1398,0.1427,0.1463,0.1423,0.1419,0.153,0.1437,0.1412,0.143,0.1372,0.1531,0.1506]},"eval":[{"s":4000,"d":0.7088678632315143,"r":null},{"s":6000,"d":0.6917854024716658,"r":null},{"s":8000,"d":0.685208013558729,"r":null}],"has_lr":false,"updated":"11-14 03:31","last_step":8000},{"id":"stage1","label":"解码器 stage1 谱损失（20k 步）","short":"stage1 谱损失","log":".tmp/logs/m4_stage1.log","status":"done","steps":[50,100,150,200,250,300,350,400,450,500,550,600,650,700,750,800,850,900,950,1000,1050,1100,1150,1200,1250,1300,1350,1400,1450,1500,1550,1600,1650,1700,1750,1800,1850,1900,1950,2000,2050,2100,2150,2200,2250,2300,2350,2400,2450,2500,2550,2600,2650,2700,2750,2800,2850,2900,2950,3000,3050,3100,3150,3200,3250,3300,3350,3400,3450,3500,3550,3600,3650,3700,3750,3800,3850,3900,3950,4000,4050,4100,4150,4200,4250,4300,4350,4400,4450,4500,4550,4600,4650,4700,4750,4800,4850,4900,4950,5000,5050,5100,5150,5200,5250,5300,5350,5400,5450,5500,5550,5600,5650,5700,5750,5800,5850,5900,5950,6000,6050,6100,6150,6200,6250,6300,6350,6400,6450,6500,6550,6600,6650,6700,6750,6800,6850,6900,6950,7000,7050,7100,7150,7200,7250,7300,7350,7400,7450,7500,7550,7600,7650,7700,7750,7800,7850,7900,7950,8000,8050,8100,8150,8200,8250,8300,8350,8400,8450,8500,8550,8600,8650,8700,8750,8800,8850,8900,8950,9000,9050,9100,9150,9200,9250,9300,9350,9400,9450,9500,9550,9600,9650,9700,9750,9800,9850,9900,9950,10000,10050,10100,10150,10200,10250,10300,10350,10400,10450,10500,10550,10600,10650,10700,10750,10800,10850,10900,10950,11000,11050,11100,11150,11200,11250,11300,11350,11400,11450,11500,11550,11600,11650,11700,11750,11800,11850,11900,11950,12000,12050,12100,12150,12200,12250,12300,12350,12400,12450,12500,12550,12600,12650,12700,12750,12800,12850,12900,12950,13000,13050,13100,13150,13200,13250,13300,13350,13400,13450,13500,13550,13600,13650,13700,13750,13800,13850,13900,13950,14000,14050,14100,14150,14200,14250,14300,14350,14400,14450,14500,14550,14600,14650,14700,14750,14800,14850,14900,14950,15000,15050,15100,15150,15200,15250,15300,15350,15400,15450,15500,15550,15600,15650,15700,15750,15800,15850,15900,15950,16000,16050,16100,16150,16200,16250,16300,16350,16400,16450,16500,16550,16600,16650,16700,16750,16800,16850,16900,16950,17000,17050,17100,17150,17200,17250,17300,17350,17400,17450,17500,17550,17600,17650,17700,17750,17800,17850,17900,17950,18000,18050,18100,18150,18200,18250,18300,18350,18400,18450,18500,18550,18600,18650,18700,18750,18800,18850,18900,18950,19000,19050,19100,19150,19200,19250,19300,19350,19400,19450,19500,19550,19600,19650,19700,19750,19800,19850,19900,19950,20000],"series":{"harm":[0.6636,0.6407,0.6154,0.6245,0.6216,0.6172,0.605,0.6021,0.5885,0.5905,0.5764,0.5934,0.5806,0.5757,0.5919,0.5826,0.5769,0.5904,0.5786,0.5872,0.578,0.5888,0.5559,0.5833,0.5794,0.5828,0.562,0.5867,0.576,0.5627,0.5878,0.5826,0.5709,0.5807,0.5849,0.5887,0.5686,0.5688,0.567,0.5706,0.5727,0.5729,0.5618,0.5749,0.562,0.5734,0.5959,0.5693,0.5671,0.5562,0.566,0.562,0.58,0.5666,0.5797,0.5726,0.5731,0.5616,0.556,0.5685,0.5893,0.5602,0.5825,0.5668,0.5671,0.5496,0.5727,0.5716,0.5606,0.5729,0.5499,0.5836,0.577,0.5584,0.5645,0.5657,0.5571,0.5543,0.561,0.5574,0.5651,0.5604,0.5597,0.5639,0.5648,0.5539,0.5566,0.5644,0.568,0.5644,0.5781,0.5574,0.5466,0.532,0.5472,0.5444,0.5621,0.5477,0.5477,0.5602,0.5568,0.5648,0.5496,0.5501,0.5531,0.5425,0.5471,0.5502,0.5736,0.5613,0.5645,0.5675,0.5648,0.5775,0.5703,0.5778,0.5567,0.5387,0.5469,0.5494,0.5446,0.565,0.5595,0.5482,0.5643,0.5373,0.5529,0.5646,0.5549,0.5312,0.5437,0.552,0.5402,0.5473,0.5356,0.557,0.5645,0.5432,0.5463,0.5578,0.5511,0.5478,0.5515,0.5478,0.5602,0.542,0.5518,0.5665,0.5478,0.5622,0.5523,0.5307,0.533,0.5516,0.5518,0.558,0.5458,0.5409,0.5482,0.5512,0.5491,0.5387,0.542,0.5549,0.556,0.5522,0.5471,0.5411,0.5645,0.5475,0.5431,0.5452,0.5497,0.5385,0.5586,0.5291,0.5632,0.5418,0.5716,0.5329,0.5398,0.5407,0.5257,0.5538,0.5473,0.5533,0.5278,0.5369,0.5311,0.5393,0.5402,0.5497,0.548,0.5376,0.5447,0.5415,0.5495,0.546,0.5385,0.5325,0.5388,0.5317,0.5443,0.5332,0.5547,0.5399,0.5519,0.5325,0.5395,0.5325,0.5319,0.535,0.5282,0.5439,0.5209,0.5434,0.5337,0.5525,0.5334,0.5386,0.5413,0.5308,0.5346,0.5434,0.5481,0.5424,0.5406,0.5515,0.5466,0.536,0.5405,0.537,0.5385,0.5536,0.5622,0.5277,0.5404,0.5389,0.529,0.5407,0.5349,0.5313,0.5541,0.5363,0.5202,0.5376,0.5318,0.5427,0.543,0.5357,0.5348,0.5535,0.5455,0.556,0.5629,0.531,0.5259,0.5523,0.5601,0.5475,0.5301,0.5443,0.5547,0.5349,0.5353,0.5387,0.5277,0.5336,0.5395,0.5306,0.5488,0.5435,0.5278,0.5171,0.5444,0.5406,0.5321,0.541,0.5357,0.5434,0.534,0.5345,0.5347,0.5304,0.5488,0.5357,0.5368,0.5342,0.5374,0.5356,0.5306,0.5376,0.5289,0.53,0.5326,0.5199,0.5273,0.5462,0.5333,0.5385,0.539,0.5379,0.5306,0.5257,0.5441,0.539,0.5504,0.5278,0.5437,0.5285,0.544,0.534,0.5425,0.5368,0.5252,0.5217,0.5239,0.5187,0.5433,0.5421,0.5306,0.5388,0.528,0.5443,0.5233,0.5461,0.5329,0.5226,0.53,0.5527,0.5322,0.5307,0.5372,0.5468,0.5463,0.534,0.5311,0.5284,0.5306,0.5339,0.5648,0.5312,0.5491,0.5354,0.5267,0.5498,0.5507,0.5377,0.5306,0.5295,0.5357,0.5372,0.533,0.5313,0.5224,0.5501,0.5387,0.512,0.5342,0.5356,0.5304,0.5386,0.5346,0.5351,0.529,0.5362,0.5327,0.532,0.5312,0.5419,0.519,0.5261,0.5397,0.5383,0.5231,0.5256,0.5291,0.521,0.5328,0.5242,0.5409,0.5232,0.541,0.5421,0.5323,0.5487,0.5292,0.516,0.5404,0.5163,0.5315,0.5294,0.5303,0.5303,0.5311,0.5431,0.536,0.5282,0.5347,0.5277],"loss":[4.0836,3.7819,3.6453,3.5068,3.4106,3.4815,3.3734,3.3954,3.2142,3.3136,3.2269,3.3442,3.2153,3.202,3.208,3.2525,3.2875,3.2539,3.1835,3.2422,3.2802,3.2227,3.0906,3.219,3.2021,3.2145,3.0762,3.1967,3.1743,3.1502,3.2344,3.2036,3.104,3.2544,3.2162,3.1459,3.1788,3.1316,3.1659,3.141,3.1479,3.0695,3.0829,3.1304,3.1073,3.1057,3.3031,3.0487,3.2365,3.0667,3.1001,3.0859,3.1548,3.1091,3.2244,3.116,3.0645,3.0351,3.0724,3.1379,3.2314,3.0483,3.1463,3.0988,3.0906,3.1086,3.1387,3.1076,3.1431,3.1688,3.0323,3.2087,3.1794,3.0225,3.1221,3.1504,2.979,3.0203,3.1173,3.0522,3.2258,3.1061,3.076,3.1068,3.1177,3.0499,3.0573,3.1276,3.1528,3.1993,3.1381,3.1394,2.9442,2.9711,3.0874,3.0278,3.0975,2.9975,2.997,3.0688,3.1247,3.0798,3.0622,3.0307,3.148,2.9535,3.0512,3.016,3.1217,3.0256,3.0586,3.1064,3.0616,3.1589,3.0763,3.1561,2.9996,3.0244,2.9627,3.015,2.9989,3.0422,3.0245,3.0099,3.069,2.9545,2.9346,3.0789,3.0273,2.9352,2.9927,3.036,2.9974,2.9497,2.9677,3.0517,3.0753,3.0523,3.0298,3.067,2.9038,3.0222,3.0507,3.0349,2.9937,2.9464,2.9584,3.0124,2.9863,2.9994,2.9756,2.9114,3.0648,3.0131,3.0247,3.0178,2.9921,2.9716,2.8889,3.0088,2.9634,2.9955,3.0116,2.9483,3.1159,3.0074,2.9425,2.9684,3.0868,3.0153,3.0591,3.0005,3.0486,2.961,3.0439,2.8814,3.015,2.951,3.1058,2.92,2.8773,2.9452,2.9955,2.9863,2.9815,3.0087,2.8581,2.9962,2.8486,2.9268,3.0166,2.9652,2.9868,2.9731,2.9587,2.9656,2.8962,2.935,2.9497,2.9364,2.9106,2.9264,3.0689,2.946,2.9785,2.9226,3.0032,2.9138,2.9914,2.9314,2.9461,2.9011,2.8494,2.9743,2.7978,2.929,2.9779,2.9782,2.9016,2.928,2.9286,2.9342,2.9143,3.075,2.9082,2.9734,2.9495,3.017,3.0101,2.9453,3.0072,2.9853,2.7927,2.9797,3.0682,2.8959,2.889,2.9605,2.88,2.8903,2.9807,2.8732,2.9854,2.9791,2.8863,2.992,2.9192,2.9682,2.9431,2.9401,2.905,2.9543,2.9799,3.0603,3.0758,2.8531,2.9139,3.0509,3.0852,3.0034,2.934,2.9633,2.9773,2.9197,2.9248,2.9499,2.882,2.9986,2.9389,2.9438,3.1064,2.8728,2.9264,2.8482,3.104,2.8923,2.8799,3.0109,2.9626,3.0385,2.9038,3.0281,2.9077,2.9154,2.9557,2.9571,2.9949,2.915,2.9442,2.9504,2.8962,3.0631,2.8547,2.9275,2.9275,2.8483,2.9188,2.9809,2.9098,2.9168,2.9511,2.9244,2.8682,2.9092,2.9575,2.9422,3.0121,2.9,2.991,2.8652,3.0685,2.8497,2.9504,2.8763,2.8631,2.9404,2.8794,2.8713,3.0024,2.9193,2.8986,2.9617,2.7938,2.8981,2.853,3.0238,2.9307,2.9685,3.0137,3.0046,3.005,2.8665,2.9131,2.9633,3.0254,2.9063,2.944,2.8113,2.9681,2.9752,3.1249,2.862,2.9678,2.8659,2.8619,2.9829,3.0182,2.9955,2.9201,2.9362,2.9307,2.9354,2.9229,2.9287,2.8585,2.984,2.8881,2.8727,2.8506,2.9285,2.9624,2.8763,3.0158,2.9171,2.9515,2.9427,2.8602,2.8791,2.8962,2.957,2.8399,2.8928,2.9928,2.9505,2.8637,2.8765,2.848,2.8272,2.8791,2.873,3.0387,2.895,3.011,2.9317,2.9876,2.9199,2.9332,2.8104,2.9627,2.8372,2.8522,2.8951,2.967,2.8421,2.9558,2.8822,2.9671,2.9083,2.8665,2.8981],"mel":[0.984,0.8509,0.8046,0.7512,0.7217,0.7886,0.7349,0.7212,0.6847,0.7124,0.6781,0.7442,0.6854,0.673,0.6516,0.7049,0.7183,0.688,0.6695,0.6737,0.6992,0.6652,0.6433,0.6691,0.6762,0.6555,0.6277,0.6624,0.6536,0.655,0.6835,0.6506,0.6307,0.681,0.6722,0.6382,0.669,0.6331,0.6732,0.6447,0.6464,0.6087,0.6299,0.6451,0.6361,0.6355,0.6985,0.6239,0.6971,0.6301,0.6403,0.6425,0.6542,0.628,0.6716,0.6399,0.6365,0.6392,0.6266,0.6227,0.6669,0.6189,0.6461,0.6532,0.6279,0.6576,0.6442,0.6269,0.6499,0.6553,0.633,0.669,0.643,0.6168,0.6398,0.6313,0.5866,0.6229,0.6456,0.6142,0.6886,0.6437,0.6257,0.6252,0.6372,0.634,0.6276,0.655,0.6674,0.6627,0.6403,0.653,0.598,0.6049,0.6449,0.6278,0.6466,0.6128,0.6241,0.6291,0.6441,0.6218,0.6298,0.6111,0.672,0.6107,0.6268,0.6074,0.6364,0.6248,0.6102,0.6356,0.628,0.6477,0.6145,0.6434,0.6163,0.6352,0.608,0.6085,0.6044,0.604,0.6205,0.6023,0.6268,0.6082,0.5695,0.6058,0.6139,0.6091,0.6112,0.6161,0.6102,0.5865,0.6026,0.6267,0.6275,0.6386,0.6121,0.6208,0.5735,0.6085,0.6133,0.633,0.591,0.596,0.5733,0.5996,0.6116,0.6003,0.5992,0.5847,0.652,0.609,0.6304,0.6192,0.6153,0.5874,0.5604,0.5878,0.5875,0.6115,0.6242,0.5876,0.6319,0.6213,0.5784,0.5879,0.6269,0.6083,0.6454,0.621,0.6111,0.6014,0.6278,0.5792,0.5957,0.5917,0.6325,0.5985,0.566,0.6175,0.6202,0.6046,0.6108,0.6172,0.5749,0.6104,0.5557,0.5948,0.6143,0.5989,0.6126,0.6115,0.6055,0.5988,0.5645,0.585,0.5737,0.6018,0.5702,0.6007,0.6326,0.6019,0.5987,0.5935,0.6104,0.5944,0.6035,0.5871,0.6078,0.5816,0.5796,0.6056,0.5558,0.5836,0.6083,0.5955,0.5852,0.5693,0.5957,0.6073,0.5892,0.6326,0.5724,0.5986,0.5874,0.6262,0.6074,0.5983,0.6209,0.6005,0.5298,0.6098,0.6273,0.5854,0.5736,0.6001,0.5845,0.5653,0.6086,0.5827,0.5952,0.5984,0.5907,0.6134,0.5729,0.5978,0.5967,0.588,0.5729,0.5697,0.5944,0.6176,0.6361,0.5783,0.5856,0.623,0.6343,0.6181,0.5944,0.594,0.5977,0.5925,0.5923,0.5977,0.5827,0.6114,0.5872,0.5891,0.6349,0.5559,0.5764,0.578,0.6416,0.5784,0.5678,0.6201,0.6105,0.622,0.5813,0.6286,0.5753,0.6007,0.5863,0.5913,0.6099,0.5743,0.5896,0.5857,0.5795,0.6342,0.5595,0.6047,0.5704,0.5743,0.5845,0.5901,0.5906,0.5848,0.5846,0.5825,0.5623,0.5826,0.5896,0.5887,0.5935,0.5794,0.6069,0.5752,0.634,0.5533,0.5929,0.5747,0.5713,0.5889,0.5678,0.5843,0.6091,0.5808,0.5825,0.6038,0.5373,0.5775,0.5576,0.6056,0.5846,0.611,0.6274,0.5958,0.6154,0.5644,0.5931,0.5974,0.6276,0.5874,0.593,0.5354,0.6167,0.6041,0.6277,0.5497,0.6108,0.5719,0.5589,0.5935,0.5934,0.6122,0.5915,0.5991,0.5829,0.5916,0.5831,0.5953,0.5817,0.5941,0.5918,0.5918,0.553,0.5878,0.6048,0.5565,0.623,0.5883,0.6025,0.5887,0.5664,0.5809,0.5931,0.603,0.5562,0.56,0.6185,0.5663,0.5655,0.5738,0.566,0.5583,0.5935,0.5612,0.6276,0.5812,0.6012,0.5821,0.6139,0.5717,0.6012,0.5631,0.5912,0.5507,0.5449,0.5779,0.5951,0.5497,0.6109,0.5512,0.6004,0.576,0.5636,0.5922],"mod":[0.1038,0.098,0.0926,0.093,0.087,0.0821,0.0846,0.0886,0.0809,0.0832,0.0813,0.0823,0.0804,0.0795,0.0797,0.0808,0.0802,0.0796,0.0796,0.0825,0.0835,0.0813,0.0763,0.0794,0.0808,0.0797,0.077,0.0794,0.0798,0.0784,0.0778,0.0787,0.0781,0.0815,0.0819,0.0781,0.0805,0.0799,0.0775,0.079,0.078,0.0768,0.0773,0.0774,0.0788,0.0762,0.0825,0.0754,0.08,0.0765,0.0777,0.0749,0.0759,0.0777,0.0814,0.0762,0.0728,0.0724,0.0758,0.079,0.0797,0.0757,0.0766,0.0724,0.0754,0.076,0.0779,0.0786,0.0807,0.0803,0.0732,0.0777,0.0821,0.0721,0.0805,0.0784,0.0713,0.0772,0.0788,0.076,0.0827,0.0782,0.074,0.0807,0.0807,0.0742,0.0756,0.0787,0.0772,0.0831,0.0772,0.0827,0.0689,0.0742,0.0772,0.0747,0.0746,0.072,0.0731,0.0784,0.0786,0.0787,0.0743,0.0749,0.0791,0.0725,0.078,0.073,0.0766,0.0702,0.0754,0.0767,0.0749,0.0765,0.0741,0.0788,0.072,0.0753,0.0732,0.0784,0.0769,0.0767,0.0744,0.0767,0.0766,0.0736,0.0722,0.0758,0.0739,0.0716,0.0737,0.078,0.073,0.0735,0.0757,0.0732,0.0743,0.0764,0.0776,0.0777,0.0714,0.0746,0.0765,0.0733,0.0722,0.0731,0.0729,0.0741,0.0716,0.0733,0.0737,0.071,0.0774,0.0708,0.0728,0.0732,0.0717,0.0735,0.0695,0.0797,0.0753,0.0773,0.076,0.0708,0.0809,0.0735,0.0717,0.0748,0.0751,0.073,0.0732,0.0737,0.0758,0.073,0.0716,0.0719,0.0733,0.0721,0.0771,0.0716,0.0706,0.0684,0.075,0.0729,0.0697,0.072,0.0705,0.0759,0.0725,0.0701,0.0772,0.0724,0.0695,0.0742,0.0713,0.0731,0.0718,0.0758,0.0753,0.0706,0.0735,0.0708,0.0811,0.0726,0.075,0.0709,0.0754,0.0715,0.0743,0.0737,0.0732,0.0695,0.0687,0.0706,0.0676,0.0709,0.0726,0.0736,0.0707,0.0737,0.0719,0.0726,0.0735,0.079,0.071,0.0746,0.0737,0.0714,0.0766,0.0734,0.0744,0.073,0.0709,0.0706,0.0734,0.0706,0.0682,0.0754,0.0679,0.0694,0.074,0.0686,0.0717,0.0747,0.0712,0.0724,0.072,0.0716,0.0713,0.075,0.072,0.0701,0.0755,0.0765,0.0732,0.0687,0.0727,0.0774,0.0778,0.0727,0.0741,0.0717,0.0736,0.07,0.073,0.0712,0.0698,0.0754,0.0713,0.0756,0.0818,0.0706,0.0767,0.0703,0.0793,0.0689,0.0709,0.0741,0.0746,0.0779,0.0701,0.0771,0.0704,0.071,0.0708,0.0731,0.0769,0.0714,0.074,0.0726,0.0735,0.0779,0.07,0.0708,0.0761,0.0683,0.0733,0.0762,0.0709,0.0707,0.0719,0.0715,0.0715,0.0714,0.0747,0.0715,0.075,0.0709,0.0754,0.0727,0.077,0.0681,0.0725,0.071,0.0706,0.08,0.0719,0.0702,0.0751,0.0748,0.0706,0.0723,0.0699,0.0689,0.0734,0.0756,0.0748,0.0774,0.0784,0.0773,0.0767,0.0726,0.0701,0.0717,0.0728,0.0695,0.0748,0.0716,0.0729,0.074,0.0805,0.0725,0.0699,0.0664,0.072,0.0747,0.0762,0.077,0.0715,0.0735,0.073,0.0712,0.0707,0.0742,0.0709,0.0785,0.0702,0.0692,0.0706,0.0716,0.0727,0.072,0.0773,0.0717,0.0749,0.0727,0.0678,0.0682,0.0674,0.0713,0.0728,0.0742,0.0729,0.0783,0.069,0.0703,0.0661,0.0697,0.0673,0.0734,0.0752,0.0703,0.0767,0.075,0.0756,0.0755,0.0733,0.0679,0.0729,0.0736,0.0709,0.0718,0.077,0.0706,0.0719,0.0725,0.0741,0.0721,0.0697,0.0699],"stft":[1.2535,1.1595,1.1472,1.0417,1.0105,1.0481,1.0052,1.0272,0.9479,1.0043,0.9894,1.0018,0.967,0.98,0.9739,0.9786,1.0144,0.9868,0.9587,0.9818,1.0076,0.9734,0.9541,0.9864,0.9632,0.9949,0.9396,0.9636,0.97,0.9775,0.9862,0.9941,0.9411,1.0043,0.9648,0.9398,0.9703,0.9613,0.9709,0.9603,0.9663,0.9308,0.9428,0.9484,0.9531,0.9423,1.0002,0.9091,1.0051,0.9418,0.9395,0.9448,0.9614,0.9594,0.9864,0.9501,0.9177,0.9104,0.9546,0.9832,0.9876,0.9305,0.9522,0.95,0.9513,0.972,0.9594,0.9442,0.9684,0.9664,0.9333,0.984,0.9718,0.9282,0.951,0.9956,0.9218,0.9027,0.9556,0.9433,0.9935,0.9509,0.9608,0.9501,0.9477,0.937,0.9387,0.9502,0.9634,0.9926,0.9553,0.9581,0.9083,0.9313,0.9623,0.9378,0.9539,0.9295,0.9119,0.9271,0.9738,0.9347,0.9617,0.9451,0.9743,0.8952,0.9401,0.9434,0.9552,0.9273,0.9424,0.9526,0.9297,0.9738,0.9504,0.9631,0.9102,0.9353,0.8949,0.9159,0.921,0.9247,0.9131,0.9278,0.9307,0.9035,0.8984,0.9647,0.9343,0.9054,0.926,0.9261,0.942,0.9012,0.9154,0.9451,0.9474,0.9452,0.9368,0.9421,0.8708,0.9451,0.9517,0.9401,0.9213,0.9008,0.9173,0.9096,0.921,0.908,0.9034,0.9103,0.9598,0.9472,0.9263,0.9168,0.9268,0.9348,0.8845,0.9203,0.9013,0.9203,0.9234,0.897,0.9677,0.9142,0.9117,0.9243,0.9557,0.947,0.9616,0.9205,0.959,0.9176,0.9407,0.8844,0.9266,0.9153,0.9445,0.898,0.8788,0.9041,0.9492,0.9097,0.9275,0.9247,0.8751,0.9324,0.8682,0.9029,0.9358,0.9049,0.9308,0.9155,0.9073,0.9183,0.8739,0.8787,0.9228,0.9168,0.8955,0.9083,0.9422,0.9148,0.8956,0.8946,0.9119,0.8969,0.9371,0.9107,0.9082,0.9021,0.8699,0.9278,0.862,0.9042,0.9393,0.9098,0.8961,0.913,0.8905,0.9024,0.8885,0.9604,0.8846,0.9169,0.9122,0.9309,0.9264,0.9079,0.9333,0.946,0.8314,0.9098,0.9493,0.9023,0.8939,0.9056,0.898,0.8965,0.9321,0.8849,0.9236,0.9348,0.8992,0.9417,0.923,0.9273,0.9038,0.9057,0.9026,0.9269,0.9173,0.9479,0.9478,0.8693,0.9133,0.9363,0.9415,0.9268,0.9092,0.9222,0.9019,0.9075,0.8967,0.9187,0.895,0.943,0.9164,0.9154,0.9648,0.8771,0.9108,0.8844,0.9773,0.8882,0.8934,0.9386,0.9079,0.9401,0.9042,0.945,0.9111,0.8992,0.9179,0.9291,0.9268,0.9154,0.9098,0.9306,0.8881,0.9641,0.8875,0.9085,0.9118,0.8929,0.9135,0.9174,0.8979,0.9014,0.929,0.9085,0.8872,0.9182,0.9062,0.9179,0.9425,0.9107,0.9198,0.8698,0.9614,0.8878,0.9097,0.8731,0.8885,0.9084,0.9041,0.8985,0.9312,0.8801,0.902,0.9187,0.851,0.8874,0.8819,0.9478,0.9063,0.9256,0.9342,0.917,0.942,0.8779,0.8949,0.9138,0.9411,0.9034,0.9149,0.8613,0.9259,0.9334,0.9649,0.8873,0.9096,0.8914,0.8895,0.9162,0.9425,0.923,0.9097,0.9107,0.9114,0.9134,0.9204,0.9001,0.8774,0.8973,0.868,0.9109,0.8762,0.9115,0.9332,0.8826,0.937,0.8998,0.9163,0.9183,0.8896,0.893,0.9038,0.9137,0.882,0.9094,0.9301,0.9164,0.9071,0.9001,0.8931,0.8783,0.8838,0.8965,0.9532,0.9159,0.9445,0.8903,0.9312,0.8732,0.907,0.8757,0.9259,0.8858,0.8896,0.8993,0.9266,0.8788,0.9231,0.8822,0.9243,0.9153,0.8849,0.9007]},"eval":[{"s":2500,"d":0.5982,"r":0.6165},{"s":5000,"d":0.5784,"r":0.5869},{"s":7500,"d":0.5719,"r":0.5842},{"s":10000,"d":0.5598,"r":0.5627},{"s":12500,"d":0.5556,"r":0.5868},{"s":15000,"d":0.5487,"r":0.556},{"s":17500,"d":0.5465,"r":0.5537},{"s":20000,"d":0.5452,"r":0.5525}],"has_lr":false,"updated":"11-14 05:58","last_step":20000},{"id":"stage2","label":"解码器 stage2 GAN（3,000 步）","short":"stage2 GAN","log":".tmp/logs/m4_stage2.log","status":"done","steps":[50,100,150,200,250,300,350,400,450,500,550,600,650,700,750,800,850,900,950,1000,1050,1100,1150,1200,1250,1300,1350,1400,1450,1500,1550,1600,1650,1700,1750,1800,1850,1900,1950,2000,2050,2100,2150,2200,2250,2300,2350,2400,2450,2500,2550,2600,2650,2700,2750,2800,2850,2900,2950,3000],"series":{"adv":[2.023,1.99,2.047,2.006,2.023,1.951,1.976,2.078,1.958,1.954,2.009,2.018,2.002,1.942,1.959,2.023,1.937,1.976,1.996,2.024,2.036,2.034,2.04,2.051,2.055,2.148,1.979,1.934,1.989,2.035,1.929,1.977,1.993,2.039,2.058,2.028,1.989,2.089,1.981,2.076,2.055,2.075,2.017,1.99,1.984,2.067,2.121,1.999,2.027,2.098,2.029,1.926,2.066,2.029,2.04,2.044,2.146,2.117,2.04,2.013],"d":[4.016,4.012,4.009,4.001,4.002,3.994,4.001,3.992,3.992,3.989,3.994,3.994,3.989,3.982,3.986,3.985,3.989,3.994,3.99,3.996,3.993,3.989,3.981,3.983,3.989,3.994,3.98,3.987,3.983,3.985,3.988,3.977,3.981,3.97,3.981,3.974,3.975,3.972,3.962,3.973,3.954,3.982,3.971,3.956,3.971,3.971,3.973,3.951,3.961,3.943,3.949,3.947,3.941,3.954,3.963,3.948,3.944,3.937,3.945,3.926],"fm":[0.033,0.032,0.032,0.036,0.04,0.038,0.038,0.041,0.045,0.043,0.04,0.038,0.05,0.053,0.04,0.051,0.042,0.039,0.047,0.039,0.045,0.046,0.053,0.052,0.042,0.047,0.052,0.045,0.04,0.053,0.046,0.042,0.043,0.056,0.061,0.051,0.043,0.047,0.061,0.049,0.069,0.05,0.056,0.053,0.058,0.051,0.058,0.061,0.064,0.072,0.071,0.076,0.078,0.065,0.076,0.082,0.086,0.077,0.077,0.084],"harm":[0.5252,0.5454,0.5538,0.5471,0.5328,0.5655,0.5472,0.5427,0.5486,0.5457,0.563,0.5686,0.546,0.5691,0.5532,0.5677,0.5646,0.5501,0.5744,0.5573,0.5516,0.5473,0.5678,0.5628,0.5727,0.5539,0.5736,0.5405,0.5551,0.5342,0.5492,0.545,0.536,0.5855,0.5629,0.5507,0.5809,0.5629,0.5576,0.5595,0.5885,0.5399,0.5853,0.5757,0.5486,0.5296,0.5646,0.5484,0.5332,0.557,0.5678,0.5639,0.5444,0.5397,0.5656,0.5426,0.5729,0.5503,0.5574,0.5449],"loss":[8.0465,7.991,7.9381,7.8797,7.9568,8.1275,8.1062,8.2548,8.4075,8.2761,8.1526,8.0226,8.4047,8.5446,7.9335,8.2057,7.9237,7.9312,8.1382,7.9805,8.0039,8.2528,8.3671,8.5086,8.0444,8.2784,8.3875,7.7275,7.8051,8.2768,7.7838,7.7687,7.4774,8.3898,8.4005,8.1331,7.8839,8.0013,8.1858,7.9101,8.5042,7.8773,8.2887,7.9055,7.9278,7.664,8.1654,7.8093,8.0899,8.1319,8.1241,8.1453,8.1272,7.7794,8.2777,8.0706,8.5978,8.0773,7.7513,7.9592],"mel":[0.6013,0.5818,0.5652,0.5455,0.5931,0.5953,0.599,0.6223,0.6528,0.6279,0.5866,0.5997,0.6372,0.6533,0.5997,0.5985,0.5836,0.5723,0.6058,0.5779,0.5908,0.6143,0.6259,0.6365,0.5731,0.6104,0.6459,0.5728,0.5545,0.6213,0.5389,0.5468,0.5042,0.6088,0.6144,0.6005,0.5402,0.5614,0.6141,0.5503,0.6155,0.5475,0.6104,0.532,0.5689,0.5169,0.5845,0.5508,0.5955,0.5727,0.5745,0.6074,0.5673,0.5557,0.6006,0.573,0.6366,0.5656,0.5187,0.5696],"mod":[0.0705,0.0683,0.0717,0.0772,0.0718,0.0709,0.0744,0.0715,0.077,0.0801,0.073,0.0712,0.0751,0.0849,0.0715,0.0724,0.0746,0.0705,0.0737,0.0697,0.0718,0.0785,0.0756,0.0798,0.0737,0.0738,0.0778,0.0702,0.0711,0.0752,0.073,0.0698,0.0692,0.077,0.0803,0.0728,0.0688,0.0696,0.0734,0.0697,0.0845,0.0761,0.069,0.0661,0.0684,0.0677,0.0719,0.0682,0.0692,0.0714,0.0732,0.0761,0.0717,0.0665,0.0753,0.0744,0.0764,0.0728,0.0791,0.0711],"stft":[0.9171,0.9196,0.888,0.8952,0.883,0.943,0.9303,0.9285,0.9733,0.9533,0.9378,0.8788,0.9742,0.9914,0.877,0.9293,0.8836,0.9025,0.9046,0.8939,0.8813,0.9322,0.9434,0.9731,0.8906,0.9093,0.9438,0.8513,0.8689,0.9425,0.8942,0.8762,0.8224,0.9518,0.9497,0.9118,0.8944,0.8871,0.9193,0.8727,0.955,0.8665,0.9372,0.9105,0.8942,0.8491,0.8953,0.8662,0.9119,0.9006,0.9091,0.9123,0.9188,0.8469,0.9253,0.8951,0.9475,0.8817,0.8298,0.8745]},"eval":[{"s":1000,"d":0.5586,"r":0.5654},{"s":2000,"d":0.5452,"r":0.5548},{"s":3000,"d":0.5347,"r":0.5403}],"has_lr":false,"updated":"11-14 08:49","last_step":3000},{"id":"g1","label":"G1 对抗延长（3k→6k）","short":"G1 延长 3k→6k","log":".tmp/logs/g1_gan3.log + .tmp/logs/g1_gan3b.log","status":"done","steps":[3050,3100,3150,3200,3250,3300,3350,3400,3450,3500,3550,3600,3650,3700,3750,3800,3850,3900,3950,4000,4050,4100,4150,4200,4250,4300,4350,4400,4450,4500,4550,4600,4650,4700,4750,4800,4850,4900,4950,5000,5050,5100,5150,5200,5250,5300,5350,5400,5450,5500,5550,5600,5650,5700,5750,5800,5850,5900,5950,6000],"series":{"adv":[2.036,1.955,1.943,2.083,1.928,2.075,2.12,1.993,2.194,2.071,2.005,2.01,2.004,2.01,2.039,2.192,2.053,1.997,2.037,2.091,2.058,2.094,2.125,2.098,2.11,2.201,2.079,2.164,2.14,2.043,2.251,2.029,2.053,1.953,2.022,2.066,2.031,2.068,1.988,2.062,2.163,2.114,2.043,2.121,2.092,2.171,2.112,2.143,2.101,2.243,2.185,2.108,2.145,2.146,2.159,2.058,2.091,2.27,2.085,2.135],"d":[3.937,3.97,3.943,3.977,3.947,3.959,3.949,3.946,3.946,3.949,3.945,3.938,3.953,3.953,3.95,3.959,3.954,3.956,3.942,3.954,3.938,3.952,3.95,3.961,3.951,3.926,3.947,3.941,3.95,3.951,3.951,3.933,3.929,3.949,3.908,3.911,3.91,3.918,3.942,3.951,3.909,3.933,3.926,3.894,3.921,3.918,3.909,3.892,3.873,3.91,3.929,3.907,3.893,3.906,3.906,3.866,3.906,3.91,3.918,3.882],"fm":[0.08,0.05,0.079,0.086,0.091,0.087,0.082,0.077,0.084,0.08,0.084,0.081,0.075,0.083,0.079,0.085,0.082,0.078,0.08,0.087,0.102,0.075,0.089,0.092,0.084,0.104,0.091,0.108,0.093,0.101,0.109,0.099,0.095,0.086,0.104,0.105,0.102,0.096,0.114,0.112,0.108,0.109,0.104,0.112,0.115,0.097,0.11,0.117,0.116,0.125,0.116,0.124,0.111,0.123,0.149,0.132,0.118,0.123,0.127,0.147],"harm":[0.5787,0.5546,0.5645,0.5847,0.5644,0.5695,0.5861,0.5703,0.5629,0.5744,0.5639,0.5611,0.5742,0.5477,0.5725,0.562,0.5745,0.5417,0.5509,0.5658,0.5625,0.5378,0.5604,0.5569,0.5848,0.5473,0.5571,0.5998,0.547,0.5633,0.5399,0.5635,0.5795,0.5492,0.5731,0.5558,0.5537,0.5525,0.5704,0.5783,0.5534,0.5581,0.5616,0.556,0.5755,0.5987,0.5593,0.5744,0.5561,0.549,0.5508,0.5721,0.5421,0.5577,0.5815,0.55,0.5552,0.5533,0.5679,0.5637],"loss":[8.095,7.4104,7.9389,8.502,8.3881,8.3262,8.545,7.8493,8.5915,8.3517,8.0448,8.189,7.9214,8.07,8.0348,8.3407,8.1082,8.0136,7.8022,8.0044,8.4333,7.6075,8.1729,8.2444,8.1854,8.3366,8.047,8.6149,8.1918,8.3916,8.5126,8.368,7.9235,7.7375,8.2396,8.0992,8.0123,7.9604,8.3101,8.2987,8.2583,8.2846,8.3191,8.2722,8.2729,7.9972,7.9334,8.3459,8.1177,8.6666,8.2787,8.2102,8.0102,8.4464,8.7009,8.1899,8.0087,8.2897,8.4399,8.6372],"mel":[0.5811,0.4803,0.5737,0.6257,0.6284,0.5984,0.6206,0.55,0.6286,0.5996,0.5765,0.5624,0.5473,0.5756,0.5631,0.5752,0.5695,0.5842,0.5327,0.5566,0.6274,0.5123,0.5719,0.5607,0.5652,0.5865,0.5694,0.6155,0.5691,0.6143,0.5883,0.598,0.5317,0.5314,0.607,0.5621,0.5657,0.5347,0.6103,0.5985,0.5719,0.5854,0.5895,0.5889,0.5712,0.5084,0.5216,0.5766,0.5675,0.598,0.5756,0.5685,0.5413,0.6086,0.6088,0.5682,0.5485,0.5673,0.6046,0.6202],"mod":[0.0745,0.0668,0.0701,0.077,0.0781,0.071,0.0801,0.0651,0.076,0.0793,0.0699,0.074,0.0738,0.0836,0.0724,0.0797,0.0756,0.0721,0.0721,0.0718,0.0751,0.0739,0.0719,0.083,0.0715,0.0759,0.0661,0.0808,0.0705,0.0801,0.0767,0.0774,0.0687,0.0763,0.0725,0.0736,0.0721,0.0741,0.0757,0.0767,0.0731,0.0773,0.0761,0.0695,0.0757,0.0677,0.0685,0.0723,0.0695,0.079,0.0725,0.0745,0.0729,0.0775,0.0714,0.0738,0.0707,0.07,0.0781,0.0771],"stft":[0.8751,0.8235,0.8791,0.9387,0.9578,0.9295,0.9423,0.8619,0.9457,0.9256,0.8879,0.9457,0.8694,0.8842,0.8809,0.9105,0.8853,0.888,0.8482,0.8593,0.9299,0.794,0.891,0.917,0.8946,0.8978,0.8781,0.9281,0.9037,0.9258,0.9385,0.9446,0.8612,0.8463,0.8933,0.8858,0.8706,0.8739,0.9145,0.8925,0.8972,0.8976,0.9321,0.9004,0.9025,0.8574,0.8586,0.9095,0.8737,0.9625,0.8905,0.8775,0.8567,0.9086,0.966,0.8979,0.8574,0.8715,0.9199,0.9449]},"eval":[{"s":5000,"d":0.5235,"r":0.5287},{"s":6000,"d":0.5234,"r":0.5291}],"has_lr":false,"updated":"11-15 03:46","last_step":6000},{"id":"flat","label":"高带 flat 探针（--flat-weight 8）","short":"flat 探针","log":".tmp/logs/g1_flatb.log","status":"done","steps":[3050,3100,3150,3200,3250,3300,3350,3400],"series":{"adv":[2.12,2.027,2.12,2.195,2.16,1.973,2.094,2.056],"d":[3.952,3.933,3.948,3.919,3.936,3.947,3.937,3.934],"flat":[0.1824,0.1991,0.1895,0.1999,0.2063,0.1946,0.1904,0.19],"fm":[0.074,0.089,0.087,0.096,0.091,0.094,0.077,0.098],"harm":[0.5707,0.5731,0.59,0.5911,0.5841,0.5584,0.6004,0.5838],"loss":[9.3884,9.8879,9.8365,10.112,10.182,9.8646,9.604,9.7494],"mel":[0.5211,0.6124,0.5744,0.6015,0.6072,0.6126,0.5569,0.5744],"mod":[0.0738,0.0764,0.078,0.077,0.0775,0.0765,0.0727,0.0769],"stft":[0.8622,0.908,0.9109,0.918,0.9377,0.9366,0.8658,0.9003]},"eval":[],"has_lr":false,"updated":"11-15 04:22","last_step":3400},{"id":"pr0","label":"P-R0 峰值 lr 重加热（6k→6.8k）","short":"P-R0 峰值 lr","log":".tmp/bench/pr/pr0_train.log","status":"done","steps":[6050,6100,6150,6200,6250,6300,6350,6400,6450,6500,6550,6600,6650,6700,6750,6800],"series":{"adv":[2.196,2.052,2.066,2.008,1.995,2.071,2.119,2.102,2.107,2.061,2.263,2.145,2.142,2.23,2.147,2.192],"d":[3.929,3.879,3.902,3.947,3.961,3.932,3.878,3.901,3.822,3.923,3.923,3.857,3.883,3.863,3.841,3.892],"fm":[0.128,0.135,0.128,0.119,0.131,0.133,0.132,0.137,0.143,0.123,0.131,0.155,0.145,0.147,0.15,0.138],"harm":[0.5556,0.5671,0.58,0.5563,0.5919,0.5774,0.5716,0.5739,0.5826,0.5842,0.5835,0.5631,0.5784,0.5674,0.5735,0.5549],"loss":[8.2857,8.4165,8.3952,8.2391,8.6615,8.4637,8.2947,8.6176,8.4625,8.2859,8.8259,8.1617,8.5832,8.6397,8.6632,8.2958],"lr":[0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.000103,4.93e-08],"mel":[0.5481,0.5977,0.5969,0.6034,0.6222,0.6021,0.5905,0.618,0.5984,0.577,0.6104,0.5427,0.5968,0.6144,0.6209,0.5759],"mod":[0.0744,0.0744,0.0712,0.0762,0.0833,0.0738,0.0709,0.0754,0.0716,0.0706,0.0865,0.0689,0.0782,0.0762,0.0717,0.076],"stft":[0.9022,0.9318,0.9221,0.8962,0.979,0.9318,0.881,0.954,0.9165,0.9088,0.9569,0.8694,0.9376,0.9193,0.9494,0.8696]},"eval":[{"s":6200,"d":0.5337,"r":0.5443},{"s":6400,"d":0.5347,"r":0.5389},{"s":6600,"d":0.5424,"r":0.5506},{"s":6800,"d":0.5286,"r":0.5323}],"has_lr":true,"updated":"11-15 11:57","last_step":6800},{"id":"v3","label":"音色 v3（3 音色，2,500 步）","short":"音色 v3（训练中）","log":".tmp/bench/voice3/train_v3_stdout.log","status":"running","steps":[50,100,150,200,250,300,350,400,450,500,550,600,650,700,750,800,850,900,950,1000,1050,1100,1150,1200,1250,1300],"series":{"asr":[0.0612,0.0591,0.0586,0.0601,0.0652,0.0607,0.0616,0.057,0.0585,0.0614,0.0591,0.06,0.059,0.0589,0.0598,0.0599,0.0617,0.0583,0.0616,0.0614,0.0626,0.0617,0.063,0.0585,0.059,0.0597],"dur":[0.0517,0.0519,0.0527,0.057,0.0513,0.056,0.0547,0.0565,0.0532,0.0577,0.0536,0.0566,0.0558,0.057,0.055,0.0509,0.0557,0.0556,0.0561,0.056,0.0582,0.0501,0.0555,0.0539,0.0521,0.052],"f0":[0.0669,0.0615,0.0703,0.0669,0.0646,0.0643,0.0638,0.0586,0.0626,0.0651,0.0601,0.056,0.0563,0.0568,0.0595,0.0628,0.0596,0.0628,0.0628,0.0578,0.0641,0.0619,0.0619,0.0609,0.0556,0.062],"loss":[0.3699,0.3473,0.4079,0.3872,0.356,0.3722,0.3599,0.3414,0.3523,0.3715,0.3397,0.347,0.3358,0.3322,0.3473,0.345,0.3455,0.35,0.3492,0.334,0.3563,0.3361,0.3475,0.3464,0.3235,0.3311],"n":[0.1901,0.1748,0.2262,0.2032,0.1749,0.1911,0.1797,0.1692,0.178,0.1873,0.1669,0.1745,0.1647,0.1595,0.173,0.1714,0.1685,0.1733,0.1687,0.1588,0.1714,0.1624,0.1671,0.1732,0.1568,0.1573]},"eval":[],"has_lr":false,"updated":"11-15 13:21","last_step":1300}]}</script>
+<script type="application/json" id="runs-data">{"meta":{"built":"2026-11-15 14:06","points":710},"runs":[{"id":"m3","label":"文本端 M3（8,000 步）","short":"文本端 M3","log":".tmp/logs/m3_train.log","status":"done","steps":[2050,2100,2150,2200,2250,2300,2350,2400,2450,2500,2550,2600,2650,2700,2750,2800,2850,2900,2950,3000,3050,3100,3150,3200,3250,3300,3350,3400,3450,3500,3550,3600,3650,3700,3750,3800,3850,3900,3950,4000,4050,4100,4150,4200,4250,4300,4350,4400,4450,4500,4550,4600,4650,4700,4750,4800,4850,4900,4950,5000,5050,5100,5150,5200,5250,5300,5350,5400,5450,5500,5550,5600,5650,5700,5750,5800,5850,5900,5950,6000,6050,6100,6150,6200,6250,6300,6350,6400,6450,6500,6550,6600,6650,6700,6750,6800,6850,6900,6950,7000,7050,7100,7150,7200,7250,7300,7350,7400,7450,7500,7550,7600,7650,7700,7750,7800,7850,7900,7950,8000],"series":{"asr":[0.0664,0.0648,0.0652,0.0653,0.0662,0.0632,0.0631,0.0647,0.0613,0.0641,0.0645,0.0642,0.064,0.0643,0.0645,0.0661,0.0649,0.0613,0.0612,0.0645,0.0633,0.0617,0.0633,0.0635,0.0615,0.064,0.0601,0.0652,0.0671,0.0652,0.06,0.067,0.0635,0.0652,0.065,0.0624,0.063,0.0603,0.0625,0.0632,0.0611,0.0633,0.0626,0.0628,0.0589,0.0626,0.0644,0.063,0.0622,0.064,0.0631,0.0624,0.0606,0.0605,0.0623,0.0586,0.0631,0.062,0.0618,0.0597,0.0597,0.0619,0.0594,0.063,0.0607,0.0611,0.0605,0.0605,0.0619,0.0571,0.0617,0.0608,0.0624,0.0617,0.0634,0.0591,0.0574,0.0616,0.0621,0.0603,0.06,0.0634,0.0607,0.0648,0.0615,0.0584,0.063,0.0612,0.0628,0.0636,0.0626,0.0598,0.0601,0.0608,0.0602,0.0611,0.0624,0.0591,0.0617,0.0631,0.0609,0.0622,0.0643,0.0626,0.058,0.0595,0.0589,0.06,0.0594,0.0592,0.0617,0.0583,0.0596,0.0636,0.0612,0.0586,0.0616,0.0578,0.0627,0.0591],"dur":[0.0655,0.0703,0.0662,0.0713,0.0617,0.0659,0.0728,0.0628,0.0681,0.0691,0.0603,0.0695,0.0647,0.0589,0.0605,0.0614,0.0625,0.0631,0.0633,0.06,0.0611,0.0615,0.0557,0.0606,0.0583,0.0623,0.0621,0.0582,0.054,0.0548,0.0629,0.0531,0.0626,0.0564,0.0613,0.057,0.0617,0.0544,0.0535,0.0575,0.0569,0.0611,0.0567,0.0548,0.0567,0.0575,0.0543,0.0658,0.0592,0.0574,0.0527,0.0546,0.0553,0.056,0.0529,0.0615,0.0543,0.0549,0.0561,0.0571,0.0535,0.0579,0.0605,0.0561,0.0513,0.0583,0.0513,0.056,0.0547,0.0521,0.0504,0.0575,0.0496,0.06,0.051,0.0561,0.0542,0.0523,0.0513,0.0504,0.048,0.0558,0.0543,0.0498,0.0492,0.0487,0.0481,0.0491,0.0505,0.0521,0.047,0.0506,0.0497,0.0505,0.0489,0.053,0.0523,0.0423,0.0444,0.0485,0.053,0.0465,0.0505,0.048,0.049,0.0484,0.0444,0.0485,0.0492,0.0493,0.0492,0.0494,0.0487,0.0487,0.0471,0.0449,0.0492,0.0464,0.0507,0.051],"f0":[0.0699,0.0665,0.0732,0.074,0.0675,0.0704,0.0698,0.0697,0.0661,0.0668,0.0666,0.0718,0.0644,0.0671,0.0643,0.0639,0.0641,0.0618,0.0634,0.0629,0.0643,0.0697,0.0629,0.0674,0.0597,0.0648,0.0623,0.0655,0.0684,0.0667,0.0628,0.0663,0.0666,0.0645,0.0657,0.0567,0.0635,0.0606,0.0626,0.0616,0.0636,0.0644,0.0639,0.0624,0.0564,0.0579,0.0589,0.0622,0.0604,0.0682,0.0608,0.0572,0.0559,0.0602,0.0586,0.0562,0.0611,0.0581,0.0583,0.0593,0.0604,0.0599,0.0567,0.0588,0.0589,0.0588,0.0587,0.0563,0.0569,0.0561,0.0579,0.0601,0.0595,0.0546,0.0596,0.0558,0.054,0.0587,0.0571,0.0582,0.0569,0.0568,0.0562,0.0614,0.0598,0.0566,0.0577,0.0587,0.0544,0.0579,0.0564,0.0516,0.0612,0.0594,0.0578,0.0556,0.0561,0.0509,0.0535,0.0591,0.0547,0.0576,0.0555,0.058,0.0555,0.0545,0.0535,0.0555,0.0533,0.0549,0.06,0.0557,0.0536,0.0619,0.0535,0.0532,0.0548,0.0541,0.0565,0.0571],"loss":[0.3873,0.4211,0.3946,0.4156,0.3747,0.3885,0.3995,0.3953,0.3839,0.3821,0.3835,0.397,0.3713,0.3737,0.3688,0.3714,0.3644,0.3586,0.3653,0.3614,0.3725,0.3748,0.3588,0.3719,0.3504,0.3713,0.3595,0.3688,0.3637,0.3626,0.3587,0.365,0.3724,0.3594,0.3705,0.3447,0.3601,0.337,0.344,0.3521,0.3463,0.3504,0.3498,0.3514,0.3257,0.332,0.3431,0.3617,0.3562,0.3655,0.334,0.3306,0.3242,0.3365,0.3334,0.3314,0.3437,0.3267,0.3334,0.3382,0.3284,0.3433,0.3291,0.3321,0.3275,0.3311,0.3146,0.3236,0.3327,0.3143,0.3199,0.3426,0.3208,0.3247,0.3289,0.3194,0.315,0.3278,0.3242,0.3157,0.3155,0.3271,0.3239,0.3299,0.3222,0.303,0.324,0.3208,0.3127,0.3261,0.3135,0.3049,0.3249,0.3191,0.3237,0.3195,0.3192,0.2865,0.3021,0.3199,0.3125,0.3108,0.3132,0.3154,0.3059,0.3071,0.2949,0.3099,0.3017,0.3061,0.3171,0.3056,0.3037,0.3272,0.3054,0.2979,0.3086,0.2955,0.323,0.3179],"n":[0.1854,0.2195,0.19,0.205,0.1792,0.1889,0.1938,0.1981,0.1884,0.1821,0.192,0.1916,0.1783,0.1834,0.1796,0.18,0.1728,0.1725,0.1774,0.174,0.1838,0.182,0.1769,0.1803,0.171,0.1802,0.175,0.1799,0.1742,0.1759,0.173,0.1785,0.1798,0.1733,0.1785,0.1687,0.1719,0.1616,0.1654,0.1697,0.1647,0.1616,0.1667,0.1715,0.1538,0.154,0.1656,0.1708,0.1744,0.1758,0.1574,0.1564,0.1524,0.1597,0.1597,0.1551,0.1653,0.1517,0.1571,0.1621,0.1549,0.1636,0.1526,0.1542,0.1566,0.1529,0.1441,0.1508,0.1593,0.1489,0.1499,0.1641,0.1494,0.1483,0.1549,0.1484,0.1494,0.1553,0.1538,0.1468,0.1507,0.1512,0.1527,0.1538,0.1516,0.1393,0.1551,0.1517,0.145,0.1525,0.1475,0.1429,0.154,0.1483,0.1568,0.1499,0.1483,0.1342,0.1424,0.1491,0.1439,0.1445,0.1428,0.1468,0.1435,0.1447,0.1381,0.1459,0.1398,0.1427,0.1463,0.1423,0.1419,0.153,0.1437,0.1412,0.143,0.1372,0.1531,0.1506]},"eval":[{"s":4000,"d":0.7088678632315143},{"s":6000,"d":0.6917854024716658},{"s":8000,"d":0.685208013558729}],"has_lr":false,"updated":"11-14 03:31","last_step":8000},{"id":"stage1","label":"解码器 stage1 谱损失（20k 步）","short":"stage1 谱损失","log":".tmp/logs/m4_stage1.log","status":"done","steps":[50,100,150,200,250,300,350,400,450,500,550,600,650,700,750,800,850,900,950,1000,1050,1100,1150,1200,1250,1300,1350,1400,1450,1500,1550,1600,1650,1700,1750,1800,1850,1900,1950,2000,2050,2100,2150,2200,2250,2300,2350,2400,2450,2500,2550,2600,2650,2700,2750,2800,2850,2900,2950,3000,3050,3100,3150,3200,3250,3300,3350,3400,3450,3500,3550,3600,3650,3700,3750,3800,3850,3900,3950,4000,4050,4100,4150,4200,4250,4300,4350,4400,4450,4500,4550,4600,4650,4700,4750,4800,4850,4900,4950,5000,5050,5100,5150,5200,5250,5300,5350,5400,5450,5500,5550,5600,5650,5700,5750,5800,5850,5900,5950,6000,6050,6100,6150,6200,6250,6300,6350,6400,6450,6500,6550,6600,6650,6700,6750,6800,6850,6900,6950,7000,7050,7100,7150,7200,7250,7300,7350,7400,7450,7500,7550,7600,7650,7700,7750,7800,7850,7900,7950,8000,8050,8100,8150,8200,8250,8300,8350,8400,8450,8500,8550,8600,8650,8700,8750,8800,8850,8900,8950,9000,9050,9100,9150,9200,9250,9300,9350,9400,9450,9500,9550,9600,9650,9700,9750,9800,9850,9900,9950,10000,10050,10100,10150,10200,10250,10300,10350,10400,10450,10500,10550,10600,10650,10700,10750,10800,10850,10900,10950,11000,11050,11100,11150,11200,11250,11300,11350,11400,11450,11500,11550,11600,11650,11700,11750,11800,11850,11900,11950,12000,12050,12100,12150,12200,12250,12300,12350,12400,12450,12500,12550,12600,12650,12700,12750,12800,12850,12900,12950,13000,13050,13100,13150,13200,13250,13300,13350,13400,13450,13500,13550,13600,13650,13700,13750,13800,13850,13900,13950,14000,14050,14100,14150,14200,14250,14300,14350,14400,14450,14500,14550,14600,14650,14700,14750,14800,14850,14900,14950,15000,15050,15100,15150,15200,15250,15300,15350,15400,15450,15500,15550,15600,15650,15700,15750,15800,15850,15900,15950,16000,16050,16100,16150,16200,16250,16300,16350,16400,16450,16500,16550,16600,16650,16700,16750,16800,16850,16900,16950,17000,17050,17100,17150,17200,17250,17300,17350,17400,17450,17500,17550,17600,17650,17700,17750,17800,17850,17900,17950,18000,18050,18100,18150,18200,18250,18300,18350,18400,18450,18500,18550,18600,18650,18700,18750,18800,18850,18900,18950,19000,19050,19100,19150,19200,19250,19300,19350,19400,19450,19500,19550,19600,19650,19700,19750,19800,19850,19900,19950,20000],"series":{"harm":[0.6636,0.6407,0.6154,0.6245,0.6216,0.6172,0.605,0.6021,0.5885,0.5905,0.5764,0.5934,0.5806,0.5757,0.5919,0.5826,0.5769,0.5904,0.5786,0.5872,0.578,0.5888,0.5559,0.5833,0.5794,0.5828,0.562,0.5867,0.576,0.5627,0.5878,0.5826,0.5709,0.5807,0.5849,0.5887,0.5686,0.5688,0.567,0.5706,0.5727,0.5729,0.5618,0.5749,0.562,0.5734,0.5959,0.5693,0.5671,0.5562,0.566,0.562,0.58,0.5666,0.5797,0.5726,0.5731,0.5616,0.556,0.5685,0.5893,0.5602,0.5825,0.5668,0.5671,0.5496,0.5727,0.5716,0.5606,0.5729,0.5499,0.5836,0.577,0.5584,0.5645,0.5657,0.5571,0.5543,0.561,0.5574,0.5651,0.5604,0.5597,0.5639,0.5648,0.5539,0.5566,0.5644,0.568,0.5644,0.5781,0.5574,0.5466,0.532,0.5472,0.5444,0.5621,0.5477,0.5477,0.5602,0.5568,0.5648,0.5496,0.5501,0.5531,0.5425,0.5471,0.5502,0.5736,0.5613,0.5645,0.5675,0.5648,0.5775,0.5703,0.5778,0.5567,0.5387,0.5469,0.5494,0.5446,0.565,0.5595,0.5482,0.5643,0.5373,0.5529,0.5646,0.5549,0.5312,0.5437,0.552,0.5402,0.5473,0.5356,0.557,0.5645,0.5432,0.5463,0.5578,0.5511,0.5478,0.5515,0.5478,0.5602,0.542,0.5518,0.5665,0.5478,0.5622,0.5523,0.5307,0.533,0.5516,0.5518,0.558,0.5458,0.5409,0.5482,0.5512,0.5491,0.5387,0.542,0.5549,0.556,0.5522,0.5471,0.5411,0.5645,0.5475,0.5431,0.5452,0.5497,0.5385,0.5586,0.5291,0.5632,0.5418,0.5716,0.5329,0.5398,0.5407,0.5257,0.5538,0.5473,0.5533,0.5278,0.5369,0.5311,0.5393,0.5402,0.5497,0.548,0.5376,0.5447,0.5415,0.5495,0.546,0.5385,0.5325,0.5388,0.5317,0.5443,0.5332,0.5547,0.5399,0.5519,0.5325,0.5395,0.5325,0.5319,0.535,0.5282,0.5439,0.5209,0.5434,0.5337,0.5525,0.5334,0.5386,0.5413,0.5308,0.5346,0.5434,0.5481,0.5424,0.5406,0.5515,0.5466,0.536,0.5405,0.537,0.5385,0.5536,0.5622,0.5277,0.5404,0.5389,0.529,0.5407,0.5349,0.5313,0.5541,0.5363,0.5202,0.5376,0.5318,0.5427,0.543,0.5357,0.5348,0.5535,0.5455,0.556,0.5629,0.531,0.5259,0.5523,0.5601,0.5475,0.5301,0.5443,0.5547,0.5349,0.5353,0.5387,0.5277,0.5336,0.5395,0.5306,0.5488,0.5435,0.5278,0.5171,0.5444,0.5406,0.5321,0.541,0.5357,0.5434,0.534,0.5345,0.5347,0.5304,0.5488,0.5357,0.5368,0.5342,0.5374,0.5356,0.5306,0.5376,0.5289,0.53,0.5326,0.5199,0.5273,0.5462,0.5333,0.5385,0.539,0.5379,0.5306,0.5257,0.5441,0.539,0.5504,0.5278,0.5437,0.5285,0.544,0.534,0.5425,0.5368,0.5252,0.5217,0.5239,0.5187,0.5433,0.5421,0.5306,0.5388,0.528,0.5443,0.5233,0.5461,0.5329,0.5226,0.53,0.5527,0.5322,0.5307,0.5372,0.5468,0.5463,0.534,0.5311,0.5284,0.5306,0.5339,0.5648,0.5312,0.5491,0.5354,0.5267,0.5498,0.5507,0.5377,0.5306,0.5295,0.5357,0.5372,0.533,0.5313,0.5224,0.5501,0.5387,0.512,0.5342,0.5356,0.5304,0.5386,0.5346,0.5351,0.529,0.5362,0.5327,0.532,0.5312,0.5419,0.519,0.5261,0.5397,0.5383,0.5231,0.5256,0.5291,0.521,0.5328,0.5242,0.5409,0.5232,0.541,0.5421,0.5323,0.5487,0.5292,0.516,0.5404,0.5163,0.5315,0.5294,0.5303,0.5303,0.5311,0.5431,0.536,0.5282,0.5347,0.5277],"loss":[4.0836,3.7819,3.6453,3.5068,3.4106,3.4815,3.3734,3.3954,3.2142,3.3136,3.2269,3.3442,3.2153,3.202,3.208,3.2525,3.2875,3.2539,3.1835,3.2422,3.2802,3.2227,3.0906,3.219,3.2021,3.2145,3.0762,3.1967,3.1743,3.1502,3.2344,3.2036,3.104,3.2544,3.2162,3.1459,3.1788,3.1316,3.1659,3.141,3.1479,3.0695,3.0829,3.1304,3.1073,3.1057,3.3031,3.0487,3.2365,3.0667,3.1001,3.0859,3.1548,3.1091,3.2244,3.116,3.0645,3.0351,3.0724,3.1379,3.2314,3.0483,3.1463,3.0988,3.0906,3.1086,3.1387,3.1076,3.1431,3.1688,3.0323,3.2087,3.1794,3.0225,3.1221,3.1504,2.979,3.0203,3.1173,3.0522,3.2258,3.1061,3.076,3.1068,3.1177,3.0499,3.0573,3.1276,3.1528,3.1993,3.1381,3.1394,2.9442,2.9711,3.0874,3.0278,3.0975,2.9975,2.997,3.0688,3.1247,3.0798,3.0622,3.0307,3.148,2.9535,3.0512,3.016,3.1217,3.0256,3.0586,3.1064,3.0616,3.1589,3.0763,3.1561,2.9996,3.0244,2.9627,3.015,2.9989,3.0422,3.0245,3.0099,3.069,2.9545,2.9346,3.0789,3.0273,2.9352,2.9927,3.036,2.9974,2.9497,2.9677,3.0517,3.0753,3.0523,3.0298,3.067,2.9038,3.0222,3.0507,3.0349,2.9937,2.9464,2.9584,3.0124,2.9863,2.9994,2.9756,2.9114,3.0648,3.0131,3.0247,3.0178,2.9921,2.9716,2.8889,3.0088,2.9634,2.9955,3.0116,2.9483,3.1159,3.0074,2.9425,2.9684,3.0868,3.0153,3.0591,3.0005,3.0486,2.961,3.0439,2.8814,3.015,2.951,3.1058,2.92,2.8773,2.9452,2.9955,2.9863,2.9815,3.0087,2.8581,2.9962,2.8486,2.9268,3.0166,2.9652,2.9868,2.9731,2.9587,2.9656,2.8962,2.935,2.9497,2.9364,2.9106,2.9264,3.0689,2.946,2.9785,2.9226,3.0032,2.9138,2.9914,2.9314,2.9461,2.9011,2.8494,2.9743,2.7978,2.929,2.9779,2.9782,2.9016,2.928,2.9286,2.9342,2.9143,3.075,2.9082,2.9734,2.9495,3.017,3.0101,2.9453,3.0072,2.9853,2.7927,2.9797,3.0682,2.8959,2.889,2.9605,2.88,2.8903,2.9807,2.8732,2.9854,2.9791,2.8863,2.992,2.9192,2.9682,2.9431,2.9401,2.905,2.9543,2.9799,3.0603,3.0758,2.8531,2.9139,3.0509,3.0852,3.0034,2.934,2.9633,2.9773,2.9197,2.9248,2.9499,2.882,2.9986,2.9389,2.9438,3.1064,2.8728,2.9264,2.8482,3.104,2.8923,2.8799,3.0109,2.9626,3.0385,2.9038,3.0281,2.9077,2.9154,2.9557,2.9571,2.9949,2.915,2.9442,2.9504,2.8962,3.0631,2.8547,2.9275,2.9275,2.8483,2.9188,2.9809,2.9098,2.9168,2.9511,2.9244,2.8682,2.9092,2.9575,2.9422,3.0121,2.9,2.991,2.8652,3.0685,2.8497,2.9504,2.8763,2.8631,2.9404,2.8794,2.8713,3.0024,2.9193,2.8986,2.9617,2.7938,2.8981,2.853,3.0238,2.9307,2.9685,3.0137,3.0046,3.005,2.8665,2.9131,2.9633,3.0254,2.9063,2.944,2.8113,2.9681,2.9752,3.1249,2.862,2.9678,2.8659,2.8619,2.9829,3.0182,2.9955,2.9201,2.9362,2.9307,2.9354,2.9229,2.9287,2.8585,2.984,2.8881,2.8727,2.8506,2.9285,2.9624,2.8763,3.0158,2.9171,2.9515,2.9427,2.8602,2.8791,2.8962,2.957,2.8399,2.8928,2.9928,2.9505,2.8637,2.8765,2.848,2.8272,2.8791,2.873,3.0387,2.895,3.011,2.9317,2.9876,2.9199,2.9332,2.8104,2.9627,2.8372,2.8522,2.8951,2.967,2.8421,2.9558,2.8822,2.9671,2.9083,2.8665,2.8981],"mel":[0.984,0.8509,0.8046,0.7512,0.7217,0.7886,0.7349,0.7212,0.6847,0.7124,0.6781,0.7442,0.6854,0.673,0.6516,0.7049,0.7183,0.688,0.6695,0.6737,0.6992,0.6652,0.6433,0.6691,0.6762,0.6555,0.6277,0.6624,0.6536,0.655,0.6835,0.6506,0.6307,0.681,0.6722,0.6382,0.669,0.6331,0.6732,0.6447,0.6464,0.6087,0.6299,0.6451,0.6361,0.6355,0.6985,0.6239,0.6971,0.6301,0.6403,0.6425,0.6542,0.628,0.6716,0.6399,0.6365,0.6392,0.6266,0.6227,0.6669,0.6189,0.6461,0.6532,0.6279,0.6576,0.6442,0.6269,0.6499,0.6553,0.633,0.669,0.643,0.6168,0.6398,0.6313,0.5866,0.6229,0.6456,0.6142,0.6886,0.6437,0.6257,0.6252,0.6372,0.634,0.6276,0.655,0.6674,0.6627,0.6403,0.653,0.598,0.6049,0.6449,0.6278,0.6466,0.6128,0.6241,0.6291,0.6441,0.6218,0.6298,0.6111,0.672,0.6107,0.6268,0.6074,0.6364,0.6248,0.6102,0.6356,0.628,0.6477,0.6145,0.6434,0.6163,0.6352,0.608,0.6085,0.6044,0.604,0.6205,0.6023,0.6268,0.6082,0.5695,0.6058,0.6139,0.6091,0.6112,0.6161,0.6102,0.5865,0.6026,0.6267,0.6275,0.6386,0.6121,0.6208,0.5735,0.6085,0.6133,0.633,0.591,0.596,0.5733,0.5996,0.6116,0.6003,0.5992,0.5847,0.652,0.609,0.6304,0.6192,0.6153,0.5874,0.5604,0.5878,0.5875,0.6115,0.6242,0.5876,0.6319,0.6213,0.5784,0.5879,0.6269,0.6083,0.6454,0.621,0.6111,0.6014,0.6278,0.5792,0.5957,0.5917,0.6325,0.5985,0.566,0.6175,0.6202,0.6046,0.6108,0.6172,0.5749,0.6104,0.5557,0.5948,0.6143,0.5989,0.6126,0.6115,0.6055,0.5988,0.5645,0.585,0.5737,0.6018,0.5702,0.6007,0.6326,0.6019,0.5987,0.5935,0.6104,0.5944,0.6035,0.5871,0.6078,0.5816,0.5796,0.6056,0.5558,0.5836,0.6083,0.5955,0.5852,0.5693,0.5957,0.6073,0.5892,0.6326,0.5724,0.5986,0.5874,0.6262,0.6074,0.5983,0.6209,0.6005,0.5298,0.6098,0.6273,0.5854,0.5736,0.6001,0.5845,0.5653,0.6086,0.5827,0.5952,0.5984,0.5907,0.6134,0.5729,0.5978,0.5967,0.588,0.5729,0.5697,0.5944,0.6176,0.6361,0.5783,0.5856,0.623,0.6343,0.6181,0.5944,0.594,0.5977,0.5925,0.5923,0.5977,0.5827,0.6114,0.5872,0.5891,0.6349,0.5559,0.5764,0.578,0.6416,0.5784,0.5678,0.6201,0.6105,0.622,0.5813,0.6286,0.5753,0.6007,0.5863,0.5913,0.6099,0.5743,0.5896,0.5857,0.5795,0.6342,0.5595,0.6047,0.5704,0.5743,0.5845,0.5901,0.5906,0.5848,0.5846,0.5825,0.5623,0.5826,0.5896,0.5887,0.5935,0.5794,0.6069,0.5752,0.634,0.5533,0.5929,0.5747,0.5713,0.5889,0.5678,0.5843,0.6091,0.5808,0.5825,0.6038,0.5373,0.5775,0.5576,0.6056,0.5846,0.611,0.6274,0.5958,0.6154,0.5644,0.5931,0.5974,0.6276,0.5874,0.593,0.5354,0.6167,0.6041,0.6277,0.5497,0.6108,0.5719,0.5589,0.5935,0.5934,0.6122,0.5915,0.5991,0.5829,0.5916,0.5831,0.5953,0.5817,0.5941,0.5918,0.5918,0.553,0.5878,0.6048,0.5565,0.623,0.5883,0.6025,0.5887,0.5664,0.5809,0.5931,0.603,0.5562,0.56,0.6185,0.5663,0.5655,0.5738,0.566,0.5583,0.5935,0.5612,0.6276,0.5812,0.6012,0.5821,0.6139,0.5717,0.6012,0.5631,0.5912,0.5507,0.5449,0.5779,0.5951,0.5497,0.6109,0.5512,0.6004,0.576,0.5636,0.5922],"mod":[0.1038,0.098,0.0926,0.093,0.087,0.0821,0.0846,0.0886,0.0809,0.0832,0.0813,0.0823,0.0804,0.0795,0.0797,0.0808,0.0802,0.0796,0.0796,0.0825,0.0835,0.0813,0.0763,0.0794,0.0808,0.0797,0.077,0.0794,0.0798,0.0784,0.0778,0.0787,0.0781,0.0815,0.0819,0.0781,0.0805,0.0799,0.0775,0.079,0.078,0.0768,0.0773,0.0774,0.0788,0.0762,0.0825,0.0754,0.08,0.0765,0.0777,0.0749,0.0759,0.0777,0.0814,0.0762,0.0728,0.0724,0.0758,0.079,0.0797,0.0757,0.0766,0.0724,0.0754,0.076,0.0779,0.0786,0.0807,0.0803,0.0732,0.0777,0.0821,0.0721,0.0805,0.0784,0.0713,0.0772,0.0788,0.076,0.0827,0.0782,0.074,0.0807,0.0807,0.0742,0.0756,0.0787,0.0772,0.0831,0.0772,0.0827,0.0689,0.0742,0.0772,0.0747,0.0746,0.072,0.0731,0.0784,0.0786,0.0787,0.0743,0.0749,0.0791,0.0725,0.078,0.073,0.0766,0.0702,0.0754,0.0767,0.0749,0.0765,0.0741,0.0788,0.072,0.0753,0.0732,0.0784,0.0769,0.0767,0.0744,0.0767,0.0766,0.0736,0.0722,0.0758,0.0739,0.0716,0.0737,0.078,0.073,0.0735,0.0757,0.0732,0.0743,0.0764,0.0776,0.0777,0.0714,0.0746,0.0765,0.0733,0.0722,0.0731,0.0729,0.0741,0.0716,0.0733,0.0737,0.071,0.0774,0.0708,0.0728,0.0732,0.0717,0.0735,0.0695,0.0797,0.0753,0.0773,0.076,0.0708,0.0809,0.0735,0.0717,0.0748,0.0751,0.073,0.0732,0.0737,0.0758,0.073,0.0716,0.0719,0.0733,0.0721,0.0771,0.0716,0.0706,0.0684,0.075,0.0729,0.0697,0.072,0.0705,0.0759,0.0725,0.0701,0.0772,0.0724,0.0695,0.0742,0.0713,0.0731,0.0718,0.0758,0.0753,0.0706,0.0735,0.0708,0.0811,0.0726,0.075,0.0709,0.0754,0.0715,0.0743,0.0737,0.0732,0.0695,0.0687,0.0706,0.0676,0.0709,0.0726,0.0736,0.0707,0.0737,0.0719,0.0726,0.0735,0.079,0.071,0.0746,0.0737,0.0714,0.0766,0.0734,0.0744,0.073,0.0709,0.0706,0.0734,0.0706,0.0682,0.0754,0.0679,0.0694,0.074,0.0686,0.0717,0.0747,0.0712,0.0724,0.072,0.0716,0.0713,0.075,0.072,0.0701,0.0755,0.0765,0.0732,0.0687,0.0727,0.0774,0.0778,0.0727,0.0741,0.0717,0.0736,0.07,0.073,0.0712,0.0698,0.0754,0.0713,0.0756,0.0818,0.0706,0.0767,0.0703,0.0793,0.0689,0.0709,0.0741,0.0746,0.0779,0.0701,0.0771,0.0704,0.071,0.0708,0.0731,0.0769,0.0714,0.074,0.0726,0.0735,0.0779,0.07,0.0708,0.0761,0.0683,0.0733,0.0762,0.0709,0.0707,0.0719,0.0715,0.0715,0.0714,0.0747,0.0715,0.075,0.0709,0.0754,0.0727,0.077,0.0681,0.0725,0.071,0.0706,0.08,0.0719,0.0702,0.0751,0.0748,0.0706,0.0723,0.0699,0.0689,0.0734,0.0756,0.0748,0.0774,0.0784,0.0773,0.0767,0.0726,0.0701,0.0717,0.0728,0.0695,0.0748,0.0716,0.0729,0.074,0.0805,0.0725,0.0699,0.0664,0.072,0.0747,0.0762,0.077,0.0715,0.0735,0.073,0.0712,0.0707,0.0742,0.0709,0.0785,0.0702,0.0692,0.0706,0.0716,0.0727,0.072,0.0773,0.0717,0.0749,0.0727,0.0678,0.0682,0.0674,0.0713,0.0728,0.0742,0.0729,0.0783,0.069,0.0703,0.0661,0.0697,0.0673,0.0734,0.0752,0.0703,0.0767,0.075,0.0756,0.0755,0.0733,0.0679,0.0729,0.0736,0.0709,0.0718,0.077,0.0706,0.0719,0.0725,0.0741,0.0721,0.0697,0.0699],"stft":[1.2535,1.1595,1.1472,1.0417,1.0105,1.0481,1.0052,1.0272,0.9479,1.0043,0.9894,1.0018,0.967,0.98,0.9739,0.9786,1.0144,0.9868,0.9587,0.9818,1.0076,0.9734,0.9541,0.9864,0.9632,0.9949,0.9396,0.9636,0.97,0.9775,0.9862,0.9941,0.9411,1.0043,0.9648,0.9398,0.9703,0.9613,0.9709,0.9603,0.9663,0.9308,0.9428,0.9484,0.9531,0.9423,1.0002,0.9091,1.0051,0.9418,0.9395,0.9448,0.9614,0.9594,0.9864,0.9501,0.9177,0.9104,0.9546,0.9832,0.9876,0.9305,0.9522,0.95,0.9513,0.972,0.9594,0.9442,0.9684,0.9664,0.9333,0.984,0.9718,0.9282,0.951,0.9956,0.9218,0.9027,0.9556,0.9433,0.9935,0.9509,0.9608,0.9501,0.9477,0.937,0.9387,0.9502,0.9634,0.9926,0.9553,0.9581,0.9083,0.9313,0.9623,0.9378,0.9539,0.9295,0.9119,0.9271,0.9738,0.9347,0.9617,0.9451,0.9743,0.8952,0.9401,0.9434,0.9552,0.9273,0.9424,0.9526,0.9297,0.9738,0.9504,0.9631,0.9102,0.9353,0.8949,0.9159,0.921,0.9247,0.9131,0.9278,0.9307,0.9035,0.8984,0.9647,0.9343,0.9054,0.926,0.9261,0.942,0.9012,0.9154,0.9451,0.9474,0.9452,0.9368,0.9421,0.8708,0.9451,0.9517,0.9401,0.9213,0.9008,0.9173,0.9096,0.921,0.908,0.9034,0.9103,0.9598,0.9472,0.9263,0.9168,0.9268,0.9348,0.8845,0.9203,0.9013,0.9203,0.9234,0.897,0.9677,0.9142,0.9117,0.9243,0.9557,0.947,0.9616,0.9205,0.959,0.9176,0.9407,0.8844,0.9266,0.9153,0.9445,0.898,0.8788,0.9041,0.9492,0.9097,0.9275,0.9247,0.8751,0.9324,0.8682,0.9029,0.9358,0.9049,0.9308,0.9155,0.9073,0.9183,0.8739,0.8787,0.9228,0.9168,0.8955,0.9083,0.9422,0.9148,0.8956,0.8946,0.9119,0.8969,0.9371,0.9107,0.9082,0.9021,0.8699,0.9278,0.862,0.9042,0.9393,0.9098,0.8961,0.913,0.8905,0.9024,0.8885,0.9604,0.8846,0.9169,0.9122,0.9309,0.9264,0.9079,0.9333,0.946,0.8314,0.9098,0.9493,0.9023,0.8939,0.9056,0.898,0.8965,0.9321,0.8849,0.9236,0.9348,0.8992,0.9417,0.923,0.9273,0.9038,0.9057,0.9026,0.9269,0.9173,0.9479,0.9478,0.8693,0.9133,0.9363,0.9415,0.9268,0.9092,0.9222,0.9019,0.9075,0.8967,0.9187,0.895,0.943,0.9164,0.9154,0.9648,0.8771,0.9108,0.8844,0.9773,0.8882,0.8934,0.9386,0.9079,0.9401,0.9042,0.945,0.9111,0.8992,0.9179,0.9291,0.9268,0.9154,0.9098,0.9306,0.8881,0.9641,0.8875,0.9085,0.9118,0.8929,0.9135,0.9174,0.8979,0.9014,0.929,0.9085,0.8872,0.9182,0.9062,0.9179,0.9425,0.9107,0.9198,0.8698,0.9614,0.8878,0.9097,0.8731,0.8885,0.9084,0.9041,0.8985,0.9312,0.8801,0.902,0.9187,0.851,0.8874,0.8819,0.9478,0.9063,0.9256,0.9342,0.917,0.942,0.8779,0.8949,0.9138,0.9411,0.9034,0.9149,0.8613,0.9259,0.9334,0.9649,0.8873,0.9096,0.8914,0.8895,0.9162,0.9425,0.923,0.9097,0.9107,0.9114,0.9134,0.9204,0.9001,0.8774,0.8973,0.868,0.9109,0.8762,0.9115,0.9332,0.8826,0.937,0.8998,0.9163,0.9183,0.8896,0.893,0.9038,0.9137,0.882,0.9094,0.9301,0.9164,0.9071,0.9001,0.8931,0.8783,0.8838,0.8965,0.9532,0.9159,0.9445,0.8903,0.9312,0.8732,0.907,0.8757,0.9259,0.8858,0.8896,0.8993,0.9266,0.8788,0.9231,0.8822,0.9243,0.9153,0.8849,0.9007]},"eval":[{"s":2500,"d":0.5982},{"s":5000,"d":0.5784},{"s":7500,"d":0.5719},{"s":10000,"d":0.5598},{"s":12500,"d":0.5556},{"s":15000,"d":0.5487},{"s":17500,"d":0.5465},{"s":20000,"d":0.5452}],"has_lr":false,"updated":"11-14 05:58","last_step":20000},{"id":"stage2","label":"解码器 stage2 GAN（3,000 步）","short":"stage2 GAN","log":".tmp/logs/m4_stage2.log","status":"done","steps":[50,100,150,200,250,300,350,400,450,500,550,600,650,700,750,800,850,900,950,1000,1050,1100,1150,1200,1250,1300,1350,1400,1450,1500,1550,1600,1650,1700,1750,1800,1850,1900,1950,2000,2050,2100,2150,2200,2250,2300,2350,2400,2450,2500,2550,2600,2650,2700,2750,2800,2850,2900,2950,3000],"series":{"adv":[2.023,1.99,2.047,2.006,2.023,1.951,1.976,2.078,1.958,1.954,2.009,2.018,2.002,1.942,1.959,2.023,1.937,1.976,1.996,2.024,2.036,2.034,2.04,2.051,2.055,2.148,1.979,1.934,1.989,2.035,1.929,1.977,1.993,2.039,2.058,2.028,1.989,2.089,1.981,2.076,2.055,2.075,2.017,1.99,1.984,2.067,2.121,1.999,2.027,2.098,2.029,1.926,2.066,2.029,2.04,2.044,2.146,2.117,2.04,2.013],"d":[4.016,4.012,4.009,4.001,4.002,3.994,4.001,3.992,3.992,3.989,3.994,3.994,3.989,3.982,3.986,3.985,3.989,3.994,3.99,3.996,3.993,3.989,3.981,3.983,3.989,3.994,3.98,3.987,3.983,3.985,3.988,3.977,3.981,3.97,3.981,3.974,3.975,3.972,3.962,3.973,3.954,3.982,3.971,3.956,3.971,3.971,3.973,3.951,3.961,3.943,3.949,3.947,3.941,3.954,3.963,3.948,3.944,3.937,3.945,3.926],"fm":[0.033,0.032,0.032,0.036,0.04,0.038,0.038,0.041,0.045,0.043,0.04,0.038,0.05,0.053,0.04,0.051,0.042,0.039,0.047,0.039,0.045,0.046,0.053,0.052,0.042,0.047,0.052,0.045,0.04,0.053,0.046,0.042,0.043,0.056,0.061,0.051,0.043,0.047,0.061,0.049,0.069,0.05,0.056,0.053,0.058,0.051,0.058,0.061,0.064,0.072,0.071,0.076,0.078,0.065,0.076,0.082,0.086,0.077,0.077,0.084],"harm":[0.5252,0.5454,0.5538,0.5471,0.5328,0.5655,0.5472,0.5427,0.5486,0.5457,0.563,0.5686,0.546,0.5691,0.5532,0.5677,0.5646,0.5501,0.5744,0.5573,0.5516,0.5473,0.5678,0.5628,0.5727,0.5539,0.5736,0.5405,0.5551,0.5342,0.5492,0.545,0.536,0.5855,0.5629,0.5507,0.5809,0.5629,0.5576,0.5595,0.5885,0.5399,0.5853,0.5757,0.5486,0.5296,0.5646,0.5484,0.5332,0.557,0.5678,0.5639,0.5444,0.5397,0.5656,0.5426,0.5729,0.5503,0.5574,0.5449],"loss":[8.0465,7.991,7.9381,7.8797,7.9568,8.1275,8.1062,8.2548,8.4075,8.2761,8.1526,8.0226,8.4047,8.5446,7.9335,8.2057,7.9237,7.9312,8.1382,7.9805,8.0039,8.2528,8.3671,8.5086,8.0444,8.2784,8.3875,7.7275,7.8051,8.2768,7.7838,7.7687,7.4774,8.3898,8.4005,8.1331,7.8839,8.0013,8.1858,7.9101,8.5042,7.8773,8.2887,7.9055,7.9278,7.664,8.1654,7.8093,8.0899,8.1319,8.1241,8.1453,8.1272,7.7794,8.2777,8.0706,8.5978,8.0773,7.7513,7.9592],"mel":[0.6013,0.5818,0.5652,0.5455,0.5931,0.5953,0.599,0.6223,0.6528,0.6279,0.5866,0.5997,0.6372,0.6533,0.5997,0.5985,0.5836,0.5723,0.6058,0.5779,0.5908,0.6143,0.6259,0.6365,0.5731,0.6104,0.6459,0.5728,0.5545,0.6213,0.5389,0.5468,0.5042,0.6088,0.6144,0.6005,0.5402,0.5614,0.6141,0.5503,0.6155,0.5475,0.6104,0.532,0.5689,0.5169,0.5845,0.5508,0.5955,0.5727,0.5745,0.6074,0.5673,0.5557,0.6006,0.573,0.6366,0.5656,0.5187,0.5696],"mod":[0.0705,0.0683,0.0717,0.0772,0.0718,0.0709,0.0744,0.0715,0.077,0.0801,0.073,0.0712,0.0751,0.0849,0.0715,0.0724,0.0746,0.0705,0.0737,0.0697,0.0718,0.0785,0.0756,0.0798,0.0737,0.0738,0.0778,0.0702,0.0711,0.0752,0.073,0.0698,0.0692,0.077,0.0803,0.0728,0.0688,0.0696,0.0734,0.0697,0.0845,0.0761,0.069,0.0661,0.0684,0.0677,0.0719,0.0682,0.0692,0.0714,0.0732,0.0761,0.0717,0.0665,0.0753,0.0744,0.0764,0.0728,0.0791,0.0711],"stft":[0.9171,0.9196,0.888,0.8952,0.883,0.943,0.9303,0.9285,0.9733,0.9533,0.9378,0.8788,0.9742,0.9914,0.877,0.9293,0.8836,0.9025,0.9046,0.8939,0.8813,0.9322,0.9434,0.9731,0.8906,0.9093,0.9438,0.8513,0.8689,0.9425,0.8942,0.8762,0.8224,0.9518,0.9497,0.9118,0.8944,0.8871,0.9193,0.8727,0.955,0.8665,0.9372,0.9105,0.8942,0.8491,0.8953,0.8662,0.9119,0.9006,0.9091,0.9123,0.9188,0.8469,0.9253,0.8951,0.9475,0.8817,0.8298,0.8745]},"eval":[{"s":1000,"d":0.5586},{"s":2000,"d":0.5452},{"s":3000,"d":0.5347}],"has_lr":false,"updated":"11-14 08:49","last_step":3000},{"id":"g1","label":"G1 对抗延长（3k→6k）","short":"G1 延长 3k→6k","log":".tmp/logs/g1_gan3.log + .tmp/logs/g1_gan3b.log","status":"done","steps":[3050,3100,3150,3200,3250,3300,3350,3400,3450,3500,3550,3600,3650,3700,3750,3800,3850,3900,3950,4000,4050,4100,4150,4200,4250,4300,4350,4400,4450,4500,4550,4600,4650,4700,4750,4800,4850,4900,4950,5000,5050,5100,5150,5200,5250,5300,5350,5400,5450,5500,5550,5600,5650,5700,5750,5800,5850,5900,5950,6000],"series":{"adv":[2.036,1.955,1.943,2.083,1.928,2.075,2.12,1.993,2.194,2.071,2.005,2.01,2.004,2.01,2.039,2.192,2.053,1.997,2.037,2.091,2.058,2.094,2.125,2.098,2.11,2.201,2.079,2.164,2.14,2.043,2.251,2.029,2.053,1.953,2.022,2.066,2.031,2.068,1.988,2.062,2.163,2.114,2.043,2.121,2.092,2.171,2.112,2.143,2.101,2.243,2.185,2.108,2.145,2.146,2.159,2.058,2.091,2.27,2.085,2.135],"d":[3.937,3.97,3.943,3.977,3.947,3.959,3.949,3.946,3.946,3.949,3.945,3.938,3.953,3.953,3.95,3.959,3.954,3.956,3.942,3.954,3.938,3.952,3.95,3.961,3.951,3.926,3.947,3.941,3.95,3.951,3.951,3.933,3.929,3.949,3.908,3.911,3.91,3.918,3.942,3.951,3.909,3.933,3.926,3.894,3.921,3.918,3.909,3.892,3.873,3.91,3.929,3.907,3.893,3.906,3.906,3.866,3.906,3.91,3.918,3.882],"fm":[0.08,0.05,0.079,0.086,0.091,0.087,0.082,0.077,0.084,0.08,0.084,0.081,0.075,0.083,0.079,0.085,0.082,0.078,0.08,0.087,0.102,0.075,0.089,0.092,0.084,0.104,0.091,0.108,0.093,0.101,0.109,0.099,0.095,0.086,0.104,0.105,0.102,0.096,0.114,0.112,0.108,0.109,0.104,0.112,0.115,0.097,0.11,0.117,0.116,0.125,0.116,0.124,0.111,0.123,0.149,0.132,0.118,0.123,0.127,0.147],"harm":[0.5787,0.5546,0.5645,0.5847,0.5644,0.5695,0.5861,0.5703,0.5629,0.5744,0.5639,0.5611,0.5742,0.5477,0.5725,0.562,0.5745,0.5417,0.5509,0.5658,0.5625,0.5378,0.5604,0.5569,0.5848,0.5473,0.5571,0.5998,0.547,0.5633,0.5399,0.5635,0.5795,0.5492,0.5731,0.5558,0.5537,0.5525,0.5704,0.5783,0.5534,0.5581,0.5616,0.556,0.5755,0.5987,0.5593,0.5744,0.5561,0.549,0.5508,0.5721,0.5421,0.5577,0.5815,0.55,0.5552,0.5533,0.5679,0.5637],"loss":[8.095,7.4104,7.9389,8.502,8.3881,8.3262,8.545,7.8493,8.5915,8.3517,8.0448,8.189,7.9214,8.07,8.0348,8.3407,8.1082,8.0136,7.8022,8.0044,8.4333,7.6075,8.1729,8.2444,8.1854,8.3366,8.047,8.6149,8.1918,8.3916,8.5126,8.368,7.9235,7.7375,8.2396,8.0992,8.0123,7.9604,8.3101,8.2987,8.2583,8.2846,8.3191,8.2722,8.2729,7.9972,7.9334,8.3459,8.1177,8.6666,8.2787,8.2102,8.0102,8.4464,8.7009,8.1899,8.0087,8.2897,8.4399,8.6372],"mel":[0.5811,0.4803,0.5737,0.6257,0.6284,0.5984,0.6206,0.55,0.6286,0.5996,0.5765,0.5624,0.5473,0.5756,0.5631,0.5752,0.5695,0.5842,0.5327,0.5566,0.6274,0.5123,0.5719,0.5607,0.5652,0.5865,0.5694,0.6155,0.5691,0.6143,0.5883,0.598,0.5317,0.5314,0.607,0.5621,0.5657,0.5347,0.6103,0.5985,0.5719,0.5854,0.5895,0.5889,0.5712,0.5084,0.5216,0.5766,0.5675,0.598,0.5756,0.5685,0.5413,0.6086,0.6088,0.5682,0.5485,0.5673,0.6046,0.6202],"mod":[0.0745,0.0668,0.0701,0.077,0.0781,0.071,0.0801,0.0651,0.076,0.0793,0.0699,0.074,0.0738,0.0836,0.0724,0.0797,0.0756,0.0721,0.0721,0.0718,0.0751,0.0739,0.0719,0.083,0.0715,0.0759,0.0661,0.0808,0.0705,0.0801,0.0767,0.0774,0.0687,0.0763,0.0725,0.0736,0.0721,0.0741,0.0757,0.0767,0.0731,0.0773,0.0761,0.0695,0.0757,0.0677,0.0685,0.0723,0.0695,0.079,0.0725,0.0745,0.0729,0.0775,0.0714,0.0738,0.0707,0.07,0.0781,0.0771],"stft":[0.8751,0.8235,0.8791,0.9387,0.9578,0.9295,0.9423,0.8619,0.9457,0.9256,0.8879,0.9457,0.8694,0.8842,0.8809,0.9105,0.8853,0.888,0.8482,0.8593,0.9299,0.794,0.891,0.917,0.8946,0.8978,0.8781,0.9281,0.9037,0.9258,0.9385,0.9446,0.8612,0.8463,0.8933,0.8858,0.8706,0.8739,0.9145,0.8925,0.8972,0.8976,0.9321,0.9004,0.9025,0.8574,0.8586,0.9095,0.8737,0.9625,0.8905,0.8775,0.8567,0.9086,0.966,0.8979,0.8574,0.8715,0.9199,0.9449]},"eval":[{"s":5000,"d":0.5235},{"s":6000,"d":0.5234}],"has_lr":false,"updated":"11-15 03:46","last_step":6000},{"id":"flat","label":"高带 flat 探针（--flat-weight 8）","short":"flat 探针","log":".tmp/logs/g1_flatb.log","status":"done","steps":[3050,3100,3150,3200,3250,3300,3350,3400],"series":{"adv":[2.12,2.027,2.12,2.195,2.16,1.973,2.094,2.056],"d":[3.952,3.933,3.948,3.919,3.936,3.947,3.937,3.934],"flat":[0.1824,0.1991,0.1895,0.1999,0.2063,0.1946,0.1904,0.19],"fm":[0.074,0.089,0.087,0.096,0.091,0.094,0.077,0.098],"harm":[0.5707,0.5731,0.59,0.5911,0.5841,0.5584,0.6004,0.5838],"loss":[9.3884,9.8879,9.8365,10.112,10.182,9.8646,9.604,9.7494],"mel":[0.5211,0.6124,0.5744,0.6015,0.6072,0.6126,0.5569,0.5744],"mod":[0.0738,0.0764,0.078,0.077,0.0775,0.0765,0.0727,0.0769],"stft":[0.8622,0.908,0.9109,0.918,0.9377,0.9366,0.8658,0.9003]},"eval":[],"has_lr":false,"updated":"11-15 04:22","last_step":3400},{"id":"pr0","label":"P-R0 峰值 lr 重加热（6k→6.8k）","short":"P-R0 峰值 lr","log":".tmp/bench/pr/pr0_train.log","status":"done","steps":[6050,6100,6150,6200,6250,6300,6350,6400,6450,6500,6550,6600,6650,6700,6750,6800],"series":{"adv":[2.196,2.052,2.066,2.008,1.995,2.071,2.119,2.102,2.107,2.061,2.263,2.145,2.142,2.23,2.147,2.192],"d":[3.929,3.879,3.902,3.947,3.961,3.932,3.878,3.901,3.822,3.923,3.923,3.857,3.883,3.863,3.841,3.892],"fm":[0.128,0.135,0.128,0.119,0.131,0.133,0.132,0.137,0.143,0.123,0.131,0.155,0.145,0.147,0.15,0.138],"harm":[0.5556,0.5671,0.58,0.5563,0.5919,0.5774,0.5716,0.5739,0.5826,0.5842,0.5835,0.5631,0.5784,0.5674,0.5735,0.5549],"loss":[8.2857,8.4165,8.3952,8.2391,8.6615,8.4637,8.2947,8.6176,8.4625,8.2859,8.8259,8.1617,8.5832,8.6397,8.6632,8.2958],"lr":[0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.0002,0.000103,4.93e-08],"mel":[0.5481,0.5977,0.5969,0.6034,0.6222,0.6021,0.5905,0.618,0.5984,0.577,0.6104,0.5427,0.5968,0.6144,0.6209,0.5759],"mod":[0.0744,0.0744,0.0712,0.0762,0.0833,0.0738,0.0709,0.0754,0.0716,0.0706,0.0865,0.0689,0.0782,0.0762,0.0717,0.076],"stft":[0.9022,0.9318,0.9221,0.8962,0.979,0.9318,0.881,0.954,0.9165,0.9088,0.9569,0.8694,0.9376,0.9193,0.9494,0.8696]},"eval":[{"s":6200,"d":0.5337},{"s":6400,"d":0.5347},{"s":6600,"d":0.5424},{"s":6800,"d":0.5286}],"has_lr":true,"updated":"11-15 11:57","last_step":6800},{"id":"v3","label":"音色 v3（3 音色，2,500 步）","short":"音色 v3（训练中）","log":".tmp/bench/voice3/train_v3_stdout.log","status":"running","steps":[50,100,150,200,250,300,350,400,450,500,550,600,650,700,750,800,850,900,950,1000,1050,1100,1150,1200,1250,1300,1350,1400,1450,1500,1550,1600,1650,1700,1750,1800,1850,1900,1950,2000,2050,2100,2150,2200,2250,2300],"series":{"asr":[0.0612,0.0591,0.0586,0.0601,0.0652,0.0607,0.0616,0.057,0.0585,0.0614,0.0591,0.06,0.059,0.0589,0.0598,0.0599,0.0617,0.0583,0.0616,0.0614,0.0626,0.0617,0.063,0.0585,0.059,0.0597,0.0582,0.0611,0.0624,0.0589,0.0615,0.0568,0.0635,0.0593,0.0574,0.0597,0.058,0.0615,0.061,0.0597,0.0579,0.0585,0.0586,0.0566,0.0585,0.057],"dur":[0.0517,0.0519,0.0527,0.057,0.0513,0.056,0.0547,0.0565,0.0532,0.0577,0.0536,0.0566,0.0558,0.057,0.055,0.0509,0.0557,0.0556,0.0561,0.056,0.0582,0.0501,0.0555,0.0539,0.0521,0.052,0.052,0.0515,0.0475,0.0511,0.0551,0.0473,0.0483,0.055,0.049,0.0485,0.0511,0.0503,0.0465,0.044,0.0501,0.0491,0.0526,0.0457,0.0456,0.0484],"f0":[0.0669,0.0615,0.0703,0.0669,0.0646,0.0643,0.0638,0.0586,0.0626,0.0651,0.0601,0.056,0.0563,0.0568,0.0595,0.0628,0.0596,0.0628,0.0628,0.0578,0.0641,0.0619,0.0619,0.0609,0.0556,0.062,0.0609,0.0625,0.0561,0.0578,0.057,0.0568,0.0618,0.0597,0.055,0.055,0.0608,0.057,0.058,0.0565,0.0569,0.0561,0.0576,0.0523,0.0576,0.0543],"loss":[0.3699,0.3473,0.4079,0.3872,0.356,0.3722,0.3599,0.3414,0.3523,0.3715,0.3397,0.347,0.3358,0.3322,0.3473,0.345,0.3455,0.35,0.3492,0.334,0.3563,0.3361,0.3475,0.3464,0.3235,0.3311,0.3275,0.3366,0.3173,0.3248,0.3361,0.3172,0.3362,0.3447,0.3074,0.3148,0.3279,0.3174,0.3216,0.3051,0.311,0.3159,0.3246,0.295,0.3146,0.303],"n":[0.1901,0.1748,0.2262,0.2032,0.1749,0.1911,0.1797,0.1692,0.178,0.1873,0.1669,0.1745,0.1647,0.1595,0.173,0.1714,0.1685,0.1733,0.1687,0.1588,0.1714,0.1624,0.1671,0.1732,0.1568,0.1573,0.1565,0.1616,0.1513,0.157,0.1625,0.1562,0.1626,0.1707,0.1462,0.1517,0.1581,0.1487,0.1561,0.1448,0.1462,0.1522,0.1558,0.1403,0.1529,0.1433]},"eval":[{"s":2000,"d":0.6637846025461998}],"has_lr":false,"updated":"11-15 14:06","last_step":2300}]}</script>
 <script>
 (function(){
 'use strict';
@@ -1479,20 +1402,20 @@ addEventListener('keydown',function(e){
 
 /* ---------------- dashboard ---------------- */
 var METRICS=[
-  {k:'loss',label:'loss',c:'#37d6cf'},
-  {k:'mel',label:'mel',c:'#f0a63f'},
-  {k:'stft',label:'stft',c:'#9b8cf0'},
-  {k:'adv',label:'adv',c:'#4dd08a'},
-  {k:'fm',label:'fm',c:'#e8697a'},
-  {k:'d',label:'d',c:'#7fd7ff'},
-  {k:'harm',label:'harm',c:'#d4b13e'},
-  {k:'mod',label:'mod',c:'#b07be0'},
-  {k:'flat',label:'flat',c:'#93a3b8'},
-  {k:'lr',label:'lr',c:'#f4f7ff'},
-  {k:'dur',label:'dur',c:'#5ad1a8'},
-  {k:'f0',label:'f0',c:'#ff9e6d'},
-  {k:'n',label:'n',c:'#7aa2f7'},
-  {k:'asr',label:'asr',c:'#cc8ad6'}
+  {k:'loss',label:'loss',c:'#2f5d80'},
+  {k:'mel',label:'mel',c:'#a2742c'},
+  {k:'stft',label:'stft',c:'#6e4e63'},
+  {k:'adv',label:'adv',c:'#4a6b52'},
+  {k:'fm',label:'fm',c:'#a34a3a'},
+  {k:'d',label:'d',c:'#5f7f9c'},
+  {k:'harm',label:'harm',c:'#8a7a2f'},
+  {k:'mod',label:'mod',c:'#8a6f84'},
+  {k:'flat',label:'flat',c:'#979186'},
+  {k:'lr',label:'lr',c:'#514c42'},
+  {k:'dur',label:'dur',c:'#5c6b45'},
+  {k:'f0',label:'f0',c:'#b0612f'},
+  {k:'n',label:'n',c:'#4a6b7a'},
+  {k:'asr',label:'asr',c:'#7a5b6e'}
 ];
 var DASHES=[[],[6,4],[2,3],[10,4]];
 var D={runs:{},metrics:{},log:false,ev:true};
@@ -1602,7 +1525,7 @@ function drawChart(){
   var rs=RUNS.filter(function(r){return D.runs[r.id];});
   var ms=METRICS.filter(function(m){return D.metrics[m.k];});
   if(!rs.length||!ms.length){
-    ctx.fillStyle='#7b8ea9'; ctx.font='13px sans-serif';
+    ctx.fillStyle='#8c877b'; ctx.font='13px sans-serif';
     ctx.fillText('选择至少一个 run 和一个指标',66,cssH/2); CH=null; buildLegend(); return;
   }
   var ed=D.ev?evalDomain(rs):null;
@@ -1612,7 +1535,7 @@ function drawChart(){
   function addY(v){ if(v===null||v===undefined)return; if(D.log&&v<=0)return; if(v<ymin)ymin=v; if(v>ymax)ymax=v; }
   ms.forEach(function(m){ rs.forEach(function(r){ (r.series[m.k]||[]).forEach(addY); }); });
   if(!isFinite(xmin)){
-    ctx.fillStyle='#7b8ea9'; ctx.font='13px sans-serif';
+    ctx.fillStyle='#8c877b'; ctx.font='13px sans-serif';
     ctx.fillText('无数据',L,h/2); CH=null; buildLegend(); return;
   }
   if(xmin===xmax)xmax=xmin+1;
@@ -1640,29 +1563,29 @@ function drawChart(){
   ctx.textAlign='right'; ctx.font='10.5px ui-monospace,Menlo,monospace';
   yticks.forEach(function(v){
     var yy=yp(v); if(yy<T-1||yy>T+h+1)return;
-    ctx.strokeStyle='#152134'; ctx.beginPath(); ctx.moveTo(L,yy); ctx.lineTo(L+w,yy); ctx.stroke();
-    ctx.fillStyle='#5f7288'; ctx.fillText(tickFmt(v,ymax-ymin), L-9, yy+3.5);
+    ctx.strokeStyle='#e9e3d5'; ctx.beginPath(); ctx.moveTo(L,yy); ctx.lineTo(L+w,yy); ctx.stroke();
+    ctx.fillStyle='#9a958a'; ctx.fillText(tickFmt(v,ymax-ymin), L-9, yy+3.5);
   });
   ctx.textAlign='center';
   niceTicks(xmin,xmax,6).forEach(function(v){
     if(v<xmin-1e-9||v>xmax+1e-9)return;
     var xx=xp(v);
-    ctx.strokeStyle='#152134'; ctx.beginPath(); ctx.moveTo(xx,T); ctx.lineTo(xx,T+h); ctx.stroke();
-    ctx.fillStyle='#5f7288';
+    ctx.strokeStyle='#e9e3d5'; ctx.beginPath(); ctx.moveTo(xx,T); ctx.lineTo(xx,T+h); ctx.stroke();
+    ctx.fillStyle='#9a958a';
     ctx.fillText(v>=10000? (v/1000).toFixed(1)+'k' : String(Math.round(v)), xx, T+h+18);
   });
-  ctx.fillStyle='#7b8ea9'; ctx.font='11px sans-serif';
+  ctx.fillStyle='#8c877b'; ctx.font='11px sans-serif';
   ctx.fillText('step', L+w/2, T+h+35);
   /* right axis for eval */
   if(ed){
     ctx.textAlign='left'; ctx.font='10.5px ui-monospace,Menlo,monospace';
     [ed.min+(ed.max-ed.min)*0.15, (ed.min+ed.max)/2, ed.max-(ed.max-ed.min)*0.15].forEach(function(v){
       var yy=ey(v);
-      ctx.fillStyle='#8fa4bd'; ctx.fillText(v.toFixed(3), L+w+8, yy+3.5);
-      ctx.strokeStyle='#25384f'; ctx.beginPath(); ctx.moveTo(L+w,yy); ctx.lineTo(L+w+5,yy); ctx.stroke();
+      ctx.fillStyle='#7d8a96'; ctx.fillText(v.toFixed(3), L+w+8, yy+3.5);
+      ctx.strokeStyle='#d8d2c2'; ctx.beginPath(); ctx.moveTo(L+w,yy); ctx.lineTo(L+w+5,yy); ctx.stroke();
     });
     ctx.save(); ctx.translate(L+w+52, T+8); ctx.rotate(-Math.PI/2);
-    ctx.fillStyle='#8fa4bd'; ctx.font='10.5px sans-serif'; ctx.textAlign='right';
+    ctx.fillStyle='#7d8a96'; ctx.font='10.5px sans-serif'; ctx.textAlign='right';
     ctx.fillText('EVAL · dtw_l1', -6, 0); ctx.restore();
   }
 
@@ -1685,8 +1608,8 @@ function drawChart(){
       (r.eval||[]).forEach(function(e){
         var px=xp(e.s), py=ey(e.d);
         ctx.beginPath(); ctx.arc(px,py,3.6,0,6.2832);
-        ctx.fillStyle='#0a1220'; ctx.fill();
-        ctx.strokeStyle='#cfe0f5'; ctx.lineWidth=1.5; ctx.stroke();
+        ctx.fillStyle='#fffefb'; ctx.fill();
+        ctx.strokeStyle='#2f5d80'; ctx.lineWidth=1.5; ctx.stroke();
       });
     }
   });
@@ -1700,9 +1623,9 @@ function buildLegend(){
   var rs=RUNS.filter(function(r){return D.runs[r.id];});
   var ms=METRICS.filter(function(m){return D.metrics[m.k];});
   ms.forEach(function(m){ html+='<span><i style="background:'+m.c+'"></i>'+m.label+'</span>'; });
-  if(D.ev) html+='<span><i class="ev" style="width:10px;height:10px;border-radius:50%;border:2px solid #cfe0f5;background:transparent"></i>EVAL · dtw_l1（右轴）</span>';
+  if(D.ev) html+='<span><i class="ev" style="width:10px;height:10px;border-radius:50%;border:2px solid #2f5d80;background:transparent"></i>EVAL · dtw_l1（右轴）</span>';
   if(rs.length>1){
-    html+='<span style="color:#7b8ea9">线条样式（实线→虚线）依次对应：'+rs.map(function(r){return r.short||r.label;}).join(' / ')+'</span>';
+    html+='<span style="color:#8c877b">线条样式（实线→虚线）依次对应：'+rs.map(function(r){return r.short||r.label;}).join(' / ')+'</span>';
   }
   lg.innerHTML=html;
 }
@@ -1725,7 +1648,7 @@ var hov=null;
       }).filter(Boolean).join(' · ');
       var ev=(r.eval||[]).filter(function(x){return x.s===s;})[0];
       rows+='<div style="margin-top:3px"><b>'+(r.short||r.label)+'</b> <span class="k">step '+s+'</span><br>'+ (vals||'<span class="k">该 step 无指标</span>')
-            + (ev?' · <span style="color:#cfe0f5">dtw '+ev.d.toFixed(4)+'</span>':'') +'</div>';
+            + (ev?' · <span style="color:#2f5d80">dtw '+ev.d.toFixed(4)+'</span>':'') +'</div>';
     });
     hov=nearest;
     drawChart();
@@ -1733,7 +1656,7 @@ var hov=null;
     var ctx=cv.getContext('2d'), dpr=Math.min(2,window.devicePixelRatio||1);
     ctx.setTransform(dpr,0,0,dpr,0,0);
     var xx=CH.xp(nearest);
-    ctx.strokeStyle='#3a5372'; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(xx,CH.T); ctx.lineTo(xx,CH.T+CH.h); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle='#b9b2a2'; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(xx,CH.T); ctx.lineTo(xx,CH.T+CH.h); ctx.stroke(); ctx.setLineDash([]);
     CH.rs.forEach(function(r){
       var bi=0;
       for(var j=0;j<r.steps.length;j++){ if(Math.abs(r.steps[j]-nearest)<Math.abs(r.steps[bi]-nearest)) bi=j; }
@@ -1766,7 +1689,7 @@ function buildTable(){
     var logp=(r.log||'').split(' + ').map(function(x){ return x.replace(/^\.tmp\//,''); }).join(' + ');
     tr.innerHTML='<td><b>'+(r.short||r.label)+'</b></td><td class="n">'+r.steps[0]+' → '+last+'</td><td class="n">'+r.steps.length+'</td>'
       +'<td class="n">'+(key.join(' · ')||'—')+'</td><td class="n">'+(r.has_lr?'✓':'—')+'</td>'
-      +'<td class="n" style="font-size:11.5px;color:#8ba0bf;white-space:normal">'+logp+'<br><span style="color:#5f7288">'+r.updated+'</span></td>'
+      +'<td class="n" style="font-size:11.5px;color:#8c877b;white-space:normal">'+logp+'<br><span style="color:#9a958a">'+r.updated+'</span></td>'
       +'<td>'+status+'</td>';
     tb.appendChild(tr);
   });
@@ -1792,7 +1715,7 @@ function spark(cv,series,opt){
   var pad=(ymax-ymin)*0.12||0.1; ymin-=pad; ymax+=pad;
   var xp=function(v){return L+((v-xmin)/((xmax-xmin)||1))*w;};
   var yp=function(v){return T+h-((v-ymin)/((ymax-ymin)||1))*h;};
-  ctx.strokeStyle='#152134'; ctx.lineWidth=1;
+  ctx.strokeStyle='#e9e3d5'; ctx.lineWidth=1;
   for(var i=0;i<=2;i++){ var yy=T+(i/2)*h; ctx.beginPath(); ctx.moveTo(L,yy); ctx.lineTo(L+w,yy); ctx.stroke(); }
   series.forEach(function(s){
     ctx.strokeStyle=s.c; ctx.lineWidth=1.8; ctx.beginPath();
@@ -1828,27 +1751,27 @@ function drawMinis(){
   var r1=runById('stage1');
   var cv1=document.getElementById('mini1');
   if(r1&&cv1){
-    spark(cv1,[{xs:r1.steps,ys:r1.series.mel,c:'#f0a63f',label:'mel'},
-               {xs:r1.steps,ys:r1.series.stft,c:'#9b8cf0',label:'stft'}]);
+    spark(cv1,[{xs:r1.steps,ys:r1.series.mel,c:'#a2742c',label:'mel'},
+               {xs:r1.steps,ys:r1.series.stft,c:'#6e4e63',label:'stft'}]);
     setNum('m1num','mel '+fmt(r1.series.mel[0])+' → <b>'+fmt(r1.series.mel[r1.series.mel.length-1])+'</b> · stft '+fmt(r1.series.stft[0])+' → '+fmt(r1.series.stft[r1.series.stft.length-1]));
   } else if(cv1){ cv1.parentNode.querySelector('.cap').insertAdjacentHTML('beforebegin','<div class="mnum">无数据</div>'); }
   var r2=runById('stage2'), cv2=document.getElementById('mini2');
   if(r2&&cv2){
-    spark(cv2,[{xs:r2.steps,ys:r2.series.adv,c:'#4dd08a',label:'adv'},
-               {xs:r2.steps,ys:r2.series.d,c:'#7fd7ff',label:'d'}]);
+    spark(cv2,[{xs:r2.steps,ys:r2.series.adv,c:'#4a6b52',label:'adv'},
+               {xs:r2.steps,ys:r2.series.d,c:'#5f7f9c',label:'d'}]);
     setNum('m2num','adv '+Math.min.apply(null,r2.series.adv).toFixed(2)+'–'+Math.max.apply(null,r2.series.adv).toFixed(2)
       +' · d '+Math.min.apply(null,r2.series.d).toFixed(2)+'–'+Math.max.apply(null,r2.series.d).toFixed(2));
   }
   var r3=runById('pr0'), cv3=document.getElementById('mini3');
   if(r3&&cv3&&r3.series.lr){
-    spark(cv3,[{xs:r3.steps,ys:r3.series.lr,c:'#f4f7ff',label:'lr'}]);
+    spark(cv3,[{xs:r3.steps,ys:r3.series.lr,c:'#514c42',label:'lr'}]);
     var lr=r3.series.lr, firstLr=lr[0];
     setNum('m3num','lr 首值 '+firstLr.toExponential(2)+' → 末值 '+lr[lr.length-1].toExponential(2)+'（'+r3.steps[0]+' → '+r3.steps[r3.steps.length-1]+'）');
   }
   var r4=runById('m3'), cv4=document.getElementById('mini4');
   if(r4&&cv4){
-    spark(cv4,[{xs:r4.steps,ys:r4.series.loss,c:'#37d6cf',label:'loss'},
-               {xs:r4.steps,ys:r4.series.dur,c:'#5ad1a8',label:'dur'}]);
+    spark(cv4,[{xs:r4.steps,ys:r4.series.loss,c:'#2f5d80',label:'loss'},
+               {xs:r4.steps,ys:r4.series.dur,c:'#5c6b45',label:'dur'}]);
     setNum('m4num','loss '+fmt(r4.series.loss[0])+' → <b>'+fmt(r4.series.loss[r4.series.loss.length-1])+'</b> · dur '+fmt(r4.series.dur[0])+' → '+fmt(r4.series.dur[r4.series.dur.length-1]));
   }
   $$('.mchart').forEach(bindMini);

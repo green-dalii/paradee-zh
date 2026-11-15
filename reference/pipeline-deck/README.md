@@ -1,0 +1,190 @@
+# pipeline-deck — 项目讲解页（单文件 · 离线 · 零外链）
+
+给**没有语音背景**的读者用的项目讲解 + 可交互训练看板。整页是**一个 HTML 文件**：
+CSS / JS / SVG 全内联，训练曲线数据也内联在页面里，**不需要服务器、不需要联网**。
+
+```bash
+open reference/pipeline-deck/index.html     # macOS；或直接拖进浏览器
+```
+
+## 怎么用
+
+| 操作 | 说明 |
+|---|---|
+| 左侧导航 | 固定章节列表，点击平滑滚动；当前章节高亮 |
+| 顶部细条 | 阅读进度 |
+| 悬停虚线词 | 术语解释（点击跳到「术语表」对应条目） |
+| 悬停图表 | 帧阶梯 / 两半流程 / 流水线 / 时间轴 / 四道门仪表 / 机会地图气泡都带 tooltip |
+| 训练看板 | run 多选、指标开关（14 个）、线性/对数 Y、EVAL 散点（右轴）、悬停十字线读数、汇总表 |
+| 右上「演示模式」 | 一屏一节；← / →（也可 PgUp/PgDn、空格）翻页，Esc 退出 |
+| 打印 | `@media print` 隐藏导航与交互件，每节一页；数字卡片会锁定终值 |
+
+## 章节（18 节）
+
+| # | 章节 | 一句话结论 | 主要图 |
+|---|---|---|---|
+| 01 | 问题：为什么不能上大模型 | 体积 ≤10 MB、纯 CPU 实时、中英混读三条硬约束同时成立 | — |
+| 02 | 教师与学生：为什么是两半 | 82M 教师切成上半身/下半身，学生两半各自对齐 5 个中间量 | 两半 + 5 个中间量流程图 |
+| 03 | 帧阶梯（全项目的钥匙） | 25 ms 时长单位 / 12.5 ms 声码器帧 / 24 kHz 采样；`S=600·F`、`F0=2·Σdur` | 三档时间尺（SVG） |
+| 04 | 数据流水线 | 句源 → CPU 一遍合成 → 分片 → 归并 → G0b → 训练；24,022 行 / 45.46 h / 10.4 GB | 六段管道图（SVG） |
+| 05 | 训练链时间轴 | 四段训练 + 一次导出 ≈8 h；每段都有实测 s/步 | 时间轴（悬停看实测） |
+| 06 | 训练看板（交互） | 7 个 run、690 个 step 点，全部来自训练器 stdout | Canvas 折线 + 汇总表 |
+| 07 | 读数怎么看 | 四条曲线各自讲一件事（含 lr→0 尾巴的发现） | 4 张 sparkline |
+| 08 | 交付物快照 | 8,462,135 B / 7.885M / 6-of-6 PASS / 基准冻结 | 三桶学生 vs 教师条形图 |
+| 09 | 门禁体系 | 五道阶段门 + 四道优化门；G-C 的最小可察觉差是 0.05 | 四个仪表环（悬停看阈值） |
+| 10 | 评测栈：五把尺子 | 每个仪器都有盲区；en CER 是仪器 artifact | — |
+| 11 | 已知上界 | 学生已保 96–97%；zh 天花板 +0.22；"明显提升"只有 +0.05~+0.10 | 三条差距条（SVG） |
+| 12 | 已封死的四条路 | int8 / 接缝正则 / 读音 / 高带平坦度，全部实测为 null 或负 | 灰卡（删除线） |
+| 13 | P-R0 判决 | 峰值 lr 700 步只值 +0.0218，400 步内饱和 → 可动空间 ≈0.02 | UTMOS 轨迹（悬停） |
+| 14 | 唯一有外部证据的方向 | stage-1 目标重渲染：教师自己重渲染也差 log-mel 1.24 | — |
+| 15 | 机会地图 | 六个方向按「体积代价 × 可能增益」摆放，已证否的进灰带 | 象限图（悬停看说明） |
+| 16 | 正在跑：音色 2→3 | 只回答「加第三行会不会拖坏已交付音色」，判据 G-B | 四步状态卡 |
+| 17 | 术语表 | 10 个词，一句话一个 | — |
+| 18 | 如果只记三件事 | 交付是真的 / 差距很窄 / 下一注押「换目标」 | — |
+
+图合计 **9 张**（6 张主图 + 3 张条形/轨迹图），全部 inline SVG 或 Canvas 手绘，无图片文件。
+
+## 数字出处（每一处页内都标了上标，这里是文件级索引）
+
+| 页内标注 | 仓库内文件 | 用到的内容 |
+|---|---|---|
+| `README 首段` | `README.md` | 一句话定位、8.46 MB / 7.885M / 端侧实时 |
+| `ROADMAP §0/§2/§3/§4/§5/§7.1/§7.2/§7.3/§8` | `ROADMAP.md` | 验收门实测值、决策 D1–D7、四道优化门、第二波估价、实测常数（吞吐/时长/磁盘/s 每步/内存） |
+| `AGENTS §2/§5.0/§6/§6.2/§6.3` | `AGENTS.md` | 13 条硬约束、脚本清单、已知坑、门禁工程原则、语速门口径 |
+| `pipeline-anatomy §1–§10` | `reference/research/pipeline-anatomy.md` | 6 段数据流、三档帧率常数、参数预算、接缝、杠杆清单与象限图 |
+| `stage1-plan §1/§3/§6` | `reference/research/stage1-target-rerender-plan.md` | 目标不可达性（教师自己差 1.24）、方案 A/B/C、判据 P-A~P-E |
+| `plateau §2/§8/§9` | `reference/research/plateau-vs-local-minimum.md` | lr 调度审计、P-R0 读数（+0.0218 / 400 步饱和）、保留率 96–97% |
+| `adversarial-budget §3/§9/§10` | `reference/research/adversarial-budget.md` | GAN 1k→3k 的 +0.0677 / +0.0450、教师 zh 3.9337 / en 4.5233 |
+| `quantization-audit §1/§3/§4` | `reference/research/quantization-audit.md` | Δ UTMOS −0.013/+0.002、噪声地板 ±0.011、246/400 时长漂移、QAT NO-GO |
+| `high-band-deficit §2/§3/§5` | `reference/research/high-band-deficit.md` | 0.3109/0.3107/0.3107、`--flat-weight 8` 的 0.1940、为什么训不动 |
+| `caveats §1/§3/§7/§8/§9` | `reference/research/measurement-caveats.md` | 声调三套口径、DTW 可比性、en CER 仪器 artifact、单句 σ 0.036 / 极差 0.379 |
+| `voice-expansion §2/§3/§4/§6.1/§7` | `reference/research/voice-expansion.md` | `zf_023` 选型、3,500 行 / 6.12 h / 1.39 GB / 38 min、占位行 138 张量全等、G-B 判据 |
+| `reading-prize` / `ROADMAP §7.2 R8` | `reference/research/reading-prize.md` | 读音通道上界 0.15–0.18 pp、`为` 占 98% |
+| `why-cs-beats-teacher` | `reference/research/why-cs-beats-teacher.md` | 混读优势 100% 来自解码器 |
+| `baseline/v1.0_manifest.json` | `baseline/v1.0_manifest.json` | 8,462,135 B、7,885,000 参数、G1/G2/G3 指标、6/6 PASS |
+| `ROADMAP §8`（表格内） | `ROADMAP.md` §8 | 24k 音频 45.46 h（zh 23.27 / en 16.37 / cs 5.82）、10.4 GB、每步耗时 |
+
+口径提醒（页内也写了）：**UTMOS 单句不可比**（人耳听不出随机激励差异，均值地板 ±0.011）；
+**DTW 只在本栈内可比**；**en CER 14.38% 是仪器 artifact**；**声调三套数必须一起报**。
+
+## 训练看板：每张图来自哪个日志
+
+| run（页面上的名字） | 日志 / 数据源 | 解析到 | 点数 | 键 |
+|---|---|---|---|---|
+| 文本端 M3 | `.tmp/logs/m3_train.log` | step 2050 → 8000 | 120 | loss / dur / f0 / n / asr |
+| stage1 谱损失 | `.tmp/logs/m4_stage1.log` | 50 → 20000 | 400 | loss / mel / stft / harm / mod |
+| stage2 GAN | `.tmp/logs/m4_stage2.log` | 50 → 3000 | 60 | + adv / fm / d |
+| G1 延长 3k→6k | `.tmp/logs/g1_gan3.log` + `.tmp/logs/g1_gan3b.log` | 3050 → 6000 | 60 | 同 GAN |
+| flat 探针 | `.tmp/logs/g1_flatb.log` | 3050 → 3400 | 8 | + flat |
+| P-R0 峰值 lr | `.tmp/bench/pr/pr0_train.log` | 6050 → 6800 | 16 | 同 GAN + **lr** |
+| 音色 v3（训练中） | `.tmp/bench/voice3/train_v3_stdout.log` | 50 → 1300（建档时） | 26 | loss / dur / f0 / n / asr |
+
+EVAL 散点来自同一批日志里的 `EVAL {...}` 行（`step` + `dtw_l1`），以及 `checkpoints/*/log.jsonl`
+（后者是同一批数字的持久化副本）。**EVAL 只有 8 句**，页面上明确写着它只能当"没崩"的体检。
+
+解析规则（与生成脚本一致）：
+
+1. 只认两类行：`step ` 开头（每 50 步一行）与 `EVAL ` 开头。
+2. `step` 行按 token 对解析：白名单键 `loss mel stft adv fm d harm mod flat dur f0 n asr`，特例 `step`（整数）、`lr`（科学计数），`3.18s/step` 这类尾缀丢弃。
+3. 同一 step 出现多次（G1 两段日志接缝处）→ 按 step 去重后排序。
+4. 每个 run 下采样到 **≤1200 点**（等步长抽稀 + 保留末点）；本次最大 400 点，未触发抽稀。
+5. 日志缺失或为空 → 该 run 标 `无数据`，不画曲线（不补造数据）。
+6. 页面上的「数据快照」= 生成时刻；`训练中` 的 run 是**解析时刻**的快照，不会自动刷新。
+
+## 刷新看板数据（重新生成）
+
+日志是**只读**的；下面这段只重写 `index.html` 里 `<script id="runs-data">` 的内容，不动其它文件。
+
+```bash
+cd /Users/greener/project/paradee-zh
+python3 - <<'PY'
+import re,json,os,time
+os.chdir('/Users/greener/project/paradee-zh')
+KEYS=('loss','mel','stft','adv','fm','d','harm','mod','flat','dur','f0','n','asr')
+def fnum(t):
+    try: return float(t)
+    except: return None
+def parse(paths):
+    rows=[];evals=[]
+    for p in paths:
+        if not (os.path.exists(p) and os.path.getsize(p)): continue
+        for line in open(p,encoding='utf-8',errors='replace'):
+            if line.startswith('step '):
+                d={};parts=line.split();i=0
+                while i<len(parts):
+                    t=parts[i]
+                    if t=='step' and i+1<len(parts):
+                        try: d['step']=int(parts[i+1])
+                        except: pass
+                        i+=2
+                    elif t=='lr' and i+1<len(parts):
+                        v=fnum(parts[i+1]);  i+=2
+                        if v is not None: d['lr']=v
+                    elif t in KEYS and i+1<len(parts):
+                        v=fnum(parts[i+1]); i+=2
+                        if v is not None: d[t]=v
+                    else: i+=1
+                if 'step' in d: rows.append(d)
+            elif line.startswith('EVAL '):
+                try: e=json.loads(line[5:])
+                except: continue
+                if 'step' in e and 'dtw_l1' in e: evals.append({'s':e['step'],'d':e['dtw_l1']})
+    seen={}
+    for d in rows: seen[d['step']]=d
+    rows=sorted(seen.values(),key=lambda d:d['step'])
+    if len(rows)>1200:
+        k=max(1,len(rows)//1200); rows=sorted({d['step']:d for d in rows[::k]+[rows[-1]]}.values(),key=lambda d:d['step'])
+    steps=[d['step'] for d in rows]
+    series={}
+    for key in sorted({k for d in rows for k in d if k!='step'}):
+        series[key]=[None if d.get(key) is None else float(f"{d[key]:.4g}" if key=='lr' else f"{d[key]:.5g}") for d in rows]
+    ev={};[ev.setdefault(e['s'],e) for e in evals]
+    return steps,series,[ev[k] for k in sorted(ev)]
+
+RUNS=[('m3','文本端 M3（8,000 步）','文本端 M3',['.tmp/logs/m3_train.log'],'done'),
+      ('stage1','解码器 stage1 谱损失（20k 步）','stage1 谱损失',['.tmp/logs/m4_stage1.log'],'done'),
+      ('stage2','解码器 stage2 GAN（3,000 步）','stage2 GAN',['.tmp/logs/m4_stage2.log'],'done'),
+      ('g1','G1 对抗延长（3k→6k）','G1 延长 3k→6k',['.tmp/logs/g1_gan3.log','.tmp/logs/g1_gan3b.log'],'done'),
+      ('flat','高带 flat 探针（--flat-weight 8）','flat 探针',['.tmp/logs/g1_flatb.log'],'done'),
+      ('pr0','P-R0 峰值 lr 重加热（6k→6.8k）','P-R0 峰值 lr',['.tmp/bench/pr/pr0_train.log'],'done'),
+      ('v3','音色 v3（3 音色，2,500 步）','音色 v3（训练中）',['.tmp/bench/voice3/train_v3_stdout.log'],'running')]
+out=[];total=0
+for rid,label,short,paths,status in RUNS:
+    steps,series,ev=parse(paths)
+    mt=max([os.path.getmtime(p) for p in paths if os.path.exists(p)] or [time.time()])
+    total+=len(steps)
+    out.append({'id':rid,'label':label,'short':short,'log':' + '.join(paths),'status':status if steps else 'nodata',
+                'steps':steps,'series':series,'eval':ev,'has_lr':'lr' in series,
+                'updated':time.strftime('%m-%d %H:%M',time.localtime(mt)),'last_step':steps[-1] if steps else 0})
+payload=json.dumps({'meta':{'built':time.strftime('%Y-%m-%d %H:%M'),'points':total},'runs':out},
+                   ensure_ascii=False,separators=(',',':'))
+p='reference/pipeline-deck/index.html'
+s=open(p,encoding='utf-8').read()
+s=re.sub(r'(<script type="application/json" id="runs-data">)[\s\S]*?(</script>)',
+         lambda m: m.group(1)+payload+m.group(2), s, count=1)
+open(p,'w',encoding='utf-8').write(s)
+print('runs=%d points=%d json=%d bytes' % (len(out),total,len(payload.encode())))
+PY
+```
+
+跑完刷新浏览器即可；`训练中` 的 run 会前进到新解析到的 step。
+
+## 自检
+
+```bash
+grep -c 'https\?://' reference/pipeline-deck/index.html   # 必须 0
+wc -c reference/pipeline-deck/index.html                  # 单文件大小
+```
+
+约束：单文件、离线、零外链、无 web font、无外链图片；图表全部 inline SVG / Canvas；
+颜色语义固定（青 = 质量、橙 = 体积、紫 = 方向、灰 = 已证否），深色底。
+
+## 这个目录里有什么
+
+```
+reference/pipeline-deck/
+├── index.html   # 全部内容（含内联曲线数据）
+└── README.md    # 本文件
+```
+
+不改动仓库任何其它文件；不跑训练/评测；不写 `out/ data/ checkpoints/`。

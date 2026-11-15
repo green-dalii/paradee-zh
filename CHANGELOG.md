@@ -28,6 +28,20 @@
 4. **唯一有外部证据的突破方向**：stage-1 目标重渲染（TiTL）——计划与判据已预注册，**尚未开跑**。
 5. **一条旧结论被推翻**：「对抗 3k 已饱和」不成立——3k→6k 那段的 lr 是 **1e-4 → 0**（末 1000 步 ≤1.3e-5），见 `fix（学习率调度审计）` 与 [plateau §8](reference/research/plateau-vs-local-minimum.md#schedule-audit)。
 
+### eval（P4 确定性 = 7/7 过门、交付验收 6/6；音色最小验证 G-B = PASS，2026-11-15 14:50）
+- **P4（确定性推理）完成**：噪声进图（第 4 个输入）+ 运行时 seed 化噪声，**同一输入两次逐字节相同**
+  （同 session / 双 session / 双独立进程三次 sha256 = `803622a0…`；v1.0 对照 `max|dw|` 0.137–0.176）。
+  实现选了"单趟"：实测 ORT **不按请求剪枝**（全输出 192.5 ms vs 只要 durations 179.5 ms）→ 两趟会 1.93×/段，故运行时按 token 数给足噪声、
+  图内 `Slice(Tile(noise))` 适配到 `S = 600·Σdurations`。否决图内 PRNG（会把 iid 正态换成别的分布，违反"不得改生成器数学"）。
+  **数学没变**：新图 vs 老图喂同一噪声 `max|Δ| = 0.0`（247,800 样本）。**体积 8,462,409 B = +274 B**；**TTFC 135.4→132.4 ms（不变）**；
+  `verify_artifact.sh`（空载、`models/cand_p4` + v1.0 config）**6/6 PASS**：G4 27 句、G2P 一致、金句 CER **4.53 %**、
+  RTF **1T 35.1× / 2T 52.0×**。风险：逐位一致限定"同产物 + 同 ORT 构建 + 同线程数"（默认 1 线程）；默认 seed 的抽签恰好是 7 个里最低之一（均值差 −0.0021，非缺陷）。
+- **音色最小验证 G-B = PASS**（[voice-expansion §6](reference/research/voice-expansion.md)）：`zf_023` 语料 3,500 行 / 6.12 h / G0b 零问题；
+  3 音色文本端 2,500 步（`VOICE_PROBE` 证明 row2 独立接通、三行都有梯度）；同夜成对 100 句/桶 + 4,000 次配对 bootstrap：
+  zh **+0.0132 / −0.01 pp**、en +0.0042 / −1.15 pp（仪器 artifact）、**cs −0.0144 / +0.79 pp（不显著，11 好转 vs 21 变差 = 弱负）** → 无桶触发完整 G-B 规则 → **PASS**。
+  **自我更正**：`eval_v3.sh` 初版规则漏了"配对显著"，先打印过 `FAIL(cs)`；按 ROADMAP **原有**规则复核为 PASS，并补 `gb_significance.py`。
+  **未回答**：新音色自己的听感（解码器 row2 是占位）→ 需 ≈3.5 h 解码器重训，**暂不投入**，待用户决定。
+
 ### research（决策 10 = B 已落盘；E1 相位损失**不冗余且与幅度谱损失对着干**，2026-11-15 13:45）
 - **用户 13:31 批准选项 B**（[beyond-plateau-levers §6.5](reference/research/beyond-plateau-levers.md)）：**门一个字不改**，
   但对「G-B 过 + G-C 未过 + 机制读数移动 ≥5 %」的候选开一条**盲测人耳**通道：zh/en/cs = 8/6/6 = **20 对**、每对随机 a/b、强制二选一；
