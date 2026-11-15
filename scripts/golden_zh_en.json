@@ -160,6 +160,16 @@
    "id": "zh_symbol_math",
    "voice": "zh",
    "text": "3×5 等于 15，增长 ≥ 20%。"
+  },
+  {
+   "id": "en_currency",
+   "voice": "en",
+   "text": "The global cost is estimated at $ 7 billion."
+  },
+  {
+   "id": "en_range",
+   "voice": "en",
+   "text": "The renovation ran from 2013 - 2015 and cost C $ 829 million."
   }
  ]
 }

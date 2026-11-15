@@ -35,7 +35,7 @@ def train_time_phonemes(text, lang):
                       en_callable=lambda t: en.g2p(t)[0])
     else:
         p = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M", device="cpu")
-    ps, _ = p.g2p(normalize_text(text))   # same pre-normalisation the runtime applies (paradee_zh.normalize_text)
+    ps, _ = p.g2p(normalize_text(text, lang))   # same pre-normalisation the runtime applies (paradee_zh.normalize_text)
     return ps
 
 

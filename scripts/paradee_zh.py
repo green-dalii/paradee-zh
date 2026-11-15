@@ -132,8 +132,18 @@ def _digit_by_digit(m):
     return "".join(_CN_DIGIT[int(c)] for c in m.group(0) if c.isdigit())
 
 
-def normalize_text(text):
-    """Rewrite the patterns above into what the G2P reads correctly; everything else is untouched."""
+def normalize_text(text, lang="zh"):
+    """Rewrite the patterns above into what the G2P reads correctly; everything else is untouched.
+
+    `lang` gates the rules: every rewrite below emits MANDARIN characters (元 / 到 / 负 / 点),
+    so applying it to English text corrupts it -- "$ 31 million" became "31美元 million", and
+    "2013 - 2015" became "2013到2015" (24/8,000 sentences = 0.30% of the en bucket). The English
+    G2P (misaki) already reads currency and ranges correctly, so non-zh callers must pass their
+    language and get the text back verbatim. Default stays "zh" so old call sites are unchanged.
+    """
+    lk = str(lang).lower()
+    if not (lk.startswith("zh") or lk in ("z", "cmn")):
+        return text
     if (not any(c in text for c in "¥￥$€£") and "," not in text and not _ISO_DATE.search(text)
             and not _SYMBOLS_RE.search(text) and not _PHONE_GROUPS.search(text)
             and not _LONG_DIGITS.search(text) and not re.search(r"\d\s*[-–—]\s*\d", text)
@@ -248,7 +258,7 @@ class ParadeeZhEn:
         return tag or "en-us"
 
     def phonemize(self, text, voice):
-        ps, tokens = self.g2p(voice)(normalize_text(text))
+        ps, tokens = self.g2p(voice)(normalize_text(text, self.voice_lang(voice)))
         self.assert_vocab(ps, text)
         return ps, tokens
 

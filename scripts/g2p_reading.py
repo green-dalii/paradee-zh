@@ -18,9 +18,12 @@ What it does NOT do: it never touches the boundary channel (`/`), the phoneme in
 number of phones.  `--selftest` asserts that contract against the unrevised G2P.
 
 Where it is applied: `scripts/paradee_zh.py` (deployment runtime) only when
-`PARADEE_ZH_READING_REV=1`; and `scripts/gen_teacher_multi.py --reading-rev` for a future corpus
-rebuild.  Training corpora and the shipped artifact keep the current behaviour until an end-to-end
-A/B says otherwise (Tier 1 gate in reference/research/optimization-plan.md §4 R8).
+`PARADEE_ZH_READING_REV=1`.  There is NO `--reading-rev` switch in `scripts/gen_teacher_multi.py`
+(this docstring used to claim one existed; it does not, and an earlier doc said the generator took it).
+Training corpora and the shipped artifact keep the current behaviour until an end-to-end A/B says
+otherwise (Tier 1 gate in reference/research/optimization-plan.md §4 R8) -- and R8 is closed: the
+whole-corpus upper bound is 0.15-0.18 pp and 67% of the wrong readings are structurally unreachable,
+so corpus rebuilds must NOT quietly enable this layer.
 
 usage:
   python scripts/g2p_reading.py --selftest

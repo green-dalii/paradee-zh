@@ -175,8 +175,10 @@ def make_g2p(A):
     # while the shipped runtime reads "268000", i.e. train/deploy divergence on exactly the patterns the
     # normaliser fixed. NOTE: the shipped 24,022-row corpus predates this line, so ~0.5% of rows carry
     # the old reading until the affected sentences are re-synthesised.
+    # `lang=A.lang` is load-bearing: those rewrites emit Mandarin characters (元/到/负), so the English
+    # bucket must NOT be normalised ("$ 31 million" -> "31美元 million", "2013 - 2015" -> "2013到2015").
     import paradee_zh
-    return (lambda text: pipe.g2p(paradee_zh.normalize_text(text))[0]), model, ref
+    return (lambda text: pipe.g2p(paradee_zh.normalize_text(text, A.lang))[0]), model, ref
 
 
 def speed_for(len_ps):

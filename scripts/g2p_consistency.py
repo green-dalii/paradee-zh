@@ -143,8 +143,11 @@ class PathA:
         import paradee_zh
         raw = self._pipes[key].g2p          # KPipeline.g2p == the misaki G2P callable itself
         # the deploy path runs normalize_text() before the G2P, so the training-time side must too,
-        # otherwise this gate would compare raw-vs-normalised text on the currency/ISO fixtures
-        return lambda t: raw(paradee_zh.normalize_text(t))
+        # otherwise this gate would compare raw-vs-normalised text on the currency/ISO fixtures.
+        # Pass the bucket language: the rewrites emit Mandarin characters, so the en bucket must be
+        # left alone (otherwise "$ 31 million" -> "31美元 million" on both sides and the gate passes
+        # while the runtime audio is wrong).
+        return lambda t: raw(paradee_zh.normalize_text(t, b["lang"]))
 
 
 # -------------------------------------------------------------------------- path B (deploy)

@@ -6,6 +6,10 @@
 #   stage 1: 20,000 steps, spectrogram + fine-STFT + harmonicity + modulation losses (upstream v1.1 recipe)
 #   stage 2: 10,000 steps adversarial (--gan --mel-weight 3 --bs 8, logit normalisation of the spec loss)
 #
+# WARNING for voice swaps: this script hardcodes --tag _zh_en / --init-from checkpoints/vh_zh_en/last.pt,
+# so running it for a NEW teacher voice OVERWRITES the delivered v1.0 decoder checkpoints. Use
+# scripts/run_v11_chain.sh (namespaced by TAG) instead, or copy the two commands below and change the tag.
+#
 # Memory: `load_rows` keeps audio (76%) + t_en for all 24k rows = ~9.1 GiB resident. That is fine alone on
 # this 32 GB machine and fatal next to anything else, so refuse to start when free memory is low.
 #
