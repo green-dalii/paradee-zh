@@ -145,6 +145,52 @@ p{margin:12px 0}
 .gate .gs{font-size:11px;color:var(--ink3);margin-top:3px}
 /* ---------- quadrant ---------- */
 .qwrap svg text{font-family:inherit}
+/* ---------- status strip ---------- */
+.statusline{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 4px}
+.statusline .s{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:9px 13px;
+  font-size:13.5px;color:var(--ink2);box-shadow:var(--shadow)}
+.statusline .s b{color:var(--ink)}
+.statusline .s.cur{border-color:var(--plum);background:var(--plum-soft)}
+.statusline .s .k2{color:var(--ink4);font-size:11.5px;display:block;margin-top:2px}
+/* ---------- progress ---------- */
+.prow{margin:15px 0}
+.prow .pl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13.5px;color:var(--ink2)}
+.prow .pl b{color:var(--ink)}
+.prow .pl .v{font-variant-numeric:tabular-nums;color:var(--ink3);font-size:12.5px;white-space:nowrap}
+.prog{height:10px;border-radius:5px;background:var(--wash2);overflow:hidden;margin-top:7px}
+.prog i{display:block;height:100%;border-radius:5px;background:var(--plum)}
+.prog i.cy{background:var(--blue)} .prog i.am{background:var(--ochre)}
+.prog i.ok{background:var(--olive)} .prog i.dd{background:#9c968a}
+.prog i.range{background:repeating-linear-gradient(135deg,#e9e2e7 0 5px,#f4eff2 5px 10px);border-right:2px solid var(--plum)}
+.prog.unk{background:repeating-linear-gradient(135deg,var(--wash2) 0 6px,var(--wash) 6px 12px)}
+.prog .rel{position:relative}
+/* ---------- timeline ---------- */
+.tl{list-style:none;border-left:2px solid var(--rule2);margin:26px 0 4px;padding:0}
+.tl li{position:relative;padding:0 0 20px 26px}
+.tl li:before{content:"";position:absolute;left:-7px;top:7px;width:12px;height:12px;border-radius:50%;
+  background:var(--surface);border:2px solid var(--blue)}
+.tl li.now:before{background:var(--plum);border-color:var(--plum);box-shadow:0 0 0 4px var(--plum-soft)}
+.tl li.next:before{border-color:var(--ink4);border-style:dashed;background:transparent}
+.tl li.para:before{border-color:var(--ochre);background:var(--ochre-soft)}
+.tl .t{font-size:11.5px;letter-spacing:.06em;color:var(--ink3);font-variant-numeric:tabular-nums}
+.tl h4{font-size:15.5px;font-weight:700;margin:2px 0 4px}
+.tl p{font-size:14px;color:var(--ink2);margin:0}
+/* ---------- stacked budget bar ---------- */
+.bar2{display:flex;height:30px;border-radius:5px;overflow:hidden;margin:16px 0 8px;border:1px solid var(--rule2);background:var(--wash)}
+.bar2 span{display:flex;align-items:center;justify-content:center;height:100%;font-size:11.5px;
+  color:#fffefb;font-weight:700;font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap}
+.blg{display:flex;flex-wrap:wrap;gap:16px;font-size:12.5px;color:var(--ink2);margin-top:6px}
+.blg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+/* ---------- verdict pills ---------- */
+.pill{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.06em;padding:3px 10px;border-radius:3px;
+  border:1px solid;white-space:nowrap}
+.pill.close{color:#8f3c2e;border-color:#e0c6c0;background:#f8ece9}
+.pill.nogo{color:#8f3c2e;border-color:#e0c6c0;background:#f8ece9}
+.pill.unres{color:#7a5a26;border-color:#e3d6b8;background:#f8f2e3}
+.pill.go{color:#3d6046;border-color:#c3d2c6;background:#eef3ee}
+.tbl td.v{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl td.v.up{color:#3d6046}
+.tbl td.v.dn{color:#8f3c2e}
 /* ---------- present mode ---------- */
 body.present{padding-left:0}
 body.present #nav{display:none}
@@ -201,19 +247,26 @@ body.present #pnav{display:flex}
   <a href="#gates">门禁体系</a>
   <a href="#eval">评测栈：五把尺子</a>
   <a href="#ceiling">已知上界</a>
-  <a href="#dead">已封死的四条路</a>
+  <a href="#dead">已封死的路（不要重做）</a>
   <a href="#pr0">P-R0 判决</a>
+
+  <div class="grp">今晚 · 11-15 夜 → 11-16 凌晨</div>
+  <a href="#night">夜链时间线</a>
+  <a href="#v11">v1.1 进度看板</a>
+  <a href="#e2">E2 判决（相对判别 + R1）</a>
+  <a href="#p2">P2 判决（静音整形）</a>
+  <a href="#harm">谐波缺口：证据冲突</a>
+  <a href="#s1b">TiTL 拆账 → S1b</a>
 
   <div class="grp">方向</div>
   <a href="#rerender">唯一有外部证据的方向</a>
   <a href="#map">机会地图</a>
-  <a href="#running">正在跑：音色 2→3</a>
 
   <div class="grp">参考</div>
   <a href="#terms">术语表</a>
   <a href="#takeaway">如果只记三件事</a>
 
-  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span></div>
+  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 00:40（夜链）</div>
 </nav>
 
 <button id="pmode" title="切换演示模式（一屏一节，←/→ 翻页；Esc 退出）">演示模式</button>
@@ -222,7 +275,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ HERO ============ -->
 <section class="sec" id="top">
-  <div class="kicker">项目讲解 · 面向没有语音背景的读者 <b>· 18 分钟</b></div>
+  <div class="kicker">项目讲解 · 面向没有语音背景的读者 <b>· 24 分钟</b></div>
   <h1>把 82M 教师蒸馏成<br><span style="color:var(--blue)">8M 中英双语</span> TTS</h1>
   <p class="lead">Paradee-zh：在本机（Apple M1 Pro / 32 GB）用 Paradee 的「两半解耦」蒸馏，把 Kokoro 系教师蒸馏成
     <b>8M 参数、int8 单文件 8.46 MB、中英双语（含句内混读）</b>的端侧 TTS。<sup class="s">README 首段</sup></p>
@@ -258,6 +311,15 @@ body.present #pnav{display:flex}
     <div class="card"><h3><span class="dot vi"></span>句内中英混读</h3>
       <p>英文词召回 <b>0.8067</b>，教师 0.7667；cs CER 5.41%（教师 7.04%）<sup class="s">ROADMAP §4 G3</sup></p></div>
   </div>
+  <div class="statusline">
+    <div class="s"><b>v1.0 已交付并冻结</b> · 8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>
+      <span class="k2">不许原地覆盖；新候选一律同批对比</span></div>
+    <div class="s cur"><b>v1.1 正在跑</b> · 主音色 zf_002 → zf_023 · 配置 <span class="mono">["af_heart","zf_023"]</span>
+      <span class="k2">M2 语料 6,000 / 16,000 行（00:40）· 吞吐 1.2–2.0 行/秒 · ETA ≈02:45</span></div>
+    <div class="s"><b>今晚三个结论</b> · E2 <span class="pill close">CLOSE</span> · P2 <span class="pill nogo">NO-GO</span> · 谐波缺口 <span class="pill unres">UNRESOLVED</span>
+      <span class="k2">下一个实验已定：S1b 谱损失 warm restart 20k（1.85 h）</span></div>
+  </div>
+
   <p style="color:var(--ink3);font-size:13.5px;margin-top:18px">↓ 往下滚动；左侧章节可点击跳转。带虚线的词是术语，悬停有解释。</p>
 </section>
 
@@ -707,6 +769,10 @@ body.present #pnav{display:flex}
     </div>
     <p class="hintline" id="snapnote"></p>
   </div>
+
+  <p class="hintline">状态提醒（2026-11-16 00:40）：看板是<b>训练曲线</b>的快照，v1.1 主线还停在语料阶段（M2），所以这里<b>没有</b> v1.1 的曲线可看；
+    标着「训练中」的 v3 是早前 +1 音色的文本端试水，快照停在 11-15 14:06，已由 v1.1 主线取代——
+    它的读数是解析时刻的快照，不要当成当前状态。<sup class="s">§15 v1.1 进度看板</sup></p>
 </section>
 
 <!-- ============ 读数怎么看 ============ -->
@@ -909,8 +975,9 @@ body.present #pnav{display:flex}
 <!-- ============ 死路 ============ -->
 <section class="sec reveal" id="dead">
   <div class="kicker">12 · 负结果</div>
-  <h2>已封死的四条路（各有实测）</h2>
-  <p class="lead">这四条都不是"没试"——每条都先写了预注册判据、跑完、再判死。它们的共同点是：<b>都在噪声地板或负收益这一侧</b>。
+  <h2>已封死的路：13 条「不要重做」清单</h2>
+  <p class="lead">这些方向的共同点是：<b>都在噪声地板或负收益这一侧</b>，或者判据本身不合法。下面先展开四条最贵的（每条都写了预注册判据、跑完再判死），
+    再给一份完整的封死清单——<b>带状态标记</b>：哪条有实测、哪条只是"未跑 / 待复核"、哪条降级成了 UNKNOWN。
     能一眼看出"此路不通"，本身就是这个项目最贵的资产。</p>
 
   <div class="cards c2">
@@ -926,6 +993,8 @@ body.present #pnav{display:flex}
       <div class="big">cs CER +1.72 pp</div>
       <p>在文本端加特征一阶/二阶统计正则修"接缝"：正确化文本端后 UTMOS <b>−0.04 / −0.01</b>、cs CER <b>+1.72 pp</b>。
         既抢不到 G-C，还破了 G-B。这是"唯一没试过的接缝修法"，试完就没了。<sup class="s">ROADMAP §7.2 D2</sup></p>
+      <p class="hintline" style="margin-top:8px">⚠️ 2026-11-16 复核：本卡数字来自早期日志，<b>仓库中找不到对应实验产物</b> → 该行状态降级为
+        <span class="tag grey">未跑 / 待复核</span>，在补齐产物前不要把它当"已实测封死"的依据。</p>
     </div>
     <div class="card dead">
       <h3><span class="dot dd"></span>③ 读音通道（含学习式消歧器） → 上界 0.15–0.18 pp</h3>
@@ -943,7 +1012,55 @@ body.present #pnav{display:flex}
     </div>
   </div>
 
-  <p class="lead" style="margin-top:24px">还有一条不在图里：<b>解码器短程再训</b>（stage 3 与实验 R2）两次都 REJECT——DTW +5.0%、UTMOS(en) 4.369→3.513。
+  <h3 style="font-size:17px;margin:34px 0 2px">完整封死清单：13 条「不要重做」</h3>
+  <p class="hintline" style="margin:6px 0 0">状态列决定这条结论有多硬：<span class="tag ok">有实测</span> 可以直接引；
+    <span class="tag grey">未跑 / 待复核</span> 表示仓库里没有实验产物；<span class="tag grey">UNKNOWN</span> 表示既不能证实也不能证伪。</p>
+  <table class="tbl">
+    <thead><tr><th style="width:24%">方向</th><th>读数 / 为什么封死</th><th style="width:14%">状态</th><th style="width:8%">详见</th></tr></thead>
+    <tbody>
+      <tr><td><b>int8 量化 / QAT</b></td>
+        <td class="n">Δ UTMOS zh −0.013 / en +0.002，测量地板 ±0.011；权重相对误差 1.1e−4 → 已到噪声地板；17 种配置最好一档只值 en +0.021</td>
+        <td><span class="tag ok">有实测</span></td><td>§12 ①</td></tr>
+      <tr><td><b>读音通道</b>（含学习式消歧器）</td>
+        <td class="n">全语料折算上界仅 <b>0.15–0.18 pp</b>；<span class="mono">为</span> 一字占 98%，67% 的错音结构上够不着（无短语覆盖）</td>
+        <td><span class="tag ok">有实测</span></td><td>§12 ③</td></tr>
+      <tr><td><b>对抗延长</b>（3k→6k）</td>
+        <td class="n">延长段 lr 1e-4→0（末 1000 步 ≤1.3e-5）→ <b>判据不合法</b>：「加预算无收益」曾被误读成饱和</td>
+        <td><span class="tag ok">有实测（调度审计）</span></td><td>§13</td></tr>
+      <tr><td><b>峰值 lr 重热</b>（P-R0）</td>
+        <td class="n">峰值 lr 2e-4 上 700 步：zh <b>+0.0218</b> / en +0.0116 / cs −0.0027；400 步内饱和 → 可动上限 <b>≈0.02 &lt; G-C 的 0.05</b></td>
+        <td><span class="tag ok">有实测</span></td><td>§13</td></tr>
+      <tr><td><b>相位损失</b></td>
+        <td class="n">无法证实也无法证伪 → 降级为 <b>UNKNOWN</b>；在裁决前不占预算、不作依据</td>
+        <td><span class="tag grey">UNKNOWN</span></td><td>—</td></tr>
+      <tr><td><b>片段加长</b></td>
+        <td class="n">早期结论即判封死；本页没有它的独立读数（未复算）——引用时写「历史结论」</td>
+        <td><span class="tag grey">历史结论</span></td><td>—</td></tr>
+      <tr><td><b>flat 损失</b>（高带平坦度）</td>
+        <td class="n">0.3109 / 0.3107 / 0.3107 在 GAN 1k/2k/3k 一个数都没动；<span class="mono">--flat-weight 8</span> 训 400 步，训练目标值本身仍 0.1940</td>
+        <td><span class="tag ok">有实测</span></td><td>§12 ④</td></tr>
+      <tr><td><b>接缝统计正则</b>（旧 P3）</td>
+        <td class="n">仓库中<b>没有对应实验产物</b> → 状态为「未跑 / 待复核」；早期日志里的 −0.04 / +1.72 pp <b>暂不可引用</b></td>
+        <td><span class="tag grey">未跑 / 待复核</span></td><td>§12 ②</td></tr>
+      <tr><td><b>只训 style 行换音色</b></td>
+        <td class="n">CAM++ <b>0.754</b> vs 硬门 <b>0.90</b>（v1.0 对 zf_002 是 0.974）→ 只换行不改网络的捷径已否证</td>
+        <td><span class="tag ok">有实测</span></td><td>§15</td></tr>
+      <tr><td><b>解码器适配学生特征</b>（stage3 / R2）</td>
+        <td class="n">DTW 1.0748→1.0982、UTMOS(en) 4.1975（门 4.20）、cs CER +1.16 pp；stage3 与 R2 两次独立 REJECT</td>
+        <td><span class="tag ok">有实测</span></td><td>§12 末</td></tr>
+      <tr><td><b>P2 静音整形</b></td>
+        <td class="n">段落时长 −8.7%，但配对 UTMOS <b>−0.0398</b>（zh −0.0606 / en −0.0107 / cs −0.0481；511/600 变差；地板 ±0.011）</td>
+        <td><span class="tag ok">有实测</span></td><td>§17</td></tr>
+      <tr><td><b>判据器改动</b>（E2 相对判别 + R1）</td>
+        <td class="n">G-C FAIL、G-B 护栏 FAIL → <span class="pill close">CLOSE</span>；<b>不得再叠判别器改动</b></td>
+        <td><span class="tag ok">有实测</span></td><td>§16</td></tr>
+      <tr><td><b>解码器通道加宽</b>（G 80→160）</td>
+        <td class="n">实测 <b>+21.5% decoder FLOP</b> → NO-GO：加宽换不来可测增益，还吃体积与 RTF</td>
+        <td><span class="tag ok">有实测</span></td><td>§18</td></tr>
+    </tbody>
+  </table>
+
+  <p class="lead" style="margin-top:24px">列表之外还有一条：<b>解码器短程再训</b>（stage 3 与实验 R2）两次都 REJECT——DTW +5.0%、UTMOS(en) 4.369→3.513。
     以及 <b>best-of-N 挑最好抽样</b>：人耳听不出随机激励差异，端侧也没有可用选择器 → 没有感知收益。<sup class="s">ROADMAP §3 / caveats §9</sup></p>
 </section>
 
@@ -1008,12 +1125,305 @@ body.present #pnav{display:flex}
   </div>
 </section>
 
+<!-- ============ 夜链时间线 ============ -->
+<section class="sec reveal" id="night">
+  <div class="kicker">14 · 今晚</div>
+  <h2>夜链：2026-11-15 深夜 → 11-16 凌晨</h2>
+  <p class="lead">一句话：<b>v1.0 冻结不动，v1.1 换主音色在跑</b>；今晚出了三个判决（E2 <span class="pill close">CLOSE</span>、
+    P2 <span class="pill nogo">NO-GO</span>、谐波缺口 <span class="pill unres">UNRESOLVED</span>），下一个实验也定了（S1b，1.85 h）。
+    下面只给<b>被记录下来的钟点</b>，其余只给相对顺序——没记录的时刻不补造。</p>
+
+  <ol class="tl">
+    <li><div class="t">11-15 22:05 · 已拍板</div>
+      <h4>v1.1 立项：主音色 zf_002 → zf_023</h4>
+      <p>人耳认定 zf_023 更好；仪器差只有 <b>+0.006</b>，在 UTMOS 均值地板 ±0.011 之下，仪器<b>分不出</b>。
+        规则写死：<b>v1.0 原样保留</b>，v1.1 走独立命名空间，不碰 v1.0 产物。</p></li>
+    <li><div class="t">11-15 22:40 · 已修</div>
+      <h4>运行时缺陷⑤：<span class="mono">normalize_text(text, lang)</span></h4>
+      <p>旧版不区分语言，而它的每条规则都产出中文字 → en 桶 <b>24/8,000 = 0.30%</b> 句子被改写（<span class="mono">$ 31 million → 31美元 million</span>、
+        <span class="mono">2013 - 2015 → 2013到2015</span>），v1.0 英文音色读这类句子就是错读。改为按语言门控（非 zh 原样返回），
+        金句 32→34 锁死。零体积、零 RTF、<b>不需要重训</b>。</p></li>
+    <li><div class="t">11-15 夜 · M2 语料重做</div>
+      <h4>配置切到 <span class="mono">["af_heart","zf_023"]</span>，5 片并行合成</h4>
+      <p>zh 4,000×3 片 + cs 2,000×2 片 = <b>16,000 行</b>，CPU 一遍合成（教师波形），分片写 <span class="mono">data/teacher_raw/</span>。</p></li>
+    <li class="now"><div class="t">11-16 00:40 · 现在</div>
+      <h4>M2 进度 ≈6,000 / 16,000 行（37.5%）</h4>
+      <p>实测吞吐 <b>1.2–2.0 行/秒</b>，ETA <b>≈02:45</b>。用的是 5 片并行 + 断点续跑，单次 CPU 占用受控。</p></li>
+    <li class="next"><div class="t">≈02:45（ETA）· 自动接续</div>
+      <h4>归并 → G0b → 文本端 8,000 步（≈5.3 h）</h4>
+      <p>M2 收尾后自动进链：shard 归并成全局连续编号 → <b>G0b 语料门</b>（行数/时长/契约/OOV/语速分布）→ 文本端热启动
+        <b>8,000 步</b>，预算 ≈5.3 h。</p></li>
+    <li class="next"><div class="t">文本端之后 · 自动接续</div>
+      <h4>解码器：stage1 谱损失 20k（≈1.8 h）+ GAN 3k（≈2.6 h）</h4>
+      <p>热启动 <span class="mono">--init-hot hf/paradee13/decoder.pt</span>；GAN 段接在谱损失之后，预算 ≈2.6 h。</p></li>
+    <li class="next"><div class="t">最后 · 验收</div>
+      <h4>G3：200 句/桶</h4>
+      <p>三桶 CER / UTMOS / 混读 / 声调 + 试听包；v1.1 若过门则交付，<b>v1.0 仍然原样保留</b>。</p></li>
+  </ol>
+
+  <div class="cards c4" style="margin-top:12px">
+    <div class="card"><h3><span class="dot rd"></span>同一夜的判决 ①</h3>
+      <p><b>E2 相对判别 + R1 = CLOSE</b><br>G-C FAIL、G-B 护栏 FAIL → 关线，不得再叠判别器改动。<sup class="s">§16</sup></p></div>
+    <div class="card"><h3><span class="dot rd"></span>同一夜的判决 ②</h3>
+      <p><b>P2 静音整形 = NO-GO</b><br>时长 −8.7% 换来 UTMOS −0.0398（511/600 变差）。<sup class="s">§17</sup></p></div>
+    <div class="card"><h3><span class="dot am"></span>同一夜的未决</h3>
+      <p><b>谐波缺口冲突 = UNRESOLVED</b><br>两套证据互相否证，挂起待 P-L0 裁决。<sup class="s">§18</sup></p></div>
+    <div class="card"><h3><span class="dot cy"></span>同一夜的下一注</h3>
+      <p><b>S1b 谱损失 warm restart 20k</b><br>TiTL 的 +0.096 拆完只剩"预算"两项 → 补谱步。1.85 h。<sup class="s">§19</sup></p></div>
+  </div>
+
+  <div class="fig">
+    <div class="ttl">本夜判决共用的一把尺子：测量地板（引用任何 Δ 之前先看这张表）</div>
+    <table class="tbl" style="margin:4px 0 0">
+      <thead><tr><th style="width:26%">读数</th><th>地板 / 分辨率</th><th>意味着什么</th></tr></thead>
+      <tbody>
+        <tr><td><b>UTMOS 均值</b></td><td class="n">±0.011</td><td>小于 0.011 的"改善"不可分辨；0.05 的门才需要 100 句成对</td></tr>
+        <tr><td><b>UTMOS 单句</b></td><td class="n">σ ≈ 0.036</td><td>单句读数没有意义，A/B 必须成对多次</td></tr>
+        <tr><td><b>DTW</b></td><td class="n">底噪 0.12</td><td>只在本栈内可比；跨实现/跨写盘格式不可比</td></tr>
+        <tr><td><b>CER</b></td><td class="n">±0.3 pp / 100 句</td><td>"cs CER +0.75 pp" 是 2.5 倍分辨率；"+0.10" 在噪声内</td></tr>
+      </tbody>
+    </table>
+    <div class="figcap">后文 E2 / P2 的判决全部对着这张表读：<b>P2 的 −0.0398 是 3.6 倍地板</b>（真实劣化），
+      <b>E2 的 zh −0.0127 只在 1.2 倍地板</b>（基本噪声）。<sup class="s">caveats §8/§9 · AGENTS §8.1</sup></div>
+  </div>
+</section>
+
+<!-- ============ v1.1 进度看板 ============ -->
+<section class="sec reveal" id="v11">
+  <div class="kicker">15 · 进行中</div>
+  <h2>v1.1 进度看板：主音色换成 zf_023</h2>
+  <p class="lead">v1.0 已交付并冻结（8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>），
+    v1.1 在它旁边另起一条链：配置已切 <span class="mono">["af_heart","zf_023"]</span>，当前卡在<b>语料重做</b>这一步。</p>
+
+  <div class="dash">
+    <div class="prow">
+      <div class="pl"><span><b>M2 语料</b> · 5 片并行（zh 4,000×3 + cs 2,000×2）</span>
+        <span class="v">6,000 / 16,000 行 · 37.5% · ETA ≈02:45</span></div>
+      <div class="prog"><i style="width:37.5%"></i></div>
+    </div>
+    <div class="prow">
+      <div class="pl"><span><b>实测吞吐</b> · 刻度量程 0–2.0 行/秒</span>
+        <span class="v">1.2 – 2.0 行/秒</span></div>
+      <div class="prog"><i style="width:60%"></i><i class="range" style="width:40%"></i></div>
+      <p class="hintline">实心段 = 吞吐下沿 1.2；浅色段 = 上沿 2.0。<b>不取单点值</b>：并行合成时吞吐随片大小与队列深度波动。</p>
+    </div>
+
+    <p class="hintline" style="margin:20px 0 0">下游链条（横条长度按预算时长等比，最长 = 文本端 5.3 h；斜纹 = 时长未在快照内）</p>
+    <div class="prow">
+      <div class="pl"><span>归并 → <b>G0b 语料门</b></span><span class="v">自动 · 时长未在快照内</span></div>
+      <div class="prog unk"></div>
+    </div>
+    <div class="prow">
+      <div class="pl"><span><b>文本端 8,000 步</b>（热启动）</span><span class="v">≈5.3 h</span></div>
+      <div class="prog"><i class="cy" style="width:100%"></i></div>
+    </div>
+    <div class="prow">
+      <div class="pl"><span>解码器 <b>stage1 谱损失 20k</b></span><span class="v">≈1.8 h</span></div>
+      <div class="prog"><i class="am" style="width:34%"></i></div>
+    </div>
+    <div class="prow">
+      <div class="pl"><span>解码器 <b>GAN 3k</b></span><span class="v">≈2.6 h</span></div>
+      <div class="prog"><i class="am" style="width:49%"></i></div>
+    </div>
+    <div class="prow">
+      <div class="pl"><span><b>G3</b> 三桶评测（200 句/桶）</span><span class="v">时长未在快照内</span></div>
+      <div class="prog unk"></div>
+    </div>
+    <p class="hintline" id="v11note">看板数据 = 2026-11-16 00:40 的快照。链条是<b>自动接续</b>的：M2 完成后不需要人工点火。</p>
+  </div>
+
+  <div class="cards c3" style="margin-top:16px">
+    <div class="card">
+      <h3><span class="dot am"></span>判据：G-B 不劣 + CAM++ ≥0.90</h3>
+      <p>逐桶（zh / en / cs）<b>CER ≤ +0.3 pp</b> 且 <b>UTMOS ≥ −0.05</b>（相对同夜同集的 v1.0 臂）；
+        另加新硬指标 <b>CAM++ 学生 vs 教师目标音色 ≥ 0.90</b>（v1.0 对 zf_002 = 0.974）。<sup class="s">voice-expansion §4 / ROADMAP §8.1</sup></p></div>
+    <div class="card">
+      <h3><span class="dot dd"></span>已被否证的捷径</h3>
+      <p>「只训 style 行换音色」：1,500 步后 CAM++ 只有 <b>0.754</b>，离门 0.90 差得远 → 必须全网络重训（这正是 v1.1 的 ≈10.6 h 预算）。<sup class="s">ROADMAP §8.1</sup></p></div>
+    <div class="card">
+      <h3><span class="dot cy"></span>与 v1.0 的边界</h3>
+      <p>v1.0 产物、基准、验收记录<b>一律不动</b>；v1.1 是新候选，过门才交付，且必须与 v1.0 在同一批判据下对比。
+        语料把 zh:en 从 1.5:1 抬到 1.83:1，en 有被挤压的风险——这正是 G-B 要抓的。<sup class="s">voice-expansion §7</sup></p></div>
+  </div>
+
+  <p class="hintline">⚠️ 本页<b>不</b>回答"zf_023 听感是否最终更好"（那要人耳 A/B），也不回答"6–8 个音色能不能保质量"（三行与八行不是一件事）。</p>
+</section>
+
+<!-- ============ E2 判决 ============ -->
+<section class="sec reveal" id="e2">
+  <div class="kicker">16 · 判决</div>
+  <h2>E2（相对判别 + R1）→ CLOSE</h2>
+  <p class="lead">把判别器换成<b>相对判别</b>并叠 R1 对照后，三桶读数几乎不动，但细看是"一桶升、两桶降"，
+    而且 CER 侧有两条越过 G-B 护栏。结论：<span class="pill close">CLOSE</span>，并且<b>不得再叠判别器改动</b>。</p>
+
+  <table class="tbl" style="margin-top:20px">
+    <thead><tr><th>桶</th><th>UTMOS（前 → 后）</th><th>Δ UTMOS</th><th>Δ CER（pp）</th><th>读法</th></tr></thead>
+    <tbody>
+      <tr><td><b>zh</b></td><td class="n">3.7044 → 3.6917</td><td class="v dn">−0.0127</td><td class="v up">−0.10</td>
+        <td>音色略降、可懂度略升；两者都在地板附近（UTMOS 只有 1.2 倍地板）</td></tr>
+      <tr><td><b>en</b></td><td class="n">4.3705 → 4.3910</td><td class="v up">+0.0205</td><td class="v dn">+0.34</td>
+        <td>UTMOS 升 1.9 倍地板——但 CER <b>+0.34 pp 已越过 +0.3 pp 护栏</b></td></tr>
+      <tr><td><b>cs</b></td><td class="n">4.0601 → 4.0501</td><td class="v dn">−0.0100</td><td class="v dn">+0.75</td>
+        <td>混读桶 CER <b>+0.75 pp = 2.5 倍护栏</b>，明显破 G-B</td></tr>
+      <tr><td><b>harm |gap|</b></td><td class="n">0.1159 → 0.1157</td><td class="v">−0.0002</td><td class="n">—</td>
+        <td>谐波对齐几乎没动 → 「判别目标本身被改好」这件事<b>没有发生</b></td></tr>
+    </tbody>
+  </table>
+
+  <div class="nums" style="margin-top:8px">
+    <div class="num cy"><div class="v">+0.0205</div><div class="l">三桶里最大的增益（en，<b>不到 G-C 的 0.05 的一半</b>）</div><div class="s">G-C 要求 ≥ +0.05</div></div>
+    <div class="num am"><div class="v">+0.34 / +0.75</div><div class="l">en / cs 的 CER 劣化（pp）</div><div class="s">护栏 +0.3 pp → 两条都越线</div></div>
+    <div class="num vi"><div class="v">−0.0002</div><div class="l">harm |gap| 的变化（0.1159 → 0.1157）</div><div class="s">判别目标没被改好</div></div>
+    <div class="num"><div class="v">CLOSE</div><div class="l">判决：G-C FAIL + G-B 护栏 FAIL</div><div class="s">不得再叠判别器改动</div></div>
+  </div>
+
+  <div class="cards c2" style="margin-top:16px">
+    <div class="card"><h3><span class="dot rd"></span>为什么不是"再调调看"</h3>
+      <p>这是一次<b>同批成对</b>的结构改动：增益最大处（en +0.0205）都不够 G-C 的一半，同时两个桶的 CER 越护栏。
+        继续叠判别器改动 = 在已经破 G-B 的方向上追加变量，学不到因果。<sup class="s">ROADMAP 停止规则</sup></p></div>
+    <div class="card"><h3><span class="dot dd"></span>它留下的正资产</h3>
+      <p>「改判别目标 ⇒ CER 先破护栏」这条被记进负结果表（§12 第 12 行）：以后任何"换判别器/加判别项"的提案，
+        先回答"凭什么不重演 E2"。</p></div>
+  </div>
+</section>
+
+<!-- ============ P2 判决 ============ -->
+<section class="sec reveal" id="p2">
+  <div class="kicker">17 · 判决</div>
+  <h2>P2 静音整形 → NO-GO</h2>
+  <p class="lead">把句首/句尾的静音裁到 <b>80 / 250 ms</b>：段落时长真的短了 <b>−8.7%</b>（"死气"变少，是产品收益），
+    但配对 UTMOS 掉了 <b>−0.0398</b>——是测量地板的 <b>3.6 倍</b>，而且 <b>511/600 句</b>朝同一方向变差。判决：<span class="pill nogo">NO-GO</span>。</p>
+
+  <table class="tbl" style="margin-top:20px">
+    <thead><tr><th>指标</th><th>读数</th><th>对着地板读</th><th>判读</th></tr></thead>
+    <tbody>
+      <tr><td><b>处理方式</b></td><td class="n">裁头尾到 80 / 250 ms</td><td class="n">—</td><td>纯运行时整形，零体积、零训练</td></tr>
+      <tr><td><b>段落时长</b></td><td class="v up">−8.7%</td><td class="n">—</td><td>收益<b>真实</b>，但它是产品指标，不是质量门</td></tr>
+      <tr><td><b>配对 UTMOS（全体）</b></td><td class="v dn">−0.0398</td><td class="n">3.6 × 地板（±0.011）</td><td>不是噪声，是<b>实际变差</b></td></tr>
+      <tr><td><b>zh</b></td><td class="v dn">−0.0606</td><td class="n">5.5 × 地板</td><td>最大劣化桶</td></tr>
+      <tr><td><b>en</b></td><td class="v dn">−0.0107</td><td class="n">≈ 1 × 地板</td><td>与地板同量级（唯一"没变"的桶）</td></tr>
+      <tr><td><b>cs</b></td><td class="v dn">−0.0481</td><td class="n">4.4 × 地板</td><td>混读桶同向劣化</td></tr>
+      <tr><td><b>逐句方向</b></td><td class="v dn">511 / 600 变差</td><td class="n">85.2% 同向</td><td>不是抽样抖动——是系统性劣化</td></tr>
+    </tbody>
+  </table>
+
+  <div class="cards c3" style="margin-top:16px">
+    <div class="card"><h3><span class="dot rd"></span>为什么"时长变短"救不了它</h3>
+      <p>G-C 认的是 <b>UTMOS +0.05 或 CER −0.3 pp</b>；段落时长不在门的维度里。−8.7% 是体验收益，
+        但它伴随的 −0.0398 是真实质量损失，而质量是硬约束 → 取舍只能是 <b>不做</b>。<sup class="s">ROADMAP §7.1</sup></p></div>
+    <div class="card"><h3><span class="dot am"></span>站不住的解释（读法）</h3>
+      <p>"裁静音只是去掉没人听的部分"这个解释站不住：如果真无感，配对 UTMOS 应该落在 ±0.011 内。
+        3.6 倍地板 + 85.2% 同向，说明<b>在 UTMOS 这个尺子上</b>静音段不是"无信息"——它影响了对停顿/气息的判断。</p></div>
+    <div class="card"><h3><span class="dot cy"></span>还剩下的选择</h3>
+      <p>真要治"死气"，只能动<b>生成分布</b>（损失/数据），而不是事后裁切；那属于解码器侧预算，
+        优先级低于 S1b。<sup class="s">§19</sup></p></div>
+  </div>
+</section>
+
+<!-- ============ 谐波冲突 ============ -->
+<section class="sec reveal" id="harm">
+  <div class="kicker">18 · 未决</div>
+  <h2>谐波缺口：两套证据互相否证 → <span class="pill unres">UNRESOLVED</span></h2>
+  <p class="lead">同一个现象（1–2 kHz 谐波缺口、在谐波之间是宽带平底），两套独立方法给出相反归因：
+    一套说 <b>85–95% 是掩码 / F0 伪影</b>，另一套说 <b>缺口真实</b>。都挂起，待 <b>P-L0</b> 裁决。</p>
+
+  <table class="tbl" style="margin-top:20px">
+    <thead><tr><th style="width:19%"></th><th style="width:40%">harm-mech：判「伪影」</th><th>harm-grid：判「真实」</th></tr></thead>
+    <tbody>
+      <tr><td><b>主张</b></td>
+        <td>1–2 kHz 缺口 <b>85–95%</b> 来自掩码 / F0 估计伪影，不是模型真的没有谐波</td>
+        <td>缺口<b>真实存在</b>于学生输出，不是测量侧产物</td></tr>
+      <tr><td><b>关键证据</b></td>
+        <td>换语料、改用真 F0 后，en 的缺口从 <b>−0.57 → −0.08</b>（伪影被消掉）</td>
+        <td>① 与 F0 <b>无相关</b>；② 学生谐波之间呈现<b>平底宽带</b>；③ 用 <span class="mono">P_s = αP_t + n0</span> 反推得 <b>−0.63</b>，≈ 实测 <b>−0.62</b></td></tr>
+      <tr><td><b>样本</b></td>
+        <td class="n">未在快照内</td>
+        <td class="n">600 对</td></tr>
+      <tr><td><b>状态</b></td><td><span class="pill unres">待裁决</span></td><td><span class="pill unres">待裁决</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="cards c2" style="margin-top:16px">
+    <div class="card"><h3><span class="dot am"></span>为什么现在不动手</h3>
+      <p>两侧都能解释同一批频谱：伪影假说解释了"换 F0 就消失"，真实性假说解释了"反推参数与实测吻合"。
+        在 P-L0 给出裁决前，<b>任何据此改损失函数的动作都是叠改动</b>——E2 刚证明叠改动会先破 G-B。<sup class="s">§16</sup></p></div>
+    <div class="card"><h3><span class="dot dd"></span>顺带封死的一条</h3>
+      <p>「把解码器通道 G 从 80 加到 160」：实测 <b>+21.5% decoder FLOP</b>，没有换来可测增益 → <span class="pill nogo">NO-GO</span>（体积与 RTF 一起变差）。
+        这条与谐波缺口无关，别用"加宽就能补谐波"来复活它。<sup class="s">§12 第 13 行</sup></p></div>
+  </div>
+</section>
+
+<!-- ============ TiTL 拆账 → S1b ============ -->
+<section class="sec reveal" id="s1b">
+  <div class="kicker">19 · 下一注</div>
+  <h2>TiTL 的 +0.096 拆开看：钱主要花在「预算」不在「配方」</h2>
+  <p class="lead">外部证据（TiTL）看起来是"换了配方就 +0.096"。把它拆成三项之后，结论反转：
+    <b>配方本身只值 +0.001</b>，剩下全是"多跑的那部分预算"。于是下一注不是抄配方，而是<b>补预算</b>。</p>
+
+  <div class="fig">
+    <div class="ttl">TiTL 的 +0.096 堆叠分解（宽度按贡献等比）</div>
+    <div class="bar2" role="img" aria-label="TiTL 的 +0.096 拆成三项：配方 +0.001、stage-1 谱步 +0.043、GAN3 延长 +0.053">
+      <span style="flex:0 0 1%;background:#2f5d80" title="配方本身 +0.001"></span>
+      <span style="flex:0 0 44.3%;background:#a2742c">stage-1 谱步 +0.043</span>
+      <span style="flex:0 0 54.7%;background:#6e4e63">GAN3 延长 +0.053</span>
+    </div>
+    <div class="blg">
+      <span><i style="background:#2f5d80"></i>配方本身 <b>+0.001</b></span>
+      <span><i style="background:#a2742c"></i>stage-1 谱步 <b>+0.043</b></span>
+      <span><i style="background:#6e4e63"></i>GAN3 延长 <b>+0.053</b></span>
+      <span style="color:var(--ink3)">合计 +0.096（三项相加 +0.097，差 0.001 是舍入）</span>
+    </div>
+    <div class="figcap">读法：如果按"抄配方"去做，能拿到的只有 <b>+0.001</b>——在 UTMOS 地板 ±0.011 之下，等于零。
+      真正的收益来自两段训练预算：<b>stage-1 谱步</b>与 <b>GAN3 延长</b>。<sup class="s">TiTL 复盘（本夜）</sup></div>
+  </div>
+
+  <table class="tbl">
+    <thead><tr><th>预算项</th><th>贡献</th><th>TiTL 实际跑的</th><th>我们跑的</th><th>差距</th></tr></thead>
+    <tbody>
+      <tr><td><b>配方本身</b></td><td class="v">+0.001</td><td class="n">—</td><td class="n">—</td><td>≈ 0，忽略</td></tr>
+      <tr><td><b>stage-1 谱步</b></td><td class="v">+0.043</td><td class="n">40k</td><td class="n">20k</td><td>我们用了一半预算</td></tr>
+      <tr><td><b>GAN3 延长</b></td><td class="v">+0.053</td><td class="n">15k</td><td class="n">3k</td><td>我们只用了 1/5</td></tr>
+    </tbody>
+  </table>
+  <p class="hintline">也就是说：我们的 20k / 3k 相对 vendor 的 40k / 15k，谱步只跑了一半、GAN 只跑了 1/5——
+    这正是"为什么我们有外部证据却拿不到那段收益"的最直接解释。</p>
+
+  <div class="cards c2" style="margin-top:20px">
+    <div class="card" style="border-color:var(--blue)">
+      <h3><span class="dot cy"></span>下一实验：S1b 谱损失 warm restart 20k</h3>
+      <div class="big">1.85 h</div>
+      <p><b>做什么</b>：在解码器上做 stage-1 谱损失的 warm restart，再跑 20,000 步——直接对齐 TiTL 拆账里 +0.043 的那一段预算。</p>
+    </div>
+    <div class="card">
+      <h3><span class="dot am"></span>口径（写死，别重犯）</h3>
+      <p>① 必须用 <span class="mono">--lr-restart</span> 锚定 resume 步：全局余弦按"绝对步 / 绝对预算"归一化，
+        <span class="mono">step == --steps</span> 时 lr 恰好 0，不加 restart 就整段跑在 lr→0 尾巴上，<b>等于没训</b>。<br>
+        ② 判据预注册：G-C（UTMOS ≥ +0.05 或 CER −0.3 pp）+ G-B（三桶不劣化）。<br>
+        ③ 产物另立命名空间，<b>不覆盖 v1.0 基准</b>。</p>
+    </div>
+  </div>
+
+  <p class="hintline">为什么先做 20k 而不是一次把 GAN 也补到 15k：单次 ≤2 h 的实验能最快验证"谱步这一段是否真的可复现"；
+    GAN 那一段（+0.053）等 S1b 结论出来再决定预算。<sup class="s">plateau §8</sup></p>
+</section>
+
 <!-- ============ 重渲染 ============ -->
 <section class="sec reveal" id="rerender">
-  <div class="kicker">14 · 下一个方向</div>
+  <div class="kicker">20 · 下一个方向</div>
   <h2>唯一还有外部证据的方向：stage-1 目标重渲染</h2>
   <p class="lead">所有"多训练"的路都被实测堵住了。剩下的唯一一条是<b>换目标</b>——而且它的依据不是猜的：
     连教师自己都复现不出当初存下来的那个目标。</p>
+
+  <div class="cards c2" style="margin-top:16px">
+    <div class="card" style="border-color:var(--ochre);background:var(--ochre-soft)">
+      <h3><span class="dot am"></span>2026-11-16 凌晨更新：这条线已被"拆账"改写</h3>
+      <p>TiTL 复盘把它的 +0.096 拆成「配方 +0.001 / stage-1 谱步 +0.043 / GAN3 延长 +0.053」→ 收益属<b>预算</b>而非配方（§19）。
+        所以本方向的第一步不再是全链 P-A，而是便宜的 <b>S1b：谱损失 warm restart 20k（1.85 h）</b>——先把 +0.043 那一段补上，再谈 P-A。</p></div>
+    <div class="card">
+      <h3><span class="dot cy"></span>它仍然成立的核心理由</h3>
+      <p>目标不可达性有独立证据：<b>教师自己重渲染同一片段也差 log-mel 1.24</b>。这不是"训练不够"，而是"目标本身不是学生能达到的函数"——
+        换目标才有意义。<sup class="s">stage1-plan §1/§3</sup></p></div>
+  </div>
 
   <div class="nums n3">
     <div class="num am"><div class="v">1.24</div><div class="l">教师自己重渲染同一片段 vs 存下来的目标（log-mel L1）</div><div class="s">是学生自身误差的 2 倍多 · stage1-plan §1</div></div>
@@ -1070,7 +1480,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 机会地图 ============ -->
 <section class="sec reveal" id="map">
-  <div class="kicker">15 · 机会地图</div>
+  <div class="kicker">21 · 机会地图</div>
   <h2>把所有方向摆到"体积 × 增益"上</h2>
   <p class="lead">横轴是体积代价，纵轴是可能的质量增益，气泡大小是工程成本。灰色底带是"增益低于测量地板"的区域——
     那里躺着所有已经证否的路。悬停任意气泡看说明。</p>
@@ -1112,13 +1522,14 @@ body.present #pnav{display:flex}
           <text x="612" y="202" text-anchor="middle" fill="#fffefb" font-size="14" font-weight="800">3</text>
           <path d="M602 186 L622 206 M622 186 L602 206" stroke="#a34a3a" stroke-width="1.8"/>
         </g>
-        <g class="hot" data-tip="<b>④ 音色扩展（C2，2→6–8）</b><br>体积代价 ≈<b>192 B/音色</b>（文本端 style 32 + 解码器 style 16 个浮点）≈ 免费。<br>但它不是「质量维」：它是唯一一眼能看出差距的产品维（竞品 30–118 音色，我们 2）。<br>状态：<b>正在做最小验证</b>（+1 音色，判据 G-B）。">
+        <g class="hot" data-tip="<b>④ 音色扩展（C2，2→6–8）</b><br>体积代价 ≈<b>192 B/音色</b>（文本端 style 32 + 解码器 style 16 个浮点）≈ 免费。<br>但它不是「质量维」：它是唯一一眼能看出差距的产品维（竞品 30–118 音色，我们 2）。<br>状态：<b>已并入 v1.1 主线</b>（主音色 zf_023、全网络重训）；「只训 style 行」的捷径实测 CAM++ 0.754 &lt; 门 0.90 → 已否证。">
           <circle cx="189" cy="278" r="21" fill="#a2742c" opacity=".92"/>
           <text x="189" y="284" text-anchor="middle" fill="#fffefb" font-size="14" font-weight="800">4</text>
         </g>
-        <g class="hot" data-tip="<b>⑤ 静音整形（P2）</b><br>体积代价 0 · 纯运行时 · 0 成本<br>死气（句间静音）<b>25.7%</b>（教师遗产）→ ~10%，段落时长 −15%。<br>状态：未做。这是「产品短板」而不是「质量提升」，G-C 不适用。">
-          <circle cx="106" cy="292" r="15" fill="#4a6b52" opacity=".9"/>
+        <g class="hot" data-tip="<b>⑤ 静音整形（P2）</b><br>体积代价 0 · 纯运行时 · 0 成本<br>已实测（裁头尾 80/250 ms）：段落时长 <b>−8.7%</b>，但配对 UTMOS <b>−0.0398</b>（zh −0.0606 / en −0.0107 / cs −0.0481；511/600 变差；地板 ±0.011）。<br>状态：<b>NO-GO</b>（§17）。">
+          <circle cx="106" cy="292" r="15" fill="#9a958a" opacity=".85"/>
           <text x="106" y="297" text-anchor="middle" fill="#fffefb" font-size="12" font-weight="800">5</text>
+          <path d="M99 285 L113 299 M113 285 L99 299" stroke="#a34a3a" stroke-width="1.6"/>
         </g>
         <g class="hot" data-tip="<b>⑥ 难例挖掘 + 课程式对抗（H1）</b><br>体积代价 0 · ≈40 min 打分 + 2.7 h 训练<br>已证对抗增益<b>集中在最差 25% 句子</b>（zh +0.090 vs +0.058，corr −0.17）→ 同预算偏向难例理论上更划算。状态：<b>未验证</b>。">
           <circle cx="200" cy="206" r="18" fill="#2f5d80" opacity=".82"/>
@@ -1131,17 +1542,17 @@ body.present #pnav{display:flex}
           <circle cx="672" cy="74" r="8" fill="#2f5d80"/><text x="688" y="78" fill="#55524a">① 目标重渲染 · 已批准未开跑</text>
           <circle cx="672" cy="100" r="8" fill="#6e4e63"/><text x="688" y="104" fill="#55524a">② 容量再分配 · 待证据</text>
           <circle cx="672" cy="126" r="8" fill="#9a958a" stroke="#a34a3a" stroke-width="1.2"/><text x="688" y="130" fill="#8c877b">③ 加宽生成器 · 双门否决</text>
-          <circle cx="672" cy="152" r="8" fill="#a2742c"/><text x="688" y="156" fill="#55524a">④ 音色扩展 · 进行中</text>
-          <circle cx="672" cy="178" r="8" fill="#4a6b52"/><text x="688" y="182" fill="#55524a">⑤ 静音整形 · 未做</text>
+          <circle cx="672" cy="152" r="8" fill="#a2742c"/><text x="688" y="156" fill="#55524a">④ 音色扩展 · v1.1 主线（zf_023）</text>
+          <circle cx="672" cy="178" r="8" fill="#9a958a" stroke="#a34a3a" stroke-width="1.2"/><text x="688" y="182" fill="#8c877b">⑤ 静音整形 · NO-GO（−0.0398）</text>
           <circle cx="672" cy="204" r="8" fill="#2f5d80" opacity=".82"/><text x="688" y="208" fill="#55524a">⑥ 难例挖掘 · 未验证</text>
 
           <text x="664" y="248" fill="#1c1b17" font-size="12" font-weight="700">灰带（已证否）里躺着</text>
           <text x="664" y="270" fill="#8c877b">int8 配置扫描 / QAT（到噪声地板 ±0.011）</text>
-          <text x="664" y="290" fill="#8c877b">接缝统计正则（cs CER +1.72 pp）</text>
+          <text x="664" y="290" fill="#8c877b">接缝正则（未跑 / 待复核）</text>
           <text x="664" y="310" fill="#8c877b">读音通道（上界 0.15–0.18 pp）</text>
-          <text x="664" y="330" fill="#8c877b">高带平坦度损失（目标不动）</text>
-          <text x="664" y="350" fill="#8c877b">对抗续训（P-R0：≈0.02 上限）</text>
-          <text x="664" y="370" fill="#8c877b">解码器短程再训（两次 REJECT）</text>
+          <text x="664" y="330" fill="#8c877b">高带平坦度（目标不动）· G80→160 FLOP+21.5%</text>
+          <text x="664" y="350" fill="#8c877b">对抗续训 / 峰值 lr 重热（≈0.02 上限）</text>
+          <text x="664" y="370" fill="#8c877b">解码器短程再训 · 静音整形（−0.0398）</text>
           <text x="664" y="396" fill="#a2742c">共同点：都"零体积"，但都过不了 G-C。</text>
         </g>
       </g>
@@ -1151,71 +1562,9 @@ body.present #pnav{display:flex}
   </div>
 </section>
 
-<!-- ============ 正在跑 ============ -->
-<section class="sec reveal" id="running">
-  <div class="kicker">16 · 进行中</div>
-  <h2>正在跑：音色 2 → 3 的最小验证</h2>
-  <p class="lead">体积成本几乎为零（≈192 B/音色），瓶颈全在语料与训练。所以先做最小验证，只回答一个问题：
-    <b>多一个 style 行 + 多一份语料，会不会把已交付的两个音色拖坏？</b></p>
-
-  <div class="cards c2">
-    <div class="card">
-      <h3><span class="dot vi"></span>只回答这一个问题</h3>
-      <p>「加第三行 / 第三份语料，会不会拖累已交付的 zh / en / cs 三桶？」<br>
-         通过 → 扩展对已交付音色安全，才进入"重训解码器评新音色"。</p>
-    </div>
-    <div class="card">
-      <h3><span class="dot dd"></span>它<b>不</b>回答的问题（别误读）</h3>
-      <p>· 新音色 <span class="mono">zf_023</span> 好不好听（它的解码器行是<b>占位</b>，未训）<br>
-         · 6–8 个音色能不能保持质量（三行与八行不是一件事）<br>
-         · 能不能对上竞品 30–118 个音色（那是产品问题，不是本次判据）</p>
-    </div>
-  </div>
-
-  <div class="cards c4" style="margin-top:14px">
-    <div class="card">
-      <h3><span class="dot ok"></span>1 · 教师合成</h3>
-      <p><span class="mono">zh_zf_023</span> 2,500 句 + <span class="mono">cs_zf_023</span> 1,000 句 →
-        <b>3,500 行 / 6.12 h / 1.39 GB</b>，实测 <b>38 min</b>，G0b 行级问题 <b>0</b>。<br>
-        <span class="tag ok">✅ 12:06 完成</span></p>
-    </div>
-    <div class="card">
-      <h3><span class="dot ok"></span>2 · 3 行解码器占位</h3>
-      <p>rows 0/1 <b>逐参数照抄</b> v1.0（138 个非 style 张量全等、bit-equal），row2 = row1 + 0.02·randn。<br>
-        <span class="tag ok">✅ 完成</span></p>
-    </div>
-    <div class="card">
-      <h3><span class="dot vi"></span>3 · 文本端短程重训</h3>
-      <p><span class="mono">--init-from</span> 我们从自己的文本端继续，<b>2,500 步</b>（3 行 style、多语料、新优化器），≈70 min。<br>
-        <span class="tag run">⏳ 训练中</span></p>
-    </div>
-    <div class="card">
-      <h3><span class="dot vi"></span>4 · 两臂成对评 G-B</h3>
-      <p>同一 100 句/桶 held-out（<span class="mono">--held-rows 200</span>），30 min → 只判 G-B。<br>
-        <span class="tag run">⏳ 待跑</span></p>
-    </div>
-  </div>
-
-  <div class="cards c2" style="margin-top:14px">
-    <div class="card">
-      <h3><span class="dot am"></span>唯一判据：G-B（不劣）</h3>
-      <p>逐桶（zh / en / cs）<b>CER ≤ +0.3 pp</b> 且 <b>UTMOS ≥ −0.05</b>（相对同夜同集的 v1.0 臂）。<br>
-         失败时<b>不许直接下结论</b>：必须先跑 2 音色对照臂（同数据量、同步数），区分"多音色干扰"与"纯多训扰动"。<sup class="s">voice-expansion §4</sup></p>
-    </div>
-    <div class="card">
-      <h3><span class="dot cy"></span>已知局限（写死，别越读）</h3>
-      <p>· n = 100 句/桶：判据量级正好在分辨率边缘 → 只能回答"有没有实质劣化"<br>
-         · 新音色语料只有 2,500+1,000 句（≈1/6 主音色）<br>
-         · 文本端多训 2,500 步 → 即使 G-B 通过，"更好"也不能归因于加音色<br>
-         · 新增语料把 zh:en 从 1.5:1 抬到 1.83:1，en 有被挤压的风险——这正是 G-B 要抓的。<sup class="s">voice-expansion §7</sup></p>
-    </div>
-  </div>
-  <p class="hintline" id="v3note">训练看板里可以实时看这条 run 的曲线。</p>
-</section>
-
 <!-- ============ 术语 ============ -->
 <section class="sec reveal" id="terms">
-  <div class="kicker">17 · 参考</div>
+  <div class="kicker">22 · 参考</div>
   <h2>术语表（10 个词）</h2>
   <p class="lead">正文里所有带虚线的词都能跳到这里。</p>
 
@@ -1235,7 +1584,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 三件事 ============ -->
 <section class="sec reveal" id="takeaway">
-  <div class="kicker">18 · 结尾</div>
+  <div class="kicker">23 · 结尾</div>
   <h2>如果只能记住三件事</h2>
 
   <div class="cards c3" style="margin-top:26px">
@@ -1248,14 +1597,14 @@ body.present #pnav{display:flex}
     <div class="card">
       <h3><span class="dot am"></span>2 · 剩下的差距很窄</h3>
       <div class="big" style="font-size:20px">zh 差 0.22 · 空间 ≈0.02</div>
-      <p>唯一的可测差距是解码器音色（zh 3.72 vs 教师 3.94）；"零体积"的招（量化 / 统计正则 / 读音 / 平坦度）已全部实测为 null 或负收益；
-        对抗阶段可动空间 <b>≈0.02 &lt; G-C 的 0.05</b>。<sup class="s">ROADMAP §7.2 / plateau §9</sup></p>
+      <p>唯一的可测差距是解码器音色（zh 3.72 vs 教师 3.94）；"零体积"的招（量化 / 读音 / 平坦度 / 静音整形）已全部实测为 null 或负收益；
+        今晚再关两条：E2 判别器改动 <span class="pill close">CLOSE</span>、P2 静音整形 <span class="pill nogo">NO-GO</span>；可动空间 <b>≈0.02 &lt; G-C 的 0.05</b>。<sup class="s">ROADMAP §7.2 / plateau §9 / §16 §17</sup></p>
     </div>
     <div class="card">
-      <h3><span class="dot vi"></span>3 · 下一注押"换目标"</h3>
-      <div class="big" style="font-size:20px">1.24 的不可达目标</div>
-      <p>stage-1 目标重渲染是<b>唯一有外部证据</b>能过 G-C 的方向（教师自己重渲染同一片段也差 log-mel 1.24）；
-        同时可以用 192 B/音色做音色扩展、用 P4 换确定性——后者是<b>工程价值，不是听感</b>。<sup class="s">stage1-plan / voice-expansion / caveats §9</sup></p>
+      <h3><span class="dot vi"></span>3 · 下一注押"预算"，不是"配方"</h3>
+      <div class="big" style="font-size:20px">+0.001 / +0.043 / +0.053</div>
+      <p>TiTL 的 +0.096 拆开是「配方 +0.001 + stage-1 谱步 +0.043 + GAN3 延长 +0.053」——<b>配方几乎为零</b>。
+        所以下一注是补预算：<b>S1b 谱损失 warm restart 20k（1.85 h）</b>；同时 v1.1（zf_023）在跑、v1.0 冻结不动。<sup class="s">§19 / §15</sup></p>
     </div>
   </div>
 

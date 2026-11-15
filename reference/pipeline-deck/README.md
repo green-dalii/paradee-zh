@@ -1,6 +1,6 @@
 # pipeline-deck — 项目讲解页（单文件 · 离线 · 零外链）
 
-给**没有语音背景**的读者用的项目讲解 + 可交互训练看板。整页是**一个 HTML 文件**：
+给**没有语音背景**的读者用的项目讲解 + 可交互训练看板。内容是 2026-11-16 00:40 的夜链快照（v1.0 已冻结、v1.1 在跑、当晚 E2/P2/谐波三个结论）。整页是**一个 HTML 文件**：
 CSS / JS / SVG 全内联，训练曲线数据也内联在页面里，**不需要服务器、不需要联网**。
 
 ```bash
@@ -19,7 +19,7 @@ open reference/pipeline-deck/index.html     # macOS；或直接拖进浏览器
 | 右上「演示模式」 | 一屏一节；← / →（也可 PgUp/PgDn、空格）翻页，Esc 退出 |
 | 打印 | `@media print` 隐藏导航与交互件，每节一页；数字卡片会锁定终值 |
 
-## 章节（18 节）
+## 章节（24 节：1 个扉页 + 23 个编号节）
 
 | # | 章节 | 一句话结论 | 主要图 |
 |---|---|---|---|
@@ -28,21 +28,26 @@ open reference/pipeline-deck/index.html     # macOS；或直接拖进浏览器
 | 03 | 帧阶梯（全项目的钥匙） | 25 ms 时长单位 / 12.5 ms 声码器帧 / 24 kHz 采样；`S=600·F`、`F0=2·Σdur` | 三档时间尺（SVG） |
 | 04 | 数据流水线 | 句源 → CPU 一遍合成 → 分片 → 归并 → G0b → 训练；24,022 行 / 45.46 h / 10.4 GB | 六段管道图（SVG） |
 | 05 | 训练链时间轴 | 四段训练 + 一次导出 ≈8 h；每段都有实测 s/步 | 时间轴（悬停看实测） |
-| 06 | 训练看板（交互） | 7 个 run、690 个 step 点，全部来自训练器 stdout | Canvas 折线 + 汇总表 |
+| 06 | 训练看板（交互） | 7 个 run、710 个 step 点，全部来自训练器 stdout（v1.1 尚无曲线） | Canvas 折线 + 汇总表 |
 | 07 | 读数怎么看 | 四条曲线各自讲一件事（含 lr→0 尾巴的发现） | 4 张 sparkline |
 | 08 | 交付物快照 | 8,462,135 B / 7.885M / 6-of-6 PASS / 基准冻结 | 三桶学生 vs 教师条形图 |
 | 09 | 门禁体系 | 五道阶段门 + 四道优化门；G-C 的最小可察觉差是 0.05 | 四个仪表环（悬停看阈值） |
 | 10 | 评测栈：五把尺子 | 每个仪器都有盲区；en CER 是仪器 artifact | — |
 | 11 | 已知上界 | 学生已保 96–97%；zh 天花板 +0.22；"明显提升"只有 +0.05~+0.10 | 三条差距条（SVG） |
-| 12 | 已封死的四条路 | int8 / 接缝正则 / 读音 / 高带平坦度，全部实测为 null 或负 | 灰卡（删除线） |
+| 12 | 已封死的路（不要重做） | 13 条封死清单 + 状态标记（有实测 / 未跑待复核 / UNKNOWN / 历史结论） | 四张最贵的负结果卡 + 13 行状态表 |
 | 13 | P-R0 判决 | 峰值 lr 700 步只值 +0.0218，400 步内饱和 → 可动空间 ≈0.02 | UTMOS 轨迹（悬停） |
-| 14 | 唯一有外部证据的方向 | stage-1 目标重渲染：教师自己重渲染也差 log-mel 1.24 | — |
-| 15 | 机会地图 | 六个方向按「体积代价 × 可能增益」摆放，已证否的进灰带 | 象限图（悬停看说明） |
-| 16 | 正在跑：音色 2→3 | 只回答「加第三行会不会拖坏已交付音色」，判据 G-B | 四步状态卡 |
-| 17 | 术语表 | 10 个词，一句话一个 | — |
-| 18 | 如果只记三件事 | 交付是真的 / 差距很窄 / 下一注押「换目标」 | — |
+| 14 | 夜链时间线（11-15 夜→11-16 凌晨） | v1.0 冻结、v1.1 在跑；当晚 3 个判决 + 1 个未决；测量地板表 | 竖向时间线（HTML） |
+| 15 | v1.1 进度看板 | M2 6,000/16,000 行（37.5%）、1.2–2.0 行/秒、ETA ≈02:45；下游 5.3/1.8/2.6 h | 进度条（M2 / 吞吐区间 / 下游预算） |
+| 16 | E2 判决（相对判别 + R1） | zh −0.0127 / en +0.0205 / cs −0.0100；CER +0.34、+0.75 pp → G-C/G-B 双 FAIL → CLOSE | 三桶判决表 |
+| 17 | P2 判决（静音整形） | 段落时长 −8.7% 换 UTMOS −0.0398（3.6×地板，511/600 变差）→ NO-GO | 判决表 |
+| 18 | 谐波缺口：证据冲突 | harm-mech（伪影）vs harm-grid（真实，600 对）→ UNRESOLVED，待 P-L0 | 两列证据对照表 |
+| 19 | TiTL 拆账 → S1b | +0.096 = 配方 +0.001 / 谱步 +0.043 / GAN3 +0.053 → 下一注 S1b 20k（1.85 h） | 堆叠预算条（CSS） |
+| 20 | 唯一有外部证据的方向 | stage-1 目标重渲染：教师自己重渲染也差 log-mel 1.24；已被 §19 拆账改写为"先跑 S1b" | — |
+| 21 | 机会地图 | 六个方向按「体积代价 × 可能增益」摆放；⑤ P2 已移入已证否侧 | 象限图（悬停看说明） |
+| 22 | 术语表 | 10 个词，一句话一个 | — |
+| 23 | 如果只记三件事 | 交付是真的 / 差距很窄 / 下一注押"预算"（S1b） | — |
 
-图合计 **17 张**（12 张 inline SVG + 5 张 Canvas：1 个训练看板 + 4 张 sparkline），无图片文件。
+图合计 **18 张**（12 张 inline SVG + 1 张 CSS 堆叠预算条 + 5 张 Canvas：1 个训练看板 + 4 张 sparkline），无图片文件。
 
 ## 数字出处（每一处页内都标了上标，这里是文件级索引）
 
@@ -63,6 +68,11 @@ open reference/pipeline-deck/index.html     # macOS；或直接拖进浏览器
 | `why-cs-beats-teacher` | `reference/research/why-cs-beats-teacher.md` | 混读优势 100% 来自解码器 |
 | `baseline/v1.0_manifest.json` | `baseline/v1.0_manifest.json` | 8,462,135 B、7,885,000 参数、G1/G2/G3 指标、6/6 PASS |
 | `ROADMAP §8`（表格内） | `ROADMAP.md` §8 | 24k 音频 45.46 h（zh 23.27 / en 16.37 / cs 5.82）、10.4 GB、每步耗时 |
+| `§14 夜链` / `§15 v1.1` | `AGENTS.md` §8.1、`ROADMAP.md` §8.1、`reference/research/v11-zf023-plan.md` | 22:05 拍板 zf_023、22:40 第五个运行时缺陷、M2 6,000/16,000 行、1.2–2.0 行/秒、ETA 02:45、文本端 8k/解码器 20k+GAN 3k、CAM++ ≥0.90 |
+| `§16 E2` | 本夜 E2 判决记录（E2 = 相对判别器 + R1 对照） | zh 3.7044→3.6917、en 4.3705→4.3910、cs 4.0601→4.0501；CER Δ −0.10/+0.34/+0.75 pp；harm \|gap\| 0.1159→0.1157；G-C FAIL / G-B FAIL → CLOSE |
+| `§17 P2` | 本夜 P2 判决记录（静音整形：裁头尾 80/250 ms） | 段落时长 −8.7%、配对 UTMOS −0.0398（zh −0.0606 / en −0.0107 / cs −0.0481）、511/600 变差 → NO-GO |
+| `§18 谐波` | 本夜 harm-mech / harm-grid 两份记录的对照 | harm-mech：85–95% 伪影、en −0.57→−0.08；harm-grid：600 对、与 F0 无相关、平底宽带、P_s=αP_t+n0 反推 −0.63≈实测 −0.62；G 80→160 = +21.5% decoder FLOP → NO-GO |
+| `§19 TiTL` | 本夜 TiTL 复盘笔记 | +0.096 = 配方 +0.001 + stage-1 谱步 +0.043 + GAN3 延长 +0.053；vendor 40k/15k vs 我们 20k/3k；S1b = 1.85 h |
 
 口径提醒（页内也写了）：**UTMOS 单句不可比**（人耳听不出随机激励差异，均值地板 ±0.011）；
 **DTW 只在本栈内可比**；**en CER 14.38% 是仪器 artifact**；**声调三套数必须一起报**。
@@ -77,7 +87,7 @@ open reference/pipeline-deck/index.html     # macOS；或直接拖进浏览器
 | G1 延长 3k→6k | `.tmp/logs/g1_gan3.log` + `.tmp/logs/g1_gan3b.log` | 3050 → 6000 | 60 | 同 GAN |
 | flat 探针 | `.tmp/logs/g1_flatb.log` | 3050 → 3400 | 8 | + flat |
 | P-R0 峰值 lr | `.tmp/bench/pr/pr0_train.log` | 6050 → 6800 | 16 | 同 GAN + **lr** |
-| 音色 v3（训练中） | `.tmp/bench/voice3/train_v3_stdout.log` | 50 → 1300（建档时） | 26 | loss / dur / f0 / n / asr |
+| 音色 v3（快照停在 11-15 14:06；已被 v1.1 主线取代） | `.tmp/bench/voice3/train_v3_stdout.log` | 50 → 2300 | 46 | loss / dur / f0 / n / asr |
 
 EVAL 散点来自同一批日志里的 `EVAL {...}` 行（`step` + `dtw_l1`），以及 `checkpoints/*/log.jsonl`
 （后者是同一批数字的持久化副本）。**EVAL 只有 8 句**，页面上明确写着它只能当"没崩"的体检。
@@ -172,8 +182,26 @@ PY
 ## 自检
 
 ```bash
-grep -c 'https\?://' reference/pipeline-deck/index.html   # 必须 0
-wc -c reference/pipeline-deck/index.html                  # 单文件大小
+cd /Users/greener/project/paradee-zh
+grep -c '<section' reference/pipeline-deck/index.html          # 章节数（当前 24）
+grep -c 'https\?://' reference/pipeline-deck/index.html        # 必须 0（含正文文本引用）
+grep -nE '\ssrc=|href="https?:' reference/pipeline-deck/index.html   # 必须无输出
+wc -c reference/pipeline-deck/index.html                      # 单文件大小
+
+# 内联 JS 语法（把 <script> 内容抽出来再检查）
+mkdir -p .tmp/deck-check
+node -e '
+const fs=require("fs"),s=fs.readFileSync("reference/pipeline-deck/index.html","utf8");
+const js=[...s.matchAll(/<script(?![^>]*type=)[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+js.forEach((c,i)=>fs.writeFileSync(".tmp/deck-check/inline"+i+".js",c));
+console.log("blocks",js.length);'
+for f in .tmp/deck-check/inline*.js; do node --check "$f" && echo "syntax OK $f"; done
+
+# 内嵌 DATA 必须能被 JSON.parse
+node -e '
+const fs=require("fs"),s=fs.readFileSync("reference/pipeline-deck/index.html","utf8");
+const m=s.match(/<script type="application\/json" id="runs-data">([\s\S]*?)<\/script>/);
+const d=JSON.parse(m[1]); console.log("runs",d.runs.length,"points",d.meta.points);'
 ```
 
 约束：单文件、离线、零外链、无 web font、无外链图片；图表全部 inline SVG / Canvas；
