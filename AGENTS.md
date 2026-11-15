@@ -248,7 +248,8 @@ G0b 判 **p5/p95 是否落在分桶带内**：zh 实测 p5/p50/p95 = 3.87/4.32/4
 - **跑过（原判「已饱和」；11:20 曾因调度审计部分撤回，12:29 由 P-R0 定论）**：**对抗阶段**。同一 300 句逐句配对自举，GAN 1k→3k 让 zh **+0.0677 [CI +0.052,+0.083]（91/9）**、cs **+0.0450**、en 平；
   且增益**集中在最差 25 % 句子**（zh +0.090 vs +0.058，corr −0.17）。依据 [adversarial-budget](reference/research/adversarial-budget.md)。⚠️ **3k→5k 只再涨 +0.011、3k→6k 归零**，但**该延长段的 lr 是 1e-4→0**（末 1000 步 ≤1.3e-5）→ 这**不能**证明饱和，只证明「加在余弦尾巴上的预算无用」；v1.0 链同样在 `step==--steps`（lr=0）处交付，**从未在峰值 lr 上连训超过约 500 步**。TiTL 的 4.37→4.47 主因仍是它改了 stage-1 目标（teacher-in-the-loop 重渲染），不是步数。→ **P-R0 已跑（12:29）：峰值 lr 2e-4 上 700 步让 zh +0.0218、en +0.0116、cs −0.0027（G-B PASS），P-R1/P-R2 双 FAIL，且 400 步内饱和** → 「平台是调度造成的」**被否证**，可动空间 **≈0.02 上限**（G-C 要 0.05）→ **关线**。见 [plateau §9](reference/research/plateau-vs-local-minimum.md#pr0-result)。
 - **已修（运行时，零体积零 RTF）**：① `SENT_END` 把 ASCII 小数点当句末 → 数字句 CER **25.47 %→3.44 %**；② `normalize_text()` 修货币符号硬 OOV / 千分位（`268,000人` 原读"二百六十,零八人"）/ ISO 日期（原读"负三负五"），语料生成器同源；
-  ③ 句级流式 `stream()`，首包 **645→121 ms**。金句门 27 句、两条 G2P 门全部 PASS。
+  ③ 句级流式 `stream()`，首包 **645→121 ms**；④ `normalize_text()` 第二轮：**符号（`℃`×÷≈≤≥ 等，`-5℃` 原为硬 OOVError）/电话号/工单号/区间/时刻**。
+  金句门 **32 句**、两条 G2P 门全部 PASS（[runtime-contract-audit §11](reference/research/runtime-contract-audit.md)）。
 - **新发现**：交付模型**不确定** —— 同句两次调用可差 **0.38 UTMOS**（中位 0.12），成因 `RandomNormalLike`；**均值地板仍只有 ±0.011**，所以"单句听起来更好"不成立，A/B 必须成对多次。
   修法（未做，P4）：噪声导出成图输入 + 固定 seed。
 - **用户 2026-11-15 10:30 已拍板**：① ✅ 走 **stage-1 目标重渲染**（计划见 [stage1-target-rerender-plan](reference/research/stage1-target-rerender-plan.md)，判据写死 P-A~P-E）；② ✅ 做 **P4 确定性推理**（工程价值，非听感）；③ ⏳ 音色 2→6–8 **待拍板**（建议先 +1 音色最小验证；不推翻 D3）。
