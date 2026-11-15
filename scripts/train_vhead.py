@@ -36,6 +36,14 @@ import voices as voicecfg   # voice names come from data/config_zh.json (AGENTS.
 ap = argparse.ArgumentParser()
 ap.add_argument("--steps", type=int, default=5000)
 ap.add_argument("--bs", type=int, default=16); ap.add_argument("--lr", type=float, default=2e-4); ap.add_argument("--seg", type=int, default=64)
+ap.add_argument("--lr-restart", type=float, default=0.0,
+                help="If >0, this run does NOT use the global cosine. Anchored at the resume step it does "
+                     "--lr-restart for --lr-kick steps, then --lr for --lr-hold steps, then cosine to 0 over "
+                     "--lr-decay steps. Needed because the global schedule is normalised by --steps (the absolute "
+                     "horizon): after a finished run sched() is ~0, so merely passing a bigger --lr still gives a "
+                     "decaying lr from a tiny fraction of it (measured: --lr 1e-3 at step 6000/6800 -> 3.4e-5).")
+ap.add_argument("--lr-kick", type=int, default=200); ap.add_argument("--lr-hold", type=int, default=500)
+ap.add_argument("--lr-decay", type=int, default=100)
 ap.add_argument("--gan", action="store_true"); ap.add_argument("--gan-weight", type=float, default=1.0); ap.add_argument("--fm-weight", type=float, default=2.0)
 ap.add_argument("--mel-weight", type=float, default=3.0,
                 help="weight of the mel+stft losses when --gan (default 3; upstream default 45 is a pit, AGENTS.md 坑2)")
@@ -467,10 +475,34 @@ def style_grad_norms():
 if step >= A.steps:
     raise SystemExit(f"nothing to do: resumed step {step} >= --steps {A.steps}. --steps is the ABSOLUTE "
                      f"horizon -- pass the new total (e.g. {step + 10000}), or use a new --tag.")
+
+# The learning rate actually used each step. Default = the upstream global cosine, which is normalised by the
+# ABSOLUTE horizon -- so at the end of a run (step == --steps) it is exactly 0, and a run that resumes a
+# finished checkpoint spends its whole budget in the cosine tail (measured: the G1 extension 3000->6000 ran at
+# 1.0e-4 -> 0, its last 1000 steps at <=1.3e-5). That is why "train longer" produced nothing: it never trained
+# at the peak lr. --lr-restart replaces the schedule with an explicit kick -> hold -> decay anchored at s0.
+if A.lr_restart > 0:
+    _span = A.lr_kick + A.lr_hold + A.lr_decay
+    if s0 + _span > A.steps:
+        raise SystemExit(f"--lr-restart needs {_span} steps after the resume point {s0}, i.e. --steps >= "
+                         f"{s0 + _span}; got --steps {A.steps}. (--steps is the ABSOLUTE horizon.) Shortening the "
+                         f"window silently would turn the probe into a different experiment.")
+    def lr_at(s, _s0=s0):
+        u = s - _s0
+        if u < A.lr_kick: return A.lr_restart
+        if u < A.lr_kick + A.lr_hold: return A.lr
+        return A.lr * 0.5 * (1 + math.cos(math.pi * min(u - A.lr_kick - A.lr_hold, A.lr_decay) / A.lr_decay))
+    print(f"LR_RESTART anchor {s0}: {A.lr_restart:.2e} x{A.lr_kick} steps -> {A.lr:.2e} x{A.lr_hold} steps -> "
+          f"cosine to 0 over {A.lr_decay} steps, end {A.steps}. The global cosine is NOT used this run.", flush=True)
+    print("LR_RESTART_SCHEDULE " + json.dumps(
+        {f"step{s0 + u}": round(lr_at(s0 + u), 10)
+         for u in sorted({0, 1, A.lr_kick, A.lr_kick + A.lr_hold, _span - 1, _span})}), flush=True)
+else:
+    lr_at = lambda s: A.lr * sched(s)
 skips = 0
 while step < A.steps:
     asr, F0, N, au, c0, voice = collate(random.sample(train, min(A.bs, len(train))), A.seg)
-    for g in opt.param_groups: g["lr"] = A.lr * sched(step)
+    for g in opt.param_groups: g["lr"] = lr_at(step)
     y = model(asr, F0, N, c0=c0, voice=voice)          # <-- per-row timbre, wired through
     lm, ls = spec_losses(y, au)
     if A.gan:
@@ -515,7 +547,7 @@ while step < A.steps:
         torch.mps.empty_cache()
 
     if step % 50 == 0 or step == A.steps:
-        print(f"step {step} loss {loss.item():.4f} mel {lm.item():.4f} stft {ls.item():.4f}" + (f" adv {adv.item():.3f} fm {fm.item():.3f} d {ld.item():.3f}" if A.gan else "") + (f" phase {lp.item():.4f}" if A.phase_weight > 0 else "") + (f" flat {lf.item():.4f}" if A.flat_weight > 0 else "") + (f" harm {lh.item():.4f}" if A.harm_weight > 0 else "") + (f" mod {lmod.item():.4f}" if A.mod_weight > 0 else "") + f" {(time.time() - t0) / max(step - s0, 1):.2f}s/step", flush=True)
+        print(f"step {step} loss {loss.item():.4f} mel {lm.item():.4f} stft {ls.item():.4f}" + (f" adv {adv.item():.3f} fm {fm.item():.3f} d {ld.item():.3f}" if A.gan else "") + (f" phase {lp.item():.4f}" if A.phase_weight > 0 else "") + (f" flat {lf.item():.4f}" if A.flat_weight > 0 else "") + (f" harm {lh.item():.4f}" if A.harm_weight > 0 else "") + (f" mod {lmod.item():.4f}" if A.mod_weight > 0 else "") + f" lr {opt.param_groups[0]['lr']:.2e}" + f" {(time.time() - t0) / max(step - s0, 1):.2f}s/step", flush=True)
         if gn is not None: print("  " + " ".join(f"style_grad[{i}]={v:.3e}" for i, v in enumerate(gn)), flush=True)
     if step % 500 == 0 or step == A.steps:
         ck = {"model": model.state_dict(), "opt": opt.state_dict(), "step": step, "voices": A.voices,

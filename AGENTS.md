@@ -92,7 +92,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `watch_m3.sh` | **自动续跑看门狗**：M3/链意外死亡时从最近 checkpoint 自动重启（最多 6 次），完成即退出 | 训练期挂着；日志 `.tmp/logs/watch_m3.log` |
 | `hotstart.py` | 热启动加载器 + 自检（模块，无 argparse） | 训练脚本 import 它 |
 | `train_text.py` | 文本端训练（多音色/多桶/热启动/`--probe-voices`/`--assert-style-grads`/`--eval-only`/`--eval-no-audio`） | 主训练 |
-| `train_vhead.py` | vhead 训练（同上 + GAN/`--fine-stft`/`--harm-weight`/`--mod-weight`/`--feat-ckpt`） | 主训练 |
+| `train_vhead.py` | vhead 训练（同上 + GAN/`--fine-stft`/`--harm-weight`/`--mod-weight`/`--feat-ckpt`；`--lr-restart/--lr-kick/--lr-hold/--lr-decay` 绕开全局余弦做热重启） | 主训练 |
 | `voice_ab.py` | 音色 A/B 客观指标（字/秒、F0、jitter、正文裁剪） | 换音色时先跑；数字权威 → [voice-selection](reference/research/voice-selection.md) |
 | `asr_zh_cer.py` | 中文 CER（sherpa-onnx Paraformer-zh，**用 conda ai 环境跑**） | `~/miniconda3/envs/ai/bin/python` |
 | `utmos_score.py` | UTMOS22 ONNX 打分（训练 venv 即可） | 中文只做相对比较 |
@@ -199,6 +199,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **`--out ../xxx` 写成相对父目录** | shard 落到仓库外 | `--out` 用 `data/...` 形式；合成后检查 `ls data/teacher_raw` |
 | **think "热启动就能出中文试听"** | v1.3 解码器对中文 phonemes 输出"英语腔"，CER>100% | M4 必须真训 head；试听只在 M4 后才有意义 |
 | **以为交付 ONNX 输出可逐字节复现** | 图里有 `RandomNormalLike`：同一音素串连调两次 `max\|Δw\|≈0.12` | 任何音频 A/B 先测「重复调用噪声地板」；torch 侧靠 `manual_seed` |
+| **`--lr` 调不动学习率** | 全局余弦按**绝对步/绝对预算**归一化（`train_vhead.py:333`）：`step==--steps` 时 **lr 恰好 0**。所以 resume 一个**已跑完**的 run 再传 `--lr 1e-3` 只得到 **3.4e-5 并继续衰减到 0**——`load_state_dict` 不是原因，每步的 `lr = A.lr*sched(step)` 才是。后果：v1.0 交付点与 3k→6k 延长段**都落在 lr→0 的尾巴上**（延长段 ≤1e-4、末 1000 步 ≤1.3e-5），「加预算无收益」曾被误读成「饱和」 | 热重启用 `--lr-restart`（锚定 resume 步）+ 启动日志 `LR_RESTART_SCHEDULE`，进度行有 `lr`；判点只比**同样退火到 0 的端点**。见 [plateau §8](reference/research/plateau-vs-local-minimum.md#schedule-audit) |
 | **读音修订层应用时机** | 在 `ZHG2P` 构造**之前**打补丁会被 `large_pinyin.load()` 覆盖（`为着`/`更为` 仍错） | 必须在 G2P 构造**之后**应用，见 `g2p_reading.py`；且必须过 Tier 1 A/B |
 | **`--eval-only` 忘了 `--tag _zh_en`** | 加载未训练 hotstart，读出 200+ Hz、`dur_delta` 54 s | 永远带 `--tag _zh_en` |
 
@@ -244,8 +245,8 @@ G0b 判 **p5/p95 是否落在分桶带内**：zh 实测 p5/p50/p95 = 3.87/4.32/4
   ② **接缝统计正则**（旧 P3）正确化文本端后 UTMOS **−0.04/−0.01**、cs CER **+1.72 pp** → NO-GO；
   ③ **读音通道**（含学习式消歧器）全语料上界 **0.15–0.18 pp**、`为` 一字占 **98 %**、**67 % 的错音结构上够不着**（无短语覆盖）→ 关闭；
   ④ **DTW 底噪**更正为 **0.12**（原 0.3077 虚高 2.6×）→ DTW 只该当同栈相对量。
-- **跑过并已饱和（别再过投）**：**对抗阶段**。同一 300 句逐句配对自举，GAN 1k→3k 让 zh **+0.0677 [CI +0.052,+0.083]（91/9）**、cs **+0.0450**、en 平；
-  且增益**集中在最差 25 % 句子**（zh +0.090 vs +0.058，corr −0.17）。依据 [adversarial-budget](reference/research/adversarial-budget.md)。⚠️ **但 3k→5k 只再涨 +0.011（曲线压平）** → TiTL 的 4.37→4.47 **不能归因于步数**，主因是它同时改了 stage-1 目标（teacher-in-the-loop 重渲染）。要突破只能改目标（重做语料 ≈13.9 h）或改架构（加宽生成器，需从零训 head，>1 天）。
+- **跑过（原判「已饱和」，2026-11-15 11:20 部分撤回）**：**对抗阶段**。同一 300 句逐句配对自举，GAN 1k→3k 让 zh **+0.0677 [CI +0.052,+0.083]（91/9）**、cs **+0.0450**、en 平；
+  且增益**集中在最差 25 % 句子**（zh +0.090 vs +0.058，corr −0.17）。依据 [adversarial-budget](reference/research/adversarial-budget.md)。⚠️ **3k→5k 只再涨 +0.011、3k→6k 归零**，但**该延长段的 lr 是 1e-4→0**（末 1000 步 ≤1.3e-5）→ 这**不能**证明饱和，只证明「加在余弦尾巴上的预算无用」；v1.0 链同样在 `step==--steps`（lr=0）处交付，**从未在峰值 lr 上连训超过约 500 步**。TiTL 的 4.37→4.47 主因仍是它改了 stage-1 目标（teacher-in-the-loop 重渲染），不是步数。→ 由 **P-R0**（2e-4 恒值 700 步 + 退火 100，只看退火终点）裁决；见 [plateau §8](reference/research/plateau-vs-local-minimum.md#schedule-audit)。
 - **已修（运行时，零体积零 RTF）**：① `SENT_END` 把 ASCII 小数点当句末 → 数字句 CER **25.47 %→3.44 %**；② `normalize_text()` 修货币符号硬 OOV / 千分位（`268,000人` 原读"二百六十,零八人"）/ ISO 日期（原读"负三负五"），语料生成器同源；
   ③ 句级流式 `stream()`，首包 **645→121 ms**。金句门 27 句、两条 G2P 门全部 PASS。
 - **新发现**：交付模型**不确定** —— 同句两次调用可差 **0.38 UTMOS**（中位 0.12），成因 `RandomNormalLike`；**均值地板仍只有 ±0.011**，所以"单句听起来更好"不成立，A/B 必须成对多次。
