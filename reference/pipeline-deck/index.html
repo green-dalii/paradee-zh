@@ -267,7 +267,7 @@ body.present #pnav{display:flex}
   <a href="#terms">术语表</a>
   <a href="#takeaway">如果只记三件事</a>
 
-  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 02:04（夜链）</div>
+  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 05:07（夜链）</div>
 </nav>
 
 <button id="pmode" title="切换演示模式（一屏一节，←/→ 翻页；Esc 退出）">演示模式</button>
@@ -316,7 +316,7 @@ body.present #pnav{display:flex}
     <div class="s"><b>v1.0 已交付并冻结</b> · 8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>
       <span class="k2">不许原地覆盖；新候选一律同批对比</span></div>
     <div class="s cur"><b>v1.1 正在跑</b> · 主音色 zf_002 → zf_023 · 配置 <span class="mono">["af_heart","zf_023"]</span>
-      <span class="k2">语料已完成（zh 12,000 / cs 4,000 行，G0b 三桶全过）· 文本端 step 300 / 8,000 · 2.05 s/步 · ETA ≈06:25</span></div>
+      <span class="k2">v1.1 文本端 <b>5,150 / 8,000</b> · 2.25 s/步 · 文本端 ETA <b>≈07:15</b> · 链尾 G3 ≈12:30</span></div>
     <div class="s"><b>今晚三个结论</b> · E2 <span class="pill close">CLOSE</span> · P2 <span class="pill nogo">NO-GO</span> · 谐波轴 <span class="pill close">CLOSE</span>
       <span class="k2">下一个实验已定：S1b 谱损失 warm restart 20k（1.85 h）· 新待查线：F0 轮廓保真度（§19）</span></div>
   </div>
@@ -771,7 +771,7 @@ body.present #pnav{display:flex}
     <p class="hintline" id="snapnote"></p>
   </div>
 
-  <p class="hintline">状态提醒（2026-11-16 02:04）：看板是<b>训练曲线</b>的快照（未重解析日志），v1.1 文本端已在跑（step 300）但<b>还没有</b>它的曲线；v1.1 进度请看 §15 看板（step/步时/ETA）；
+  <p class="hintline">状态提醒（2026-11-16 05:07）：看板是<b>训练曲线</b>的快照（未重解析日志），v1.1 文本端已在跑（step 5,150）但<b>还没有</b>它的曲线；v1.1 进度请看 §15 看板（step/步时/ETA）；
     标着「训练中」的 v3 是早前 +1 音色的文本端试水，快照停在 11-15 14:06，已由 v1.1 主线取代——
     它的读数是解析时刻的快照，不要当成当前状态。<sup class="s">§15 v1.1 进度看板</sup></p>
 </section>
@@ -1200,18 +1200,18 @@ body.present #pnav{display:flex}
       <p><span class="mono">data/teacher/zh_zf_023</span> 残留 3 音色实验的 <b>6 个 <span class="mono">voice=2</span> 旧分片</b>，
         而归并是<b>追加式</b>（<span class="mono">shard_{have+k}</span>）→ 30 片里混进 6 片 row=2。
         修复：旧目录改名移开保留证据（<span class="mono">_voice3_{zh,cs}_zf_023</span>）→ 按行内 voice 重拆 <b>24 / 8 片</b> → <b>三个 G0b 全过</b>（见 §15 守卫卡）。</p></li>
-    <li class="now"><div class="t">11-16 02:04 · 现在</div>
-      <h4>文本端 step 300 / 8,000（loss 1.4282 → 0.6654，2.05 s/步）</h4>
-      <p>hot-start <span class="mono">strict load, copied 202 tensors</span>、<span class="mono">VOICE_PROBE</span> 通过（cs→row1）。
-        按 2.05 s/步推算文本端 <b>≈4.56 h</b> → <b>ETA ≈06:25</b>。</p></li>
-    <li class="next"><div class="t">06:25（ETA）· 自动接续</div>
-      <h4>解码器：stage1 谱损失 20k（≈1.8 h）→ ETA ≈08:10</h4>
+    <li class="now"><div class="t">11-16 05:07 · 现在</div>
+      <h4>文本端 step 5,150 / 8,000（64.4%，loss 0.3113，2.25 s/步）</h4>
+      <p>剩 2,850 步 × 2.25 s ≈ <b>1.78 h</b> → 文本端 <b>ETA ≈07:15</b>。训练内 <span class="mono">EVAL</span>（8 句健康检查、<b>不作结论</b>）：
+        step 2000 <span class="mono">dtw_l1 0.7806</span> → step 4000 <span class="mono">0.7081</span>（v1.0 同期 0.7884）→ 只当"没崩"的体检，判决仍看 G3 的 600 句。</p></li>
+    <li class="next"><div class="t">07:15（ETA）· 自动接续</div>
+      <h4>解码器：stage1 谱损失 20k（≈1.8 h）→ ETA ≈08:55</h4>
       <p>热启动 <span class="mono">--init-hot hf/paradee13/decoder.pt</span>；谱损失这一段完成后再接 GAN。</p></li>
-    <li class="next"><div class="t">08:10（ETA）· 自动接续</div>
-      <h4>解码器：GAN 3k（≈2.6 h）→ ETA ≈10:45</h4>
+    <li class="next"><div class="t">08:55（ETA）· 自动接续</div>
+      <h4>解码器：GAN 3k（≈2.6 h）→ ETA ≈11:30</h4>
       <p>对抗阶段接在谱损失之后，预算 ≈2.6 h。</p></li>
-    <li class="next"><div class="t">10:45（ETA）· 验收</div>
-      <h4>G3：200 句/桶（≈1 h）→ ETA ≈11:45</h4>
+    <li class="next"><div class="t">11:30（ETA）· 验收</div>
+      <h4>G3：200 句/桶（≈1 h）→ ETA ≈12:30</h4>
       <p>三桶 CER / UTMOS / 混读 / 声调 + 试听包，预算 <b>≈1 h</b>；v1.1 若过门则交付，<b>v1.0 仍然原样保留</b>。</p></li>
   </ol>
 
@@ -1259,10 +1259,10 @@ body.present #pnav{display:flex}
 <!-- ============ v1.1 进度看板 ============ -->
 <section class="sec reveal" id="v11">
   <div class="kicker">15 · 进行中</div>
-  <h2>v1.1 进度看板：语料已完成，文本端跑到 step 300</h2>
+  <h2>v1.1 进度看板：语料已完成，文本端跑到 step 5,150</h2>
   <p class="lead">v1.0 已交付并冻结（8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>），
     v1.1 在它旁边另起一条链。<b>阶段 1/5 语料已结束</b>（zh 12,000 行 / cs 4,000 行，en 沿用 v1.0，三桶 G0b 全过），
-    现在在<b>阶段 2/5 文本端</b>：step 300 / 8,000，loss 已从 1.4282 降到 0.6654。</p>
+    现在在<b>阶段 2/5 文本端</b>：<b>step 5,150 / 8,000（64.4%）</b>，loss 已从 1.4282 降到 <b>0.3113</b>，步时 2.25 s。</p>
 
   <div class="dash">
     <div class="prow">
@@ -1271,42 +1271,48 @@ body.present #pnav{display:flex}
       <div class="prog"><i class="ok" style="width:100%"></i></div>
     </div>
     <div class="prow">
-      <div class="pl"><span><b>阶段 2/5 · 文本端 8,000 步</b>（热启动；2.05 s/步）</span>
-        <span class="v">step 300 / 8,000 · 3.75% · ETA ≈06:25</span></div>
-      <div class="prog"><i style="width:3.75%"></i></div>
+      <div class="pl"><span><b>阶段 2/5 · 文本端 8,000 步</b>（热启动；2.25 s/步）</span>
+        <span class="v">step 5,150 / 8,000 · 64.4% · ETA ≈07:15</span></div>
+      <div class="prog"><i style="width:64.4%"></i></div>
     </div>
 
-    <p class="hintline" style="margin:20px 0 0">下游链条（横条长度按预算时长等比，最长 = 文本端 4.56 h；ETA 为 02:04 快照下的链式推算）</p>
+    <p class="hintline" style="margin:20px 0 0">下游链条（横条长度按预算时长等比；ETA 为 <b>05:07</b> 快照下的链式顺延）</p>
     <div class="prow">
-      <div class="pl"><span>阶段 3/5 · 解码器 <b>stage1 谱损失 20k</b></span><span class="v">≈1.8 h · ETA ≈08:10</span></div>
+      <div class="pl"><span>阶段 3/5 · 解码器 <b>stage1 谱损失 20k</b></span><span class="v">≈1.8 h · ETA ≈08:55</span></div>
       <div class="prog"><i class="am" style="width:39%"></i></div>
     </div>
     <div class="prow">
-      <div class="pl"><span>阶段 4/5 · 解码器 <b>GAN 3k</b></span><span class="v">≈2.6 h · ETA ≈10:45</span></div>
+      <div class="pl"><span>阶段 4/5 · 解码器 <b>GAN 3k</b></span><span class="v">≈2.6 h · ETA ≈11:30</span></div>
       <div class="prog"><i class="am" style="width:57%"></i></div>
     </div>
     <div class="prow">
-      <div class="pl"><span>阶段 5/5 · <b>G3</b> 三桶评测（200 句/桶）</span><span class="v">≈1 h · ETA ≈11:45</span></div>
+      <div class="pl"><span>阶段 5/5 · <b>G3</b> 三桶评测（200 句/桶）</span><span class="v">≈1 h · ETA ≈12:30</span></div>
       <div class="prog"><i class="cy" style="width:22%"></i></div>
     </div>
-    <p class="hintline" id="v11note">看板数据 = 2026-11-16 02:04 的快照。ETA 口径：文本端 8,000 步 × 2.05 s ≈ 4.56 h → ≈06:25，
-      再链式加 stage1 1.8 h、GAN 2.6 h、G3 1 h；以 <span class="mono">v11_status.txt</span> 为准。<b>链条自动接续</b>，不需要人工点火。</p>
+    <p class="hintline" id="v11note">看板数据 = 2026-11-16 05:07 的快照。ETA 口径：剩 2,850 步 × 2.25 s ≈ <b>1.78 h</b> → 文本端 ≈07:15，
+      再链式加 stage1 1.8 h（≈08:55）、GAN 2.6 h（≈11:30）、G3 1 h（≈12:30）；以 <span class="mono">v11_status.txt</span> 为准。
+      <b>链条自动接续</b>，不需要人工点火。</p>
   </div>
 
   <div class="fig">
-    <div class="ttl">文本端读数：热启动后前 300 步（loss 与 dur/f0/n 同步下降）</div>
+    <div class="ttl">文本端读数：最新五档（step 3000 → 5150，loss 与 dur/f0/n 同步下降）</div>
     <table class="tbl" style="margin:4px 0 0">
       <thead><tr><th>step</th><th>loss</th><th>dur</th><th>f0</th><th>n</th><th>asr</th><th>步时</th></tr></thead>
       <tbody>
-        <tr><td class="n">50</td><td class="n">1.4282</td><td class="n">0.175</td><td class="n">0.227</td><td class="n">0.902</td><td class="n">0.125</td><td class="n">1.84 s</td></tr>
-        <tr><td class="n">100</td><td class="n">1.2349</td><td class="n">0.180</td><td class="n">0.227</td><td class="n">0.706</td><td class="n">0.123</td><td class="n">2.01 s</td></tr>
-        <tr><td class="n">200</td><td class="n">0.8139</td><td class="n">0.143</td><td class="n">0.149</td><td class="n">0.428</td><td class="n">0.095</td><td class="n">2.04 s</td></tr>
-        <tr><td class="n">300</td><td class="n up">0.6654</td><td class="n">0.119</td><td class="n">0.116</td><td class="n">0.346</td><td class="n">0.085</td><td class="n">2.07 s</td></tr>
+        <tr><td class="n">3000</td><td class="n">0.3790</td><td class="n">0.061</td><td class="n">0.071</td><td class="n">0.180</td><td class="n">0.066</td><td class="n">2.22 s</td></tr>
+        <tr><td class="n">3550</td><td class="n">0.3508</td><td class="n">0.055</td><td class="n">0.062</td><td class="n">0.171</td><td class="n">0.063</td><td class="n">2.23 s</td></tr>
+        <tr><td class="n">4100</td><td class="n">0.3541</td><td class="n">0.055</td><td class="n">0.067</td><td class="n">0.168</td><td class="n">0.064</td><td class="n">2.24 s</td></tr>
+        <tr><td class="n">4600</td><td class="n">0.3318</td><td class="n">0.054</td><td class="n">0.061</td><td class="n">0.157</td><td class="n">0.060</td><td class="n">2.25 s</td></tr>
+        <tr><td class="n"><b>5150</b></td><td class="n up"><b>0.3113</b></td><td class="n"><b>0.048</b></td><td class="n"><b>0.057</b></td><td class="n"><b>0.147</b></td><td class="n"><b>0.059</b></td><td class="n"><b>2.25 s</b></td></tr>
       </tbody>
     </table>
-    <div class="figcap">loss <b>1.4282 → 0.6654</b>（−53%）在 300 步内完成，<b>八项损失同向下降</b>，步时稳定在 <b>1.84–2.07 s</b>（取 2.05 s 估 ETA）。
+    <div class="figcap">loss 从 step50 的 <b>1.4282</b> 降到 step5150 的 <b>0.3113</b>，<b>八项损失同向下降</b>，步时从 1.84 s 缓升到 <b>2.25 s</b>（取 2.25 s 估 ETA）。
       这不是"训练变好"的结论，只是"<b>没有崩</b>"的健康检查——判决仍看同一批判据。<sup class="s">AGENTS §8.2 / §16 G-B</sup></div>
   </div>
+
+  <p class="hintline">训练内 <span class="mono">EVAL</span>（8 句健康检查，<b>不作结论</b>）：step 2000 <span class="mono">dtw_l1 0.7806</span> →
+    step 4000 <span class="mono">0.7081</span>（v1.0 同期 <span class="mono">0.7884</span>）。8 句读数与 600 句结论曾<b>三次反向</b>，
+    所以它只能当"没崩"的体检——<b>判决仍看 G3 的 600 句</b>。<sup class="s">AGENTS §8.2</sup></p>
 
   <div class="cards c3" style="margin-top:16px">
     <div class="card">
@@ -1592,6 +1598,9 @@ body.present #pnav{display:flex}
       <h3><span class="dot cy"></span>下一实验：S1b 谱损失 warm restart 20k</h3>
       <div class="big">1.85 h</div>
       <p><b>做什么</b>：在解码器上做 stage-1 谱损失的 warm restart，再跑 20,000 步——直接对齐 TiTL 拆账里 +0.043 的那一段预算。</p>
+      <p class="hintline" style="margin-top:10px"><b>脚本已就绪</b>：<span class="mono">.tmp/bench/s1b/run_s1b.sh</span>
+        （<span class="mono">--init-from vh_zh_en/last.pt</span>、<span class="mono">--steps 20000 --lr 1e-4</span>；
+        守卫：无 trainer 在跑 / 源 ckpt 存在 / 结束断言 <span class="mono">step==20000</span> / tag <span class="mono">_zh_en_s1b</span>）。</p>
     </div>
     <div class="card">
       <h3><span class="dot am"></span>口径（写死，别重犯）</h3>
