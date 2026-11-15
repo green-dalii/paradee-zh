@@ -32,3 +32,14 @@ E-V2 在 00:29:43 报 "missing" 的真因是**路径 bug**（今晚第三次同�
 1. 只读/静态分析随便跑；2. 不启 MPS trainer/eval（chain 随后自己起）；3. **不跑** `run_m4_vhead.sh` / `run_m4_stage2.sh` /
    `run_m4_student_feat.sh` / `run_r2_gan_feat.sh` / `run_m6_export.sh` 的**默认参数**（会删/覆盖 v1.0）；
 4. E-V2 可补（`cp .tmp/cfg3_keep.json data/config_zh.json` → `build_decoder3.py` → 修好的 `ev2_run.sh`），但必须在 chain 起 trainer 前。
+
+## 5. 今夜新增的三条操作教训（2026-11-16 01:55）
+
+1. **`merge_teacher_shards` 是 move，不是 copy**：合并后 `data/teacher_raw/<bucket>_<voice>__p*` **被移走**。
+   所以链条第一次 merge 之后再想“重新归并”必须先把分片从 `data/teacher` 拿回来，或直接用 `SKIP_CORPUS=1`。
+   表现：第二次启动报 `SKIP_SYNTH=1 but data/teacher_raw/... has no shards`（守卫正确，但信息指向的是“合成没产出”，真因是“已被移走”）。
+2. **归并是追加式（`shard_{have+k}`）**：目标目录里若残留旧语料（例如 3 音色实验的 `voice=2` 分片），新旧会混在一个目录，
+   行数看着更多但音色行错。`G0b` 的 voice 归属检查是唯一能抓到的门（本次抓到：30 片里 6 片 row=2）。
+   **规矩：换音色/换配置重建语料前，先把旧目录改名移开（`_voice3_*`），不要指望覆盖。**
+3. **`pgrep -f <pattern>` / `ps | grep` 会被“检查命令自身的文本”污染**：本次两次假警报（报 0 个合成进程、报有 trainer）。
+   规矩：检查进程一律用 `ps -Ao pid,command | awk '$2 ~ /python/ && /train_x.py/ {print $1}'`，或 `pgrep -f` 后 `grep -v` 自身 pid。
