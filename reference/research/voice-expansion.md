@@ -64,6 +64,7 @@
 | `scripts/make_configs.py` | `--extra-zh-voices`（追加为 row 2,3,…，**rows 0/1 永不移动**） | 配置是唯一真源；语料生成器会断言 `voices[row] == voice` |
 | `scripts/voices.py` | `voice_spec()` 输出**全部行**；`pairs()`/`bucket_*`/`teacher_refs()` 仍只指向**主行** | 训练/导出需要所有行，**测量**必须只用主行（否则学生说 A 音色、教师参考是 B 音色） |
 | `scripts/train_text.py` / `train_vhead.py` | 语料 → style 行改为**按目录名解析**；**留出集（held-out）只属于主行**；加载时把「shard 自带的 voice」与「目录名解析出的行」比对，不一致**直接退出** | 上面那个静默串音色的第二道防线；留出集不含额外音色，测量才干净 |
+| `scripts/corpus_gate.py` | 按 `bucket:voice` 聚合；每行比对**自己目录名**解析出的行；额外音色只做行级检查、不参与交付桶的分布门/行数门 | 否则 G0b 会把新音色的行判成 "voice row mismatch" 而让整条链 FAIL；而简单跳过又等于「没测」 |
 | `scripts/make_eval_set.py` | 跳过非主行目录并打印原因 | 否则评测集会把新音色的句子混进 zh 桶，而参考音频仍是 `zf_002` → 测出"音色切换"当成"质量变化" |
 | `scripts/train_text.py` | 新增 `--init-from`（从**我们自己的**文本端继续，新优化器；style 表按 `extend_style` 原地长大） | 原脚本只能从 v1.3 教师半热启动，无法"从 v1.0 继续" |
 

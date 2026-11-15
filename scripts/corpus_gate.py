@@ -21,6 +21,7 @@ import cn2an
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import voices as voices_cfg   # bucket -> voice row follows data/config_zh.json (AGENTS.md #7)
+import hotstart                # dir_bucket_voice / voice_row_for_dir: the SAME rule the trainers use
 
 SR = 24000
 HOP = 240          # 10 ms
@@ -92,23 +93,36 @@ def main():
                 if r >= len(voices_cfg.voices()) or voices_cfg.voices()[r] != voices_cfg.voice_for_lang(b)}
     assert not bad_rows, (f"--bucket-voice {bv} disagrees with {voices_cfg.ZH_CFG}['voices']="
                          f"{voices_cfg.voices()}: {bad_rows} (AGENTS.md #7)")
+    # Style rows for each directory come from its NAME (same rule as train_text/train_vhead/make_eval_set),
+    # so a corpus directory of an EXTRA voice is checked against ITS OWN row instead of being forced onto
+    # the canonical row -- and never silently skipped, which would report "0 problems" for unchecked data.
+    _langs = voices_cfg.languages()
+    VS = [("en" if str(_langs.get(v, "")).lower().startswith("en") else "zh", v) for v in voices_cfg.voices()]
+    def dir_row(d):
+        return hotstart.voice_row_for_dir(d, VS)
     expect = {k: int(v) for k, v in (x.split("=") for x in A.expect.split(",") if x)}
     rate_buckets = set(x for x in A.rate_buckets.split(",") if x)
     files = sorted(glob.glob(os.path.join(ROOT, A.glob)))
     assert files, f"no shards match {A.glob}"
 
     per = {}
+    canon_rows = {}
     problems = []
     total_bytes = total_audio = total_body = 0.0
     for f in files:
-        bucket = os.path.basename(os.path.dirname(f)).split("_")[0]
+        dname = os.path.basename(os.path.dirname(f))
+        bucket = dname.split("_")[0]
+        row = dir_row(dname)
+        key = f"{bucket}:{VS[row][1]}"
         rows = torch.load(f, map_location="cpu")
-        d = per.setdefault(bucket, dict(files=0, rows=0, audio_s=0.0, body_s=0.0, phons=[], rates=[],
-                                        phens=[], over83=0, oov=0, voice_ids=set(), bytes=0))
+        d = per.setdefault(key, dict(files=0, rows=0, audio_s=0.0, body_s=0.0, phons=[], rates=[],
+                                     phens=[], over83=0, oov=0, voice_ids=set(), bytes=0, canon=row == bv.get(bucket)))
         d["files"] += 1
         d["bytes"] += os.path.getsize(f)
         for r in rows:
             d["rows"] += 1
+            if d["canon"]:
+                canon_rows[bucket] = canon_rows.get(bucket, 0) + 1
             ids, au, pd = r["ids"], r["audio"], r["pred_dur"]
             F = int(pd.sum())
             if tuple(r["t_en"].shape) != (512, len(ids)):
@@ -119,8 +133,8 @@ def main():
                 problems.append((f, "ids not padded", int(ids[0]), int(ids[-1])))
             v = int(r["voice"])
             d["voice_ids"].add(v)
-            if bucket in bv and v != bv[bucket]:
-                problems.append((f, "voice row mismatch", bucket, v))
+            if v != row:      # shard content vs its DIRECTORY name (not vs a derived mapping)
+                problems.append((f, "voice row mismatch", f"dir says {key}", v))
             bad = [c for c in r["ps"] if c not in vocab]
             if bad:
                 d["oov"] += len(bad)
@@ -164,15 +178,22 @@ def main():
             over83_share=round(d["over83"] / max(d["rows"], 1), 3),
             oov=d["oov"], voice_ids=sorted(d["voice_ids"]),
         )
-        if b in expect:
-            dev = (d["rows"] - expect[b]) / max(expect[b], 1)
+        bname = b.split(":")[0]
+        if d["canon"] and bname in expect:
+            dev = (canon_rows.get(bname, 0) - expect[bname]) / max(expect[bname], 1)
             if abs(dev) > A.expect_tol:
-                problems.append((b, "row count", d["rows"], expect[b]))
-            elif d["rows"] != expect[b]:
-                print(f"  note: {b} has {d['rows']} rows, expected {expect[b]} ({dev*100:+.2f}%, within "
-                      f"+/-{A.expect_tol*100:.0f}% tolerance)")
-        if b in rate_buckets:
-            lo, hi = RATE_BAND.get(b, (RATE_LO, RATE_HI))
+                problems.append((b, "row count", canon_rows.get(bname, 0), expect[bname]))
+            elif canon_rows.get(bname, 0) != expect[bname]:
+                print(f"  note: {b} has {canon_rows.get(bname, 0)} rows, expected {expect[bname]} "
+                      f"({dev*100:+.2f}%, within +/-{A.expect_tol*100:.0f}% tolerance)")
+        if not d["canon"]:
+            # an extra voice is checked row by row (shapes/OOV/finite counters above) but does not take
+            # part in the canonical distribution gates or in the delivered row counts.
+            print(f"  note: {b} is an EXTRA voice (not the config's canonical voice for {bname}); "
+                  f"row-level checks applied, bucket gates skipped")
+            continue
+        if bname in rate_buckets:
+            lo, hi = RATE_BAND.get(bname, (RATE_LO, RATE_HI))
             r = summary[b]["rate_hanzi_per_s"]
             p5, p95 = r["p05"], r["p95"]
             if p5 != p5 or p95 != p95:                       # NaN: nothing measurable
@@ -191,7 +212,7 @@ def main():
               f"oov {d['oov']}  voice {summary[b]['voice_ids']}")
     # an entire bucket can be missing from the glob (a failed synthesis process) without any row-level
     # problem firing; compare the bucket SET against --expect, not just the counts of the buckets seen.
-    missing = sorted(set(expect) - set(per))
+    missing = sorted(set(expect) - set(canon_rows))
     if missing:
         problems.append(("missing bucket(s)", missing, sorted(per)))
     n_total = sum(d["rows"] for d in per.values())
