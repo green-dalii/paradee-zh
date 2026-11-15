@@ -40,6 +40,9 @@
 
 **试听材料**：`out/analyze/sentfix/montage_AB.wav`（82 s，8 句，每句顺序为「旧切句 → 停 0.6 s → 新切句」）+ `listen.md`。
 
+**人耳复核（用户 2026-11-15 10:30）**：听完 `montage_AB.wav` 后的结论是「**对小数点的读法确实好了很多**」——
+这是本夜**唯一经人耳确认的改进**，也是它值得作为交付级修复的依据（其余改动都只有客观指标）。
+
 12/12 单元用例通过；G4 金句门从 20 句扩到 **24 句**（新增 `zh_decimal_pct` / `zh_decimal_unit` / `zh_decimal_multi` / `en_version_dot`），
 导出后实测 **PASS**。
 
