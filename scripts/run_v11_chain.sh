@@ -4,6 +4,11 @@
 #
 #   ALLOW_CONFIG_SWITCH=1 bash scripts/run_v11_chain.sh                # default V=zf_023, TAG=_zh_en_zf023
 #   SKIP_CORPUS=1 bash scripts/run_v11_chain.sh                        # corpus already merged and gated
+#   SKIP_SYNTH=1  bash scripts/run_v11_chain.sh                        # shards already synthesized
+#   WAIT_FOR_SYNTH=1 SKIP_SYNTH=1 bash scripts/run_v11_chain.sh         # ...and still being written:
+#                                                                     wait for the generators first
+#                                                                     (e.g. ahead of time, overlapping
+#                                                                      another training run: .tmp/bench/v2/synth_zf023.sh)
 #
 # Why not reuse run_m4_vhead.sh: that script hardcodes --tag _zh_en and --init-from
 # checkpoints/vh_zh_en/last.pt, i.e. it would OVERWRITE the delivered v1.0 decoder checkpoints. Everything
@@ -66,6 +71,13 @@ else
   ROW1=$($PY -c "import json;print(json.load(open('data/config_zh.json'))['voices'][1])")
   [ "$ROW1" = "$V" ] || die "make_configs left voices[1]=$ROW1 (want $V)"
   say "config: $($PY scripts/voices.py | awk '/^--voices/{print $2}')"
+  # The shards embed the config they were synthesized with; training resolves rows from this file, so a
+  # byte difference (even just the note) would be a "different run/config" at load time.
+  if [ -f data/config_v11.json ]; then
+    cmp -s data/config_zh.json data/config_v11.json \
+      && say "config is byte-identical to data/config_v11.json (the store-config the shards carry)" \
+      || die "data/config_zh.json differs from data/config_v11.json -- shards would embed another config"
+  fi
   $PY scripts/check_teacher.py >> "$L/v11_chain.log" 2>&1 || die "check_teacher failed (teacher repo/voice/lang vs config)"
   $PY scripts/voices.py --selftest >> "$L/v11_chain.log" 2>&1 || die "voices.py --selftest failed"
 fi
@@ -75,8 +87,29 @@ STAGE=corpus
 if [ "$SKIP_CORPUS" = "1" ]; then
   say "corpus: SKIPPED (SKIP_CORPUS=1)"
 else
-  bash scripts/run_m2_voice.sh "$V" || die "run_m2_voice.sh failed (see $L/m2_*.log)"
-  grep -q "^done " "$L/m2_driver.log" || die "m2_driver.log has no 'done ' line (contract)"
+  if [ "${SKIP_SYNTH:-0}" = "1" ]; then
+    say "synthesis: SKIPPED (SKIP_SYNTH=1) -- using the shards already in data/teacher_raw"
+    # WAIT_FOR_SYNTH=1: the synthesis may still be running (started ahead of time to overlap another
+    # training run). Merging a half-written corpus would silently train on fewer rows, so wait for the
+    # generators to exit -- and let G0b (which checks 12000/4000 rows) be the judge of completeness.
+    if [ "${WAIT_FOR_SYNTH:-0}" = "1" ]; then
+      WAITED=0
+      while pgrep -f "gen_teacher_multi.py" >/dev/null 2>&1; do
+        [ "$WAITED" -ge 300 ] && die "synthesis still running after 5 h -- refusing to merge"
+        [ $((WAITED % 10)) -eq 0 ] && say "waiting for synthesis ($WAITED min): $(pgrep -fc 'gen_teacher_multi.py') generator(s) alive"
+        sleep 60; WAITED=$((WAITED + 1))
+      done
+      say "synthesis finished (waited $WAITED min); shard counts:"
+      for d in data/teacher_raw/zh_${V}__* data/teacher_raw/cs_${V}__*; do
+        [ -d "$d" ] && say "  $(basename "$d"): $(ls "$d"/shard_*.pt 2>/dev/null | wc -l | tr -d ' ') shards"
+      done
+    fi
+    ls data/teacher_raw/*_${V}__*/shard_*.pt >/dev/null 2>&1 \
+      || die "SKIP_SYNTH=1 but data/teacher_raw/{zh,cs}_${V}__*/ has no shards"
+  else
+    bash scripts/run_m2_voice.sh "$V" || die "run_m2_voice.sh failed (see $L/m2_*.log)"
+    grep -q "^done " "$L/m2_driver.log" || die "m2_driver.log has no 'done ' line (contract)"
+  fi
   $PY scripts/merge_teacher_shards.py --raw data/teacher_raw --out data/teacher >> "$L/v11_chain.log" 2>&1 \
     || die "merge_teacher_shards failed"
   # Gate the three buckets SEPARATELY: data/teacher now also holds the old zf_002 corpora, and a single

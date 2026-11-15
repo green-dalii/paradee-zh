@@ -219,7 +219,10 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
 4. 解码器 stage1 **20k 步** bs 16 + stage2 GAN **3k 步** bs 8（实测 0.33 / 3.10 s/步 ≈4.4 h；不覆盖 `vh_zh_en*`）。
 5. 门：**CAM++ 学生 vs 教师 zf_023 ≥0.90**（v1.0 对 zf_002 是 0.974）+ G-B（同夜 100 句/桶成对）+ G3 600 句 + 导出/体积/RTF/G4 **34 句**。
 6. **A/B 音频**（与 P4 同一套、同噪声条件）→ 用户人耳 → PASS 则 **v1.1 交付**（`models/paradee_zh_en_v1.1/` + `baseline/v1.1_manifest.json`，v1.0 不动）；FAIL 则转 B。
-7. **一条命令跑完 2–5**：`ALLOW_CONFIG_SWITCH=1 bash scripts/run_v11_chain.sh`（带"别的训练器在跑就拒绝启动"、
+7. **M2 已与 E2/E-V2 并行启动**（23:13，用户建议）：5 片（zh 4000×3 + cs 2000×2）、`--store-config data/config_v11.json`
+   绕开"实验态配置必须保持 3 音色"的冲突；实测总吞吐 **2.03 行/秒**、E2 步时只 +1.4 %、内存无压力 → M2 **≈2.2 h**（原估 3.3 h+）。
+   详见 [v11-zf023-plan §2b](reference/research/v11-zf023-plan.md)。
+8. **一条命令跑完 2–5**：`ALLOW_CONFIG_SWITCH=1 bash scripts/run_v11_chain.sh`（带"别的训练器在跑就拒绝启动"、
    `voices[1]` 断言、逐阶段 exit code + **checkpoint step 断言**、`v11_status.txt` 的 `done` 行；实测总时长 **≈11.5 h**）。
 
 **继承清单（回答"已验证的优化能不能留到 v1.1"）** → [v11-zf023-plan §9](reference/research/v11-zf023-plan.md#inherit)：

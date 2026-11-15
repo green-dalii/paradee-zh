@@ -28,6 +28,20 @@
 4. **唯一有外部证据的突破方向**：stage-1 目标重渲染（TiTL）——计划与判据已预注册，**尚未开跑**。
 5. **一条旧结论被推翻**：「对抗 3k 已饱和」不成立——3k→6k 那段的 lr 是 **1e-4 → 0**（末 1000 步 ≤1.3e-5），见 `fix（学习率调度审计）` 与 [plateau §8](reference/research/plateau-vs-local-minimum.md#schedule-audit)。
 
+### feat（M2 语料与 E2/E-V2 **并行**跑起来；5 片规划 + `--store-config` 绕开配置冲突，2026-11-15 23:30）
+- **用户 23:00 提问"是不是有能并行的任务"** → 是，且最大的那块（M2 语料，1.8–3.3 h）之前一直排在 E2 后面空等。
+- **算力上真能并行**：M2 是 CPU（每进程 ~1.2–1.5 core），E2/E-V2 是 MPS。实测 E2 步时 **3.64 → 3.69 s/步（+1.4 %）**、
+  free+inactive 内存 **5.5 → 6.2 GB**、swap 无新增长。
+- **唯一冲突不是算力而是那一个配置文件**：生成器要求 `data/config_zh.json` 的 `voices[1]==zf_023`，而 E2/E-V2 需要 3 音色实验态。
+  解法：合成时显式 `--store-config data/config_v11.json`（23:02 `make_configs --zh-voice zf_023` 输出的**字节副本**），实验态配置全程不动。
+- **吞吐实测与分片**：每进程 **0.4–0.5 行/秒**，墙钟由最长的一片决定 → 3 片（zh 6000×2 + cs 4000）尾巴 3.3 h，改成
+  **5 片（zh 4000×3 + cs 2000×2）**后总吞吐 **2.03 行/秒**，16,000 行 **≈2.2 h**（23:13 → 预计 01:25）。
+- **无人值守**：`scripts/run_v11_chain.sh` 新增 `SKIP_SYNTH`（用现成分片）与 `WAIT_FOR_SYNTH`（等生成器退出再归并，
+  绝不 merge 半成品；完整性由 G0b 的 12000/4000 行兜底），并在切配置后 `cmp` 与 `data/config_v11.json` 逐字节比对；
+  `.tmp/bench/v2/night_chain.sh` 把 **E2 → E-V2 → chain** 串成一条夜链。
+- **踩坑（已进 AGENTS §6.1）**：`.tmp/bench/<子目录>/x.sh` 里 `cd "$(dirname "$0")/../.."` 少一层 → 静默停在 `.tmp/`，
+  症状是"config missing"/文件写到 `.tmp/.tmp/`；同夜踩了两次，改用 `../../..` + `[ -d scripts ]` 守卫。
+
 ### fix（英文侧被中文化：`normalize_text` 加语言门；金句 32→34 句 PASS，2026-11-15 22:45）
 - **缺陷**：`normalize_text()` 不区分语言，而它每条规则都产出中文字（元/到/负/点）。逐句扫 `data/sents/`：
   en 桶 **24/8000 = 0.30 %** 被改写——`$ 31 million → 31美元 million`、`2013 - 2015 → 2013到2015`；

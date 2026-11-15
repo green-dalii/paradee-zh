@@ -57,6 +57,33 @@ $PY scripts/corpus_gate.py --glob 'data/teacher/*/shard_*.pt' --expect 'zh=12000
   的读法被修正（`268,000` / `¥` / ISO 日期），cs **0 句**。en 桶不重做，所以英文侧零影响。
 - 一条命令代替本节 + §3 + §4：`ALLOW_CONFIG_SWITCH=1 bash scripts/run_v11_chain.sh`（守卫 + 阶段日志 + step 断言）。
 
+## 2b. 与 E2/E-V2 并行的 M2（用户 2026-11-15 23:00 建议；23:13 起跑，实测）
+
+**结论：能并行，且值得。** 唯一真正的冲突不是算力，是那一个共享配置文件。
+
+- **算力**：M2 是 CPU（每进程 ~1.2–1.5 core，5 进程共 ~6.9 core），E2/E-V2 是 MPS。
+  实测 E2 步时 **3.64 → 3.69 s/步（+1.4 %）**、free+inactive 内存 **5.5 → 6.2 GB**、swap 无新增长。
+- **配置冲突（关键）**：生成器要求 `data/config_zh.json` 的 `voices[1] == zf_023`，而 E2/E-V2 需要
+  **3 音色实验态**（stub checkpoint 是 3 行）。解法：合成时显式
+  `--store-config data/config_v11.json`（= 23:02 由 `make_configs --zh-voice zf_023` 产出的**字节副本**，
+  row1 = zf_023），**实验态配置全程不动**。chain 切完配置会 `cmp` 两者，保证 shard 内嵌配置 == 训练配置。
+- **分片规划（决定墙钟）**：实测 **≈0.4–0.5 行/秒/进程**，所以时间是"最长的一片"定的。
+  3 片（zh 6000×2 + cs 4000）尾巴 **3.3 h**；改 **5 片（zh 4000×3 + cs 2000×2）** 后总吞吐实测
+  **2.03 行/秒** → 16,000 行 **≈2.2 h**（23:13 → ~01:25）。脚本 `.tmp/bench/v2/synth_zf023.sh`（`PLAN=` 可改分片）。
+- **交接**：`WAIT_FOR_SYNTH=1 SKIP_SYNTH=1 bash scripts/run_v11_chain.sh` —— chain 先等所有生成器退出
+  （绝不归并半成品），完整性由 G0b 的 12000/4000 行判据兜底。
+- **无人值守编排**：`.tmp/bench/v2/night_chain.sh` = 等 E2 退出 → E-V2 → chain；早上先看
+  `.tmp/logs/v2_night.log` 与 `.tmp/logs/v11_status.txt`。
+
+| 时刻（预计） | 事件 |
+|---|---|
+| 23:19 | E2 训练完（1500 步），eval 中 → 判决 ~23:40 |
+| 23:40 → ~00:25 | E-V2（MPS，与 M2 并行） |
+| ~01:25 | M2 完成 → 归并 → G0b → 文本端 8000 步（≈5.3 h）|
+| ~06:50 | 解码器 stage1 20k（≈1.8 h）|
+| ~08:40 | stage2 GAN 3k（≈2.6 h）|
+| ~11:20 | G3 评测（200 句/桶，≈1 h）→ 12:20 出首版对照数据 |
+
 ## 3. 步骤 2（≈5.3 h，GPU）：文本端 **8000 步**（与 v1.0 逐字同配方）
 
 ```bash
@@ -121,7 +148,8 @@ SRC=checkpoints/vh_zh_en_zf023/last.pt STEPS=3000 TAG=_zh_en_zf023_gan bash scri
 
 - [x] `bash .tmp/bench/rel/e2_run.sh` 的结果先收（判决文件 `.tmp/bench/rel/e2_verdict.txt`）—— 跑中，`rel` 臂 step 650/1500 @22:25
 - [x] 准备 `scripts/run_v11_chain.sh`（守卫 + 阶段断言 + caffeinate；22:37 用"E2 在跑"实测过拒绝分支）
-- [ ] 跑 **E-V2**（步骤 0，E2 结束后；它必须用 3 音色配置，所以**必须在配置切换之前**）
+- [x] M2 合成已**提前并行启动**（23:13，5 片，ETA ~01:25）——见 §2b
+- [ ] 跑 **E-V2**（步骤 0，E2 结束后；它必须用 3 音色配置，所以**必须在配置切换之前**）——已交给 `night_chain.sh` 自动执行
 - [ ] `ALLOW_CONFIG_SWITCH=1 bash scripts/run_v11_chain.sh`（≈11.5 h）
 - [ ] 早上：导出 `models/cand_v11` → A/B 音频（v1.0 int8 vs v1.1 int8，同句同噪声）→ 门 → 人耳
 - [ ] **`data/config_zh.json` 现在是 3 音色临时态**（zf_002 为 row1）→ chain 的 stage 0 会用 `--zh-voice zf_023` 覆盖它；

@@ -187,6 +187,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | 坑 | 现象 | 解法 |
 |---|---|---|
 | **从 `/tmp` 跑脚本** | `import h2` 被 `/tmp/h2.py` 顶替 → `httpcore`/`huggingface_hub` 崩 | 临时脚本一律放 `.tmp/bench/`，不要在 `/tmp` 里 `python x.py` |
+| **`.tmp/bench/<子目录>/x.sh` 里的 `cd "$(dirname "$0")/../.."`** | 少一层就停在 `.tmp/` 里：相对路径全部错位，症状是"`data/config_v11.json` missing" 或文件写到 `.tmp/.tmp/`；`set -u` 不会拦住它（同夜踩了两次） | 用 **`../../..`**（`v2` 是三级），并在 cd 后加 `[ -d scripts ] && [ -d data ] || exit 1` 守卫（`night_chain.sh` 就是靠这行立刻暴露的）|
 | `train_vhead.py --shards` 默认 **8** | 只训 4,000 句，白跑 | 显式 `--shards 999`（自研版已改默认） |
 | `--mel-weight` 默认 **45** | UTMOS 卡 3.0、机器人声 | 显式 `--mel-weight 3`（自研版已改默认） |
 | `gen_teacher.py` 写死 mps/lang/voice | 无法多语料 | 用 `gen_teacher_multi.py` |
