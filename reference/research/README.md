@@ -42,3 +42,4 @@
 | [data-safety-audit](data-safety-audit.md) | 数据安全审计：`v3stub` **从未被删**（ev2 脚本 cd 少一级误报）；全仓 rm/覆盖调用链（默认 tag 即删 v1.0）+ 不可再生清单 + 并行操作结论 |
 | [next-night-shortlist](next-night-shortlist.md) | 下一夜候选合成：E2/P2/谐波出局后的重排（S1b 谱 restart 1.85 h 第一）+ S1b 执行细则（fresh optimizer、`--lr-restart` 留 0）+ 三档决策树 + zh 0.25 里步数可解释上界 +0.10 |
 | [f0-contour-fidelity](f0-contour-fidelity.md) | 新待查线：学生逐帧 F0 轮廓与教师差 **146–244 音分（≈2 半音）**、相关 0.23–0.37 → 韵律是预测的不是抄的；预注册判据 corr ≥+0.05 且 RMSE ≤−10 音分 + 20 对 ABX，**禁止用 UTMOS 判** |
+| [s1b-protocol](s1b-protocol.md) | S1b 两臂评测协议：`--voices/--eval-ref-voice` 必须显式传（否则 make_eval_set 会**静默改用现行 config 的 zf_023 语料**）；同形状比较只能是 spec-only vs spec-only；判据 zh Δ≥+0.020 且 CI>0；P4 后 CI 下界几乎白送、靠效应量兜底 |
