@@ -979,16 +979,16 @@ body.present #pnav{display:flex}
         <!-- polyline -->
         <polyline points="180,228 340,186 500,190" fill="none" stroke="#2f5d80" stroke-width="2.5"/>
         <g class="hot" data-tip="<b>step6000（起点）</b><br>zh 3.6851 · en 4.3794 · cs 4.0538<br>这是余弦终点：lr = 0。用它当起点，「起点偏差」不会混进结论。">
-          <circle cx="180" cy="228" r="6" fill="#2f5d80"/><text x="180" y="238" text-anchor="middle" fill="#55524a" font-size="11">6000</text>
+          <circle cx="180" cy="228" r="6" fill="#2f5d80"/><text x="180" y="250" text-anchor="middle" fill="#55524a" font-size="11">6000</text>
         </g>
         <g class="hot" data-tip="<b>step6400（峰值 lr 中段）</b><br>zh 3.7105 · en 4.3829 · cs 4.0579<br>注意：中间高点<b>不能当判决</b>——它的 lr 还是 2e-4，与端点不同尺。">
-          <circle cx="340" cy="186" r="6" fill="#2f5d80"/><text x="340" y="238" text-anchor="middle" fill="#55524a" font-size="11">6400</text>
+          <circle cx="340" cy="186" r="6" fill="#2f5d80"/><text x="340" y="250" text-anchor="middle" fill="#55524a" font-size="11">6400</text>
         </g>
         <g class="hot" data-tip="<b>step6800（退火终点，主判点）</b><br>zh 3.7069 · en 4.3910 · cs 4.0511<br>配对 6800−6000：zh <b>+0.0218</b>、en +0.0116、cs −0.0027（G-B PASS）。<br>P-R2 要求 |zh−3.6903| ≤0.015，实测 +0.0166 → 超出 0.0016。">
-          <circle cx="500" cy="190" r="6" fill="#2f5d80"/><text x="500" y="238" text-anchor="middle" fill="#55524a" font-size="11">6800</text>
+          <circle cx="500" cy="190" r="6" fill="#2f5d80"/><text x="500" y="250" text-anchor="middle" fill="#55524a" font-size="11">6800</text>
         </g>
-        <text x="180" y="266" fill="#2f5d80" font-size="11" text-anchor="middle">+0.0202</text>
-        <text x="500" y="266" fill="#2f5d80" font-size="11" text-anchor="middle">+0.0166</text>
+        <text x="180" y="274" fill="#2f5d80" font-size="11" text-anchor="middle">+0.0202</text>
+        <text x="500" y="274" fill="#2f5d80" font-size="11" text-anchor="middle">+0.0166</text>
         <text x="90" y="292" fill="#8c877b" font-size="11">配对口径：同一 100 句/桶 held-out；UTMOS 均值地板 ±0.011，所以 +0.0218 可分辨但幅度有限。</text>
         <text x="90" y="36" fill="#1c1b17" font-size="12.5" font-weight="700">lr 调度：2e-4 恒值 700 步 → 余弦退火 100 步到 0</text>
       </g>
@@ -1084,19 +1084,19 @@ body.present #pnav{display:flex}
       </defs>
       <g font-size="12">
         <!-- plot frame -->
-        <rect x="90" y="40" width="550" height="360" fill="#fffefb" stroke="#e4dfd3"/>
+        <rect x="90" y="40" width="550" height="360" fill="#fffefb" stroke="#c9c2b0"/>
         <!-- dead band -->
         <rect x="90" y="352" width="550" height="48" fill="url(#hz)" opacity=".7"/>
         <text x="100" y="381" fill="#8c877b" font-size="11">增益 ≤ 测量地板（已证否区）</text>
         <!-- grid -->
-        <g stroke="#e6e0d2"><line x1="227" y1="40" x2="227" y2="400"/><line x1="365" y1="40" x2="365" y2="400"/><line x1="502" y1="40" x2="502" y2="400"/>
+        <g stroke="#ebe5d7"><line x1="227" y1="40" x2="227" y2="400"/><line x1="365" y1="40" x2="365" y2="400"/><line x1="502" y1="40" x2="502" y2="400"/>
            <line x1="90" y1="310" x2="640" y2="310"/><line x1="90" y1="220" x2="640" y2="220"/><line x1="90" y1="130" x2="640" y2="130"/></g>
         <!-- axis labels -->
         <text x="90" y="424" fill="#55524a" font-size="11.5">0（零体积）</text>
         <text x="470" y="424" fill="#55524a" font-size="11.5">+1.5 MB 余量</text>
         <text x="590" y="424" fill="#55524a" font-size="11.5">架构级</text>
         <text x="365" y="446" text-anchor="middle" fill="#a2742c" font-size="12">体积代价 →</text>
-        <text x="22" y="404" fill="#2f5d80" font-size="12" transform="rotate(-90 22 404)" text-anchor="start">可能的质量增益 →</text>
+        <text x="26" y="396" fill="#2f5d80" font-size="11.5" transform="rotate(-90 26 396)" text-anchor="start">可能的质量增益 →</text>
 
         <!-- bubbles -->
         <g class="hot" data-tip="<b>① stage-1 目标重渲染</b><br>体积代价 0 · 工程 ≈13.9 h 全链（可先 200 句判 P-A）<br>外部证据：TiTL 同 8M 档 en 4.37→4.47；根因实测（教师自己差 1.24）。<br>状态：已批准，未开跑 —— <b>唯一有外部证据能过 G-C 的方向</b>。">
@@ -1117,11 +1117,11 @@ body.present #pnav{display:flex}
           <text x="189" y="284" text-anchor="middle" fill="#fffefb" font-size="14" font-weight="800">4</text>
         </g>
         <g class="hot" data-tip="<b>⑤ 静音整形（P2）</b><br>体积代价 0 · 纯运行时 · 0 成本<br>死气（句间静音）<b>25.7%</b>（教师遗产）→ ~10%，段落时长 −15%。<br>状态：未做。这是「产品短板」而不是「质量提升」，G-C 不适用。">
-          <circle cx="106" cy="292" r="15" fill="#4a6b52" opacity=".85"/>
+          <circle cx="106" cy="292" r="15" fill="#4a6b52" opacity=".9"/>
           <text x="106" y="297" text-anchor="middle" fill="#fffefb" font-size="12" font-weight="800">5</text>
         </g>
         <g class="hot" data-tip="<b>⑥ 难例挖掘 + 课程式对抗（H1）</b><br>体积代价 0 · ≈40 min 打分 + 2.7 h 训练<br>已证对抗增益<b>集中在最差 25% 句子</b>（zh +0.090 vs +0.058，corr −0.17）→ 同预算偏向难例理论上更划算。状态：<b>未验证</b>。">
-          <circle cx="200" cy="206" r="18" fill="#2f5d80" opacity=".55"/>
+          <circle cx="200" cy="206" r="18" fill="#2f5d80" opacity=".82"/>
           <text x="200" y="211" text-anchor="middle" fill="#fffefb" font-size="13" font-weight="800">6</text>
         </g>
 
@@ -1133,7 +1133,7 @@ body.present #pnav{display:flex}
           <circle cx="672" cy="126" r="8" fill="#9a958a" stroke="#a34a3a" stroke-width="1.2"/><text x="688" y="130" fill="#8c877b">③ 加宽生成器 · 双门否决</text>
           <circle cx="672" cy="152" r="8" fill="#a2742c"/><text x="688" y="156" fill="#55524a">④ 音色扩展 · 进行中</text>
           <circle cx="672" cy="178" r="8" fill="#4a6b52"/><text x="688" y="182" fill="#55524a">⑤ 静音整形 · 未做</text>
-          <circle cx="672" cy="204" r="8" fill="#2f5d80" opacity=".55"/><text x="688" y="208" fill="#55524a">⑥ 难例挖掘 · 未验证</text>
+          <circle cx="672" cy="204" r="8" fill="#2f5d80" opacity=".82"/><text x="688" y="208" fill="#55524a">⑥ 难例挖掘 · 未验证</text>
 
           <text x="664" y="248" fill="#1c1b17" font-size="12" font-weight="700">灰带（已证否）里躺着</text>
           <text x="664" y="270" fill="#8c877b">int8 配置扫描 / QAT（到噪声地板 ±0.011）</text>

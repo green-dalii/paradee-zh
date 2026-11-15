@@ -53,6 +53,8 @@ ap.add_argument("--rel-gan", action="store_true",
                      "never exported, so this costs 0 bytes; only training time. Default off = byte-identical to before.")
 ap.add_argument("--r1-weight", type=float, default=10.0, help="R1 gamma (only with --rel-gan)")
 ap.add_argument("--r1-every", type=int, default=7, help="apply the R1 penalty every N steps (0 = never)")
+ap.add_argument("--train-style-row", type=int, default=-1,
+                help="train ONLY this style row (all other weights frozen, weight decay off). The original Paradee design has every voice differ ONLY by its style row, so this is the faithful way to teach one new timbre without touching the delivered rows: rows 0/1 cannot move, so a voice-adapter run cannot regress them. Used by the zf_023 experiment.")
 ap.add_argument("--mel-weight", type=float, default=3.0,
                 help="weight of the mel+stft losses when --gan (default 3; upstream default 45 is a pit, AGENTS.md 坑2)")
 ap.add_argument("--init-from", default="", help="vhead checkpoint to start from (fresh optimiser)")
@@ -91,7 +93,24 @@ ap.add_argument("--assert-style-grads", action="store_true", help="fail at the e
 ap.add_argument("--probe-voices", action="store_true", help="assert voice=k really drives style row k (routing check, run before training)")
 ap.add_argument("--max-skips", type=int, default=20,
                 help="abort after this many consecutive non-finite losses (a NaN run otherwise burns hours silently)")
-A = ap.parse_args(); DEV = A.device; RUN = os.path.join(ROOT, f"checkpoints/vh{A.tag}"); os.makedirs(RUN, exist_ok=True)
+A = ap.parse_args(); DEV = A.device
+# a style-row-only run must not apply weight decay (AdamW would decay the frozen rows even with zero grad)
+WD = 0.0 if A.train_style_row >= 0 else 0.01
+if A.train_style_row >= 0:
+    assert not A.assert_style_grads, "--assert-style-grads requires every row to receive gradient; useless here"
+
+def keep_only_style_row(model, row):
+    """Zero the gradient of everything except `model.style[row]` (and None-out the other params' grads)."""
+    keep = id(model.style)
+    for m in model.modules():
+        for prm in m.parameters(recurse=False):
+            if id(prm) != keep and prm.grad is not None:
+                prm.grad = None
+    g = model.style.grad
+    if g is not None:
+        keep_g = g[row].clone(); g.zero_(); g[row] = keep_g
+
+RUN = os.path.join(ROOT, f"checkpoints/vh{A.tag}"); os.makedirs(RUN, exist_ok=True)
 
 VOICES = hotstart.parse_voices(A.voices)
 BUCKET_VOICE = hotstart.bucket_voice_map(VOICES)
@@ -329,7 +348,7 @@ step = 0; last = os.path.join(RUN, "last.pt"); opt = None; D = None; optD = None
 if os.path.exists(last):
     ck = torch.load(last, map_location=DEV); model = model.to(DEV); model.load_state_dict(ck["model"]); step = ck["step"]
     _resume_style = (ck.get("style_used"), ck.get("style_win"))
-    opt = torch.optim.AdamW(model.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=0.01); opt.load_state_dict(ck["opt"])
+    opt = torch.optim.AdamW(model.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=WD); opt.load_state_dict(ck["opt"])
     has_D = "D" in ck
     if A.gan != has_D:
         raise SystemExit(f"resume/gan mismatch: checkpoint {last} has D={has_D}, --gan={A.gan}. Pass the "
@@ -372,7 +391,7 @@ else:
 
 model = model.to(DEV)
 if opt is None:
-    opt = torch.optim.AdamW(model.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=0.01)
+    opt = torch.optim.AdamW(model.parameters(), lr=A.lr, betas=(0.8, 0.99), weight_decay=WD)
 if A.gan:
     from discriminators import Discriminators, d_loss, g_loss
     if D is None:
@@ -509,6 +528,9 @@ def probe_voices(model):
 if A.probe_voices:
     VOICE_PROBE = probe_voices(model)
 if A.eval_only: print(json.dumps(evaluate())); sys.exit()
+if A.train_style_row >= 0:
+    print(f"FREEZE: training ONLY style row {A.train_style_row} ({VOICES[A.train_style_row][1] if A.train_style_row < len(VOICES) else '?'}); "
+          f"all other weights frozen, weight decay off -> the other rows cannot move", flush=True)
 if A.rel_gan and not A.gan:
     raise SystemExit("--rel-gan replaces the adversarial objective, so it needs --gan")
 if A.gan:
@@ -595,6 +617,8 @@ while step < A.steps:
         continue
     skips = 0
     opt.zero_grad(); loss.backward()
+    if A.train_style_row >= 0:
+        keep_only_style_row(model, A.train_style_row)
     gnorm = torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
     if not math.isfinite(float(gnorm)):
         skips += 1
