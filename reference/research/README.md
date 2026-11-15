@@ -40,3 +40,4 @@
 | [p2-silence-trim](p2-silence-trim.md) | P2 静音整形 = **NO-GO**：裁到 80/250 ms 让 UTMOS −0.040（三桶同向、511/600 变差、地板 3.6×）；产品价值需换口径证明 |
 | [data-safety-audit](data-safety-audit.md) | 数据安全审计：`v3stub` **从未被删**（ev2 脚本 cd 少一级误报）；全仓 rm/覆盖调用链（默认 tag 即删 v1.0）+ 不可再生清单 + 并行操作结论 |
 | [next-night-shortlist](next-night-shortlist.md) | 下一夜候选合成：E2/P2/谐波出局后的重排（S1b 谱 restart 1.85 h 第一）+ S1b 执行细则（fresh optimizer、`--lr-restart` 留 0）+ 三档决策树 + zh 0.25 里步数可解释上界 +0.10 |
+| [f0-contour-fidelity](f0-contour-fidelity.md) | 新待查线：学生逐帧 F0 轮廓与教师差 **146–244 音分（≈2 半音）**、相关 0.23–0.37 → 韵律是预测的不是抄的；预注册判据 corr ≥+0.05 且 RMSE ≤−10 音分 + 20 对 ABX，**禁止用 UTMOS 判** |
