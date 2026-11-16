@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>参考：术语、数字出处与维护说明 · Paradee-zh 项目讲解</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body data-page="reference.html">
+<div id="pbar"></div>
+<header id="topbar">
+  <a class="brand" href="index.html">Paradee<em>-zh</em></a>
+  <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html" class="on">参考</a></nav>
+  <span class="snap">数据快照 2026-11-16 16:45（第十三轮同步）</span>
+</header>
+<div class="wrap">
+  <div class="pagehead">
+    <div class="kicker">第七章 · 参考</div>
+    <h1>参考：术语、数字出处与维护说明</h1>
+    <p class="lead">术语表放在最前面（正文里带虚线的词都能跳到这里）；后面是「每个数字指向哪个文件」的完整索引，以及这个站点自己的结构与维护说明。</p>
+    <div class="toc"><span class="lab">本页</span><a href="#terms">术语表（10 个词）</a><a href="#takeaway">如果只能记住三件事</a></div>
+  </div>
+
+<section class="sec reveal" id="terms">
+  <div class="kicker">参考</div>
+  <h2>术语表（10 个词）</h2>
+  <p class="lead">正文里所有带虚线的词都能跳到这里。</p>
+
+  <div class="cards c2" style="margin-top:20px">
+    <div class="card" id="term-utmos"><h3>UTMOS</h3><p>一个用英文数据训练的"自然度"打分模型；本项目只用它的<b>相对均值</b>（100 句成对，均值地板 ±0.011）。<sup class="s">caveats §8</sup></p></div>
+    <div class="card" id="term-cer"><h3>CER</h3><p>字错率 = 编辑距离 / 参考字数，中文可懂度的主尺子；教师是 8.66%。<sup class="s">ROADMAP §4</sup></p></div>
+    <div class="card" id="term-dtw"><h3>DTW</h3><p>两条对数梅尔谱的最优对齐距离；<b>只在本栈内可比</b>，跨实现/跨写盘格式不可比。<sup class="s">caveats §3</sup></p></div>
+    <div class="card" id="term-gan"><h3>GAN</h3><p>生成器 vs 判别器的对抗训练；stage2 用它把谱损失"磨"得更像真人（1k→3k：zh +0.0677）。<sup class="s">adversarial-budget §3</sup></p></div>
+    <div class="card" id="term-ladder"><h3>帧阶梯</h3><p>同一条链上的三档时间分辨率：25 ms 时长单位 / 12.5 ms 声码器帧 / 24 kHz 采样。<sup class="s">pipeline-anatomy §2</sup></p></div>
+    <div class="card" id="term-int8"><h3>int8</h3><p>把权重压成 8 位整数，体积约 fp32 的 1/4；交付 8,462,135 B，量化损失已在噪声地板下。<sup class="s">quantization-audit</sup></p></div>
+    <div class="card" id="term-row"><h3>音色行（Row）</h3><p>style 表的一行 = 一个音色；row0 = af_heart(en)、row1 = zf_002(zh)，<b>顺序即契约</b>（写死就串语种）。<sup class="s">AGENTS §2 #7</sup></p></div>
+    <div class="card" id="term-ten"><h3>t_en</h3><p>教师文本端输出的 512 维逐帧特征，也是<b>两半之间唯一的握手接口</b>。<sup class="s">pipeline-anatomy §4</sup></p></div>
+    <div class="card" id="term-rtf"><h3>RTF / 实时倍率</h3><p>合成 1 秒音频要多少秒；门 1T ≥25×（论文锚点）/ 2T ≥40×，实测 33.2× / 53.2×。<sup class="s">ROADMAP §4</sup></p></div>
+    <div class="card" id="term-oov"><h3>OOV</h3><p>词表外符号；混读英文词若 OOV 会被<b>静默丢弃</b>（无声、无警告），所以每个 shard 都要断言 OOV=0。<sup class="s">AGENTS §2 #2</sup></p></div>
+  </div>
+</section><section class="sec reveal" id="takeaway">
+  <div class="kicker">结尾</div>
+  <h2>如果只能记住三件事</h2>
+
+  <div class="cards c3" style="margin-top:26px">
+    <div class="card">
+      <h3><span class="dot cy"></span>1 · 交付是真的</h3>
+      <div class="big" style="font-size:20px">8.46 MB / 7.885M / 6-of-6</div>
+      <p>v1.0 已交付并冻结：<span class="mono">paradee_int8.onnx</span> 8,462,135 B、7.885M 参数、验收 6/6 PASS、基准哈希已冻结。
+        任何新候选都必须过<b>同一套门、同一批 600 句</b>，不许原地覆盖。<sup class="s">ROADMAP §4/§5</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot am"></span>2 · 剩下的差距很窄</h3>
+      <div class="big" style="font-size:20px">zh 差 0.22 · 空间 ≈0.02</div>
+      <p>唯一的可测差距是解码器音色（zh 3.72 vs 教师 3.94）；"零体积"的招（量化 / 读音 / 平坦度 / 静音整形）已全部实测为 null 或负收益；
+        今晚再关三条：E2 判别器改动 <span class="pill close">CLOSE</span>、P2 静音整形 <span class="pill nogo">NO-GO</span>、谐波轴 <span class="pill close">CLOSE</span>（≤1 dB 无可买头寸）；
+        可动空间 <b>≈0.02 &lt; G-C 的 0.05</b>。F0 轮廓线已判 <b>GAP</b>：精确 F0 下 corr 0.74–0.86、RMSE 235–351 音分（chance 只有 0.04–0.17），后处理 10 种变换全不达标 → 只剩"改 F0 目标/掩码重训"（v1.2 量级，v1.1 不做）。<sup class="s">ROADMAP §7.2 / plateau §9 / §16–§19</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot vi"></span>3 · 下一注押"预算"，不是"配方"</h3>
+      <div class="big" style="font-size:20px">+0.001 / +0.043 / +0.053</div>
+      <p>TiTL 的 +0.096 拆开是「配方 +0.001 + stage-1 谱步 +0.043 + GAN3 延长 +0.053」——<b>配方几乎为零</b>。
+        所以下一注是补预算：<b>S1b 谱损失 warm restart 20k（1.85 h）</b>；<b>v1.1（zf_023）已交付</b>（人耳终判更清晰自然；UTMOS zh −0.13 是已知 trade-off），v1.0 同时保留；下一条线是<b>读音 / 声调</b>。<sup class="s">§18</sup></p>
+    </div>
+  </div>
+
+  <p class="lead" style="margin-top:30px">讨论优化方向时，建议只问三个问题：<b>① 它动的是目标、容量，还是测量？② 它过不过 G-C 的 0.05（或 −0.3 pp）？
+    ③ 它的依据是同一 600 句的成对实测，还是单句/8 句读数？</b></p>
+
+  <p style="color:var(--ink3);font-size:12.5px;margin-top:40px;line-height:1.7">
+    本页所有数字的出处都在页内标注（<span class="mono">ROADMAP §x</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节；<span class="mono">caveats §x</span> 指
+    <span class="mono">reference/research/measurement-caveats.md</span>；其余同理）。单文件、离线、零外链。<br>
+    数据快照：<span id="footstamp">—</span> · 训练曲线来自训练器 stdout 与 <span class="mono">log.jsonl</span>，已解析内嵌。
+  </p>
+</section><section class="sec reveal" id="sources">
+  <div class="kicker">数字出处</div>
+  <h2>每个数字都能指回一个文件</h2>
+  <p class="lead">页内上标是「文件 §小节」的缩写。下面是文件级索引；<b>质疑任何结论时从这张表往回查</b>。</p>
+  <table class="tbl">
+    <thead><tr><th style="width:22%">页内标注</th><th style="width:36%">仓库内文件</th><th>用到的内容</th></tr></thead>
+    <tbody>
+      <tr><td><span class="mono">README 首段</span></td><td><span class="mono">README.md</span></td><td>一句话定位、8.46 MB / 7.885M / 端侧实时</td></tr>
+      <tr><td><span class="mono">ROADMAP §0–§8</span></td><td><span class="mono">ROADMAP.md</span></td><td>验收门实测值、决策 D1–D7、四道优化门、第二波估价、实测常数</td></tr>
+      <tr><td><span class="mono">AGENTS §2/§5/§6</span></td><td><span class="mono">AGENTS.md</span></td><td>13 条硬约束、脚本清单、已知坑、门禁工程原则、语速门口径</td></tr>
+      <tr><td><span class="mono">kokoro-zh</span> / <span class="mono">levers p1</span></td><td><span class="mono">reference/research/kokoro-zh.md</span> · <span class="mono">.tmp/bench/levers/README.md</span></td><td>教师架构：81,810,022 参数、plbert 768/12 层/12 头、解码器 53.31M、24 kHz / 80 mel、178 槽位</td></tr>
+      <tr><td><span class="mono">teacher-in-the-loop §1–§2</span></td><td><span class="mono">reference/research/teacher-in-the-loop.md</span></td><td>论文配方与指标：int8 9.17 MB、单线程 24–26×、en 4.37（教师 4.52）、从零重跑 1.94/2.89</td></tr>
+      <tr><td><span class="mono">pipeline-anatomy §1–§10</span></td><td><span class="mono">reference/research/pipeline-anatomy.md</span></td><td>6 段数据流、三档帧率常数、参数预算、接缝、杠杆清单与象限图</td></tr>
+      <tr><td><span class="mono">stage1-plan</span> / <span class="mono">titl-stage1-rerender</span></td><td><span class="mono">reference/research/stage1-target-rerender-plan.md</span> · <span class="mono">…/titl-stage1-rerender.md</span></td><td>目标不可达性（教师自己差 1.24）、片段级口径被否证、整句重渲染池</td></tr>
+      <tr><td><span class="mono">plateau §8/§9</span></td><td><span class="mono">reference/research/plateau-vs-local-minimum.md</span></td><td>lr 调度审计、P-R0 读数（+0.0218 / 400 步饱和）、保留率 96–97%</td></tr>
+      <tr><td><span class="mono">adversarial-budget</span></td><td><span class="mono">reference/research/adversarial-budget.md</span></td><td>GAN 1k→3k 的 +0.0677 / +0.0450、教师 zh 3.9337 / en 4.5233</td></tr>
+      <tr><td><span class="mono">quantization-audit</span></td><td><span class="mono">reference/research/quantization-audit.md</span></td><td>int8 Δ −0.013/+0.002、噪声地板 ±0.011、246/400 时长漂移</td></tr>
+      <tr><td><span class="mono">high-band-deficit</span></td><td><span class="mono">reference/research/high-band-deficit.md</span></td><td>0.3109/0.3107/0.3107、<span class="mono">--flat-weight 8</span> 的 0.1940</td></tr>
+      <tr><td><span class="mono">caveats §1–§9</span></td><td><span class="mono">reference/research/measurement-caveats.md</span></td><td>声调三套口径、DTW 可比性、en CER 仪器 artifact、单句 σ 0.036 / 极差 0.379</td></tr>
+      <tr><td><span class="mono">voice-expansion</span> / <span class="mono">v11-zf023-plan</span></td><td><span class="mono">reference/research/voice-expansion.md</span> · <span class="mono">…/v11-zf023-plan.md</span></td><td>音色 2→3 最小验证（G-B FAIL）、v1.1 换主音色 zf_023 的计划与判据</td></tr>
+      <tr><td><span class="mono">f0-contour-fidelity</span> / <span class="mono">harmonic-band-profile</span></td><td><span class="mono">reference/research/f0-contour-fidelity.md</span> · <span class="mono">…/harmonic-band-profile.md</span></td><td>F0 轮廓缺口与倍频仪器错误、谐波轴终裁</td></tr>
+      <tr><td><span class="mono">v11-run-state</span> / <span class="mono">runtime-contract-audit</span></td><td><span class="mono">reference/research/v11-run-state.md</span> · <span class="mono">…/runtime-contract-audit.md</span></td><td>v1.1 运行状态、运行时六类缺陷与修复</td></tr>
+      <tr><td><span class="mono">baseline/*.json</span></td><td><span class="mono">baseline/v1.0_manifest.json</span> · <span class="mono">baseline/v1.1_manifest.json</span></td><td>两版交付指标（8,462,135 B、7,885,000 参数、G1/G2/G3 读数、RTF）</td></tr>
+      <tr><td><span class="mono">.tmp/logs/*</span>、<span class="mono">log.jsonl</span></td><td><span class="mono">.tmp/logs/m3_train.log</span> 等</td><td>训练看板的曲线（每 50 步一行）与 EVAL 行</td></tr>
+      <tr><td><span class="mono">.tmp/bench/harm/v11m2/</span></td><td><span class="mono">.tmp/bench/harm/v11m2/</span>（<span class="mono">REPAIR_V2_OK</span>）</td><td>A1′ 语料 v2 的起音分数 / low_rate / T4 判错率 / 改动面</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="sec reveal" id="maintain">
+  <div class="kicker">维护</div>
+  <h2>这个站点怎么维护</h2>
+  <div class="cards c2">
+    <div class="card">
+      <h3><span class="dot cy"></span>结构</h3>
+      <p><span class="mono">index.html</span>（总览）+ 7 个主题页 + <span class="mono">assets/</span>（<span class="mono">site.css</span> / <span class="mono">site.js</span> / <span class="mono">data.js</span>）。
+         每页顶部是固定导航与「本页目录」，底部是上一页/下一页。<b>全部相对路径</b>，直接 <span class="mono">open index.html</span> 就能用，不需要服务器。</p>
+    </div>
+    <div class="card">
+      <h3><span class="dot am"></span>刷新训练曲线</h3>
+      <p>曲线数据在 <span class="mono">assets/data.js</span>（<span class="mono">window.DECK_DATA</span>）。刷新方法见
+         <span class="mono">README.md</span> 的「刷新看板数据」：解析 <span class="mono">.tmp/logs/*</span> 与 <span class="mono">log.jsonl</span> 后重写该文件。
+         ⚠️ 训练器用 <span class="mono">--tag</span> 写同名日志，页面数据是<b>解析时刻的快照</b>，可能与磁盘上的当前内容不一致。</p>
+    </div>
+  </div>
+  <p class="hintline">约定：① 每个关键数字带上标出处；② 有争议的数字必须写口径（仪器 / 规模 / 日期）；③ 未跑完的实验写「进行中 + ETA + 判据」，不写估值。</p>
+</section>
+
+  <div class="pager"><a href="directions.html">← 上一页 · <b>方向</b></a><span class="sp"></span></div>
+  <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
+  数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
+  数据快照 2026-11-16 16:45（第十三轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+</div>
+<div id="tip"></div>
+<script src="assets/site.js"></script>
+</body>
+</html>
