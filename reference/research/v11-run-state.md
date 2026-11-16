@@ -49,7 +49,8 @@ bash .tmp/bench/f0/run_f0probe.sh           # 只训 F0/N 块 0.88M，cents 目�
 ```
 
 判据（预注册，都不改）：**S1b**：zh ΔUTMOS ≥ +0.020 且 CI 下界 > 0，en/cs ≥ −0.010（[s1b-protocol](s1b-protocol.md)）；
-**v1.1 验收**：R1+R2+R3 全过才 `DELIVER_CANDIDATE`（脚本文件头写死）；**F0 探针**：Δcorr ≥ +0.05 且 Δ居中RMSE ≤ −50¢（三桶全中）。
+**v1.1 验收**：R1+R2+R3 全过才 `DELIVER_CANDIDATE`（脚本文件头写死）；**F0 探针**：Δcorr ≥ **+0.10** 且 Δ居中RMSE ≤ **−100¢**（三桶全中；门槛在任何一臂训练前从 +0.05/−50¢ 抬到可听量级，
+理由见 [f0 §7.10](f0-contour-fidelity.md) —— −50¢ 只有轮廓 JND 的 1/3–1/6）。另：探针脚本会 `grep F0_OBJECTIVE` 硬断言目标真的生效。
 
 ## 4. 队列与已关闭
 
