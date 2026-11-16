@@ -89,7 +89,13 @@
   ⇒ 病因判断被证实（病灶在**目标**不在曲线），且**重渲教师/解码器重训可能不必买**。证据 [a1p-probe-2k](reference/research/a1p-probe-2k.md)。
   **残留的下一步入口**：`low_rate` 0.372 vs 语料目标 0.613、起音 level 2.45 vs 目标 2.15 ⇒ 模型在"尺子关心的前 2 帧"上欠拟合，
   已加 `train_text --f0-onset-weight`（默认 0 = 交付配方不变）并排了 2000 步探针（等满臂释放 GPU 后自动跑）。
-- **满臂 8000 步在飞**（17:52 起跑，≈22:45 训完、≈23:05 判决；WIN = T4 ≤10 % 每桶 + 配对 UTMOS ≥−0.020 + zh CER ≤+0.30 pp）。
+- **满臂 8000 步 = NOT_WIN（2026-11-17 00:05）**：zh T4 **5.81 %**（v1.1 17.90 %，相对 −67.5 %）、zh CER 8.61 % 都过，
+  但 **zh 配对 UTMOS −0.0363 [−0.058,−0.015] 排 0**（门 −0.020）⇒ 判 NOT_WIN。
+  **但并排看 2k 臂，"更长的训练只买到 band 指标"**：听感相关的三个量（配对 UTMOS、TEI、**音频侧 T4**）2k 打平或更好，
+  8k 只在 band 判定的 T4 率 / `low_rate` / 起音 p50 上更好，而 band 指标本身 ±1 帧摆 ~30 pp。
+  第一性解释：v3 目标是合成轨迹，训越久越贴合它 ⇒ band 上行、自然度下行 ⇒ **2k 是拐点**。
+  ⇒ **v1.2 候选 = 2000 步配置**（v3 语料 + 2k 文本端 + 复用 v1.1 解码器）：三门全过（T4 7.36 %、UTMOS −0.0142 CI 含 0、zh CER 8.49 %）。
+  证据 [a1p-probe-2k §13](reference/research/a1p-probe-2k.md)。**不再加预算**；下一步转 [hard-case-targeting](reference/research/hard-case-targeting.md) 的 A-θ + placebo。
 - **C1 F0 头探针 = NO-GO（已跑完）**（`run_f0probe.sh`，只训 F0/N 块 2000 步 ≈0.7 h，判据 [f0-contour-fidelity §7.4](reference/research/f0-contour-fidelity.md)）／
   **A1′ 探针（v3 语料就绪）**：v2 被 `REPAIR_V2_CAVEAT` 拦下（会教模型压前字韵尾、9.1 % 前字 flat→fall）；
   **replan-v3 已建成**（`data/teacher_tonerep_v3/` + `REPAIR_V3_OK`）：由**自然参照**定门（自然正确三声 52.8 % 的边界台阶 >150¢、0 帧进 low 带 ⇒ 台阶是自然现象、起音窗 2 帧不是缺陷），
