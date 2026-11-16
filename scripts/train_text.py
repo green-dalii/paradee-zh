@@ -294,7 +294,23 @@ def losses(model, batch):
     ids, L, dur, ten, aln, F0, N, tm, fm, win, aud, ok, voices = [x.to(DEV) for x in batch]
     pd, pF0, pN, pasr = model(ids, L, aln, voice=voices)          # <-- the voice tensor, wired through
     l_dur = (F.l1_loss(torch.log(pd.clamp_min(1e-3)), torch.log(dur.clamp_min(1e-3)), reduction="none") * tm).sum() / tm.sum()
-    l_f0 = (F.l1_loss(pF0, F0, reduction="none") * fm).sum() / fm.sum() / 100
+    if A.f0_loss == "cents":
+        # Voiced = both sides above the source mute threshold (vhead.sine_bank mutes f0 <= 10 Hz); cents are
+        # taken against 100 Hz so the scale is absolute, and /1200 keeps the term O(1) per semitone error.
+        # The remaining (unvoiced/boundary) frames keep the shipped Hz term, so voicing itself stays supervised.
+        _v = (F0 > 10) & (pF0 > 10) & (fm > 0.5)
+        if _v.any():
+            _cs = 1200.0 * torch.log2(pF0.clamp_min(1.0) / 100.0)
+            _ct = 1200.0 * torch.log2(F0.clamp_min(1.0) / 100.0)
+            _lv = (F.l1_loss(_cs, _ct, reduction="none") * _v).sum() / _v.sum() / 1200.0
+        else:
+            _lv = torch.zeros((), device=DEV)
+        _u = (~_v) & (fm > 0.5)
+        _lu = (((F.l1_loss(pF0, F0, reduction="none") * _u).sum() / _u.sum() / 100.0)
+               if _u.any() else torch.zeros((), device=DEV))
+        l_f0 = (_lv + _lu) * A.f0_weight
+    else:
+        l_f0 = (F.l1_loss(pF0, F0, reduction="none") * fm).sum() / fm.sum() / 100 * A.f0_weight
     l_n = (F.l1_loss(pN, N, reduction="none") * fm).sum() / fm.sum()
     l_asr = (F.l1_loss(pasr, ten, reduction="none") * tm[:, None]).sum() / tm.sum() / 512 * A.asr_weight
     if not A.through_decoder: return l_dur, l_f0, l_n, l_asr
@@ -357,6 +373,7 @@ if A.train_only == "f0":
     assert keep, "train-only f0 matched no parameters -- the module names changed"
     print(f"TRAIN_ONLY f0: {sum(p.numel() for p in keep)} params trainable of "
           f"{sum(p.numel() for p in model.parameters())} ({frozen} tensors frozen)", flush=True)
+print(f"F0_OBJECTIVE f0_loss={A.f0_loss} f0_weight={A.f0_weight} train_only={A.train_only}", flush=True)
 nparam = sum(p.numel() for p in model.parameters() if p.requires_grad)
 opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=A.lr, weight_decay=0.01)
 sched = lambda s: min(1, s / 500) * 0.5 * (1 + math.cos(math.pi * min(s, A.steps) / A.steps))
