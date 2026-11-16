@@ -83,6 +83,15 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 候选（v1.1 交付之后的一切）
 
+### docs（**浏览器部署决策文档**：默认 ORT Web wasm，WebGPU 只作增强档；HF Space 前提已纠正，2026-11-16 17:10）
+- 新文档 [browser-deployment](reference/research/browser-deployment.md)（139 行，决策型；证据在 `.tmp/bench/browser/` 四份报告：deploy/runtime/frameworks/frontend）。
+- **结论**：可行；默认 **`onnxruntime-web` 显式 wasm-only 入口 + wasm EP（SIMD+threads）+ int8**，WebGPU 仅在「有 `shader-f16` ∧ 句长静态化 ∧ 首屏预算 ∧ 非首包敏感」四条同时满足时作增强档。
+- **几条硬事实**：纯 wasm 的 `durations` 与 Python **逐元素相同（5/5）**；WebGPU EP 覆盖 **47/56** 而纯 wasm **56/56**；`LSTM×6` 把图切成 **27 个 CPU 岛 / 54 次跨 EP 边界**；算力不是瓶颈（实时 **1.51 GFLOP/s**），瓶颈是 **≥1095 次 dispatch + 44.19 MB/次 int8→fp32 物化 + 每句新 shape 重编译**；**int8-DQ 图在 WebGPU 上比 fp16 慢**（359 vs 209 ms）。
+- **前提纠正**：HF Space 搜 tts 的 100 个里 **90 个是 Gradio + 服务端 GPU**（官方 `hexgrad/Kokoro-TTS` = `sdk=gradio` + `zero-a10g`）；真正浏览器内跑的是 `webml-community/kokoro-webgpu` 等 **static** Space，栈 = **Transformers.js 包 ORT Web（同一个引擎）**；且 Transformers.js 的 pipeline 按 `config.model_type` 分派，我们的 4 输入/2 输出不是注册架构 ⇒ **不值得加**。
+- 首屏字节：A 档（wasm+int8）**19.74 MB 原始 / 10.32 MB（CF 只压 wasm）**；B 档（WebGPU+fp16）**39.89 / 20.75 MB**；25 MiB 单文件坑靠 wasm-only 入口规避。
+- 工程量：首发（wasm-only + 服务端 G2P + 三道回归门）≈6–10 人日；+WebGPU 5–8；+iOS 3–5；纯 JS G2P +15–25。
+- **最大风险不是速度而是读音**：浏览器 G2P 与训练期不一致是**静默错**（读错不报错）⇒ 验收第一条就是 34 句×2 音色音素串逐字符 100 %。
+
 ### eval（**精度梯：fp16 权重无损 / int8 是拐点 / 混精线关闭**，2026-11-16 16:10）
 - **形状**（这条比单个数字值钱）：**fp16 +0.0009（噪声内）→ int8 −0.0126 → int4 −0.2467（19× 悬崖）**
   ⇒ **int8 已是精度曲线的拐点**，不存在"再降一档还免费"的空间。
