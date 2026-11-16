@@ -272,12 +272,13 @@ body.present #pnav{display:flex}
   <div class="grp">方向</div>
   <a href="#rerender">唯一有外部证据的方向</a>
   <a href="#map">机会地图</a>
+  <a href="#v12">v1.2 路线图</a>
 
   <div class="grp">参考</div>
   <a href="#terms">术语表</a>
   <a href="#takeaway">如果只记三件事</a>
 
-  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 13:05（夜链）</div>
+  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 13:40（夜链）</div>
 </nav>
 
 <button id="pmode" title="切换演示模式（一屏一节，←/→ 翻页；Esc 退出）">演示模式</button>
@@ -326,7 +327,7 @@ body.present #pnav{display:flex}
     <div class="s"><b>v1.0 已交付并冻结</b> · 8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>
       <span class="k2">不许原地覆盖；新候选一律同批对比</span></div>
     <div class="s cur"><b>v1.1 正在跑</b> · 主音色 zf_002 → zf_023 · 配置 <span class="mono">["af_heart","zf_023"]</span>
-      <span class="k2"><b>v1.1 已交付</b>（R5 人耳终判通过，8,462,409 B，基准 v1.1_manifest）· v1.0 原样保留 · <b>下一条线：读音 / 声调</b></span></div>
+      <span class="k2"><b>v1.1 已交付</b>（8,462,409 B / CAM++ 0.9493 / RTF 34.6×·52.5×）· <b>v1.2 路线图已定</b>（A 声调 / B 前端 / C F0 / D 免费容量形状）· 后台在跑 L2 原型与 L1 词表</span></div>
     <div class="s"><b>今晚三个结论</b> · E2 <span class="pill close">CLOSE</span> · P2 <span class="pill nogo">NO-GO</span> · 谐波轴 <span class="pill close">CLOSE</span>
       <span class="k2"><b>v1.1 已交付</b>（人耳终判）· F0 轮廓线 <b>GAP</b>（后处理 NO-GO，§22）· 新线：读音/声调（§18）</span></div>
   </div>
@@ -1029,7 +1030,7 @@ body.present #pnav{display:flex}
     </tbody>
   </table>
 
-  <p class="hintline">状态提醒（2026-11-16 13:05）：看板是<b>训练曲线</b>（含 v1.0 链与夜间探针），v1.1 的文本端/stage1 已完成、GAN 在跑，
+  <p class="hintline">状态提醒（2026-11-16 13:40）：看板是<b>训练曲线</b>（含 v1.0 链与夜间探针），v1.1 的文本端/stage1 已完成、GAN 在跑，
     它们的曲线还没有解析进来；v1.1 的进度请看 <a href="#v11">§18 v1.1 进度看板</a>。标着「训练中」的 v3 是早前 +1 音色的文本端试水，
     快照停在 11-15 14:06，读数不要当成当前状态。</p>
 </section>
@@ -1362,6 +1363,23 @@ body.present #pnav{display:flex}
     </tbody>
   </table>
 
+  <h3 style="font-size:17px;margin:34px 0 2px">明确不做（2026-11-16 下午新增四条，附依据）</h3>
+  <p class="hintline" style="margin:6px 0 0">这四条不是"没试"，而是<b>试过或算过，明确了不值得</b>；上面表里的判别器/目标族、谐波轴、P2、片段级 TiTL 同样有效。</p>
+  <div class="cards c2" style="margin-top:12px">
+    <div class="card"><h3><span class="dot dd"></span>① 放宽体积 / RTF 门去扩容</h3>
+      <p><b>容量不是约束</b>：R1 同宽度换教师特征，DTW <b>1.0748 → 0.8670</b>（同参数下收益来自特征而非容量）；
+        体积门只剩 <b>+6.4%</b> 余量；而 <b>+31% FLOPs 只值 +0.01 UTMOS</b>。加宽买不到质量，只买到风险。</p></div>
+    <div class="card"><h3><span class="dot dd"></span>② int4</h3>
+      <p>运行时没有 int4 卷积：ORT 只有 <span class="mono">MatMulNBits</span>，本机还缺 <span class="mono">onnx_ir</span>（导入直接失败）；
+        4-bit 的先验收益本来就是 <b>−0.1~−0.3</b>（负）。不做。</p></div>
+    <div class="card"><h3><span class="dot dd"></span>③ 用 CER 判读音</h3>
+      <p>CER 只比汉字、<b>看不见声调</b>（「为4」与「为2」在 CER 眼里是同一个字）→ 用它判读音必然得出"没收益"，
+        <b>R8 就是这样被误关</b>。读音/声调线的 KPI 必须是<b>声调 / 词级准确率</b>（见 §18、§26）。</p></div>
+    <div class="card"><h3><span class="dot dd"></span>④ 用 UTMOS 单独当主音色质量门</h3>
+      <p>v1.1 的 zh UTMOS <b>−0.132</b>，而人耳终判<b>偏 v1.1</b>（更清晰自然）；57 项声学量 BLAMED=none、CV ridge R²=−0.26。
+        → UTMOS 降为<b>诊断读数</b>，不再单独当门。<sup class="s">§18</sup></p></div>
+  </div>
+
   <h3 style="font-size:17px;margin:34px 0 2px">操作教训（今夜踩到的三个坑）</h3>
   <p class="hintline" style="margin:6px 0 0">它们不是模型结论，而是「会把结论做废」的流程坑；共同点是<b>不报错</b>——
     和 G0b 守卫生效是同一件事的两面。</p>
@@ -1522,10 +1540,16 @@ body.present #pnav{display:flex}
     <li><div class="t">11-16 13:00 · R5 人耳</div>
       <h4>用户听完盲测：<b>中文 / 混读 v1.1 更清晰自然、更优</b>；英文两版几乎无差</h4>
       <p>预注册的 R5 是<b>最终判据</b>，对 R2 的仪器负分有否决权 → 判定交付。</p></li>
-    <li class="now"><div class="t">11-16 13:05 · 现在</div>
+    <li><div class="t">11-16 13:05</div>
       <h4>v1.1 已交付：<b>8,462,409 B</b> + <span class="mono">baseline/v1.1_manifest.json</span>（--verify PASS）；v1.0 原样保留</h4>
-      <p>交付后立刻开新线：用户点名两句 → ①「<b>为</b>」读成四声 = <b>前端 G2P 多音字消歧</b>（音素串实测 <span class="mono">ㄨ4ㄧ4/为4</span>，改前端即可）；
-        ②「<b>感</b>」读成四声 = <b>声学实现</b>（G2P 的 <span class="mono">ㄍㄢ3</span> 正确，三声没实现成半三声 21）→ 与 F0 轮廓 GAP 同源。两条都是<b>零体积</b>路线，见 §18。</p></li>
+      <p>交付后立刻开新线：用户点名两句 → ①「<b>为</b>」= 前端 G2P 多音字消歧（音素串实测 <span class="mono">ㄨ4ㄧ4/为4</span>，改前端即可）；
+        ②「<b>感</b>」= 声学实现（G2P 的 <span class="mono">ㄍㄢ3</span> 正确，三声没实现成半三声 21）→ 与 F0 轮廓 GAP 同源。</p></li>
+    <li class="now"><div class="t">11-16 13:35–13:40 · 现在</div>
+      <h4>v1.2 计划落地：四条主线 + 两档发布阶梯 + 明确不做清单</h4>
+      <p>四条主线按证据强度 × 成本排序：<b>A 声调实现</b>（零体积 ToneShaping，判据 T4 率 22.6%→≤10%）、<b>B 读音前端</b>
+        （G2P-tone-acc 0.9855、6 个错全是「为」，词表 ≤300 条）、<b>C F0 目标形式</b>（cents 探针 0.7 h）、
+        <b>D 免费容量形状</b>（dilation 参数/FLOPs 不变、路由专家 +0.221 MB）。发布阶梯：<b>v1.1.1 运行时版</b>（权重不变）/ <b>v1.2 模型版</b>（WIN 才发）。
+        后台在跑 <b>L2 原型</b>与 <b>L1 词表</b>，见 §26。</p></li>
   </ol>
 
   <div class="cards c4" style="margin-top:12px">
@@ -1684,8 +1708,9 @@ body.present #pnav{display:flex}
     <div class="card" style="border-color:var(--plum);background:var(--plum-soft)">
       <h3><span class="dot vi"></span>②「感」= 声学实现错（声调实现）</h3>
       <p><span class="mono">zh_002</span>「<b>感</b>情表达丰富…」：两版都读成<b>四声</b>（应 gǎn / 三声）。G2P 给的符号<b>是对的</b>
-        （<span class="mono">ㄍㄢ3</span> = gan3），是<b>三声的实现</b>出了问题——三声在非三声前应实现为<b>半三声 21</b>，若降成 <b>51</b> 就被听成四声。
-        与已判的 <b>F0 轮廓 GAP</b>（corr 0.81、音分 RMSE 273）<b>同源</b>。</p></div>
+        （<span class="mono">ㄍㄢ3</span> = gan3），问题在<b>三声的实现</b>（三声在非三声前应实现为<b>半三声 21</b>，降成 <b>51</b> 就被听成四声）。
+        <b>新证据</b>：三方一致判为 <span class="mono">T1_high_flat</span>（高起下行），<b>教师也这样</b> → 属<b>继承</b>，
+        归到 §26 的 <b>A 声调实现线</b>（与 F0 轮廓 GAP 同源）。</p></div>
   </div>
 
   <div class="cards" style="grid-template-columns:1fr;margin-top:14px">
@@ -1699,10 +1724,10 @@ body.present #pnav{display:flex}
   <div class="cards c2" style="margin-top:14px">
     <div class="card"><h3><span class="dot ok"></span>路线 A · 前端（零体积）</h3>
       <p>pypinyin <b>用户词组词典 + 规则</b>，修多音字（<span class="mono">为</span> / <span class="mono">了</span> / <span class="mono">着</span> 一类构词歧义）。
-        <b>KPI 必须是声调 / 词级准确率</b>（不是 CER）；零体积、零 RTF、零重训。</p></div>
+        <b>KPI 必须是声调 / 词级准确率</b>（不是 CER）；零体积、零 RTF、零重训。路线与判据见 §26-B。</p></div>
     <div class="card"><h3><span class="dot ok"></span>路线 B · 声学（零体积零重训）</h3>
       <p>用 G2P 的<b>声调标签</b>做<b>推理期声调感知 F0 修正</b>：模板从语料统计（三声在非三声前 → 半三声 21），推理时按标签整形。
-        判据 = <span class="mono">tone_check</span> <b>decisive</b> + <b>20 对 ABX</b>。</p></div>
+        判据 = <span class="mono">tone_check</span> <b>decisive</b> + <b>20 对 ABX</b>。★ 已排进 §26-A（最高优先）。</p></div>
   </div>
 
   <h3 style="font-size:17px;margin:36px 0 2px">链路、产物与工具修正（本轮全部实证）</h3>
@@ -2181,9 +2206,71 @@ body.present #pnav{display:flex}
   </div>
 </section>
 
+<!-- ============ v1.2 路线图 ============ -->
+<section class="sec reveal" id="v12">
+  <div class="kicker">26 · 下一步</div>
+  <h2>v1.2 路线图：从"能交付"到"读得对、听着顺"</h2>
+  <p class="lead">v1.1 解决了<b>音色</b>；剩下的问题在<b>读音</b>与<b>韵律</b>。四条主线按<b>证据强度 × 成本</b>排序，
+    每条都先写死判据、都尽量做成<b>零体积 / 可回退</b>。下面同时给<b>两档发布阶梯</b>——运行时版与模型版不要混。</p>
+
+  <div class="cards c2" style="margin-top:22px">
+    <div class="card" style="border-color:var(--blue)">
+      <h3><span class="dot cy"></span>A · 声调实现（最高优先）</h3>
+      <p>教师自己在「非三声前」上下文就把 <b>20–26%</b> 的三声实现成降调，学生 ≈ 教师（差 <b>≤1 pp</b>）⇒ 这是<b>继承</b>，
+        不是蒸馏损失。推理期先做<b>零体积</b> <span class="mono">ToneShaping(pF0, ids, pred_dur)</span>
+        （图内可导出、无新输入、模板 <b>396 个浮点</b>）。</p>
+      <p><b>判据</b>：<span class="mono">tone3_judged_T4_rate</span> <b>22.6% → ≤10%</b>；
+        <b>护栏</b>：realized-tone-acc 不降 / T4→T3 不升 / tone_check ≤1.19% / 时长 Δ ≤2 ms / UTMOS 不降 &gt;0.02 / <b>20 对 ABX ≥14/20</b>。</p></div>
+    <div class="card">
+      <h3><span class="dot am"></span>B · 读音前端</h3>
+      <p><span class="mono">G2P-tone-acc 0.9855</span>（414 音节，<b>6 个错全是「为」</b>）。做法：闭类词表 <b>≤300 条</b> +
+        黑名单（<span class="mono">因为 / 为了</span> 必须进）。</p>
+      <p><b>KPI 是声调级，不是 CER</b>（CER 字级看不见声调，<b>R8 就是这样被误关</b>）；可选 <b>1–3M</b> 小前端模型治理开类。</p></div>
+    <div class="card">
+      <h3><span class="dot vi"></span>C · F0 轮廓目标形式</h3>
+      <p>精确曲线 corr <b>0.81</b> / <b>273¢</b>；推理期后处理 <b>十种全 NO-GO</b>；训练侧先跑
+        <span class="mono">--f0-loss cents</span> 探针（<b>0.7 h</b>）。</p>
+      <p><b>判据</b>：<b>Δcorr ≥ +0.10 且 ΔRMSE ≤ −100¢</b>，且<b>三桶全中</b>（只中一桶不算）。</p></div>
+    <div class="card">
+      <h3><span class="dot ok"></span>D · 免费容量形状</h3>
+      <p><span class="mono">--head-dilation 1,2,4</span>：核恒为 7 ⇒ <b>参数与 FLOPs 完全不变</b>，感受野 <b>0.35 s → 0.65 s</b>
+        （已实现 + 冒烟）。判法：<b>1.5k 步 GAN + 300 句配对</b>（<b>Δzh ≥ +0.030 且 CI &gt; 0 = WIN</b>）。</p>
+      <p>另一条：<span class="mono">head.out</span> 语言 / 音色<b>路由专家</b>（<b>+0.221 MB、ΔFLOPs = 0</b>）。</p></div>
+  </div>
+
+  <div class="fig">
+    <div class="ttl">发布阶梯：两档，别混</div>
+    <table class="tbl" style="margin:4px 0 0">
+      <thead><tr><th style="width:20%">档位</th><th style="width:44%">内容</th><th>触发条件</th></tr></thead>
+      <tbody>
+        <tr><td><b>v1.1.1</b><br>运行时 / 数据版</td>
+          <td><b>权重不变</b>：前端词表 + <b>图内声调修正</b>（重导出一次）</td>
+          <td>判据 <b>PASS</b> 即可发（零重训、零参数）</td></tr>
+        <tr><td><b>v1.2</b><br>模型版</td>
+          <td>训练侧改动 <b>WIN 才发</b>：D1 dilation / C2 F0 目标重训 / A2 tone 条件化（<b>≈10–12 h</b>）</td>
+          <td>对应主线判据 <b>WIN</b>，否则不发</td></tr>
+      </tbody>
+    </table>
+    <div class="figcap">两档都用 <span class="mono">freeze_baseline.py --freeze --version v1.x</span> <b>新建基准、不覆盖前版</b>
+      （v1.0 与 v1.1 都保留）——发布阶梯的意义是「小步可发、大步才等」。</div>
+  </div>
+
+  <div class="cards c2" style="margin-top:16px">
+    <div class="card" style="border-color:var(--olive);background:#f3f7f2">
+      <h3><span class="dot ok"></span>L0 尺子（已交付）</h3>
+      <p>纯 CPU 全链 <b>&lt;5 s</b>；模板 <b>396 浮点 / 8.3 KB</b>（<b>5211 音节</b>自校准）。
+        <span class="mono">G2P-tone-acc 0.9855</span>、<span class="mono">realized-tone-acc</span> 学生 <b>0.562</b> ≈ 教师 <b>0.555</b>；
+        「感」被<b>三方一致</b>判为 <span class="mono">T1_high_flat</span>（高起下行）= <b>符号对、教师继承</b>。</p></div>
+    <div class="card">
+      <h3><span class="dot dd"></span>capacity 调研结论</h3>
+      <p>不投容量：<b>卡的是体积门，不是 RTF</b>；免费可做的只有 <b>dilation</b> 与<b>路由专家</b>。
+        依据见「明确不做」（§15）。<sup class="s">§25 机会地图</sup></p></div>
+  </div>
+</section>
+
 <!-- ============ 术语 ============ -->
 <section class="sec reveal" id="terms">
-  <div class="kicker">26 · 参考</div>
+  <div class="kicker">27 · 参考</div>
   <h2>术语表（10 个词）</h2>
   <p class="lead">正文里所有带虚线的词都能跳到这里。</p>
 
@@ -2203,7 +2290,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 三件事 ============ -->
 <section class="sec reveal" id="takeaway">
-  <div class="kicker">27 · 结尾</div>
+  <div class="kicker">28 · 结尾</div>
   <h2>如果只能记住三件事</h2>
 
   <div class="cards c3" style="margin-top:26px">
