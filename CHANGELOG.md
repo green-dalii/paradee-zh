@@ -83,6 +83,17 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 候选（v1.1 交付之后的一切）
 
+### eval（**D1 机理定位：dilation 是主嫌，不是 harm-weight 0**——三轴指纹 + 免费对照，2026-11-16 17:15）
+- **硬检查**：`dil` 与 v1.1 同 300 句**波形长度逐样本相同（300/300）** ⇒ 文本端/时长/F0 对齐都没动，差异全在 head。
+- **三轴指纹（配对 300 句）**：`harm_loss` 的目标量（谐波对比度）**没有变差**（到教师距离 zh **−0.0001 [−0.0012,+0.0010]**）
+  ⇒ "关掉谐波损失"**没留下它该留的签名**；而 D1 的独特签名是 **HF/LF +0.70/+0.73/+0.51 dB**、帧间谱粗糙度 +0.0037~+0.0089、
+  **包络自相关 lag1–10 全为负**（−0.0056/−0.0080/−0.0059 = 时间相干性下降）。
+- **免费对照（已有产物，零 GPU）**：`pr6000/pr6800`（更多 fresh-lr GAN 步、**无 dilation、harm 2 保持**）HF 只 +0.23~+0.28 dB、
+  **envAC ≈0**、配对 UTMOS zh **−0.011** ⇒ fresh-lr 尾段被限在 ≈−0.01、且造不出"相干性下降"
+  ⇒ **稀疏抽头（dilation 1,2,4 削弱帧间低通）是 −0.13 的主嫌**。方向还反了：3.4× 更长的感受野本该更平滑。
+- **2 h 对照臂（`dilation + harm 2`）未跑**：GPU 今夜整块给 A1′ 满臂，且无论归因如何 dilation 都无正收益 ⇒ 感受野线按 LOSS 关闭。判别力已算好（zh MDE **0.031**，en 0.017/cs 0.021）与三档预注册读法已写入 §8.4，将来要定案可直接跑。
+- 顺带把"三轴指纹"做成可复用工序：`harm_probe.py` 一次运行输出 `d_hc_dist / hf_ratio / roughness / env_ac_delta / len_identical`（300 句数值逐位不变），建议以后每次 vhead 微调先跑它。证据 [int4-capacity-assessment §8](reference/research/int4-capacity-assessment.md)。
+
 ### docs（**浏览器部署决策文档**：默认 ORT Web wasm，WebGPU 只作增强档；HF Space 前提已纠正，2026-11-16 17:10）
 - 新文档 [browser-deployment](reference/research/browser-deployment.md)（139 行，决策型；证据在 `.tmp/bench/browser/` 四份报告：deploy/runtime/frameworks/frontend）。
 - **结论**：可行；默认 **`onnxruntime-web` 显式 wasm-only 入口 + wasm EP（SIMD+threads）+ int8**，WebGPU 仅在「有 `shader-f16` ∧ 句长静态化 ∧ 首屏预算 ∧ 非首包敏感」四条同时满足时作增强档。
