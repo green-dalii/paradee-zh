@@ -227,8 +227,18 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
 
 9. **今夜已关闭的三条线**（详见 [research 索引](reference/research/README.md)）：E2 相对判别+R1 = **CLOSE**（zh −0.0127 / cs −0.0100、cs CER +0.75 pp）；
    P2 静音整形 = **NO-GO**（−0.0398，511/600 变差）；谐波对比度轴 = **CLOSE**（旧仪器 3.4 帧错位 + 跨音高比较，真实差 ≤1 dB）。
-   新增待查线：**F0 轮廓保真度**（逐帧差 146–244 音分、相关 0.23–0.37，判据用 tone_check decisive + 20 对 ABX，不用 UTMOS）。
+   新增待查线 **F0 轮廓保真度 → 2026-11-16 09:58 已判：GAP（真缺口）**：精确曲线（不用估 F0，CPU 2 min，与解码器无关）
+   corr **0.81/0.74/0.86**、音分 RMSE **273/351/235¢**；用**语料时长**去掉时长误差后 0.90/0.81/0.91、195/306/193¢（仍是 GAP），换句 chance 0.04–0.17
+   → **主源是 F0 头**（时长只吃 ~0.07 corr）；仪器经训练器自身 `f0_rmse_hz` 逐位校验。v1.0≈v1.1 → **继承的已知上限，不进 v1.1 门**。
+   改损失形式才算训练口（corr ≥+0.15 且 RMSE ≥−50¢ + 20 对 ABX，≈10 h = v1.2 量级）；禁止用 UTMOS 或音频侧估计器判
+   → [f0-contour-fidelity §7](reference/research/f0-contour-fidelity.md)。
    可视化站点已同步到 24 节：`reference/pipeline-deck/`。
+
+**9b. 今夜执行状态（2026-11-16 10:00 快照）**：语料 ✅（G0b 三门）、文本端 ✅ 8000 步（loss 0.2977）、解码器 stage1 ✅ 20000 步、
+GAN 跑到 ≈step 1000/3000（3.5 s/步 → ETA ≈11:50）；**主链已在 GAN 阶段 ABORT 一次**（证据语料放在 `data/teacher/` 下被训练数据 glob 命中），
+所以 G3 改为手工接管 `.tmp/bench/v2/run_g3_v11.sh`（checkpoint 审计+断言 → 200 句/桶 + P-F0-a npz 断言 600 → `eval_report --gate G3` → 状态文件写**判决**而不是 `done`）。
+接管脚本与 S1b 两臂脚本已过离线预检（`.tmp/bench/s1b/PREFLIGHT.md`，修掉 5 处会把崩溃/FAIL/半成品读成成功的缺陷，
+其中一条是 `run_s1b_eval.sh` 对 `voices` **字符串按字符迭代**导致审计永远 abort）。
 
 **继承清单（回答"已验证的优化能不能留到 v1.1"）** → [v11-zf023-plan §9](reference/research/v11-zf023-plan.md#inherit)：
 运行时修复（normalize_text 两轮 / SENT_END 小数点 / 句级流式 / P4 确定性）**自动继承**（与权重无关）；

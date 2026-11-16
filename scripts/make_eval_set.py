@@ -63,6 +63,11 @@ def main():
     ap.add_argument("--device", default="mps")
     ap.add_argument("--out", default="out/eval/g3")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--f0-only", action="store_true",
+                    help="P-F0-a: write the exact F0 curves (f0/*.npz) and NOTHING else. The F0/N curve is an "
+                         "INPUT to both halves, so the F0-contour line is decoder-independent and needs no "
+                         "synthesis: ~2 min on CPU instead of waiting for the GPU queue. The resulting set has "
+                         "empty student_wav/teacher_wav on purpose (eval_report cannot score it).")
     ap.add_argument("--text-side", default="student", choices=["student", "teacher"],
                     help="whose text-side features drive the decoder. student = the model under test; "
                          "teacher = the corpus rows' t_en/F0/N/pred_dur (the paper's 'teacher text side "
@@ -91,7 +96,13 @@ def main():
     ts.load_state_dict(ck["model"] if "model" in ck else ck)
     teacher_packs = None
     vd = None
-    if A.dec == "teacher":
+    if A.f0_only:
+        # P-F0-a runs: the F0 curve the decoder is fed does not depend on the decoder at all (both
+        # halves take it as an input), so the whole F0-contour line can be measured without ANY
+        # synthesis -- no teacher pack, no vhead, no audio. This turns a 30-60 min MPS job into a
+        # ~2 min CPU job and removes the GPU queue as a gate on this measurement.
+        print("--f0-only: writing exact F0 curves and no audio", flush=True)
+    elif A.dec == "teacher":
         # the cs bucket is Mandarin-with-English-words: it must use the ZH style pack. Falling back
         # to ref_voice["en"] silently rendered every cs row in the English teacher's timbre.
         teacher_packs = load_teacher_decoder(
@@ -172,7 +183,9 @@ def main():
                     asr = r["t_en"].float().to(DEV)[None] @ aln
                     pF0 = r["F0"][None].float().to(DEV)
                     pN = r["N"][None].float().to(DEV)
-                if A.dec == "teacher":
+                if A.f0_only:
+                    audio = None
+                elif A.dec == "teacher":
                     dec, pack = teacher_packs[b]
                     T = len(r["ids"])
                     # `asr` is already "text-side features projected onto the frame axis" in BOTH
@@ -194,25 +207,40 @@ def main():
                     os.makedirs(os.path.join(out, "f0"), exist_ok=True)
                     f0_rel = os.path.join("f0", f"{b}_{i:03d}.npz")
                     _pd = pred_dur.detach().cpu().numpy() if torch.is_tensor(pred_dur) else pred_dur
+                    # Conventions the analyser relies on (verified with .tmp/bench/f0/probe_shapes.py):
+                    # text-side frames run at 40 fps (the decoder emits 600 samples per frame) while the
+                    # F0/N curve runs at 80 fps, i.e. 2 values per text frame and 300 samples per entry.
+                    # Per token k the curve has 2*<token dur> entries, so the token duration vector is
+                    # what maps one curve onto the other; hence BOTH durations are stored here.
                     np.savez(os.path.join(out, f0_rel),
                              f0_student=np.asarray(pF0.detach().float().cpu()).reshape(-1),
                              f0_teacher=np.asarray(r["F0"].float()).reshape(-1),
                              pred_dur=np.asarray(_pd).reshape(-1),
+                             teacher_dur=np.asarray(r["pred_dur"]).reshape(-1),
                              f0_source=f0_src)
                 except Exception as _e:                    # never fatal
                     print(f"WARN: exact-F0 dump failed for {b}_{i:03d}: {type(_e).__name__}: {_e}")
                     f0_rel = ""
                 sw = os.path.join(out, "wavs", f"{b}_{i:03d}_student.wav")
                 tw = os.path.join(out, "wavs", f"{b}_{i:03d}_teacher.wav")
-                sf.write(sw, audio, SR)
-                # always rewrite the teacher reference. Skipping it when the file exists meant that
-                # after a corpus/voice change the student wavs were fresh but the reference was the
-                # OLD voice, so DTW/CAM++ silently measured a voice swap (audit finding M6).
-                sf.write(tw, r["audio"].float().numpy() / 32767.0, SR)
+                if A.f0_only:
+                    # no audio at all: length is the predicted one (600 samples per text frame). The
+                    # manifest still carries every field the F0 analyser needs, and the empty wav paths
+                    # make it impossible to mistake this set for one that eval_report can score.
+                    sw = tw = ""
+                    dur = round(int(pred_dur.sum()) * 600 / SR, 3)
+                else:
+                    sf.write(sw, audio, SR)
+                    # always rewrite the teacher reference. Skipping it when the file exists meant that
+                    # after a corpus/voice change the student wavs were fresh but the reference was the
+                    # OLD voice, so DTW/CAM++ silently measured a voice swap (audit finding M6).
+                    sf.write(tw, r["audio"].float().numpy() / 32767.0, SR)
+                    dur = round(len(audio) / SR, 3)
                 manifest.append(dict(bucket=b, idx=i, voice=voice, text=r["text"], ps=r["ps"],
                                      ref=r["text"], ref_norm=r.get("ref_norm") or r["text"],
-                                     student_wav=os.path.abspath(sw), teacher_wav=os.path.abspath(tw),
-                                     dur=round(len(audio) / SR, 3),
+                                     student_wav=os.path.abspath(sw) if sw else "",
+                                     teacher_wav=os.path.abspath(tw) if tw else "",
+                                     dur=dur,
                                      ref_dur=round(len(r["audio"]) / SR, 3),
                                      tokens=len(r["ids"]), pred_frames=int(pred_dur.sum()),
                                      f0_npz=f0_rel, f0_source=f0_src))
@@ -243,7 +271,11 @@ def main():
     with open(os.path.join(out, "manifest.jsonl"), "w", encoding="utf-8") as f:
         for m in manifest:
             f.write(json.dumps(m, ensure_ascii=False) + "\n")
-    setd = dict(text_ckpt=A.text_ckpt, dec=A.dec, text_side=A.text_side, n_per_bucket=A.n,
+    if A.f0_only:
+        setd_f0 = dict(f0_only=True, note="exact F0 curves only; no audio, eval_report must not be run on this set")
+    else:
+        setd_f0 = dict(f0_only=False)
+    setd = dict(text_ckpt=A.text_ckpt, dec=A.dec, text_side=A.text_side, n_per_bucket=A.n, **setd_f0,
                 buckets={b: len(v) for b, v in rows.items()}, utterances=n_written,
                 student_audio_h=round(sum(m["dur"] for m in manifest) / 3600, 3),
                 teacher_audio_h=round(sum(m["ref_dur"] for m in manifest) / 3600, 3),

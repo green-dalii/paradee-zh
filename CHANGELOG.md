@@ -26,7 +26,38 @@
 2. **唯一经人耳确认的改进**（都零体积、零 RTF）：数字/小数点读法（切句 bug → 数字句 CER **25.47 % → 3.44 %**）、文本规范化（货币/千分位/ISO 日期/符号/电话·工单号/区间/时刻）、句级流式（首包 **645 → 121 ms**）、**规范化的语言门**（英文句子不再被中文化，en 桶 0.30 % 受影响 → 0）。
 3. **三条路已封死 + 一条待复核**：int8 配置与 QAT（已到噪声地板 ±0.011）、读音通道（全语料上界 **0.15–0.18 pp**）、高带平坦度损失（训练目标本身不动）——都有实测；**接缝统计正则 = 未跑（待复核）**：原判的 −0.04/−0.01、cs CER +1.72 pp 系 **R1 半调换**读数误植，无 `out/eval`、无日志、无 verdict。
 4. **stage-1 目标重渲染（TiTL）**：**片段级口径已被 20 句自检否证**（前提不成立：片段目标自身 L1 **1.1448**、目标自身 DTW **1.4937**；[titl-stage1-rerender](reference/research/titl-stage1-rerender.md)）；**未开跑的是"整句重渲染再裁"池**。另：论文 Table 5 把 TiTL 的 **+0.096** 归因为 **配方 +0.001 + 谱步 +0.043 + GAN 步 +0.053**（步数只占一半，不是"多训就有"）。
-5. **一条旧结论被推翻**：「对抗 3k 已饱和」不成立——3k→6k 那段的 lr 是 **1e-4 → 0**（末 1000 步 ≤1.3e-5），见 `fix（学习率调度审计）` 与 [plateau §8](reference/research/plateau-vs-local-minimum.md#schedule-audit)。
+5. **F0 轮廓线已判（2026-11-16 09:58）= GAP**：用**精确曲线**（不估 F0，2 min CPU，与解码器无关）测得出厂路径 corr **0.81/0.74/0.86**、音分 RMSE **273/351/235¢**；
+   去掉时长误差后 **0.90/0.81/0.91、195/306/193¢**（仍 GAP），换句 chance 0.04–0.17 → **主源是 F0 头，不是时长**。v1.0≈v1.1 ⇒ **继承的已知上限，不进 v1.1 门**。
+   改损失形式才算训练口且要 ≈10 h（v1.2 量级）→ [f0-contour-fidelity §7](reference/research/f0-contour-fidelity.md)。
+6. **一条旧结论被推翻**：「对抗 3k 已饱和」不成立——3k→6k 那段的 lr 是 **1e-4 → 0**（末 1000 步 ≤1.3e-5），见 `fix（学习率调度审计）` 与 [plateau §8](reference/research/plateau-vs-local-minimum.md#schedule-audit)。
+
+### eval（P-F0-a 判决：F0 轮廓 = **GAP（真缺口）**，主源是 F0 头；仪器经训练器自身指标逐位校验，2026-11-16 09:58）
+- **仪器落地**：`make_eval_set.py` 增 `--f0-only`，**不加载任何解码器、不合成音频**就落精确 F0 曲线
+  （`out/eval/<set>/f0/<bucket>_<idx>.npz`：`f0_student`/`f0_teacher`/`pred_dur`/`teacher_dur`/`f0_source`）。
+  理由：F0/N 是两半的**输入**，所以这条线与解码器无关 → 600 对从"排队等 GPU"变成 **≈2 min CPU**，判决不再被 GPU 队列卡住。
+  判决器 `.tmp/bench/f0/pf0_analyze.py`（`--selftest` 4/4）、归因器 `.tmp/bench/f0/pf0_decomp.py`。
+- **仪器校验（这条结论能成立的前提）**：同 4 行上 B 臂 Hz RMSE = zh **10.04** / en **15.74** / cs **14.80**，
+  与 `train_text.py` 自己 `EVAL step 8000` 落盘值**逐位一致**；n=200 上 = **12.76 / 17.36 / 12.63 Hz**，正是 `measurement-caveats` 的 `f0_rmse` 常数。
+- **判决（预注册判据未改）**：出厂路径 corr **0.808/0.736/0.859**、音分 RMSE **273/351/235¢**；
+  把时长误差拿掉（用语料时长）→ **0.901/0.808/0.908、195/306/193¢**；换句 chance 仅 **0.04–0.17**。
+  ⇒ **GAP**（`corr<0.85` 或 `RMSE>200¢` 三桶全中），**主源是 F0 头**，时长预测本身很好（token 级 corr 0.97–0.99，0.12–0.16 帧/词）但累积只回收 **+0.07 corr**。
+- **口径澄清**：`f0_rmse_hz` 12.8 Hz（≈105¢）与音分 RMSE 195–306¢ 不矛盾——线性 Hz 被高音帧主导、对数音分被低音帧放大，
+  感知 JND 按音分给 → **判轮廓必须用音分**，`f0_rmse_hz` 只当训练诊断。
+- **对交付无影响**：v1.0 与 v1.1 **逐项相同**（A 0.808/0.811、B 0.901/0.905）→ 这是**继承的已知上限**，不进 v1.1 验收门，也不改变"v1.1 = 换音色"的决策。
+- **机制（未单独 A/B）**：`l_f0` 是 **Hz-L1** 且掩码是**填充掩码不是浊音掩码**；终局份额 f0 **≈19 %**（不是"权重太小"）→ 问题在**度量形式**不在份额。
+  改损失形式 = 文本端 5 h **且**解码器重训 4.4 h（≈10 h，v1.2 量级）；改前必须过 **corr ≥+0.15 且 RMSE ≥−50¢ + 20 对 ABX**。
+- 证据 → [f0-contour-fidelity §7](reference/research/f0-contour-fidelity.md)；落盘 `out/reports/pf0_{v10,v11}.json`、`pf0_decomp_{v10,v11,v11_first4}.json`。
+
+### chore（v1.1 接管脚本离线预检：修掉 5 处"把崩溃/FAIL/半成品读成成功"的缺陷，2026-11-16 09:47）
+- `.tmp/bench/v2/run_g3_v11.sh`：checkpoint 审计改为**断言**（文本端 step 8000 / GAN step 3000 / voices 字符串逐字比对）、
+  `f0/*.npz` 必须 **=600** 否则 abort、`eval_report` 无 `sys.exit`（恒 0）所以改为**抓 `report.md` 末行判决**、
+  状态文件写**判决**而不是 `done`（v1.0 自己的 G3 就是 FAIL：cer_zh 8.83 %、tone 8.6 %）、`--train-log` 指向 v1.1 stage1 日志、跑前 `rm -rf` 旧集。
+- `.tmp/bench/s1b/run_s1b_eval.sh`：**`voices` 在 checkpoint 里是逗号字符串**（`train_vhead.py:710`），旧代码对它逐字符迭代 →
+  `"zf_002" in str(v)` 恒 False → **每次都在 step-0 审计 abort、根本起不来**；改成分割后比列表（顺序也比）。
+  判决不再走 `| tee`（tee 的退出码），失败写 `failed` 不写 `done`；补 repo-root 守卫、MPS 忙检查、两臂目录清理、自检加 `tokens`。
+- `.tmp/bench/s1b/run_s1b.sh`：补 repo-root 守卫、`STEP0` 读取失败即 abort、重跑前备份上一轮训练日志（协议要 diff 头几行）；
+  并按实测把"只差步数"改成"**多 20k 步且峰值 lr 减半**"（v1.0 stage1 用默认峰值 2e-4，S1b 用 1e-4）。
+- 预检报告（PASS 11 / RISK 8 / FAIL 5 及精确改法）→ `.tmp/bench/s1b/PREFLIGHT.md`。
 
 ### eval（E2 相对判别 + R1 = **CLOSE**：zh −0.0127 / cs −0.0100，cs CER +0.75 pp，连 G-B 护栏都不过；训练侧损失线关闭，2026-11-16 00:29）
 - 同夜两臂（ls = 上游 LSGAN / rel = 相对判别+R1），同起点（交付解码器）、同 1500 步、同 lr 调度（峰值 2e-4→0）。

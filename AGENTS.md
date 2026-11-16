@@ -107,7 +107,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `verify_artifact.sh` | **交付验收一条命令**：体积门 ≤9 MB → G4 金句 → G4 G2P → **中文 CER** → UTMOS → RTF（1T ≥25× + 2T ≥40×） | `ONNX=` 指向任意产物；RTF 必须空载测 |
 | `run_m6_export.sh` | **M6 一把过**：导出到 staging → 体积门 → G4 金句 → G4 G2P → RTF；全过才 `mv` 上位 | 交付用；`NO_INT8=1` 只出 fp32 |
 | `paradee_zh.py` | 纯 onnxruntime 中英运行时（中文 G2P + en_callable + OOV 断言 + 时间戳）；含 `normalize_text(text, lang)`（货币/千分位/ISO 日期/**符号·电话号·工单号·区间·时刻**；**按音色语言门控，非 zh 原样返回**）与句级流式 `stream()`（首包 645→121 ms）；`PARADEE_ZH_READING_REV=1` 开读音修订（模块，无 argparse） | 部署 |
-| `make_eval_set.py` | 用 held-out 句合成 student/teacher 对 + `manifest.jsonl`（`--dec teacher` 走底噪，`--dec CKPT` 走 G2/G3） | 每个门先跑它 |
+| `make_eval_set.py` | 用 held-out 句合成 student/teacher 对 + `manifest.jsonl`（`--dec teacher` 走底噪，`--dec CKPT` 走 G2/G3）；**`--f0-only` 只落精确 F0 曲线**（不加载解码器、不合成音频：F0/N 是两半的输入，所以 F0 轮廓线与解码器无关 → 600 对 ≈2 min CPU） | 每个门先跑它；判 F0 轮廓用它 |
 | `eval_report.py` | 一把跑完 DTW/CER/UTMOS/CAM++/Whisper-混读/声调，输出 `report.md` + 逐项 PASS/FAIL | G1/G2/G3 验收 |
 | `run_g1_then_m4.sh` | 看门狗：M3 结束 → G1 报告 → M4（vhead 两阶段）+ G2 报告 | 无人值守主链 |
 | `run_m4_vhead.sh` | M4 stage 1：20k 谱损失，前置检查空闲内存 ≥14 GB | vhead |
