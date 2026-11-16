@@ -83,6 +83,17 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 候选（v1.1 交付之后的一切）
 
+### eval（**D1 感受野 = LOSS**，且判决**不能**归因给感受野；链的配对块没跑出来已修，2026-11-16 15:40）
+- **实验**：v1.1 解码器上再 1500 步 GAN，`--head-dilation 1,2,4`（**参数/FLOPs 完全不变**，单核感受野 7→7..31 帧）。
+  配对 300 句：**zh UTMOS −0.1306 [−0.152,−0.109]（9 好 / 91 差）**、en −0.0314、cs −0.0951；旁读 CER zh 8.67→8.89 / en 14.17→14.46 / cs 7.60→**6.85** %，
+  CAM++ zh 0.9493→0.9442、DTW 1.0198→1.0408 ⇒ **判 LOSS，不交付**。证据 [dilation-rf-experiment](reference/research/dilation-rf-experiment.md)。
+- **口径纪律（重要）**：该臂与 v1.1 配方差**三处**（dilation / `--harm-weight 2→0` / 额外 1500 步 fresh-lr），
+  ② 是我在跑起来之后才补记的 ⇒ 正确表述是「**这一组组合 −0.13，机理未归属**」。已知 fresh-lr 尾段只值 +0.01~+0.02，
+  所以嫌疑落在感受野或 **harm-weight 0**；**v1.2 配方继续用 `--harm-weight 2`**，在 2 h 的"dilation + harm 2"对照跑出来之前不许改。
+- **顺带修的工程缺陷**：`s1b_pair.py` 要求两侧键集完全相同，而 dil 是 100/桶、参考是 200/桶 ⇒ 链最后一步写 `failed`、**verdict 没产出**
+  （30 min 评测白等）。已补 `.tmp/bench/v2/pair_subset.py`（A 限制到 B 的键 + 同一套 paired bootstrap）并落 `dilation_verdict.json`。
+  教训：**"子集配对"要在开跑前确认下游工具支持**。
+
 ### eval（**int4 权重敏感性实测 → NO-GO**，并修掉一个会静默稀释结论的 protobuf 迭代 bug，2026-11-16 15:00）
 - **结论**：**int8 8.46 MB 保持不动，量化线关闭**——int8 自身 −0.013 已贴噪声地板（±0.011），下一档是 **−0.25 的悬崖**。
   证据 [int4-capacity-assessment §6](reference/research/int4-capacity-assessment.md)；复现 `work/REPORT2.md`。

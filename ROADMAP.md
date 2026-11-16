@@ -80,9 +80,12 @@
 - **v1.1.1 已发布**（2026-11-16，**权重与 v1.1 相同**）：交付物 = **读音前端 B1 + 文档**，`paradee_int8.onnx` 仍是 **8,462,409 B** / sha256 不变
   （`baseline/v1.1.1_manifest.json`）；B1 **默认关**（`PARADEE_ZH_READING_REV=1 PARADEE_B1=1`），表面读音 76.89 % → **95.15 %**、`tone_sandhi` 31 → 1；
   门见 §4「v1.1.1 前端门」，启用/验收/限制见 [v111-release](reference/research/v111-release.md)。**不含**推理期声调修正（A 线 NO-GO），**不是新模型**。
-- **在飞三条（不在这里重复判据，点进去看）**：**D1 免费容量形状**（`--head-dilation 1,2,4`，核恒 7/参数与 FLOPs 不变，1.5 k 步 GAN + 300 句配对判，[§7.4](ROADMAP.md)）／
-  **C1 F0 头探针**（`run_f0probe.sh`，只训 F0/N 块 2000 步 ≈0.7 h，判据 [f0-contour-fidelity §7.4](reference/research/f0-contour-fidelity.md)）／
-  **A1′ 2000 步探针**（修复后语料 + v1.1 解码器渲染，量**渲染后音频**的 T4 率，[pronunciation-plan §11](reference/research/pronunciation-plan.md)）。
+- **D1 免费容量形状 = LOSS（2026-11-16 15:40）**：`--head-dilation 1,2,4`（参数/FLOPs 不变）配对 zh UTMOS **−0.131 [−0.152,−0.109]（9/91）**，
+  en −0.031、cs −0.095 ⇒ 不交付；**但该臂同时改了 `--harm-weight 2→0`，机理未归属** ⇒ 「dilation + harm 2」2 h 对照未跑，**配方继续用 harm 2**。
+  证据 [dilation-rf-experiment](reference/research/dilation-rf-experiment.md)。
+- **在飞两条（不在这里重复判据，点进去看）**：**C1 F0 头探针**（`run_f0probe.sh`，只训 F0/N 块 2000 步 ≈0.7 h，判据 [f0-contour-fidelity §7.4](reference/research/f0-contour-fidelity.md)）／
+  **A1′ 探针（等待 replan-v3）**：v2 语料被 `REPAIR_V2_CAVEAT` 拦下（会教模型压前字韵尾、9.1 % 前字 flat→fall），
+  replan-v3 的五门被证明**互斥**（`REPAIR_V3_VETO`：74 % 的三声需要 >150¢ 的起音下沉，而门只允许前字让出 80/150¢、且禁止边界台阶）→ 正用"**自然参照**"重定门（自然正确三声自身有多少边界台阶/几帧进 low 带），见 `.tmp/bench/harm/v11m2/REPAIR_V3_VETO`。
 - **v1.0 已交付并冻结**：`models/paradee_zh_en/paradee_int8.onnx`（8.46 MB）+ `baseline/v1.0_manifest.json`；规则见 [baseline/README.md](baseline/README.md)（**禁止原地覆盖**；新候选同集对比；换基准新建 v1.1）。
 - **两条最强的负结果已定**：stage 3 与实验 R2 都是 REJECT →「解码器这一半不是靠短程再训能修的」。原因归因在 [optimization-plan](reference/research/optimization-plan.md) 与 [measurement-caveats](reference/research/measurement-caveats.md)。
 - **R1/2×2 归因**：解码器 **52%** / 文本端 **48%**（两半各约一半）；早期「解码器占 73%」已**撤回**（算法错）。
