@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 """g2p_b1.py -- B1: a default-OFF reading layer for the Mandarin G2P (zero size, no retrain).
 
-WHAT IT FIXES (measured on the 515-occurrence gold, scripts/g2p_b1_gold.jsonl)
+WHAT IT FIXES (measured on the gold in scripts/g2p_b1_gold.jsonl: 518 rows / 340 sentences,
+515 scoreable -- 3 rows cannot be attributed to a single syllable)
   1. `tone_sandhi` over-neutralisation -- misaki's `_neural_sandhi` sets tone 5 on the last
      syllable of ANY word ending in 地/得 (`林地` -> di5, `获得` -> de5), on `must_neural` words
      ending in 发 (`头发`), and can even neutralise a NON-final syllable (`银行行长`).  The rule is
@@ -32,10 +33,10 @@ SWITCH
 CONTRACT
   Every edit is a same-length rewrite of tone digits (or of one syllable's initial/final, still the
   same number of phones), so length, `/` count and punctuation positions are unchanged -- asserted
-  by `--selftest` against the unpatched G2P on all 347 gold sentences.
+  by `--selftest` against the unpatched G2P on all 340 gold sentences (518 rows, 515 scoreable).
 
 usage:
-    $PY scripts/g2p_b1.py --selftest          # 515-occurrence gold: acc / tone_sandhi / contract
+    $PY scripts/g2p_b1.py --selftest          # gold 518 rows / 515 scoreable: acc / tone_sandhi / contract
     $PY scripts/g2p_b1.py --report            # same numbers, no assertions
 """
 from __future__ import annotations
@@ -433,7 +434,10 @@ def report(arm="b1", quiet=False):
         status["wrong"] = status.get("wrong", 0) + 1
         if not quiet and status["wrong"] <= 5:
             print(f"  miss {r['id']} {r['char']} gold={r['gold']} got={''.join(got)}")
-    return {"n": n, "ok": ok, "acc": ok / 515.0, "tone_sandhi": sandhi, "status": status}
+    n_scored = n - status.get("unattributed", 0)
+    acc = ok / n_scored if n_scored else 0.0
+    return {"n": n, "n_scored": n_scored, "ok": ok, "acc": acc,
+            "acc_all_rows": ok / n if n else 0.0, "tone_sandhi": sandhi, "status": status}
 
 
 def selftest() -> int:
@@ -462,12 +466,13 @@ def selftest() -> int:
 
     base = report("d0", quiet=True)
     b1 = report("b1", quiet=True)
-    print(f"  D0   : acc {base['ok']}/{base['n']} = {base['ok'] / 515 * 100:.2f}%  "
-          f"tone_sandhi {base['tone_sandhi']}")
-    print(f"  D1+B1: acc {b1['ok']}/{b1['n']} = {b1['ok'] / 515 * 100:.2f}%  "
-          f"tone_sandhi {b1['tone_sandhi']}")
-    if b1["ok"] / 515.0 < 0.949:
-        fails.append(f"B1 acc {b1['ok'] / 515 * 100:.2f}% < 94.9%")
+    for tag, r in (("D0   ", base), ("D1+B1", b1)):
+        print(f"  {tag}: acc {r['ok']}/{r['n_scored']} = {r['acc'] * 100:.2f}%  "
+              f"tone_sandhi {r['tone_sandhi']}  "
+              f"(all-rows {r['ok']}/{r['n']} = {r['acc_all_rows'] * 100:.2f}%; "
+              f"unattributed {r['status'].get('unattributed', 0)})")
+    if b1["acc"] < 0.949:
+        fails.append(f"B1 acc {b1['acc'] * 100:.2f}% < 94.9%")
     if b1["tone_sandhi"] > 3:
         fails.append(f"tone_sandhi {b1['tone_sandhi']} > 3")
     if b1["ok"] <= base["ok"]:
@@ -516,8 +521,10 @@ def main(argv=None) -> int:
         if args.selftest:
             return selftest()
         b, r = report("d0", quiet=True), report("b1", quiet=True)
-        print(f"D0    {b['ok']}/{b['n']} = {b['ok'] / 515 * 100:.2f}%  sandhi {b['tone_sandhi']}")
-        print(f"D1+B1 {r['ok']}/{r['n']} = {r['ok'] / 515 * 100:.2f}%  sandhi {r['tone_sandhi']}")
+        print(f"D0    {b['ok']}/{b['n_scored']} = {b['acc'] * 100:.2f}%  sandhi {b['tone_sandhi']}"
+              f"  (all-rows {b['acc_all_rows'] * 100:.2f}%)")
+        print(f"D1+B1 {r['ok']}/{r['n_scored']} = {r['acc'] * 100:.2f}%  sandhi {r['tone_sandhi']}"
+              f"  (all-rows {r['acc_all_rows'] * 100:.2f}%)")
         return 0
     ap.print_help()
     return 0

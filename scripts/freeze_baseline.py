@@ -62,7 +62,9 @@ ONNX_NAME = "paradee_int8.onnx"
 ONNX_MAX_BYTES = 9_000_000  # bytes/1e6 <= 9.0, same convention as run_m6_export.sh
 BUCKETS = ("zh", "cs", "en")
 REPORT_GLOBS = ("*.report.json", "*.report.md", "*.set.json")
-VERSION_RE = re.compile(r"^v\d+\.\d+$")
+# 2026-11-16: allow a patch component (v1.1.1) for releases that keep the weights but ship a
+# front-end/docs change; v1.1 style stays valid. Directory names are derived from the version.
+VERSION_RE = re.compile(r"^v\d+\.\d+(\.\d+)?$")
 _KEEP_SANDBOX = False
 
 POLICY = (
