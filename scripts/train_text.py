@@ -74,6 +74,21 @@ ap.add_argument("--tag", default="")
 ap.add_argument("--through-decoder", action="store_true", help="add a log-mel loss through the frozen teacher decoder on a random segment")
 ap.add_argument("--td-bs", type=int, default=8); ap.add_argument("--seg", type=int, default=48); ap.add_argument("--td-weight", type=float, default=1.0)
 ap.add_argument("--asr-weight", type=float, default=1.0)
+# ---- F0 objective (P-F0-a follow-up; defaults reproduce the shipped behaviour exactly) --------
+ap.add_argument("--f0-loss", choices=["hz", "cents"], default="hz",
+                help="how the F0/N head is scored. hz = the shipped objective, L1 in Hz divided by 100. "
+                     "cents = L1 in cents ON VOICED FRAMES (teacher AND student > 10 Hz, the region where "
+                     "the harmonic source actually sounds) plus the old Hz term on the remaining frames so "
+                     "voicing stays supervised. Rationale: the perceptual yardstick is cents, and the shipped "
+                     "objective is both linear in Hz (under-penalises low pitches) and masked by padding only, so "
+                     "unvoiced frames dilute it -- see reference/research/f0-contour-fidelity.md section 7.5.")
+ap.add_argument("--f0-weight", type=float, default=1.0,
+                help="scale on the F0 loss only. The cents form is ~3x larger at the same error, so a run that "
+                     "must keep the total-loss balance unchanged passes ~0.33.")
+ap.add_argument("--train-only", choices=["all", "f0"], default="all",
+                help="f0 = freeze everything except the predictor F0/N blocks (0.88M of 4.23M). A cheap probe: "
+                     "if the head alone cannot close part of the measured contour gap, the upstream features are "
+                     "the limit and a full text-side retrain is not worth 5 h.")
 ap.add_argument("--through-student-decoder", default="", help="checkpoint of a StudentDecoder to use as the frozen decoder (preset from --dec-preset) instead of the teacher decoder")
 ap.add_argument("--dec-preset", default="A")
 # ---- bilingual / multi-voice --------------------------------------------------------------
@@ -331,8 +346,19 @@ if A.through_decoder:
         TD_DEC = teacher_bundle(hotstart.repo_for_lang(lang), vname)[1].decoder     # per-voice refs are fetched in losses()
     TD_MEL = torchaudio.transforms.MelSpectrogram(24000, n_fft=1024, hop_length=256, n_mels=80).to(DEV)
 model = model.to(DEV)
-nparam = sum(p.numel() for p in model.parameters())
-opt = torch.optim.AdamW(model.parameters(), lr=A.lr, weight_decay=0.01)
+if A.train_only == "f0":
+    # weight_norm keeps both weight_g/weight_v, so a plain name filter is enough (no re-parametrisation here)
+    keep, frozen = [], 0
+    for n_, p_ in model.named_parameters():
+        want = ("predictor.F0" in n_) or ("predictor.N" in n_)
+        p_.requires_grad_(want)
+        (keep.append(p_) if want else None)
+        frozen += (not want)
+    assert keep, "train-only f0 matched no parameters -- the module names changed"
+    print(f"TRAIN_ONLY f0: {sum(p.numel() for p in keep)} params trainable of "
+          f"{sum(p.numel() for p in model.parameters())} ({frozen} tensors frozen)", flush=True)
+nparam = sum(p.numel() for p in model.parameters() if p.requires_grad)
+opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=A.lr, weight_decay=0.01)
 sched = lambda s: min(1, s / 500) * 0.5 * (1 + math.cos(math.pi * min(s, A.steps) / A.steps))
 step = 0; last = os.path.join(RUN, "last.pt"); _resume_style = None
 if os.path.exists(last):

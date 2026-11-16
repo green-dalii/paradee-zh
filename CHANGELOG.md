@@ -49,6 +49,15 @@
 - **0-GPU 后处理筛查 = NO-GO**（判决后预注册允许的下一步）：10 种"不用教师"的变换（滑动平均/中值/逐帧跳变限幅/半音量化/组合） × 3 桶 × 2 套曲线，无一通过 `Δcorr ≥ +0.05 且 ΔRMSE ≤ −50¢`（最好的 ma3 只有 **+0.014 / −3.5¢**）→ 缺口在**轮廓形状**本身，不是抖动。 旁证：把逐帧跳变限到 3 半音会让 corr 从 0.81 掉到 **0.52** ⇒ 预测曲线里有大量 >3 半音跳变，与"F0 损失用填充掩码而非浊音掩码"一致。 **这条线只剩"改 F0 目标/掩码重训"一个入口**（≈10 h，v1.2 量级，v1.1 不做）。
 - 证据 → [f0-contour-fidelity §7](reference/research/f0-contour-fidelity.md)；落盘 `out/reports/pf0_{v10,v11}.json`、`pf0_decomp_{v10,v11,v11_first4}.json`、`pf0_postproc.json`。
 
+### feat（F0 目标探针就绪：`--f0-loss cents` / `--f0-weight` / `--train-only f0`，默认逐位不变，2026-11-16 10:05）
+- 判决与后处理筛查把 F0 线推到唯一入口"改文本端 F0 目标/掩码形式"，而那是 ≈10 h 的 v1.2 级改动。
+  先给一个 **0.7 h** 的探针：只训 `predictor.F0/N`（**0.88M/4.23M**），目标改成**浊音帧上的音分 L1**（其余帧保留旧 Hz 项以继续监督清音），
+  判决仍用**免费**的精确曲线（`--f0-only` + `pf0_analyze --dump-rows` + `pf0_pair`，2 min CPU）。
+- `train_text.py` 三个新开关的**默认值 = 交付配方**（hz + padding 掩码 + 全参数），CPU 冒烟三组合与 `--init-from` 组合均正常；
+  启动行 `TRAIN_ONLY f0: 878594 params trainable of 4231860` 可审计。
+- 预注册：`GAP-CLOSE` 需 **Δcorr ≥ +0.05 且 Δ居中RMSE ≤ −50¢**（三桶全中）；只有方向为正 = NO-GO 并**彻底关线**（缺口归上游特征/容量）。
+- 跑法 `bash .tmp/bench/f0/run_f0probe.sh`（GPU 空闲时；排在 G3/S1b 之后）。证据 → [f0-contour-fidelity §7.10](reference/research/f0-contour-fidelity.md)。
+
 ### chore（v1.1 接管脚本离线预检：修掉 5 处"把崩溃/FAIL/半成品读成成功"的缺陷，2026-11-16 09:47）
 - `.tmp/bench/v2/run_g3_v11.sh`：checkpoint 审计改为**断言**（文本端 step 8000 / GAN step 3000 / voices 字符串逐字比对）、
   `f0/*.npz` 必须 **=600** 否则 abort、`eval_report` 无 `sys.exit`（恒 0）所以改为**抓 `report.md` 末行判决**、
