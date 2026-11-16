@@ -67,6 +67,9 @@ ap.add_argument("--flat-weight", type=float, default=0.0, help="match the teache
 ap.add_argument("--harm-weight", type=float, default=0.0, help="match the teacher's harmonicity (energy at multiples of the pitch vs halfway between them, log ratio) per 1 kHz band and voiced frame, 1-9 kHz")
 ap.add_argument("--mod-weight", type=float, default=0.0, help="match how each upper band's loudness pulses with the pitch (depth and timing, at 1x and 2x the pitch) in 50 ms windows; v2 head only")
 ap.add_argument("--head", default="v1"); ap.add_argument("--dim", type=int, default=160); ap.add_argument("--blocks", type=int, default=4)
+ap.add_argument("--head-dilation", default="1",
+                help="comma list, cycled across the head's ConvNeXt blocks: the depthwise conv ALWAYS keeps kernel 7, so changing dilation changes the RECEPTIVE FIELD at ZERO extra parameters and ZERO extra FLOPs (params are set by the kernel length). 1 = shipped behaviour; e.g. 1,2,4 takes the head from ~350 ms to ~0.7-1.4 s of context. Applied after construction by rebuilding each dw conv with the same weights, so a v1.1 checkpoint loads unchanged (shapes identical).")
+
 ap.add_argument("--utmos", action="store_true"); ap.add_argument("--eval-every", type=int, default=2500); ap.add_argument("--eval-only", action="store_true")
 ap.add_argument("--device", default="mps")
 ap.add_argument("--shards", type=int, default=999, help="shards taken PER BUCKET directory (upstream default 8 trains only ~4k sentences, AGENTS.md 坑1)")
@@ -435,7 +438,37 @@ def r1_penalty(D, real):
     return 0.5 * g.pow(2).flatten(1).sum(1).mean()
 
 
+def apply_head_dilation(mdl, spec):
+    """Cycle `spec` (e.g. "1,2,4") across the head's ConvNeXt depthwise convs. Same kernel, same weights,
+    different dilation -> bigger receptive field for free (no new parameters, no extra FLOPs)."""
+    if not spec or spec.strip() in ("", "1"):
+        return 0
+    dil = [int(x) for x in str(spec).split(",") if x.strip()]
+    if not dil or max(dil) < 1:
+        raise SystemExit(f"--head-dilation {spec!r} is not a comma list of positive ints")
+    n = 0
+    for blk in getattr(mdl.head, "blocks", []):
+        dw = blk.dw
+        d = dil[n % len(dil)]
+        # keep the ORIGINAL weight/bias objects: only the dilation attribute changes
+        blk.dw = torch.nn.Conv1d(dw.in_channels, dw.out_channels, dw.kernel_size[0],
+                                 padding=d * ((dw.kernel_size[0] - 1) // 2), dilation=d,
+                                 groups=dw.groups, bias=dw.bias is not None).to(dw.weight.device)
+        with torch.no_grad():
+            blk.dw.weight.copy_(dw.weight)
+            if blk.dw.bias is not None and dw.bias is not None:
+                blk.dw.bias.copy_(dw.bias)
+        n += 1
+    return n
+
+
 model = VDecoder(head=A.head, dim=A.dim, blocks=A.blocks, n_voices=len(VOICES))   # CPU first (hotstart compares tensors)
+_nd = apply_head_dilation(model, A.head_dilation)
+if _nd:
+    rf = 7 * sum(int(x) for x in str(A.head_dilation).split(",")) / len([x for x in str(A.head_dilation).split(",") if x.strip()])
+    print(f"HEAD_DILATION {A.head_dilation}: {_nd} depthwise convs rebuilt | kernel stays 7 | per-conv receptive field "
+          f"{(7 - 1) * int(str(A.head_dilation).split(',')[0]) + 1}..{7 + 6 * max(int(x) for x in str(A.head_dilation).split(','))} frames | "
+          f"params unchanged", flush=True)
 HREP = None
 step = 0; last = os.path.join(RUN, "last.pt"); opt = None; D = None; optD = None; _resume_style = None
 if os.path.exists(last):
