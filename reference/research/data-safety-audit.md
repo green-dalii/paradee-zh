@@ -43,3 +43,18 @@ E-V2 在 00:29:43 报 "missing" 的真因是**路径 bug**（今晚第三次同�
    **规矩：换音色/换配置重建语料前，先把旧目录改名移开（`_voice3_*`），不要指望覆盖。**
 3. **`pgrep -f <pattern>` / `ps | grep` 会被“检查命令自身的文本”污染**：本次两次假警报（报 0 个合成进程、报有 trainer）。
    规矩：检查进程一律用 `ps -Ao pid,command | awk '$2 ~ /python/ && /train_x.py/ {print $1}'`，或 `pgrep -f` 后 `grep -v` 自身 pid。
+
+## 6. 第三次守卫：训练 glob 扫到"证据语料"（2026-11-16 08:48）
+
+v1.1 链在 GAN 阶段 ABORT：
+`corpus directory '_voice3_cs_zf_023' must be named <bucket>_<voice>, bucket in ['cs','en','zh']`。
+
+- **原因**：为保住 3 音色实验语料的证据，把它们移到了 `data/teacher/_voice3_*`；但 `run_m4_stage2.sh` 的
+  `--data-glob 'data/teacher/*/shard_*.pt'` 会扫到它们，而该脚本**没有** `--ignore-unlisted-corpora`
+  （`run_m4_vhead.sh` 与各实验脚本都有）。
+- **修复**：① 证据语料移到 **`data/evidence_voice3/`**（在 data 下、但不在训练 glob 内）；② 给 `run_m4_stage2.sh` 补
+  `--ignore-unlisted-corpora`，与其它脚本一致。
+- **代价**：链在 08:48 于 stage1 完成后中止，GAN 需手工重启（`SRC=checkpoints/vh_zh_en_zf023/last.pt STEPS=3000
+  TAG=_zh_en_zf023_gan bash scripts/run_m4_stage2.sh`，08:52 起跑），G3 也需手工接管
+  （`.tmp/bench/v2/run_g3_v11.sh`，因为链已退出不会自动继续）。
+- **规矩**：**任何"移开但保留"的目录都不能留在训练 glob 的父目录下**；放 `data/evidence_*/` 或 `data/teacher_bak/`。

@@ -33,7 +33,7 @@ fi
 VOICES=$($PY scripts/voices.py | awk '/^--voices/{print $2}')
 say "stage 2: $STEPS adversarial steps at bs 8 from $SRC (measured 3.6 s/step -> ~$((STEPS*36/600)) min)"
 $PY scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft \
-    --harm-weight 2 --mod-weight 5 --voices "$VOICES" --gan --mel-weight 3 --bs 8 \
+    --harm-weight 2 --mod-weight 5 --voices "$VOICES" --ignore-unlisted-corpora --gan --mel-weight 3 --bs 8 \
     --init-from "$SRC" --steps "$STEPS" --shards 999 \
     --data-glob 'data/teacher/*/shard_*.pt' --eval-every 1000 --eval-rows 8 \
     --assert-style-grads --device mps --tag "$TAG" > "$L/m4_stage2.log" 2>&1
