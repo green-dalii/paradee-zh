@@ -278,7 +278,7 @@ body.present #pnav{display:flex}
   <a href="#terms">术语表</a>
   <a href="#takeaway">如果只记三件事</a>
 
-  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 13:40（夜链）</div>
+  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 14:20（夜链）</div>
 </nav>
 
 <button id="pmode" title="切换演示模式（一屏一节，←/→ 翻页；Esc 退出）">演示模式</button>
@@ -327,7 +327,7 @@ body.present #pnav{display:flex}
     <div class="s"><b>v1.0 已交付并冻结</b> · 8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>
       <span class="k2">不许原地覆盖；新候选一律同批对比</span></div>
     <div class="s cur"><b>v1.1 正在跑</b> · 主音色 zf_002 → zf_023 · 配置 <span class="mono">["af_heart","zf_023"]</span>
-      <span class="k2"><b>v1.1 已交付</b>（8,462,409 B / CAM++ 0.9493 / RTF 34.6×·52.5×）· <b>v1.2 路线图已定</b>（A 声调 / B 前端 / C F0 / D 免费容量形状）· 后台在跑 L2 原型与 L1 词表</span></div>
+      <span class="k2"><b>v1.1 已交付</b> · <b>v1.2 A 线定案：推理期后处理 NO-GO → 语料侧声调修复</b>（上界 <b>9.3–10.7 %</b>）· D1 免费感受野实验在跑</span></div>
     <div class="s"><b>今晚三个结论</b> · E2 <span class="pill close">CLOSE</span> · P2 <span class="pill nogo">NO-GO</span> · 谐波轴 <span class="pill close">CLOSE</span>
       <span class="k2"><b>v1.1 已交付</b>（人耳终判）· F0 轮廓线 <b>GAP</b>（后处理 NO-GO，§22）· 新线：读音/声调（§18）</span></div>
   </div>
@@ -1030,7 +1030,7 @@ body.present #pnav{display:flex}
     </tbody>
   </table>
 
-  <p class="hintline">状态提醒（2026-11-16 13:40）：看板是<b>训练曲线</b>（含 v1.0 链与夜间探针），v1.1 的文本端/stage1 已完成、GAN 在跑，
+  <p class="hintline">状态提醒（2026-11-16 14:20）：看板是<b>训练曲线</b>（含 v1.0 链与夜间探针），v1.1 的文本端/stage1 已完成、GAN 在跑，
     它们的曲线还没有解析进来；v1.1 的进度请看 <a href="#v11">§18 v1.1 进度看板</a>。标着「训练中」的 v3 是早前 +1 音色的文本端试水，
     快照停在 11-15 14:06，读数不要当成当前状态。</p>
 </section>
@@ -1544,12 +1544,27 @@ body.present #pnav{display:flex}
       <h4>v1.1 已交付：<b>8,462,409 B</b> + <span class="mono">baseline/v1.1_manifest.json</span>（--verify PASS）；v1.0 原样保留</h4>
       <p>交付后立刻开新线：用户点名两句 → ①「<b>为</b>」= 前端 G2P 多音字消歧（音素串实测 <span class="mono">ㄨ4ㄧ4/为4</span>，改前端即可）；
         ②「<b>感</b>」= 声学实现（G2P 的 <span class="mono">ㄍㄢ3</span> 正确，三声没实现成半三声 21）→ 与 F0 轮廓 GAP 同源。</p></li>
-    <li class="now"><div class="t">11-16 13:35–13:40 · 现在</div>
+    <li><div class="t">11-16 13:35–13:40</div>
       <h4>v1.2 计划落地：四条主线 + 两档发布阶梯 + 明确不做清单</h4>
       <p>四条主线按证据强度 × 成本排序：<b>A 声调实现</b>（零体积 ToneShaping，判据 T4 率 22.6%→≤10%）、<b>B 读音前端</b>
         （G2P-tone-acc 0.9855、6 个错全是「为」，词表 ≤300 条）、<b>C F0 目标形式</b>（cents 探针 0.7 h）、
         <b>D 免费容量形状</b>（dilation 参数/FLOPs 不变、路由专家 +0.221 MB）。发布阶梯：<b>v1.1.1 运行时版</b>（权重不变）/ <b>v1.2 模型版</b>（WIN 才发）。
-        后台在跑 <b>L2 原型</b>与 <b>L1 词表</b>，见 §26。</p></li>
+        后台在跑 <b>L2 原型</b>与 <b>L1 词表</b>。</p></li>
+    <li><div class="t">11-16 13:50 · L2 八臂</div>
+      <h4>推理期 F0 后处理：<b>9 个臂全无空间</b></h4>
+      <p>α 0.25/0.5/0.75/1.0、register 200/400、onset、oracle 全部落在 <span class="mono">tone3_judged_T4_rate_next_non3</span>
+        <b>0.194–0.201</b>（base 0.1959）；onset 臂只把 0.1959 拉到 0.1818（拿到所需位移的 1/7）且破两条护栏。</p></li>
+    <li><div class="t">11-16 14:10 · oracle 也翻不动</div>
+      <h4><b>oracle 只把 125 个变 124 个</b> → A1 关线</h4>
+      <p>连无上限替换都改不动，还把 3+3 从 7.6% 打到 30.3%；"只要求低位"口径 15.5%→12.7%（reg400）→<b>oracle 11.4%</b>（仍 &gt;10%）。
+        机制：判别量是<b>起音位置</b>（0.315 分位 vs 0.007 分位），不是形状。同时暴露仪器缺陷：oracle 换了 265¢，判定器测到的起音 Δ 中位数却是 <b>0¢</b>。</p></li>
+    <li><div class="t">11-16 14:15 · A1′ 评估通过</div>
+      <h4>语料侧声调修复 = A 线<b>唯一入口</b>（宽集 45.2%、blend、句级重规划）</h4>
+      <p>改目标不改输出：把"调=3 但教师实现成高位下行"的 F0 离线修成规范半三声 / 句末 214 → 学生自己预测出正确起音。
+        上界 <b>5.58–7.62%</b>（理想）/ <b>9.3–10.7%</b>（叠加 σ≈110¢ 真实误差），基线 18.6–21.0%；可听侧三声低位率 <b>54.0% → 83.7%</b>、<span class="mono">T1_high_flat</span> <b>56 → 0</b>。</p></li>
+    <li class="now"><div class="t">11-16 14:20 · 现在</div>
+      <h4>L0-v2 两段式尺子改造中（起音 register + 形状 + ±1/±2 帧敏感性审计）</h4>
+      <p>修好之前"修正无效"只算半个证据；同时立规矩：<b>判决类实验先做 oracle 上界</b>。语料侧修复在建（≈2.4 min / 16k 行 + 文本端 5 h）。见 §26。</p></li>
   </ol>
 
   <div class="cards c4" style="margin-top:12px">
@@ -2211,16 +2226,50 @@ body.present #pnav{display:flex}
   <div class="kicker">26 · 下一步</div>
   <h2>v1.2 路线图：从"能交付"到"读得对、听着顺"</h2>
   <p class="lead">v1.1 解决了<b>音色</b>；剩下的问题在<b>读音</b>与<b>韵律</b>。四条主线按<b>证据强度 × 成本</b>排序，
-    每条都先写死判据、都尽量做成<b>零体积 / 可回退</b>。下面同时给<b>两档发布阶梯</b>——运行时版与模型版不要混。</p>
+    每条都先写死判据、都尽量做成<b>零体积 / 可回退</b>。下面同时给<b>两档发布阶梯</b>——运行时版与模型版不要混。
+    <b>本轮 A 线已定案</b>：推理期后处理 <span class="pill nogo">NO-GO</span>，唯一入口是<b>语料侧声调修复</b>；顺带修出一条仪器缺陷。</p>
 
   <div class="cards c2" style="margin-top:22px">
+    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
+      <h3><span class="dot rd"></span>A1 · 推理期 F0 后处理 = <span class="pill nogo">NO-GO</span>（<b>关线</b>）</h3>
+      <p><b>9 个臂全无空间</b>（α 0.25 / 0.5 / 0.75 / 1.0、register 200 / 400、onset、<b>oracle 无上限替换</b>）：
+        全部落在 <span class="mono">tone3_judged_T4_rate_next_non3</span> <b>0.194–0.201</b>（base <b>0.1959</b>）。
+        <b>oracle 只把 125 个变 124 个</b>，还把 3+3 从 <b>7.6% 打到 30.3%</b>；"只要求低位"口径 base <b>15.5%</b> → reg400 12.7% → oracle <b>11.4%</b>（仍 &gt;10%）。</p>
+      <p>⇒ <b>后处理没有空间，不再扫参数</b>。可导出性本身 PASS：opset 17、ORT 数值 <span class="mono">max|Δ| = 0.0 Hz</span>、无新图输入。
+        判据与护栏保持不变（目标 ≤10%；护栏六条见下）。</p></div>
     <div class="card" style="border-color:var(--blue)">
-      <h3><span class="dot cy"></span>A · 声调实现（最高优先）</h3>
-      <p>教师自己在「非三声前」上下文就把 <b>20–26%</b> 的三声实现成降调，学生 ≈ 教师（差 <b>≤1 pp</b>）⇒ 这是<b>继承</b>，
-        不是蒸馏损失。推理期先做<b>零体积</b> <span class="mono">ToneShaping(pF0, ids, pred_dur)</span>
-        （图内可导出、无新输入、模板 <b>396 个浮点</b>）。</p>
-      <p><b>判据</b>：<span class="mono">tone3_judged_T4_rate</span> <b>22.6% → ≤10%</b>；
-        <b>护栏</b>：realized-tone-acc 不降 / T4→T3 不升 / tone_check ≤1.19% / 时长 Δ ≤2 ms / UTMOS 不降 &gt;0.02 / <b>20 对 ABX ≥14/20</b>。</p></div>
+      <h3><span class="dot cy"></span>A1′ · 语料侧声调修复 = 唯一入口（评估通过，正在建语料）</h3>
+      <p><b>机制：改目标而不是改输出</b> —— 把语料里"G2P 调=3、但教师实现成高位下行"的 F0 片段离线修成规范<b>半三声 / 句末 214</b>，
+        让学生<b>自己预测出正确的起音</b>。</p>
+      <p><b>规模</b>（zh_zf_023 前 200 句 / 748 个三声）：窄集 <b>137 = 18.3%</b>、宽集 <b>338 = 45.2%</b>
+        （<b>宽集必用</b>——用户听到的「感」被判 <span class="mono">T1_high_flat</span>，窄集碰不到）；改动帧 <b>1.98% / 4.76%</b>；
+        <b>77%</b> 的句子至少改 1 个音节；<span class="mono">|ΔF0|</span> 均值 <b>314¢</b>。</p>
+      <p><b>上界</b>：修复后 F0 直接喂判定器 → 宽集 <b>5.58–7.62%</b>；叠加真实 F0 误差（σ≈110¢）后 <b>9.3–10.7%</b>
+        （基线 18.6–21.0%）⇒ 天花板 <b>−85%</b>、现实折扣 <b>−60~65%</b>；可听侧「三声被判成低位 21/214」<b>54.0% → 83.7%</b>、
+        <span class="mono">T1_high_flat</span> 计数 <b>56 → 0</b>。</p>
+      <p><b>成本</b>：修语料 <b>≈2.4 min / 16k 行</b>（只存 F0 增量 <b>3.4 MB</b>）+ 文本端 <b>5 h（必须）</b> + 解码器 <b>4.4 h（条件性）</b>
+        ——若重训解码器需按新 F0 重渲教师音。</p>
+      <p><b>执行前置三条</b>：① <b>宽集</b>；② <b>blend</b>（不要 ramp / 纯替换）；③ <b>句级重规划</b>
+        ——把前一音节的高位置一起沉下去（判别量是起音，而 blend 钉住两端恰好把它钉住了）。</p></div>
+    <div class="card" style="border-color:var(--plum);background:var(--plum-soft)">
+      <h3><span class="dot vi"></span>机制发现（D3）：判别量是<b>起音位置</b>，不是形状</h3>
+      <p>被判成四声的三声，<b>起音在句内 p10–p90 的 0.315 分位（+229¢）</b>；被判对的三声只有 <b>0.007 分位（−68¢）</b>，
+        而两者的<b>降幅几乎相同</b>（451 vs 474¢）⇒ 形状没错，<b>起音错了</b>。</p>
+      <p>要判对需要 <b>~300¢ 的起音一致位移</b>，而有限幅的 onset 臂只拿到 <b>1/7</b>（0.1959 → 0.1818），
+        且破两条护栏（realized acc <b>−1.6 pp</b>、T4→T3 <b>0.1633</b>）。</p></div>
+    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
+      <h3><span class="dot rd"></span>仪器缺陷（比结论更值钱）</h3>
+      <p>oracle 把整音节替换了 <b>265¢</b>，而判定器测到的"起音 Δ 中位数 = <b>0¢</b>" ⇒ <b>切片起点偏移</b>或<b>只看了中段</b>。
+        ⇒ L0 判定器必须升级成<b>两段式（起音 register + 形状）</b>，并做<b>边界 ±1 / ±2 帧敏感性审计</b>；
+        <b>修好之前，"修正无效"只算半个证据</b>。</p></div>
+    <div class="card">
+      <h3><span class="dot am"></span>L2 关线的教训：别朝"统计模板"拉</h3>
+      <p>模板是从<b>本身有 20–26% 错误</b>的语料学的 → <b>污染模板拉动 = 朝平均值走</b>；
+        再加上<b>判别量在起音</b>，后处理钉住两端就恰好钉住了判别量。两条合起来解释了"9 个臂全不动"。</p></div>
+    <div class="card" style="border-color:var(--olive);background:#f3f7f2">
+      <h3><span class="dot ok"></span>仪器优先原则（本轮新增）</h3>
+      <p>这次差点把"后处理无效"当成最终结论，是 <b>oracle 诊断（+ 起音 Δ 检查）</b>暴露了<b>尺子本身不响应 265¢ 替换</b>。
+        ⇒ 立一条规矩：<b>判决类实验先做 oracle 上界</b>——先证明"尺子能动"，再谈"方法不行"。</p></div>
     <div class="card">
       <h3><span class="dot am"></span>B · 读音前端</h3>
       <p><span class="mono">G2P-tone-acc 0.9855</span>（414 音节，<b>6 个错全是「为」</b>）。做法：闭类词表 <b>≤300 条</b> +
@@ -2247,7 +2296,8 @@ body.present #pnav{display:flex}
           <td><b>权重不变</b>：前端词表 + <b>图内声调修正</b>（重导出一次）</td>
           <td>判据 <b>PASS</b> 即可发（零重训、零参数）</td></tr>
         <tr><td><b>v1.2</b><br>模型版</td>
-          <td>训练侧改动 <b>WIN 才发</b>：D1 dilation / C2 F0 目标重训 / A2 tone 条件化（<b>≈10–12 h</b>）</td>
+          <td>训练侧改动 <b>WIN 才发</b>：D1 dilation / C2 F0 目标重训 / A2 tone 条件化 /
+            <b>A1′ 语料侧声调修复</b>（文本端 5 h 必须 + 解码器 4.4 h 条件性，<b>≈10–12 h</b>）</td>
           <td>对应主线判据 <b>WIN</b>，否则不发</td></tr>
       </tbody>
     </table>
