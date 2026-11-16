@@ -236,6 +236,18 @@ G0b 判 **p5/p95 是否落在分桶带内**：zh 实测 p5/p50/p95 = 3.87/4.32/4
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
 
+<a id="agent-hygiene"></a>
+### 7.6 Subagent 上下文卫生（2026-11-16 起，root 的强制流程）
+
+子 agent 不是一次性工具，但它们**会满**。规则：
+
+1. **每次回话带一行 `ctx≈N%`**（能读到就读，读不到写 `ctx≈?`）。
+2. **≥70 % 立刻停手做两件事**：① 把"已交付的产物 + 未完成事项 + 关键文件路径 + 别踩的坑"写进 `.tmp/bench/<域>/HANDOFF.md`；
+   ② 再执行 compact（或由 root 换新 agent 接手）。**没写交接就 compact = 丢弃证据**。
+3. root 每次派新任务前**先看这一行**；≥70 % 的 agent **不再派新探索任务**，只让它写交接并收尾。
+4. 交接文件必须能让"没看过这个会话的人"直接接手：含**结论 / 数字 / 文件路径 / 复现命令 / 未完成与风险**。
+5. 同一个 agent 连续失败 3 次（工具或传输故障）**不再复用**，改为新 agent + 交接文件接手。
+
 ## 8. 当前状态（只留最近 3 段；更早的在 [CHANGELOG](CHANGELOG.md) 与 `reference/research/`）
 
 **交付快照（一句话）**：**v1.1 已交付并冻结**（2026-11-16 13:05）——`models/paradee_zh_en_v1.1/paradee_int8.onnx` **8.46 MB**，
