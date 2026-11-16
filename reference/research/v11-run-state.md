@@ -1,8 +1,20 @@
-# v1.1 运行状态交接（**2026-11-16 10:10 更新**；初版 09:20）
+# v1.1 运行状态交接 → **v1.2 起点**（2026-11-16 13:40 更新；v1.1 已交付）
+
+> **compact / 新会话从这里开始（3 分钟）**：① 本文 §1 看当前状态；② [v12-plan](v12-plan.md) 看**接下来做什么、判据、预算**；
+> ③ [v11-g3-result](v11-g3-result.md) 看 v1.1 的交付读数与其 trade-off；④ [pronunciation-plan](pronunciation-plan.md) 看读音/声调线的归因与 L0 尺子。
+> 后台还有 agent 在跑（tone-diagnosis 的 L2 声调修正、polyphone-gold 的 L1 词表、quant-gap 的 int4 敏感性、g2p-arch 的泛化/内化评估），
+> 产物目录：`.tmp/bench/tone-diag/v11/L2/`、`.tmp/bench/g2p/poly/L1/`、`.tmp/bench/quant/int4/`、`.tmp/bench/g2p/arch2/`。
 
 > 目的：让下一位接手者（或压缩后的我）**不用重新推理**就知道：跑到哪、下一步敲什么、哪些坑已踩过。
 
 ## 1. 一句话状态
+
+**v1.1 已交付并冻结**（2026-11-16 13:05，`models/paradee_zh_en_v1.1/` + `baseline/v1.1_manifest.json`，v1.0 原样保留）；
+主音色 zf_002 → **zf_023**（人耳：zh/混读更清晰自然、en 不可分）；客观面 CER 全线更好（cs **−2.46 pp**）、DTW **1.0198**、CAM++ **0.9493**、
+RTF **1T 34.6× / 2T 52.5×**；**已知 trade-off：UTMOS zh −0.132**（无可测成因 → 降为诊断读数）。
+**下一条线 = 读音/声调**（用户听测发现两类问题）→ [v12-plan](v12-plan.md)。
+
+<details><summary>历史（追述 v1.1 训练过程，可跳过）</summary>
 
 v1.1（主音色 zf_002 → **zf_023**）的 **文本端已完成（step 8000）、解码器 stage1 已完成（step 20000）**，
 **GAN stage2 正在跑**（**截至 10:10 快照** step 1300/3000、3.46 s/步 → 预计 ≈11:45；**看实时进度用下面这行，别信快照数字**）：
@@ -76,6 +88,8 @@ bash .tmp/bench/f0/run_f0probe.sh           # 只训 F0/N 块 0.88M，cents 目�
 - `STYLE_GRAD` 是文本端的真门（两行须非零）：v1.0 0.047/0.113，v1.1 **0.0378/0.0536**（同号同构）。
 - 训练内 8 句 EVAL **只作"没崩"检查**（曾三次与 600 句结论反向）；判决只看 G3 的 600 句。
 - `harm_metric` 旧绝对值**全部作废**（错位仪器）；如需谐波读数用 `.tmp/bench/harm/harm_metric2.py`（带 `--selftest`）。
+
+</details>
 
 ## 7. 今晚已判完的 F0 轮廓线（10:00 前完成，**不要再重算**）
 
