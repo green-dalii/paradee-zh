@@ -213,3 +213,17 @@ en 桶 **24/8000 = 0.30 %** 句子被改写 —— `$ 31 million → 31美元 mi
 `golden_check` / `g2p_consistency` 同步；金句 32 → **34**（`en_currency`、`en_range`）锁死。
 验证：`golden_check` **PASS 34 句**（af_heart 读 `sˈɛvən bˈɪljən dˈɑləɹz`）、`g2p_consistency` **PASS**
 （zh 113 / en 110 / cs 109 逐字符一致）。零体积零 RTF，**不需要重训**（en 语料本来就是按未规范化的原文合成的）。
+
+## 勘误（2026-11-16 10:40）：CAM++ 有三个数，别混用
+
+本文件不同段落出现过 **0.9740**、**0.754 / 0.7535**、**≥0.90 门**，以及 `out/eval/g2/spk.json` 的 **0.9495** —— 它们是**不同量**：
+
+| 量 | 定义 | 值 | 出处 |
+|---|---|---|---|
+| `vs_ref_mean`（**raw cosine**，v1.1 门用的就是这个） | 学生音频 vs **本集合教师参考音频**的余弦均值 | v1.0 zh **0.9495**（n=200） | `out/eval/g2/spk.json`（`scripts/spk_sim.py`） |
+| `ratio`（**工具推荐口径**） | `vs_ref_mean / self_sim_mean`（扣掉同人自相似基线） | 同一次评测的 ratio 列 | 同上 `summary.*.ratio`；v1.0 G2 zh = **1.0205** |
+| 早期/小样本数 | 不同脚本/不同 n 的读数 | **0.9740**（提案期，`student row1 vs 教师 zf_002`）、**0.7535 = ratio（raw 0.6815）**（E-V2 只训 style 行，n=8） | 本文件 §…、`out/eval/ev2_selftest/` |
+
+**规则**：v1.1 的门 **CAM++ ≥0.90 一律指 `vs_ref_mean`（raw cosine）**，锚就是 v1.0 的 zh **0.9495**；
+报数时必须写清是 raw 还是 ratio，**两者不能互相比较**（E-V2 的 0.7535 是 ratio，对应 raw 0.6815——**两种口径都 ≤0.90，结论不变**）。
+`scripts/spk_sim.py:11` 自己建议"报相对值（ratio）"，所以验收报告里两个数都给，但**门只认 raw**，因为锚是 raw。
