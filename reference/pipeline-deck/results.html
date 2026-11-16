@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html" class="on">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-16 16:45（第十三轮同步）</span>
+  <span class="snap">数据快照 2026-11-16 22:30（第十四轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -374,7 +374,13 @@
       而修好仪器后缺口要么消失、要么缩到门以下。<sup class="s">§21 / §22</sup></div>
   </div>
 
-  <div class="cards c2">
+  <div class="cards c3">
+    <div class="card"><h3><span class="dot am"></span>T4 判决器：绝对值对「边界约定」敏感 ~30 pp（新，第十四轮）</h3>
+      <p>把音节 span 整体平移 <b>±1 帧</b>（40 fps 下 25 ms），同一个判决器重算：v1.1 zh <b>34.8 / 17.9 / 5.4%</b>、
+        探针臂 zh <b>31.3 / 7.36 / 0.44%</b>（−1/0/+1），摆幅 <b>29.4 / 30.9 pp = 3 倍门宽</b>。
+         配对差也随口径变：zh −3.5 / <b>−10.5</b> / −5.0 pp、cs <b>+1.0</b> / −6.0 / −3.4 pp ⇒ <b>三口径 = AMBIGUOUS</b>，判决必须同时报三口径。<br>
+         原因不是仪器坏而是<b>语言事实</b>：87% 汉字边界浊音相连，"起音窗"从哪帧开始是约定，而修复恰恰把落差放在边界上；
+         <span class="mono">ONSET_MODE="voicing"</span> 在浊音相连边界上无效 ⇒ 改用一个<b>不依赖边界</b>的指数（峰点锚定 TEI）。<sup class="s">.tmp/bench/v2/judge_sensitivity.json · a1p-probe-2k.md §8/§9</sup></p></div>
     <div class="card"><h3><span class="dot rd"></span>被推翻的三个"缺陷"</h3>
       <p>声调 8.6% → decisive <b>1.36%</b>；<span class="mono">f0_rmse_hz</span> 51 Hz → 教师轴 <b>14.25 Hz</b>（94% 是帧轴错位）；
         解码器占 73% → Shapley <b>52%</b>。<sup class="s">caveats §4</sup></p></div>
@@ -403,7 +409,7 @@
   <div class="pager"><a href="dashboard.html">← 上一页 · <b>训练看板</b></a><span class="sp"></span><a href="experiments.html">下一页 · <b>实验与判决</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-16 16:45（第十三轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-16 22:30（第十四轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

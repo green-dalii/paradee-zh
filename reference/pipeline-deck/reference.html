@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html" class="on">参考</a></nav>
-  <span class="snap">数据快照 2026-11-16 16:45（第十三轮同步）</span>
+  <span class="snap">数据快照 2026-11-16 22:30（第十四轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -97,6 +97,14 @@
       <tr><td><span class="mono">baseline/*.json</span></td><td><span class="mono">baseline/v1.0_manifest.json</span> · <span class="mono">baseline/v1.1_manifest.json</span></td><td>两版交付指标（8,462,135 B、7,885,000 参数、G1/G2/G3 读数、RTF）</td></tr>
       <tr><td><span class="mono">.tmp/logs/*</span>、<span class="mono">log.jsonl</span></td><td><span class="mono">.tmp/logs/m3_train.log</span> 等</td><td>训练看板的曲线（每 50 步一行）与 EVAL 行</td></tr>
       <tr><td><span class="mono">.tmp/bench/harm/v11m2/</span></td><td><span class="mono">.tmp/bench/harm/v11m2/</span>（<span class="mono">REPAIR_V2_OK</span>）</td><td>A1′ 语料 v2 的起音分数 / low_rate / T4 判错率 / 改动面</td></tr>
+      <tr><td><span class="mono">a1p-probe-2k §1–§10</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span></td><td>探针 2k 全读数：T4 17.90→7.36% / 15.18→9.25%、护栏、音频侧核验、逐上下文、副作用、人耳、边界敏感性、TEI</td></tr>
+      <tr><td><span class="mono">PROBE_VERDICT</span></td><td><span class="mono">.tmp/bench/night/PROBE_VERDICT.json</span></td><td>探针判决 <span class="mono">PROMISING</span>（rel_drop、同尺子基线 zh 0.1790 / cs 0.1518、onset_level p50）</td></tr>
+      <tr><td><span class="mono">judge_sensitivity</span></td><td><span class="mono">.tmp/bench/v2/judge_sensitivity.json</span></td><td>span ±1 帧的 T4 绝对值与起音 level（三口径 = AMBIGUOUS）</td></tr>
+      <tr><td><span class="mono">ear_explain</span> / <span class="mono">tei_inf</span></td><td><span class="mono">.tmp/bench/harm/v11m2/ear_explain.json</span> · <span class="mono">tei_inf.json</span> · <span class="mono">EAR_EXPLAIN.md</span></td><td>句子级 TEI 分层、<span class="mono">TARGETED</span> 判读、可听性预算 1.22 半音、<span class="mono">TEI∞</span> 四分位</td></tr>
+      <tr><td><span class="mono">H1_NO_RERENDER</span></td><td><span class="mono">.tmp/bench/harm/v11m2/H1_NO_RERENDER.md</span></td><td>起音窗 1–2 kHz 对比度 Δ −0.231 / +0.070 dB（判据 ≤1 dB）⇒ 不重渲教师音频</td></tr>
+      <tr><td><span class="mono">REPAIR_V4_OK</span></td><td><span class="mono">.tmp/bench/harm/v11m2/REPAIR_V4_OK</span></td><td>v4 语料五门（薄点 <span class="mono">low_rate</span> 0.5749）、时长自洽版 −16.5% vs 只拉 span −40.7%</td></tr>
+      <tr><td><span class="mono">a1p_focus/PACK.md</span></td><td><span class="mono">out/listen/a1p_focus/</span>（<span class="mono">PACK.md</span> + <span class="mono">expectations.json</span>）</td><td>8 判别句（v1.1 有 2–3 个 T4 类 / B 有 0–1）+ 1 对照 + 2 混读；新预注册判据 ≥6/8</td></tr>
+      <tr><td><span class="mono">night_full_train.log</span></td><td><span class="mono">.tmp/logs/night_full_train.log</span> · <span class="mono">.tmp/bench/night/</span>（<span class="mono">full_arm_v3.sh</span> / <span class="mono">onset_w_probe.sh</span> / <span class="mono">v4_probe.sh</span> / <span class="mono">export_v12_candidate.sh</span>）</td><td>满臂进度（22:25 在 step 6300/8000）与三条排队的预注册判据</td></tr>
     </tbody>
   </table>
 </section>
@@ -123,7 +131,7 @@
   <div class="pager"><a href="directions.html">← 上一页 · <b>方向</b></a><span class="sp"></span></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-16 16:45（第十三轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-16 22:30（第十四轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

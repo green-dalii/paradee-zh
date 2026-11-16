@@ -11,17 +11,139 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html" class="on">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-16 16:45（第十三轮同步）</span>
+  <span class="snap">数据快照 2026-11-16 22:30（第十四轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第五章 · 实验与判决</div>
     <h1>实验与判决：哪些路走通了、哪些被证否</h1>
     <p class="lead">这个项目最贵的资产不是模型，是「哪些路已经走过」的清单。这一页按时间与类型排列：本轮同步、封死清单、P-R0 判决、夜链时间线，以及 E2 / P2 / 谐波 / F0 / TiTL 五条实验线的终判。</p>
-    <div class="toc"><span class="lab">本页</span><a href="#round13">本轮同步（v1.1.1 / 量化 / D1 / C1 / A1′）</a><a href="#dead">已封死的路：21 条「不要重做」清单 + 3 条操作教训</a><a href="#pr0">P-R0：对抗阶段的可动空间只有 ≈0.02</a><a href="#night">夜链：2026-11-15 深夜 → 11-16 中午</a><a href="#e2">E2（相对判别 + R1 正则）→ CLOSE</a><a href="#p2">P2 静音整形 → NO-GO</a><a href="#harm">谐波缺口：终裁 —— 两边都错，谐波轴关闭 CLOSE</a><a href="#f0">F0 轮廓保真度：缺口是真的（GAP），但后处理救不了</a><a href="#s1b">TiTL 的 +0.096 拆开看：钱主要花在「预算」不在「配方」</a></div>
+    <div class="toc"><span class="lab">本页</span><a href="#round14">本轮同步（A1′ 终判 / 仪器 ±1 帧缺陷 / TEI / 人耳 / H1 / v4 / 满臂在飞）</a><a href="#round13">上一轮（v1.1.1 / 量化 / D1 / C1 / A1′）</a><a href="#dead">已封死的路：21 条「不要重做」清单 + 3 条操作教训</a><a href="#pr0">P-R0：对抗阶段的可动空间只有 ≈0.02</a><a href="#night">夜链：2026-11-15 深夜 → 11-16 中午</a><a href="#e2">E2（相对判别 + R1 正则）→ CLOSE</a><a href="#p2">P2 静音整形 → NO-GO</a><a href="#harm">谐波缺口：终裁 —— 两边都错，谐波轴关闭 CLOSE</a><a href="#f0">F0 轮廓保真度：缺口是真的（GAP），但后处理救不了</a><a href="#s1b">TiTL 的 +0.096 拆开看：钱主要花在「预算」不在「配方」</a></div>
   </div>
+<section class="sec reveal" id="round14">
+  <div class="kicker">本轮同步 · 2026-11-16 夜间（第十四轮）</div>
+  <h2>这一轮：探针从 PROMISING 走到终判，判决仪器自己被查出 3 倍门宽的缺陷</h2>
+  <p class="lead">只追加新判决与新卡，不改前面已定案的卡片。「方向对不对」已经答完（PROMISING），问题变成三件事：
+    <b>幅度够不够</b>（TEI / 人耳）、<b>尺子信不信</b>（±1 帧摆 30 pp）、<b>还要不要加预算</b>（满臂 + 三条排队）。
+    凡"进行中"都写判据与 ETA，<b>不把 ETA 当结论</b>；数字全部带文件出处。</p>
+
+  <div class="cards c2">
+    <div class="card">
+      <h3><span class="dot am"></span>在飞：满臂 8000 步 + 三条排队<span class="badge wait">进行中</span></h3>
+      <div class="big" style="font-size:20px">22:25 在 step 6300 / 8000 · 判决 ≈23:50</div>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th style="width:28%">任务</th><th>ETA / 状态</th><th style="width:36%">判据（预注册）</th></tr></thead>
+        <tbody>
+          <tr><td><b>满臂 8000 步</b></td><td>22:25 在 <b>step 6300/8000</b> → ≈<b>23:27 训完</b>；渲染 + 全指标后 ≈<b>23:50 出判决</b></td>
+            <td>T4 ≤<b>10%</b>（每桶）+ 配对 UTMOS ≥<b>−0.020</b> + zh CER ≤ v1.1+<b>0.30 pp</b>；且必须<b>同时报三口径</b>，不一致写 <b>AMBIGUOUS</b></td></tr>
+          <tr><td><b>onset 权重探针</b><br><span class="mono">--f0-onset-weight 2</span>，2000 步</td><td>≈<b>00:20</b></td>
+            <td><span class="mono">low_rate</span> 每桶 <b>+≥0.08</b> 且 T4 <b>不超 2k 臂</b></td></tr>
+          <tr><td><b>v4 探针</b>（时长层语料）</td><td>≈<b>01:20</b></td>
+            <td>T4 ≤<b>7.36%（zh）/ ≤10.25%（cs）</b>、zh <span class="mono">low_rate</span> <b>+≥0.03</b>、UTMOS ≥<b>−0.020</b></td></tr>
+          <tr><td><b>v1.2 导出链</b></td><td><span class="badge wait">已武装</span>，<b>只在满臂 WIN 时触发</b></td>
+            <td>导出到 <span class="mono">out/candidates/v1.2</span> <b>暂存</b>，<b>不自动进 <span class="mono">models/</span></b></td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">满臂与探针同配方、同语料，差别只在步数（8000 vs 2000）。<b>ETA 是按 22:25 的 step 读数线性外推</b>，不是结论。<sup class="s">.tmp/logs/night_full_train.log · .tmp/bench/night/full_arm_v3.sh / onset_w_probe.sh / v4_probe.sh / export_v12_candidate.sh</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot ok"></span>A1′ 2000 步探针终判<span class="badge ok">PROMISING</span></h3>
+      <div class="big">T4 率 zh 17.90 → 7.36%（−58.9%）<br>cs 15.18 → 9.25%（−39.1%）</div>
+      <p>只<b>重训文本端 2000 步</b>、<b>复用现役 v1.1 解码器</b>渲染（<span class="mono">out/eval/tonerep</span>，200/桶；尺子 L0-v2，基线用<b>同一把尺子</b>在 <span class="mono">out/eval/g3_v11</span> 现算）。
+        起音 level p50 zh <b>3.00 → 2.45</b>、cs <b>2.63 → 2.24</b>（沉进 low 带 &lt;2.25，cs 贴边）。<br>
+        <b>护栏</b>：UTMOS <b>−0.014 / −0.001 / −0.017</b>（zh/en/cs，门 −0.020）、zh CER <b>8.67 → 8.49%</b>、en 平、cs +0.49 pp。<br>
+        <b>音频侧核验</b>（从渲染 wav 反推 F0：音频自相关 80 fps → 按判决器同规则降到 40 fps，跑同一个 <span class="mono">judge_v2</span>）：
+        起音 level <b>1.62 → 1.33</b>、<span class="mono">low_rate</span> <b>0.816 → 0.904</b>、T4 率 <b>2.28 → 1.29%</b> ⇒ <b>波形确实跟着动</b>，不只是预测曲线（音频侧绝对值与曲线侧不可比）。<br>
+        判据 = 同尺子 T4 相对降 <b>≥30% / 桶</b> ✅。<sup class="s">reference/research/a1p-probe-2k.md §2 / §6.1 · .tmp/bench/night/PROBE_VERDICT.json</sup></p>
+    </div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card">
+      <h3><span class="dot am"></span>增益落在最差那一档；三个副作用一起报</h3>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th>桶 / 上下文</th><th style="width:32%">T4（v1.1 → 探针）</th><th style="width:28%">起音 level</th></tr></thead>
+        <tbody>
+          <tr><td>zh / 非三声前</td><td>20.0 → <b>8.5%</b></td><td>3.08 → 2.51</td></tr>
+          <tr><td>zh / 三声前</td><td>6.25 → <b>0%</b></td><td>2.81 → 2.41</td></tr>
+          <tr><td>zh / 句末</td><td>0 → 0</td><td>1.00 → 1.00</td></tr>
+          <tr><td>cs / 非三声前</td><td>15.8 → <b>10.1%</b></td><td>2.56 → 2.25</td></tr>
+          <tr><td>cs / 三声前</td><td>10 → <b>0%</b></td><td>2.64 → 2.25</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">残留入口 = <b>cs / 非三声前 10.1%</b>（zh 8.5%）⇒ 满臂的 WIN 实际就看这一档能不能再降。三个副作用<b>不许当完胜</b>：<br>
+        ① <b>渲染端左边界台阶比自然大</b>：p90 zh <b>388.5 → 402.7¢</b>、<b>cs 255.5 → 411.3¢（+61%）</b>；形态是"中位更小、p90 尾巴更长"
+        （v3 的 327¢ clamp 夹的是<b>语料目标</b>，学生渲染出的 F0 不受它约束）。<br>
+        ② <b>前字损伤没有复发</b>：前字末 4 浊帧 Δ p10/p50/p90 = −118.4 / −5.8 / +49.4¢、flat→fall <b>1.26%</b>（cs −125.0 / −5.2 / +56.1¢、<b>1.32%</b>），
+        均 ≤3% 门 ⇒ 不记"邻字代价"；但 p10 说明约 10% 前字韵尾被拉低 ≥118¢，人耳 A/B 要<b>专听三声连读处</b>。<br>
+        ③ <b>三声时长几乎没变</b>：zh 三声片段 +78 采样（≈<b>+1.6 ms</b>）、cs −30 采样、帧数 ±0.26 ⇒ 只修了音高、没修时长。<sup class="s">a1p-probe-2k.md §6.2 / §6.3</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot dd"></span>判决仪器的硬缺陷<span class="badge no">新发现</span></h3>
+      <div class="big">span 平移 ±1 帧（25 ms）⇒ T4 摆 ~30 pp = 3 倍门宽</div>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th>臂</th><th>桶</th><th>−1 帧</th><th>0（判决口径）</th><th>+1 帧</th><th>摆幅</th></tr></thead>
+        <tbody>
+          <tr><td>v1.1</td><td>zh</td><td>34.8%</td><td><b>17.9%</b></td><td>5.4%</td><td><b>29.4 pp</b></td></tr>
+          <tr><td>v1.1</td><td>cs</td><td>26.1%</td><td><b>15.2%</b></td><td>7.8%</td><td>18.3 pp</td></tr>
+          <tr><td>探针 2k</td><td>zh</td><td>31.3%</td><td><b>7.36%</b></td><td>0.44%</td><td><b>30.9 pp</b></td></tr>
+          <tr><td>探针 2k</td><td>cs</td><td>27.1%</td><td><b>9.25%</b></td><td>4.47%</td><td>22.6 pp</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">配对差也随口径变：zh <b>−3.5 / −10.5 / −5.0 pp</b>、cs <b>+1.0 / −6.0 / −3.4 pp</b>（−1 / 0 / +1 帧）
+        ⇒ <b>三口径 = AMBIGUOUS</b>，判决必须<b>同时报三口径</b>；cs 的"改善"在 −1 帧约定下消失甚至反向。<br>
+        原因不是仪器坏，是<b>语言事实</b>：<b>87%</b> 的汉字边界是浊音相连，"起音窗"从哪一帧开始是<b>约定</b>，而 v3 修复恰恰把音高落差放<b>在边界上</b>（clamp 到自然 p90 327¢）；
+        <span class="mono">judge_v2</span> 的 <span class="mono">ONSET_MODE="voicing"</span> 在浊音相连边界上无效。
+        下一步是<b>不依赖边界的指数</b>（TEI，见右卡）。<sup class="s">.tmp/bench/v2/judge_sensitivity.json · a1p-probe-2k.md §8 / §9.3</sup></p>
+    </div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card">
+      <h3><span class="dot ok"></span>不依赖边界的尺子 TEI / TEI∞<span class="badge ok">TARGETED</span></h3>
+      <div class="big" style="font-size:20px">zh 最差 25% −0.924 半音 · 最好 25% +0.593</div>
+      <p><b>TEI</b>（峰点锚定的跨边界下沉深度：唯一锚 = <b>上一音节的 F0 峰点</b>（极值，±2 帧几乎不动），谷点在该峰之后 14 帧内搜，
+        <span class="mono">TEI = level(谷) − level(峰)</span>，越负 = 跨边界沉得越深）：两臂差在 ±2 帧下漂移 <b>0.063（zh）/ 0.081（cs）</b>，稳过判据；
+        zh Δ <b>−0.147 [−0.213, −0.076] 显著</b>、cs −0.041（CI 含 0，不显著）⇒ 判决用"两臂差"，绝对中位只作趋势。<br>
+        <b>TEI∞</b>（半音、下界打开）按 v1.1 分层：zh 最差 25% <b>−0.924 [−1.545, −0.293]</b>（变好 <b>80.9%</b>、T4 19.7 → 9.1%）/ 中间 50% <b>−0.235</b>（CI 触 0）/ <b>最好 25% +0.593</b>（已经够深的反而变浅）
+        ⇒ 判 <b>TARGETED（增益集中在难例）</b>：最差组 = 中间组 <b>3.9×</b>（cs 1.5×）；机制是<b>两端向中间归一</b>，不是单向加深。<br>
+        <b>可听性预算</b>：zh 每句 <b>3.74</b> 个三声、Δ 的 p75 = <b>1.25 半音</b> ⇒ 要让 8/12 句听得出，需要"每句有 ≥1 个三声改善 ≥<b>1.22 半音</b>"；
+        若耳朵阈值是 2 半音，则需 <b>6.9 个三声/句（不可达）</b> ⇒ <b>未知量是耳朵阈值，不是训练量</b>。<sup class="s">.tmp/bench/harm/v11m2/ear_explain.json · tei_inf.json · EAR_EXPLAIN.md</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot am"></span>人耳：少数更好、多数听不出、无"更差"<span class="badge wait">判据写错</span></h3>
+      <div class="big" style="font-size:20px">判定 = 方向对、幅度不够</div>
+      <p>用户 21:00 听完 12 句包：<b>少数句子 B 明显更好，多数听不出区别，没有"B 更差"</b>。按原预注册判据（≥8/12 判 B 更好）未达标——
+        但<b>这条判据是我写错的</b>：那 12 句里只有 <b>7 句</b>含被判 T4 类的三声 ⇒ 即使把 T4 率压到 0，上限也只有 <b>7/12</b>，<b>"≥8/12" 数学上不可达</b>。<br>
+        我先前"每句 3.5 个三声 / 47% / 5.6 → 2.8 句能听出"<b>三处算错</b>：实测每句 <b>3.74</b> 个三声、单句含缺陷概率上界 <b>44.7%</b>、
+        "能听出"应是<b>交叉项</b>（A 有缺陷且 B 修掉）≈<b>6/12</b>，不是 5.6 也不是 2.8。<br>
+        <b>修正后重建 <span class="mono">out/listen/a1p_focus/</span></b>：<b>8 句判别句</b>（v1.1 有 2–3 个 T4 类、B 有 0–1）+ <b>1 句对照</b>（仪器说两臂无差别）+ <b>2 句混读</b>（仪器对 cs 半盲）；
+        新判据 = 8 句里 <b>≥6 句判"更好" ⇒ 人耳成立</b>；<b>≤3 句 ⇒ 仪器高估可听性</b>（届时把"可听收益"降级并改判据）。<sup class="s">a1p-probe-2k.md §10 · EAR_EXPLAIN.md §T2 / §T3 · out/listen/a1p_focus/PACK.md</sup></p>
+    </div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card">
+      <h3><span class="dot ok"></span>H1 判掉：不重渲教师音频<span class="badge ok">省 8.3 h</span></h3>
+      <div class="big" style="font-size:20px">起音窗 1–2 kHz 对比度 Δ zh −0.231 dB / cs +0.070 dB（门 ≤1 dB）</div>
+      <p>担忧是"起音沉下去了，但解码器只在旧音高上训过 ⇒ 沉下去会发虚"。判据先写死：<b>探针臂在三声起音窗（前 25% 帧）的 1–2 kHz 谐波对比度相对 v1.1 的变化 ≤1 dB ⇒ 解码器不需要重渲/重训</b>。<br>
+        三轴均未坏：<span class="mono">d_hc_dist</span> −0.00079（zh）/ −0.00051（cs）（ns）、<span class="mono">roughness</span> −0.0002 / +0.00005（ns）、
+        <span class="mono">env_ac_delta</span> +0.00015 / −0.00078（t=−2.2，轻微）；亮度 <span class="mono">hf_ratio</span> zh −0.097（≈0.42 dB）的方向是三声基频降低把 1–2 kHz 能量抬高，不是音色变暗。<br>
+        ⇒ <b>"沉下去但发虚"不成立</b> ⇒ 不需要 <b>4 h 重渲 + 4.3 h 解码器重训</b>，58.9% 的 T4 降幅可直接进交付链。<sup class="s">.tmp/bench/harm/v11m2/H1_NO_RERENDER.md · a1p-probe-2k.md §7</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot vi"></span>v4 语料（时长层）已建<span class="badge wait">待探针</span></h3>
+      <div class="big" style="font-size:20px">v3 F0 层 + zh 三声时长 ×1.43 · 五门过，薄点 low_rate 0.5749</div>
+      <p>v4 = v3 F0 层 + <b>zh 三声时长 ×1.43</b>（F0/N 段同步重采样、整句 5% 预算、<b>cs 时长层关闭</b>）；五门全过，薄点是 <span class="mono">low_rate</span> <b>0.5749</b>（门 0.55）。<br>
+        <b>时长线索定案</b>：只拉 span = <b>−40.7%</b> T4，但<b>自洽版只有 −16.5%</b> ⇒ <b>~60% 是尺子伪影</b>（span 变长 ⇒ 起音窗 k = 25%×段长 一起变大）；
+        源语料正确三声比误实现长 <b>3.81 帧</b>，两臂都 <b>−2.9 帧</b>（<b>修复没动时长</b>）。cs 自洽版 +94.7%（更差）⇒ cs 时长层刻意关闭。<br>
+        规模：zh 12000 + cs 4000 行修复、en 8000 硬链；磁盘 <b>+6.1 GiB</b>（建完剩 30 GiB）；<b>未训练、未渲染</b>。<sup class="s">.tmp/bench/harm/v11m2/REPAIR_V4_OK</sup></p>
+    </div>
+  </div>
+</section>
+
 <section class="sec reveal" id="round13">
-  <div class="kicker">本轮同步 · 2026-11-16 下午（第十三轮）</div>
+  <div class="kicker">上一轮 · 2026-11-16 下午（第十三轮）</div>
   <h2>这一轮：v1.1.1 发布、量化线全关、D1/C1 出判决、A1′ 换 replan-v3</h2>
   <p class="lead">只追加状态与新判决，不改前面已定案的卡片。凡"进行中"都标了判据与基线，<b>不把 ETA 当结论</b>；每个数字都给了 commit 或文件路径。</p>
 
@@ -71,11 +193,11 @@
          <b>replan-v3 已建成可训</b>（<span class="mono">data/teacher_tonerep_v3/</span> + <span class="mono">REPAIR_V3_OK</span>），
          <b>2000 步探针 = PROMISING</b>：T4 率 zh <b>17.90% → 7.36%</b>（相对 −58.9%）、cs <b>15.18% → 9.25%</b>（−39.1%）；
          起音 level 中位 3.00 → <b>2.45</b>；UTMOS −0.014/−0.001/−0.017、zh CER 8.67 → <b>8.49%</b>。
-         在飞：<b>满臂 8000 步</b>（17:52 起跑 → ≈22:45 训完 / ≈23:05 判决）。<br>
+         在飞：<b>满臂 8000 步</b>（22:25 已到 step 6300/8000；ETA 与判据见上面 §本轮同步 · 第十四轮）。<br>
          并由<b>自然参照</b>定门：自然正确三声自身 <b>52.8%</b> 的左边界台阶 &gt;150¢、<b>0 帧</b>进 low 带
          ⇒ <b>台阶是自然现象、起音窗 2 帧不是缺陷</b>；朴素 cap=0 的 531¢ 是自然的 <b>3.4 倍</b>
          ⇒ 正解 = <b>前字零拖动 + clamp 到自然 p90 327¢</b>。六门过 5.5 条，唯一未达 1.3¢（参照即源语料 1001.5）。<br>
-         <b>在飞</b>：2000 步探针，判 <b>PROMISING = 同尺子 T4 相对降 ≥30%</b>（基线 zh <b>17.90%</b> / cs <b>15.18%</b>）。<sup class="s">.tmp/bench/harm/v11m2/ · data/teacher_tonerep_v3/</sup></p>
+         <b>已终判</b>：2000 步探针判 <b>PROMISING</b>（同尺子 T4 相对降 ≥30%：基线 zh <b>17.90%</b> / cs <b>15.18%</b>，实测 −58.9% / −39.1%）→ 详情与副作用见 §第十四轮。<sup class="s">.tmp/bench/harm/v11m2/ · data/teacher_tonerep_v3/</sup></p>
     </div>
     <div class="card">
       <h3><span class="dot vi"></span>发布阶梯</h3>
@@ -708,7 +830,7 @@
   <div class="pager"><a href="results.html">← 上一页 · <b>结果与门禁</b></a><span class="sp"></span><a href="directions.html">下一页 · <b>方向</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-16 16:45（第十三轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-16 22:30（第十四轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
