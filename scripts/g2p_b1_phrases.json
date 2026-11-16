@@ -1,0 +1,285 @@
+{
+ "version": 1,
+ "name": "g2p_b1_phrases",
+ "what": "B1 reading-layer phrase supplement (pypinyin load_phrases_dict payload + provenance).",
+ "how_to_use": "g2p_b1.install(<ZHG2P|KPipeline>) loads `phrases` AFTER the front end exists (ZHFrontend.__init__ runs large_pinyin.load(), which would overwrite it).",
+ "source": {
+  "measured_on": "515 definite occurrences / 347 sentences (arch2 gold = out/analyze/poly/sets.jsonl, copied corrected to scripts/g2p_b1_gold.jsonl)",
+  "selected_by": "only entries whose end-to-end phoneme string changes AND whose target reading is confirmed against a dictionary; arch2 showed stacking more phrase tables adds 0 entries (all 5 public phrase sets are subsets of large_pinyin)",
+  "excluded": [
+   "空调 (pypinyin is right: kōngtiáo)",
+   "相差 (pypinyin is right: xiāngchà)",
+   "because/是 因为 (gold doubt: 是因为 = shì+yīnwèi)"
+  ],
+  "report": ".tmp/bench/g2p/poly/L1/REPORT2.md"
+ },
+ "phrases": {
+  "睡不着": [
+   [
+    "shui4"
+   ],
+   [
+    "bu4"
+   ],
+   [
+    "zhao2"
+   ]
+  ],
+  "火着": [
+   [
+    "huo3"
+   ],
+   [
+    "zhao2"
+   ]
+  ],
+  "抽空": [
+   [
+    "chou1"
+   ],
+   [
+    "kong4"
+   ]
+  ],
+  "来调": [
+   [
+    "lai2"
+   ],
+   [
+    "tiao2"
+   ]
+  ],
+  "一行": [
+   [
+    "yi1"
+   ],
+   [
+    "hang2"
+   ]
+  ],
+  "数一数": [
+   [
+    "shu3"
+   ],
+   [
+    "yi1"
+   ],
+   [
+    "shu3"
+   ]
+  ],
+  "重来": [
+   [
+    "chong2"
+   ],
+   [
+    "lai2"
+   ]
+  ],
+  "空空儿": [
+   [
+    "kong1"
+   ],
+   [
+    "kong1"
+   ],
+   [
+    "er2"
+   ]
+  ],
+  "流血": [
+   [
+    "liu2"
+   ],
+   [
+    "xue4"
+   ]
+  ],
+  "相片": [
+   [
+    "xiang4"
+   ],
+   [
+    "pian4"
+   ]
+  ],
+  "恶心": [
+   [
+    "e3"
+   ],
+   [
+    "xin5"
+   ]
+  ],
+  "倔强": [
+   [
+    "jue4"
+   ],
+   [
+    "jiang4"
+   ]
+  ],
+  "大夫": [
+   [
+    "dai4"
+   ],
+   [
+    "fu5"
+   ]
+  ],
+  "薄荷": [
+   [
+    "bo4"
+   ],
+   [
+    "he5"
+   ]
+  ],
+  "结实": [
+   [
+    "jie1"
+   ],
+   [
+    "shi5"
+   ]
+  ],
+  "商量": [
+   [
+    "shang1"
+   ],
+   [
+    "liang5"
+   ]
+  ],
+  "为避": [
+   [
+    "wei4"
+   ],
+   [
+    "bi4"
+   ]
+  ],
+  "赢得": [
+   [
+    "ying2"
+   ],
+   [
+    "de2"
+   ]
+  ]
+ },
+ "notes": {
+  "睡不着": {
+   "class": "jieba_merged",
+   "note": "睡不着 = shuì bù zháo（着=zháo 入睡）；jieba 合并成一个词，单字翻转够不着",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "火着": {
+   "class": "jieba_merged",
+   "note": "火着 = huǒ zháo（点着了）；jieba 合并",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "抽空": {
+   "class": "jieba_merged",
+   "note": "抽空 = chōu kòng（空=空闲，kòng）；词条在 抽空去 里命中",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "来调": {
+   "class": "jieba_merged",
+   "note": "我来调一下 = tiáo（调=调节）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "一行": {
+   "class": "jieba_merged",
+   "note": "这一行字 = háng（行列）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "数一数": {
+   "class": "jieba_merged",
+   "note": "数一数 = shǔ yī shǔ（数=点数，shǔ）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "重来": {
+   "class": "jieba_merged",
+   "note": "重来 = chóng（重新）；单字 重 在别处仍是 zhòng",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "空空儿": {
+   "class": "jieba_merged",
+   "note": "空空儿 = 人名，两处 空 都 kōng；儿化不吞掉第二个 空 的调",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "流血": {
+   "class": "other_polyphone",
+   "note": "流血 = liú xuè（pypinyin 给 xiě）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "相片": {
+   "class": "other_polyphone",
+   "note": "相片 = xiàng piàn（pypinyin 给 piān）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "恶心": {
+   "class": "other_polyphone",
+   "note": "恶心 = ěxin（pypinyin 给 xīn）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "倔强": {
+   "class": "other_polyphone",
+   "note": "倔强 = juè jiàng（pypinyin 给 jué）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "大夫": {
+   "class": "other_polyphone",
+   "note": "大夫 = dàifu（医生；pypinyin 给 dàfū）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "薄荷": {
+   "class": "other_polyphone",
+   "note": "薄荷 = bóhe（pypinyin 给 hé）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "结实": {
+   "class": "other_polyphone",
+   "note": "结实 = jiēshi（pypinyin 给 shí）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "商量": {
+   "class": "other_polyphone",
+   "note": "商量 = shāngliang（pypinyin 给 liáng）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "为避": {
+   "class": "jieba_merged",
+   "note": "为避车线 = wèi（为了避开）；jieba 把 为避 合成一个词，单字翻转改不到",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  },
+  "赢得": {
+   "class": "other_polyphone",
+   "note": "赢得 = yíng dé（pypinyin 短语表给 de5 轻声）",
+   "source": "arch2 residual class C (table_entry) / measured in a natural carrier sentence"
+  }
+ },
+ "adjudication": [
+  {
+   "item": "为苏联…赢得 vs 两家为邻居",
+   "status": "保留 wéi（与 R8 一致），不加护栏",
+   "cost": "200 句通用文本里 1 处误判（为苏联…赢得 应为 wèi）；两种读法同形，纯句法分不开"
+  },
+  {
+   "item": "头发 tóufa(轻声，现汉) vs tóufà(用户听测口径)",
+   "status": "按金标还原 fà（tone_sandhi 规则 FA4_WORDS={'头发'}）",
+   "cost": "若采信现汉则改金标即可，规则可删，对准确率影响相同（0 成本二选一）"
+  },
+  {
+   "item": "了解/只有 的三声连读",
+   "status": "已改金标为 liao2/zhi2（标准表面调），规则不修",
+   "cost": "0；若坚持 liao3/zhi3 则 tone_sandhi 残 +2"
+  },
+  {
+   "item": "是因为 的 为",
+   "status": "金标判为可疑、暂不改；词表不加 是因为",
+   "cost": "该条仍计 1 个错（D1+B1 残留 1/515）"
+  }
+ ]
+}

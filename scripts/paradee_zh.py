@@ -222,6 +222,19 @@ class ParadeeZhEn:
                     # the reload overwrite 为着/更为 (measured).
                     g2p_reading.enable(self._g2p[lang])
                     self.reading_rev = True
+                    # B1 layer (scripts/g2p_b1.py): tone_sandhi over-neutralisation + a few POS
+                    # defaults + the 18-entry phrase supplement. Must also run AFTER construction and
+                    # must wrap the front end (not subclass it), for the same large_pinyin.load()
+                    # reason. DEFAULT OFF on purpose: the shipped 24,022-row corpus was generated
+                    # without it, and g2p_consistency's shard cross-check compares the stored corpus
+                    # with the CURRENT G2P (a default-on layer would make that check fail by design).
+                    # v1.1.1 therefore turns it on with PARADEE_ZH_READING_REV=1 PARADEE_B1=1 (both
+                    # sides -- runtime AND corpus generator -- read the same flag); the v1.2 corpus
+                    # rebuild is what lets this become the default.
+                    import g2p_b1
+                    if g2p_b1.enabled():
+                        g2p_b1.install(self._g2p[lang])
+                        self.b1 = True
             else:
                 self._g2p[lang] = en.G2P(trf=False, british=str(lang).endswith("gb"),
                                          fallback=espeak.EspeakFallback(british=str(lang).endswith("gb")), unk="")

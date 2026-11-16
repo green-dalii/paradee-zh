@@ -141,6 +141,14 @@ class PathA:
                                        model=False, en_callable=en_call)
             self._pipes[key] = pipe
         import paradee_zh
+        # Same reading layers as the deployment runtime, on the SAME flags, otherwise this gate
+        # compares a patched path with an unpatched one and fails by construction.
+        if b["lang"] == "z":
+            import g2p_reading, g2p_b1
+            if os.environ.get("PARADEE_ZH_READING_REV") == "1":
+                g2p_reading.enable(self._pipes[key].g2p)
+            if g2p_b1.enabled():
+                g2p_b1.install(self._pipes[key].g2p)
         raw = self._pipes[key].g2p          # KPipeline.g2p == the misaki G2P callable itself
         # the deploy path runs normalize_text() before the G2P, so the training-time side must too,
         # otherwise this gate would compare raw-vs-normalised text on the currency/ISO fixtures.

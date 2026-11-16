@@ -168,6 +168,16 @@ def make_g2p(A):
             return quiet.g2p(t)[0]
     with contextlib.redirect_stderr(io.StringIO()):
         pipe = KPipeline(lang_code=A.lang, repo_id=A.repo, device="cpu", en_callable=en_call)
+    # The SAME reading layer the deployment runtime uses (PARADEE_ZH_READING_REV + PARADEE_B1), and it
+    # must be the same flag: g2p_consistency compares the two paths character by character, so a
+    # one-sided install fails that gate by construction. zh only -- the layer rewrites Mandarin
+    # readings, and the en bucket has no 为/地/得 (same lesson as normalize_text).
+    if A.lang == "z":
+        import g2p_reading, g2p_b1
+        if os.environ.get("PARADEE_ZH_READING_REV") == "1":
+            g2p_reading.enable(pipe.g2p)
+        if g2p_b1.enabled():
+            g2p_b1.install(pipe.g2p)
     model = pipe.model.eval()
     ref = pipe.load_voice(A.voice)
     # Same text normalisation the DEPLOYMENT runtime applies (paradee_zh.normalize_text): currency
