@@ -234,9 +234,9 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
    → [f0-contour-fidelity §7](reference/research/f0-contour-fidelity.md)。
    可视化站点已同步到 24 节：`reference/pipeline-deck/`。
 
-**9b. 今夜执行状态（2026-11-16 10:00 快照）**：语料 ✅（G0b 三门）、文本端 ✅ 8000 步（loss 0.2977）、解码器 stage1 ✅ 20000 步、
+**9b. 今夜执行状态（快照 10:10；实时进度看 [v11-run-state](reference/research/v11-run-state.md) 的第一条命令）**：语料 ✅（G0b 三门）、文本端 ✅ 8000 步（loss 0.2977）、解码器 stage1 ✅ 20000 步、
 GAN 跑到 ≈step 1000/3000（3.5 s/步 → ETA ≈11:50）；**主链已在 GAN 阶段 ABORT 一次**（证据语料放在 `data/teacher/` 下被训练数据 glob 命中），
-所以 G3 改为手工接管 `.tmp/bench/v2/run_g3_v11.sh`（checkpoint 审计+断言 → 200 句/桶 + P-F0-a npz 断言 600 → `eval_report --gate G3` → 状态文件写**判决**而不是 `done`）。
+所以 G3 改为手工接管（**已用 `.tmp/bench/v2/after_gan.sh` 挂在 GAN 之后自动跑 G3 + 验收臂**） `.tmp/bench/v2/run_g3_v11.sh`（checkpoint 审计+断言 → 200 句/桶 + P-F0-a npz 断言 600 → `eval_report --gate G3` → 状态文件写**判决**而不是 `done`）。
 接管脚本与 S1b 两臂脚本已过离线预检（`.tmp/bench/s1b/PREFLIGHT.md`，修掉 5 处会把崩溃/FAIL/半成品读成成功的缺陷，
 其中一条是 `run_s1b_eval.sh` 对 `voices` **字符串按字符迭代**导致审计永远 abort）。
 

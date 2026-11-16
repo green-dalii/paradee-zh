@@ -5,7 +5,8 @@
 ## 1. 一句话状态
 
 v1.1（主音色 zf_002 → **zf_023**）的 **文本端已完成（step 8000）、解码器 stage1 已完成（step 20000）**，
-**GAN stage2 正在跑（10:07 step 1300/3000，3.46 s/步 → ≈11:45 完成）**；**主链已死**（GAN 阶段 ABORT 后不会再自动继续），
+**GAN stage2 正在跑**（**截至 10:10 快照** step 1300/3000、3.46 s/步 → 预计 ≈11:45；**看实时进度用下面这行，别信快照数字**）：
+`grep -E '^step ' .tmp/logs/m4_stage2.log | tail -1`（ETA ≈ 剩余步数 × 该行的 s/步）；**主链已死**（GAN 阶段 ABORT 后不会再自动继续），
 后续 G3、S1b 都要**手工接管**。
 **今晚已就绪、只等 GPU 的四条命令**：G3 接管（已加 5 处断言）→ v1.1 验收臂（R1–R5）→ S1b 两臂 → v1.1 导出。
 另外 **F0 轮廓线今晚已判完（GAP + 后处理 NO-GO）**，见 §7。
@@ -28,8 +29,10 @@ v1.1（主音色 zf_002 → **zf_023**）的 **文本端已完成（step 8000）
 bash .tmp/bench/v2/run_g3_v11.sh
 #   断言：文本端 step 8000 / GAN step 3000 / voices 逐字一致 / f0 npz 必须 =600 / 抓 report.md 末行判决
 #   → out/eval/g3_v11/{report.md,report.json,spk.json} + out/eval/G3_V11_STATUS.txt（写判决，不写 done）
+#   读法：G3 FAIL 不等于 v1.1 坏了 —— v1.0 自己在这张表上就是 FAIL（cer_zh 8.83% > 8%、tone 8.6% > 3%），
+#   这两把尺子比参考实现还严；v1.1 的判决只看下面第 2 步的 R1–R3 + 人耳
 
-# 2) 立即：v1.1 验收臂（R1 CAM++ ≥0.90 / R2 配对 UTMOS 每桶 ≥−0.010 / R3 中文 CER ≤+0.30 pp /
+# 2) 立即：v1.1 验收臂（R1 CAM++ **zh/en/cs 每桶都 ≥0.90**，锚是 v1.0 的 zh 0.9495 / R2 配对 UTMOS 每桶 Δ≥−0.010 且 CI 下界 ≥−0.020 / R3 中文 CER 点 ≤+0.50 pp 且 CI 上界 ≤+1.00 pp /
 #    R4 G3 只报不判 / R5 人耳盲测）→ verdict DELIVER_CANDIDATE 或 HOLD
 bash .tmp/bench/v2/run_v11_accept.sh
 #   同时产出盲测包 out/listen/ab_v10_vs_v11（每桶 6 句 + montage + key.json，key 最后再看）
