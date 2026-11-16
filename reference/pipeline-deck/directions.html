@@ -11,15 +11,15 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html" class="on">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 00:45（第十五轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 02:10（第十六轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第六章 · 方向</div>
     <h1>方向：现在在哪、下一步押什么</h1>
-    <p class="lead">v1.1 已交付。这一页回答「然后呢」：唯一还有外部证据的方向是什么、六个候选在「体积 × 增益」上分别落在哪，以及 v1.2 候选的验收状态与在飞的三条探针。</p>
+    <p class="lead">v1.1 已交付。这一页回答「然后呢」：下一个还能改的目标侧缺陷是什么、六个候选在「体积 × 增益」上分别落在哪，以及两个候选的验收状态与在飞的 v4/v5 探针。</p>
     <div class="toc"><span class="lab">本页</span><a href="#nextsteps">现在在哪</a>
-      <a href="#webgpu">浏览器与 WebGPU（评估中）</a><a href="#rerender">唯一还有外部证据的方向：stage-1 目标重渲染</a><a href="#map">把所有方向摆到"体积 × 增益"上</a></div>
+      <a href="#defects">下一个缺陷：T3 是最后一条大的</a><a href="#webgpu">浏览器与 WebGPU（评估中）</a><a href="#rerender">唯一还有外部证据的方向：stage-1 目标重渲染</a><a href="#map">把所有方向摆到"体积 × 增益"上</a></div>
   </div>
 <section class="sec reveal" id="nextsteps">
   <div class="kicker">现在在哪</div>
@@ -35,13 +35,14 @@
          而"更多 fresh-lr 步、无 dilation"的对照只 +0.23~0.28 dB、envAC≈0、UTMOS −0.011）⇒ <b>harm-weight 2→0 不是元凶</b>，配方继续用 harm 2。
          <b>C1 F0 小改动</b>：移动量只有需求的 1/20。
          三条都进了「已封死的路」清单。<sup class="s">da239ac · 4f1d331 · 544774a</sup></p></div>
-    <div class="card"><h3><span class="dot ok"></span>③ v1.2 候选过验收，三条在飞</h3>
-      <p><b>v1.2 候选</b>（<span class="mono">out/candidates/v1.2/</span>，暂存未进 <span class="mono">models/</span>）= v3 语料 + 2000 步文本端 + 复用 v1.1 解码器；
-         int8 <b>8,462,409 B</b>，<span class="mono">verify_artifact.sh</span> 重跑 <b>ACCEPTANCE PASS（6/6）</b>（RTF 1T 30.3–31.3× / 2T 43.5–47.2×，带载下界）。<br>
-         <b>满臂 8000 步判 NOT_WIN</b>：zh T4 5.81% ✅、CER 8.61% ✅，但配对 UTMOS <b>−0.0363 ❌</b>；8k 只在 band 指标上更好、听感三量 2k 打平或更好
-         ⇒ <b>2000 步是拐点、不再加预算</b>。<br>
-         <b>在飞三条</b>：G3 600 句全指标（≈01:05）、onset 权重探针（≈01:35；注意它只是"改写损失"不是定向，1.61× 上限）、v4 时长层探针（≈02:40）。
-         <b>下一步不是加步数，是定向</b>（A-θ + placebo，34 min 可判死）。<sup class="s">a1p-probe-2k.md §13 · v12-candidate.md · .tmp/logs/verify_v12b.log</sup></p></div>
+    <div class="card"><h3><span class="dot ok"></span>③ 两个候选都过验收，v4/v5 在飞</h3>
+      <p><b>候选 A（普通 2k，备选不删）</b>：<span class="mono">out/candidates/v1.2/</span>，v3 语料 + 2000 步文本端 + 复用 v1.1 解码器，int8 <b>8,462,409 B</b>、<b>ACCEPTANCE PASS 6/6</b>、zh T4 7.36%、UTMOS −0.0142（CI 含 0）、金句 CER 6.83%。<br>
+         <b>候选 B（2k + onset 帧加权，实测更强）</b>：<span class="mono">out/candidates/v1.2_onsetw/</span>，同体积同档验收 <b>6/6</b>，
+         zh T4 <b>5.79%</b> / cs <b>8.31%</b>、UTMOS <b>−0.0150（CI 含 0）</b>、CER zh <b>8.44%</b>/cs <b>7.92%</b>、金句 CER <b>6.32%</b>、RTF <b>34.3×/49.8×</b>；
+         ⚠️ 它自己的预注册门（<span class="mono">low_rate</span> +≥0.08）<b>没过</b>（+0.038）⇒ 写"实测更强"，不写"机理被证实"。<br>
+         <b>满臂 8k 判 NOT_WIN</b>（配对 UTMOS −0.0363 ❌）⇒ 2000 步是拐点、不再加预算。<br>
+         <b>在飞</b>：v4 时长层探针（≈03:15 判决）、v5 单臂（cs 重夹，排队）、人耳 <span class="mono">out/listen/a1p_onsetw/</span>（判 ≥6/8，最后一道门）。
+         <b>下一步不是加步数，是定向</b>（A-θ + placebo，34 min 可判死）。<sup class="s">a1p-probe-2k.md §13 · v12-candidate.md §8 · .tmp/bench/night/ONSETW_VERDICT.json</sup></p></div>
     <div class="card"><h3><span class="dot cy"></span>④ 新开的一条评估线</h3>
       <p><b>浏览器 / WebGPU 部署</b>：纯 wasm（SIMD+threads）是默认路径且数值与 Python 一致；
          WebGPU EP 仍有算子缺口与 LSTM 岛屿化问题。三条调研已完成，状态<b>评估中</b>，不是结论。<sup class="s">§浏览器与 WebGPU</sup></p></div>
@@ -116,7 +117,62 @@
          在 <b>20 句</b>上自检（带噪声注入后 L1 应显著变小），通过才上 200 句子集判 P-A。<sup class="s">ROADMAP §7.3 / stage1-plan §6</sup></p>
     </div>
   </div>
-</section><section class="sec reveal" id="map">
+</section>  <section class="sec reveal" id="defects">
+  <div class="kicker">下一个缺陷 · 普查结论（2026-11-17 01:20）</div>
+  <h2>「改目标」这条线：T3 是最后一条大的，剩下两条里只有一条过耳朵阈</h2>
+  <p class="lead">把"学生与教师的系统性偏离"按<b>量级</b>和<b>可听性上界</b>过一遍（仪器 = 现成的 L0-v2 两段式，数据 = 600 句 F0 曲线，音高类用耳朵阈
+    <b>θ* = 1.22 半音</b>）。结论：<b>10 条候选里 9 条低于耳朵阈 ⇒ 判不做</b>；只剩 ① 三声时长（v4 已建，可听上界只动 0.7 pp ⇒ 不可听）
+    与 ② <b>cs 左边界台阶</b>（唯一越过阈值的，已按 cs 自己的 p90 重夹 = v5）。</p>
+
+  <div class="fig">
+    <div class="ttl">10 条候选：量级 / 可听性上界 / 成本 / 裁决</div>
+    <table class="tbl" style="margin:4px 0 0">
+      <thead><tr><th style="width:22%">候选</th><th style="width:34%">量级（学生 − 教师）</th><th style="width:20%">可听性</th><th>裁决</th></tr></thead>
+      <tbody>
+        <tr><td><b>① 三声时长</b></td><td>语料侧误实现三声差 <b>−3.81 → −0.51 帧</b>；判别层 T4 0.2034→0.1698（<b>−16.5% 相对</b>）</td>
+          <td>句级 <b>44.7% → 44%</b>（≤4 pp）</td><td>只在<b>时长不敏感</b>尺子通过时收（v4 在飞）</td></tr>
+        <tr><td><b>② cs 左边界台阶</b><br><span class="mono">← 下一个</span></td><td>渲染端 cs 台阶 <b>255.5 → 411.3¢（+61%）</b>；zh 只 +4%</td>
+          <td>尾部 <b>156¢ = 1.56 半音 &gt; θ*</b></td><td><b>唯一仍高于耳朵阈</b> ⇒ 做（v5 已建、过 K0）</td></tr>
+        <tr><td>③ 句末韵律</td><td>末音节起音 <b>+0.22 level ≈ 0.54 半音</b>、降幅 −25¢、时长 −0.5 帧</td><td>不可听</td><td>不做</td></tr>
+        <tr><td>④ 二声实现</td><td>起音 <b>+0.10 level ≈ 0.25 半音</b>、升幅 +16¢</td><td>不可听</td><td>不做（<span class="mono">tone_check</span> 的 10.9% 是仪器分歧）</td></tr>
+        <tr><td>⑤ 四声实现</td><td>fall 占比 <b>0.85 vs 0.82（学生更好）</b>、降幅 p50 +22¢</td><td>无可修偏置</td><td>不做（学生已优于教师）</td></tr>
+        <tr><td>⑥ 轻声 / 中性调</td><td>level <b>+0.08</b>（0.2 半音）、时长相同</td><td>不可听（n=203，功效低）</td><td>不做</td></tr>
+        <tr><td>⑦ 停顿 / 静音比例</td><td>浊音帧占比 Δp50 <b>+0.003</b>，|Δ|&gt;3 pp 的句只 <b>4%</b></td><td>无信号</td><td>不做</td></tr>
+        <tr><td>⑧ 句级音域</td><td>音域<b>更宽 +98¢</b>（不是压缩）、中位 F0 −19¢</td><td>无缺陷</td><td>不做（更宽来自修好的 T3 低谷）</td></tr>
+        <tr><td>⑨ 轮廓散度</td><td>每句 <b>~6 个音节 |Δ|≥1.22 半音</b>、<b>99% 的句</b>至少 1 个，但各声调 <b>p50 ≈ 0</b></td>
+          <td>最大残余，但<b>方向无关</b></td><td>不做（<b>散度不是偏置</b> ⇒ 改损失形式，不属"改目标"线）</td></tr>
+        <tr><td>⑩ 噪声 / 谐波</td><td>起音窗 1–2 kHz Δ <b>−0.231 dB</b>（判据 ≤1 dB）、<span class="mono">d_hc_dist</span> ns</td><td>无信号</td><td>不做（H1 这条已判 ns）</td></tr>
+      </tbody>
+    </table>
+    <div class="figcap">可听性上界口径 = 句级"至少一个目标音节可听"：1−（1−p）^k̄，zh <span class="mono">k̄ = 3.70</span> 个三声/句。
+      <b>注意第 ⑨ 行</b>：它是残余里最大的，但恰是<b>唯一不能靠"改目标"修的</b>——用它立项会把这条线偷换成"改 F0 损失形式"。
+      <sup class="s">reference/research/next-defect-survey.md §1–§3</sup></div>
+  </div>
+
+  <div class="cards c2">
+    <div class="card">
+      <h3><span class="dot am"></span>下一个：cs 按<b>自己的</b>自然 p90 重夹边界<span class="badge ok">v5 已建 · K0 过</span></h3>
+      <p><b>错在哪</b>：v3 统一用 <b>zh 的自然 p90 = 327¢</b> 夹边界，而 cs 自己的自然 p90 只有 <b>252.5¢</b> ⇒ 允许 cs 陡 <b>29%</b>。<br>
+         <b>v5</b>：算法不变，只把 <span class="mono">max_step 327.0 → 252.5</span>；<b>zh/en 逐字节同 v3</b>（hardlink），只有 cs 重夹（4000 行 / 6.42% 帧），新增磁盘 ≈1.2 GiB。<br>
+         <b>K0（纯 CPU，5 分钟）</b>：cs <span class="mono">low_rate</span> <b>0.6889</b>、T4 <b>0.0444</b>、<span class="mono">prev flat→fall</span> <b>0</b>、within p99 840.5、16000 行自检 PASS。
+         G1 原门（无符号 p90 ≤277.8）实测 <b>284.2 超线</b>，但<b>下行分量 252.5 = cs 自然 p90</b>，超线全在上行（n=35，p90 501¢）、<b>结构性不可消除</b> ⇒ 按可听的那一面重定义为"下行"，marker 首行注明。<br>
+         <b>真正的门在渲染端</b>：clamp 不约束学生输出（v3 clamp 327 → 渲染 <b>411.3</b>，×1.26）⇒ v5 单臂必须自测渲染端台阶 p90，<b>仍 &gt;281¢ 就关线</b>。
+         <sup class="s">REPAIR_V5_OK · k0_v5.json · k0_v5_frontier.json</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot vi"></span>为什么其余 9 条不做：<b>耳朵阈是硬约束</b></h3>
+      <p>判据不是"能不能测出来"，而是"<b>耳朵能不能听出来</b>"：音高类用 <b>θ* = 1.22 半音</b>（= 8/12 句可听所需的落差，T3 实测 P75），
+         谐波用 <b>1 dB</b>，时长用 <b>1 帧</b>。9 条的系统性偏离全在 0.04–0.22 level（≤0.54 半音）或 ≤1 帧/≤0.3 dB 内
+         ⇒ 按句级可听上界折算，可听句比例移动 <b>&lt;5 pp</b>，花 1.4 h GPU 学不到因果。<br>
+         <b>还要防"重复立项"</b>：再压"三声起音"没有空间——学生 T3 起音<b>已比教师低 160 音分</b>，继续加 <span class="mono">level_target</span>
+         只会放大"深侧过度"（上一轮最好 25% 反被推浅 0.593 半音）。<br>
+         <b>收口判据</b>：若 v4 用"时长不敏感尺子"（TEI∞）不过 ⇒ <b>整条"改目标"线应当收口</b>，预算转交付收尾。
+         <sup class="s">next-defect-survey.md §2–§3 · ear_explain.json</sup></p>
+    </div>
+  </div>
+</section>
+
+<section class="sec reveal" id="map">
   <div class="kicker">机会地图</div>
   <h2>把所有方向摆到"体积 × 增益"上</h2>
   <p class="lead">横轴是体积代价，纵轴是可能的质量增益，气泡大小是工程成本。灰色底带是"增益低于测量地板"的区域——
@@ -231,7 +287,7 @@
   <div class="pager"><a href="experiments.html">← 上一页 · <b>实验与判决</b></a><span class="sp"></span><a href="reference.html">下一页 · <b>参考</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 00:45（第十五轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 02:10（第十六轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

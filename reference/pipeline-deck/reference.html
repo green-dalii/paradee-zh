@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html" class="on">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 00:45（第十五轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 02:10（第十六轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -112,7 +112,14 @@
       <tr><td><span class="mono">verify_v12b.log</span></td><td><span class="mono">.tmp/logs/verify_v12b.log</span></td><td><span class="mono">ACCEPTANCE: PASS (6/6)</span>、G2P 113/110/109 identical、金句 CER 6.83%、RTF 1T 30.3× / 2T 43.5×</td></tr>
       <tr><td><span class="mono">hard-case-targeting</span></td><td><span class="mono">reference/research/hard-case-targeting.md</span></td><td>6 条难例定向机制排序、A-θ、<span class="mono">--f0-onset-weight</span> 1.61× 上限（62.3% 帧落窗）、明确不做（推理期/D 1.11×/C 89.2%/B-self）、3 h A-θ vs placebo 组合</td></tr>
       <tr><td><span class="mono">a1p_budget/PACK.md</span></td><td><span class="mono">out/listen/a1p_budget/</span>（<span class="mono">PACK.md</span> + <span class="mono">index.json</span>）</td><td>2k vs 8k 的 8 句判别包与判据（≥5/8 判 8k ⇒ 按耳朵选 8k；≥5/8 判 2k ⇒ 权衡为真；听不出 ⇒ 选 2k）</td></tr>
-      <tr><td><span class="mono">g3_v12</span></td><td><span class="mono">out/eval/g3_v12/</span> · <span class="mono">.tmp/logs/g3_v12.log</span></td><td>v1.2 候选的 G3 600 句全指标（在飞，≈01:05 出数；与 v1.1 同批配对）</td></tr>
+      <tr><td><span class="mono">g3_v12</span></td><td><span class="mono">out/eval/g3_v12/</span> · <span class="mono">.tmp/logs/g3_v12.log</span></td><td>v1.2 候选的 G3 600 句全指标（<b>已出数</b>：CER zh 8.49 / en 14.15 / cs 8.09%、CAM++、DTW 1.0271、配对 UTMOS；见 <span class="mono">v12-candidate.md §6–§7</span>）</td></tr>
+      <tr><td><span class="mono">v12-candidate §8</span></td><td><span class="mono">reference/research/v12-candidate.md</span></td><td>第二候选（<span class="mono">--f0-onset-weight 2 --f0-onset-frames 2</span>，每音节前 25 ms）：四臂对照表、CER/UTMOS 配对 CI、"自己的门没过"的诚实限定、产物路径</td></tr>
+      <tr><td><span class="mono">ONSETW_VERDICT</span></td><td><span class="mono">.tmp/bench/night/ONSETW_VERDICT.json</span></td><td>加权 2k 臂判决：zh/cs T4 0.0579/0.0831、<span class="mono">low_rate</span> 0.4096/0.5110（<b>+0.0376 &lt; 门 0.08 ⇒ NOT_PROMISING</b>）、起音 p50 2.41/2.21、UTMOS −0.015 [−0.033,+0.004]、产物 8,462,409 B</td></tr>
+      <tr><td><span class="mono">verify_onsetw.log</span></td><td><span class="mono">.tmp/logs/verify_onsetw.log</span></td><td><span class="mono">ACCEPTANCE: PASS</span>（6/6）、金句中文 CER <b>6.32%</b>、G2P 113/110/109 identical、RTF 1T 34.3× / 2T 49.8×</td></tr>
+      <tr><td><span class="mono">a1p_onsetw/PACK.md</span></td><td><span class="mono">out/listen/a1p_onsetw/</span>（<span class="mono">PACK.md</span> + <span class="mono">expectations</span>）</td><td>A = v1.1、B = 加权 2k 的 8 句判别包与判据（≥6/8 用 B；≤3/8 回普通 2k；中间按仪器差推荐 B）</td></tr>
+      <tr><td><span class="mono">REPAIR_V5_OK</span> / <span class="mono">k0_v5</span></td><td><span class="mono">.tmp/bench/harm/v11m2/REPAIR_V5_OK</span> · <span class="mono">k0_v5.json</span> · <span class="mono">k0_v5_frontier.json</span></td><td>cs 自然 p90 <b>252.5¢</b>（zh 327.3 / cs p50 126.4）、v5 = zh/en 逐字节同 v3 + 仅 cs 重夹、<span class="mono">low_rate</span> 0.6889 / T4 0.0444、G1 无符号 284.2 超线与"下行 = 252.5"的拒收口径、frontier 全区间最低 280.0¢</td></tr>
+      <tr><td><span class="mono">next-defect-survey</span></td><td><span class="mono">reference/research/next-defect-survey.md</span></td><td>10 条目标侧候选的量级 / 可听性上界 / 成本 / 裁决、耳朵阈 θ* = 1.22 半音、判不做 9 条、推荐 cs 重夹、K1 必须用 TEI∞</td></tr>
+      <tr><td><span class="mono">v4_train.log</span> / <span class="mono">v5_probe.log</span></td><td><span class="mono">.tmp/logs/v4_train.log</span> · <span class="mono">.tmp/logs/v5_probe.log</span></td><td>v4 探针进度（02:03 在 step 750/2000、≈2.5 s/步）与 v5 单臂的排队/K0 前置检查</td></tr>
     </tbody>
   </table>
 </section>
@@ -139,7 +146,7 @@
   <div class="pager"><a href="directions.html">← 上一页 · <b>方向</b></a><span class="sp"></span></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 00:45（第十五轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 02:10（第十六轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

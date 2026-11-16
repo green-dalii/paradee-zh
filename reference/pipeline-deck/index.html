@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html" class="on">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 00:45（第十五轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 02:10（第十六轮同步）</span>
 </header>
 <div class="wrap">
 
@@ -46,7 +46,9 @@
          两半都从 Paradee v1.3 热启动，整条链 ≈8 h。</p></div>
     <div class="card"><h3><span class="dot am"></span>现在到哪</h3>
       <p><b>v1.1.1 已发布</b>（读音前端 B1，默认关）；<b>量化线全线关闭</b>（int4 悬崖 / fp16 混精双 FAIL）；
-         <b>A1′ 2k 探针 → v1.2 候选</b>（过验收 6/6，暂存）；<b>满臂 8k 判 NOT_WIN</b>（配对 UTMOS −0.0363 ❌）⇒ 确认 <b>2000 步是拐点、不再加预算</b>。</p></div>
+         <b>两个候选都过验收 6/6</b>：普通 2000 步（备选）与 <b>2000 步 + onset 帧加权</b>（更强：zh T4 <b>5.79%</b>、配对 UTMOS −0.0150 CI 含 0）；
+         <b>满臂 8k 判 NOT_WIN</b>（配对 UTMOS −0.0363 ❌）⇒ 确认 <b>2000 步是拐点、不再加预算</b>。
+         发布只差 <b>v4/v5 两个判决 + 耳朵</b>。</p></div>
   </div>
 </section>
 
@@ -69,14 +71,14 @@
       <p>现在在哪、下一步押什么：唯一有外部证据的方向、机会地图、浏览器/WebGPU 线的评估状态。</p></a>
     <a class="sm" href="reference.html"><div class="n">第七章</div><h4>参考</h4>
       <p>术语表、每个数字指向的文件索引、站点结构与刷新方法。</p></a>
-    <a class="sm" href="experiments.html#round15"><div class="n">附录</div><h4>本轮同步</h4>
-      <p>满臂 NOT_WIN、2k 是拐点（8k 只买到脆弱指标）、v1.2 候选过验收 6/6、G3/两条探针在飞、难例定向 A-θ——一页看完最新状态。</p></a>
+    <a class="sm" href="experiments.html#round16"><div class="n">附录</div><h4>本轮同步</h4>
+      <p>第二候选（onset 帧加权 2k）过验收、cs 重夹语料 v5 过 K0、下一个目标侧缺陷普查（10 条里 9 条判不做）、v4/v5 在飞、等耳朵——一页看完最新状态。</p></a>
   </div>
 </section>
 
 <section class="sec reveal" id="status">
   <div class="kicker">当前状态</div>
-  <h2>三版交付物 + v1.2 候选过验收、三条在飞</h2>
+  <h2>三版交付物 + 两个候选都过验收 + v4/v5 在飞 + 等耳朵</h2>
   <table class="tbl">
     <thead><tr><th style="width:12%">版本</th><th>交付内容</th><th style="width:30%">关键读数</th><th style="width:14%">基准</th></tr></thead>
     <tbody>
@@ -91,16 +93,18 @@
     </tbody>
   </table>
   <div class="statusrow">
-    <div class="card"><h3><span class="dot ok"></span>v1.2 候选已过验收<span class="badge wait">三条在飞</span></h3>
-      <p><b>v1.2 候选</b>（<span class="mono">out/candidates/v1.2/</span>，<b>暂存、未进 <span class="mono">models/</span></b>）= v3 语料 + <b>2000 步文本端</b> + 复用 v1.1 解码器；
-         int8 <b>8,462,409 B</b>、<span class="mono">verify_artifact.sh</span> 重跑 <b>ACCEPTANCE PASS（6/6）</b>（G4 金句 34 句、G2P 三桶 113/110/109 identical、金句 CER 6.83%、RTF 1T 30.3–31.3× / 2T 43.5–47.2×）。
-         ⚠️ 首跑「金句合成」一项 FAIL 是负载下瞬时非零退出（独立复现 exit=0）⇒ <b>必须重跑一次才算</b>。<br>
-         <b>三条在飞</b>：① <b>G3 600 句全指标</b>（00:27 起跑 → ≈<b>01:05 出数</b>，与 v1.1 配对）；
-         ② <b>onset 权重探针</b>（2000 步，00:45 在 step 1000/2000 → ≈<b>01:35 判决</b>；判 <span class="mono">low_rate</span> 每桶 +≥0.08 且 T4 不超 2k 臂）；
-         ③ <b>v4 时长层探针</b>（≈<b>02:40</b>）。<br>
-         <b>满臂 8000 步已判 NOT_WIN</b>：zh T4 5.81% ✅、CER 8.61% ✅，但<b>配对 UTMOS −0.0363 [−0.058, −0.015] ❌</b>；
-         并排看 8k 只在 band 指标（T4 率 / <span class="mono">low_rate</span> / 起音 p50）上更好，听感三量（UTMOS、TEI、音频侧 T4）2k 打平或更好 ⇒ <b>2000 步是拐点、不再加预算</b>。
-         <b>v1.2 成不成卡在 G3 + 人耳</b>（<span class="mono">out/listen/a1p_focus/</span> ≥6/8、<span class="mono">a1p_budget/</span> 2k vs 8k），都过才新建基准（不覆盖 v1.1）。<sup class="s">.tmp/bench/night/FULL_ARM_VERDICT.json · a1p-probe-2k.md §13 · reference/research/v12-candidate.md · .tmp/logs/verify_v12b.log</sup></p></div>
+    <div class="card"><h3><span class="dot ok"></span>两个候选都过验收<span class="badge wait">v4 / v5 在飞 · 等耳朵</span></h3>
+      <p><b>两个候选 A / B（都暂存、未进 <span class="mono">models/</span>）</b>，共同点：v3 语料 + <b>2000 步文本端</b> + 复用 v1.1 解码器 ⇒ 体积/RTF 不变，int8 都是 <b>8,462,409 B</b>，
+         <span class="mono">verify_artifact.sh</span> 都是 <b>ACCEPTANCE PASS（6/6）</b>。<br>
+         <b>A = 普通 2k</b>（<span class="mono">out/candidates/v1.2/</span>，<b>备选，不删</b>）：zh T4 7.36%、paired UTMOS −0.0142（CI 含 0）、金句 CER 6.83%；
+         <b>B = 2k + onset 帧加权</b>（<span class="mono">out/candidates/v1.2_onsetw/</span>，<b>实测更强</b>，<span class="mono">--f0-onset-weight 2 --f0-onset-frames 2</span>）：
+         zh T4 <b>5.79%</b> / cs T4 <b>8.31%</b>、paired UTMOS <b>−0.0150（CI 含 0）</b>、CER zh <b>8.44%</b> / cs <b>7.92%</b>、金句 CER <b>6.32%</b>、RTF <b>1T 34.3× / 2T 49.8×</b>。
+         ⚠️ B 的<b>预注册主判据（<span class="mono">low_rate</span> +≥0.08）没过</b>（只 +0.038）⇒ 它只是"实测更强的候选"，不是"机理被证实"。<br>
+         <b>在飞</b>：① <b>v4 时长层探针</b>（02:03 在 step 750/2000 → ≈<b>03:00 训完 / 03:15 判决</b>）；② <b>v5 单臂</b>（cs 重夹语料已过 K0，排队中；必须自测<b>渲染端</b>台阶）；
+         ③ <b>人耳</b>：等用户听 <span class="mono">out/listen/a1p_onsetw/</span>（B vs v1.1，8 句，判 ≥6/8；≤3/8 回普通 2k）。<br>
+         <b>v1.2 成不成只剩耳朵</b>：两个候选的 600 句同口径读数与验收都已出数、并过各自预注册门，人耳不报变差才 <span class="mono">freeze_baseline.py --freeze --version v1.2</span>（不覆盖 v1.1）。
+         <b>满臂 8000 步已判 NOT_WIN</b>（paired UTMOS −0.0363 显著 ❌）⇒ 2000 步是拐点、不再加预算。
+         <sup class="s">v12-candidate.md §8 · .tmp/bench/night/ONSETW_VERDICT.json · .tmp/logs/verify_onsetw.log · REPAIR_V5_OK · out/listen/a1p_onsetw/PACK.md</sup></p></div>
     <div class="card"><h3><span class="dot cy"></span>这一轮关掉的线</h3>
       <p><b>int4</b>：全量 zh −0.2467，head 单点占 ~90%，4-bit 文件 4.95 MB 但 ORT 无 int4 Conv → NO-GO；
          <b>int8</b>：−0.0126，分布式损伤、已在地板；<b>fp16 混精</b>：−0.0115 且 9.431 MB &gt; 9 MB 门 → 双 FAIL；
@@ -124,7 +128,7 @@
 
 <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
 数字出处：页内关键数字都带上标（<span class="mono">ROADMAP §4</span> = 仓库根 <span class="mono">ROADMAP.md</span> 的章节；commit 号 = 该事实的落地提交）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-数据快照 2026-11-17 00:45（第十五轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+数据快照 2026-11-17 02:10（第十六轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

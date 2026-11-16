@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html" class="on">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 00:45（第十五轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 02:10（第十六轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -387,6 +387,27 @@
     <div class="card"><h3><span class="dot am"></span>一条铁律</h3>
       <p>换尺子必须<b>先写后测</b>：预注册判据写在跑之前，判据不得事后修改。门还必须能区分"通过"和"没测"（缺数据判 FAIL，不能 skipped）。<sup class="s">AGENTS §6.2</sup></p></div>
   </div>
+
+  <div class="fig">
+    <div class="ttl">同一批 600 句、同一个判决器上的四臂：候选 A（普通 2k）与候选 B（onset 加权 2k）都在 v1.1 之上</div>
+    <table class="tbl" style="margin:4px 0 0">
+      <thead><tr><th style="width:20%">指标</th><th>v1.1（现役）</th><th>候选 A：普通 2k</th><th>8000 步满臂（已否）</th><th>候选 B：加权 2k</th></tr></thead>
+      <tbody>
+        <tr><td><b>zh T4 率</b></td><td>17.90%</td><td>7.36%</td><td>5.81%</td><td><b>5.79%</b></td></tr>
+        <tr><td><b>cs T4 率</b></td><td>15.18%</td><td>9.25%</td><td>9.36%</td><td><b>8.31%</b></td></tr>
+        <tr><td><b>zh 配对 UTMOS</b></td><td>0（基准）</td><td>−0.0142（CI 含 0）</td><td><b>−0.0363（显著 ❌）</b></td><td><b>−0.0150（CI 含 0）</b></td></tr>
+        <tr><td>CER zh / cs / en</td><td>8.67 / 7.60 / 14.17%</td><td>8.49 / 8.09 / 14.15%</td><td>8.61 / 8.26 / 13.90%</td><td><b>8.44 / 7.92</b> / 14.58%</td></tr>
+        <tr><td>CER 配对 CI（vs v1.1）</td><td>—</td><td>zh −0.17 / cs +0.48 pp（<b>含 0</b>）</td><td>—</td><td>zh <b>−0.23</b> / en +0.41 / cs +0.32 pp（<b>全含 0</b>）</td></tr>
+        <tr><td>金句中文 CER</td><td>—</td><td>6.83%</td><td>—</td><td><b>6.32%</b></td></tr>
+        <tr><td>体积 / 验收</td><td>8,462,409 B（冻结）</td><td>8,462,409 B · PASS 6/6</td><td>未导出为候选</td><td><b>8,462,409 B · PASS 6/6</b></td></tr>
+        <tr><td>RTF 1T / 2T</td><td>34.6× / 52.5×</td><td>30.3–31.3× / 43.5–47.2×</td><td>—</td><td><b>34.3× / 49.8×</b></td></tr>
+      </tbody>
+    </table>
+    <div class="figcap">读法：<b>两臂都是"v3 语料 + 2000 步文本端 + 复用同一个 v1.1 解码器"</b>，差别只在损失里给"每音节前 25 ms"的 F0 帧加权。
+      加权把 8000 步才买到的 band 指标在 2000 步内买到，<b>且没有 8k 的自然度代价</b>（8k 的 UTMOS 显著为负）。
+      ⚠️ 但加权臂<b>自己的预注册主判据（<span class="mono">low_rate</span> +≥0.08）没过</b>（只 +0.038）⇒ 记作"实测更强的候选"，不是"机理被证实"。
+      <b>普通 2k 候选保留为备选</b>（耳朵选不出时回退）。<sup class="s">v12-candidate.md §6/§8 · .tmp/bench/night/ONSETW_VERDICT.json · .tmp/logs/verify_onsetw.log</sup></div>
+  </div>
 </section><section class="sec reveal" id="ceiling">
   <div class="kicker">上界</div>
   <h2>已知上界：学生已经贴住教师</h2>
@@ -409,7 +430,7 @@
   <div class="pager"><a href="dashboard.html">← 上一页 · <b>训练看板</b></a><span class="sp"></span><a href="experiments.html">下一页 · <b>实验与判决</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 00:45（第十五轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 02:10（第十六轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

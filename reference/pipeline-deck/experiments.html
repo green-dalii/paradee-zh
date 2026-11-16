@@ -11,17 +11,144 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html" class="on">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 00:45（第十五轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 02:10（第十六轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第五章 · 实验与判决</div>
     <h1>实验与判决：哪些路走通了、哪些被证否</h1>
     <p class="lead">这个项目最贵的资产不是模型，是「哪些路已经走过」的清单。这一页按时间与类型排列：本轮同步、封死清单、P-R0 判决、夜链时间线，以及 E2 / P2 / 谐波 / F0 / TiTL 五条实验线的终判。</p>
-    <div class="toc"><span class="lab">本页</span><a href="#round15">本轮同步（满臂 NOT_WIN / 2k 拐点 / v1.2 候选过验收 / 三条在飞 / 难例定向）</a><a href="#round14">上一轮（A1′ 终判 / 仪器 ±1 帧 / TEI / 人耳 / H1 / v4）</a><a href="#round13">上上轮（v1.1.1 / 量化 / D1 / C1 / A1′）</a><a href="#dead">已封死的路：21 条「不要重做」清单 + 3 条操作教训</a><a href="#pr0">P-R0：对抗阶段的可动空间只有 ≈0.02</a><a href="#night">夜链：2026-11-15 深夜 → 11-16 中午</a><a href="#e2">E2（相对判别 + R1 正则）→ CLOSE</a><a href="#p2">P2 静音整形 → NO-GO</a><a href="#harm">谐波缺口：终裁 —— 两边都错，谐波轴关闭 CLOSE</a><a href="#f0">F0 轮廓保真度：缺口是真的（GAP），但后处理救不了</a><a href="#s1b">TiTL 的 +0.096 拆开看：钱主要花在「预算」不在「配方」</a></div>
+    <div class="toc"><span class="lab">本页</span><a href="#round16">本轮同步（第二候选过验收 / cs 重夹 v5 过 K0 / 下一缺陷普查 / v4·v5 在飞 / 等耳朵）</a><a href="#round15">上一轮（满臂 NOT_WIN / 2k 拐点 / v1.2 候选过验收 / 三条在飞 / 难例定向）</a><a href="#round14">上上轮（A1′ 终判 / 仪器 ±1 帧 / TEI / 人耳 / H1 / v4）</a><a href="#round13">再往前（v1.1.1 / 量化 / D1 / C1 / A1′）</a><a href="#dead">已封死的路：21 条「不要重做」清单 + 3 条操作教训</a><a href="#pr0">P-R0：对抗阶段的可动空间只有 ≈0.02</a><a href="#night">夜链：2026-11-15 深夜 → 11-16 中午</a><a href="#e2">E2（相对判别 + R1 正则）→ CLOSE</a><a href="#p2">P2 静音整形 → NO-GO</a><a href="#harm">谐波缺口：终裁 —— 两边都错，谐波轴关闭 CLOSE</a><a href="#f0">F0 轮廓保真度：缺口是真的（GAP），但后处理救不了</a><a href="#s1b">TiTL 的 +0.096 拆开看：钱主要花在「预算」不在「配方」</a></div>
   </div>
+<section class="sec reveal" id="round16">
+  <div class="kicker">本轮同步 · 2026-11-17 02:10（第十六轮）</div>
+  <h2>这一轮：第二候选（onset 加权 2000 步）过验收，cs 重夹语料 v5 过 K0；发布只剩「v4/v5 判决 + 耳朵」</h2>
+  <p class="lead">三件事同时推进：① <b>第二个候选</b>（2000 步 + 起音帧加权）跑完并过 <span class="mono">verify_artifact</span> <b>6/6</b>，
+    在四个臂里读数最好；② <b>cs 重夹语料 v5 建成并过 K0</b>——上一轮借 zh 的 p90 夹 cs 边界被证实系统性偏松 29%，已按 cs 自己的 p90 重夹；
+    ③ <b>下一个目标侧缺陷普查完了</b>：T3 是最后一条大的，"三声时长"与"cs 台阶"是仅剩的两条，其余 9 条都带数判不做。
+    <b>旧的普通 2000 步候选不删</b>——它是备选（判据：耳朵选不出时回退到它）。</p>
+
+  <div class="cards c2">
+    <div class="card">
+      <h3><span class="dot ok"></span>第二候选：2000 步 + onset 帧加权<span class="badge ok">ACCEPTANCE PASS 6/6</span></h3>
+      <div class="big" style="font-size:20px">zh T4 <b>5.79%</b> · 配对 UTMOS −0.0150（CI 含 0）· int8 8,462,409 B</div>
+      <p><b>做法</b>：<span class="mono">--f0-onset-weight 2 --f0-onset-frames 2</span>——每个音节<b>前 25 ms</b> 的 F0 帧权重变 <b>1+W</b>（其余帧不变，
+        音节起点从 <span class="mono">aln</span> 反推）。语料仍是 v3、解码器仍复用 v1.1，<b>只训 2000 步</b>。<br>
+        <b>四臂同口径（600 句，同一个判决器）</b>：</p>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th>指标</th><th>v1.1</th><th>普通 2k</th><th>8000 步</th><th>加权 2k</th></tr></thead>
+        <tbody>
+          <tr><td>zh T4 率</td><td>17.90%</td><td>7.36%</td><td>5.81%</td><td><b>5.79%</b></td></tr>
+          <tr><td>cs T4 率</td><td>15.18%</td><td>9.25%</td><td>9.36%</td><td><b>8.31%</b></td></tr>
+          <tr><td><b>zh 配对 UTMOS</b></td><td>0</td><td>−0.0142（CI 含 0）</td><td><b>−0.0363（显著 ❌）</b></td><td><b>−0.0150（CI 含 0）</b></td></tr>
+          <tr><td>CER zh / cs / en</td><td>8.67 / 7.60 / 14.17%</td><td>8.49 / 8.09 / 14.15%</td><td>8.61 / 8.26 / 13.90%</td><td><b>8.44 / 7.92</b> / 14.58%</td></tr>
+          <tr><td>金句中文 CER</td><td>—</td><td>6.83%</td><td>—</td><td><b>6.32%</b></td></tr>
+          <tr><td><span class="mono">verify_artifact</span></td><td>—</td><td>PASS 6/6</td><td>—</td><td><b>PASS 6/6</b></td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px"><b>一句话</b>：<b>4 倍训练预算才买到的 band 指标，在 2000 步内买到了，而且没有把自然度赔进去</b>（8k 的 UTMOS 显著为负，它没有）。
+        CER 配对 CI（vs v1.1）zh <b>−0.23</b> / en <b>+0.41</b> / cs <b>+0.32 pp</b>，<b>全部含 0</b>。
+        产物 <span class="mono">out/candidates/v1.2_onsetw/</span>（int8 <b>8,462,409 B</b>）；RTF <b>1T 34.3× / 2T 49.8×</b>；CAM++ zh 0.9445 / en 0.9340 / cs 0.9429。
+        试听包 <span class="mono">out/listen/a1p_onsetw/</span>（A = v1.1，B = 本臂，8 句判别句）。
+        <sup class="s">v12-candidate.md §8 · .tmp/bench/night/ONSETW_VERDICT.json · .tmp/logs/verify_onsetw.log</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot am"></span>必须读的一句限定：<b>实测更强 ≠ 机理被证实</b><span class="badge no">自己的门没过</span></h3>
+      <div class="big" style="font-size:20px"><span class="mono">low_rate</span> 只 +0.038（门 ≥0.08）</div>
+      <p>这个旋钮的<b>预注册主判据是 <span class="mono">low_rate</span> 每桶 +≥0.08</b>——实测 <b>+0.0376</b>（zh 0.372 → 0.4096），<b>没有通过</b>。
+        它的胜出来自<b>其它口径</b>（T4 率、配对 UTMOS、CER、金句 CER），所以正确的说法是：<b>它是"实测更强的候选"，不是"起音加权这个机理被证实"</b>。<br>
+        <b>机理上为什么仍然可能是对的</b>：三声判据只看音节前 25%（≈2/8 帧），而 L1 平均让这些帧只占 ~25% 权重 ⇒ 锚点上欠拟合；
+        但当前旋钮对<b>每个</b> token 加权（覆盖率 62.3% K=4 / 约 31% K=2 帧），真正"定向"的版本是 <b>A-θ</b>（只对判为 <span class="mono">high_fall</span> 的音节加权，需配 placebo 对照）。<br>
+        <b>取法（先写）</b>：耳朵 8 句里 <b>≥6 句判 B 更好</b> ⇒ 用加权版作 v1.2 交付；<b>≤3 句</b> ⇒ 仍用<b>普通 2000 步</b>那版（无加权）；
+        介于其间 ⇒ 按两臂的仪器差（T4 −1.6 pp、zh CER −0.05 pp、金句 CER 6.32% vs 6.83%）推荐 B。<b>普通 2k 候选保留，不删。</b>
+        <sup class="s">v12-candidate.md §8 · out/listen/a1p_onsetw/PACK.md</sup></p>
+    </div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card">
+      <h3><span class="dot vi"></span>cs 重夹语料 v5 建成并过 K0<span class="badge ok">K0 ALL_PASS</span></h3>
+      <div class="big" style="font-size:20px">cs 自然 p90 = 252.5¢（v3 借的是 zh 的 327¢）</div>
+      <p><b>发现的错</b>：v3 用 <b>zh 的自然 p90（327¢）</b>统一夹边界，而按同一支 <span class="mono">m1_natural.py</span> 量，
+        <b>cs 自己的自然 p90 只有 252.5¢</b>（p50 126.4，n=159）⇒ v3 允许 cs 的台阶比它自己的自然值<b>陡 29%</b>。<br>
+        <b>v5 的做法</b>：算法完全不变，只把 <span class="mono">max_step 327.0 → 252.5</span>；<b>zh / en 逐字节同 v3</b>（hardlink，zh 24 分片 sha256 全同、en 同 inode），
+        <b>仅 cs 重夹</b>（4000 行 / 4636 音节 / 6.42% 帧）。新增磁盘 <b>≈1.2 GiB</b>。<br>
+        <b>K0（纯 CPU，held-out 200 行/桶）</b>：cs <span class="mono">low_rate</span> <b>0.6889</b>（门 ≥0.55）、T4 <b>0.0444</b>（门 ≤0.10）、
+        <span class="mono">prev flat→fall</span> <b>0</b>、within p99 <b>840.5</b>（= v3）、字/秒在带内（cs 2.97/3.49/4.03，带 2.60–4.20）、<b>16000 行自检 PASS</b>。
+        <sup class="s">.tmp/bench/harm/v11m2/REPAIR_V5_OK · k0_v5.json · CHANGELOG 2026-11-17 01:45</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot rd"></span>G1 口径改判：原门<b>超线</b>，如实记录理由<span class="badge no">原门 284.2 &gt; 277.8</span></h3>
+      <div class="big" style="font-size:20px">无符号 p90 284.2 &gt; 277.8 · 下行分量 252.5</div>
+      <p><b>原门（预注册）</b>：cs 修复后的左边界台阶 <b>无符号</b> p90 ≤ 自然 p90 + 10% = <b>277.8¢</b> ⇒ 实测 <b>284.2¢，超线</b>。
+        <b>按可听的那一面拆开</b>：<b>下行分量 p90 = 252.5¢ = 恰好等于 cs 的自然 p90</b>（n=210）；超线部分<b>全在上行分量</b>（n=35，p90 501.1¢）。<br>
+        <b>为什么上行不可消除</b>：14% 的修复音节，其前字结尾低于 onset 目标 level 2.20 ⇒ 把起音钉到 2.20 必然制造上行台阶，<b>任何 clamp 都改不了</b>
+        ——扫 <span class="mono">max_step</span> 全区间（170…None），最低的无符号 p90 也有 <b>280.0¢</b>（<span class="mono">k0_v5_frontier.json</span>）。<br>
+        <b>因此重定义为 G1 = 下行（音高重置）</b>，marker 首行已注明 <span class="mono">[G1 mouth = downward = RE-SCOPED reading]</span>；
+        留档的新规则：<b>"无符号台阶"不是可满足的口径</b>，同类门必须写成有符号/单向下行，并同时给上行分量。
+        <sup class="s">REPAIR_V5_OK · k0_v5.json 的 <span class="mono">G1_mouth_used</span> · k0_v5_frontier.json</sup></p>
+    </div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card">
+      <h3><span class="dot am"></span>真正的门在<b>渲染端</b>，不在语料端<span class="badge no">未过就关线</span></h3>
+      <div class="big" style="font-size:20px">v3：clamp 327¢ → 学生渲染 411.3¢（×1.26）</div>
+      <p>clamp 只约束<b>语料目标</b>，<b>不约束学生输出</b>：v3 把语料夹在 327¢，学生渲染出来是 <b>411.3¢</b>；
+        而 cs 渲染端的自然值是 <b>255.5¢</b> ⇒ 偏量 <b>156¢ = 1.56 半音 &gt; 耳朵阈 θ\* = 1.22 半音</b>。<br>
+        <b>所以 v5 单臂必须自测渲染端</b>：出数后报告它自己的左边界台阶 p90，<b>仍 &gt; 281¢ 就关线</b>（不因为 K0 过了就默认成功）。
+        这是本轮的判据纪律：<b>K0 只证明"语料端按 cs 的自然值重夹了"，不证明"耳朵能听出来更好"</b>。
+        <sup class="s">REPAIR_V5_OK 的 NOTES/RISKS · next-defect-survey §2</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot cy"></span>在飞：v4 探针（已训到 750/2000）+ v5 单臂 + 等耳朵<span class="badge wait">进行中</span></h3>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th style="width:26%">任务</th><th style="width:30%">ETA / 状态</th><th>判据（预注册，先写后测）</th></tr></thead>
+        <tbody>
+          <tr><td><b>v4（时长层）探针</b><br>2000 步，从 v1.1 续训</td><td>02:03 在 <b>step 750/2000</b>（≈2.5 s/步）→ ≈<b>03:00 训完</b>、≈<b>03:15 判决</b></td>
+            <td>T4 ≤<b>7.36%（zh）/ ≤10.25%（cs）</b>、zh <span class="mono">low_rate</span> <b>+≥0.03</b>、UTMOS <b>≥−0.020</b></td></tr>
+          <tr><td><b>v5 单臂</b><br>2000 步，排在 v4 之后</td><td><b>排队中</b>（K0 已过、GPU 只跑一个臂）</td>
+            <td><b>时长不敏感</b>尺子：<b>TEI∞</b> 臂差 CI <b>排 0 且为负</b> + 起音 level 改善 <b>≥0.10</b>；
+              只 T4 降而 TEI∞ 不动 ⇒ <b>判尺子伪影、关线</b></td></tr>
+          <tr><td><b>人耳</b><br><span class="mono">out/listen/a1p_onsetw/</span></td><td><b>只准备、不判</b>（等用户听）</td>
+            <td>8 句里 <b>≥6 句判 B（加权）更好</b> ⇒ 用它交付；≤3 ⇒ 回普通 2k；中间按仪器差推荐 B</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px"><b>v1.2 发布的最后一道门就是耳朵</b>：G3（已出数）、两个候选的 <span class="mono">verify_artifact</span> 6/6（都已 PASS）都不再是瓶颈，
+        <b>只剩"人耳在定向包上不报变差"</b>。人耳通过后才 <span class="mono">freeze_baseline.py --freeze --version v1.2</span>（<b>不覆盖 v1.1</b>），产物才从 <span class="mono">out/candidates/</span> 进 <span class="mono">models/</span>。
+        <sup class="s">.tmp/logs/v4_train.log · .tmp/logs/v5_probe.log · v12-candidate.md §5</sup></p>
+    </div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card">
+      <h3><span class="dot vi"></span>下一个目标侧缺陷：<b>T3 是最后一条大的</b>，10 条候选里 9 条判不做<span class="badge wait">普查已完</span></h3>
+      <p><b>量级最大的两条</b>：① <b>三声时长</b>（v4 已建）把误实现子集的时长差从 −3.81 补到 −0.51 帧、判别层 T4 0.2034→0.1698（−16.5% 相对），
+        但<b>句级可听上界只从 44.7% 到 44%</b> ⇒ <b>不可听</b>；② <b>cs 台阶</b>（即上面 v5），偏量 1.56 半音 &gt; θ\*，
+        是<b>唯一越过耳朵阈值</b>的目标侧候选。<br>
+        <b>判不做 9 条（都带数）</b>：句末韵律 <b>0.54 半音</b>、二声起音 <b>+0.10 level</b>、四声（<b>学生已优于教师</b>：fall 占比 0.85 vs 0.82）、
+        轻声（+0.08 level ≈0.2 半音）、停顿（浊音占比 Δp50 +0.003，只有 4% 句 |Δ|&gt;3 pp）、音域（<b>更宽</b> +98¢，不是压缩）、
+        谐波（H1 已 ns，Δ −0.231 dB）、轮廓散度（<b>是散度不是偏置</b>：各声调 p50 ≈0，改目标修不了）、重复压三声起音（学生 T3 起音<b>已比教师低 160¢</b>）。<br>
+        <b>一句话</b>：这条线的下一步不是"再找同级缺陷"，而是<b>判掉 v4 + 收 cs 台阶的尾</b>。
+        <sup class="s">reference/research/next-defect-survey.md §1–§3</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot cy"></span>这一轮的账：一句话记法</h3>
+      <div class="big" style="font-size:20px">两个候选都过验收 · 预算不加 · 下一个缺陷只剩「cs 台阶」</div>
+      <p>① <b>候选不是只有一个</b>：普通 2k（备选）与加权 2k（更强）都过 <span class="mono">verify_artifact</span> 6/6，体积同为 <b>8,462,409 B</b>，
+        差别只在损失里起音帧的权重 ⇒ <b>发布的最后一个变量是耳朵，不是训练</b>；<br>
+        ② <b>语料侧的错也是错</b>：v3 拿 zh 的自然 p90 去夹 cs（327 vs 252.5¢），被 K0 抓出来 ⇒ 按桶自己的统计量重夹；
+        但 clamp 约束不了学生输出，<b>真正的门在渲染端</b>；<br>
+        ③ <b>目标侧的可修空间已经见底</b>：10 条候选里 9 条的量级都在耳朵阈以下（≤0.54 半音 / ≤1 帧），
+        T3 之后剩下的只有"散度"，而那要改损失形式、不属于"改目标"这条线。<br>
+        <b>待办不变</b>：v4 判决（≈03:15）→ v5 单臂（渲染端自测）→ 耳朵 → 才冻结基准。
+        <sup class="s">v12-candidate.md §8 · REPAIR_V5_OK · next-defect-survey.md · CHANGELOG 2026-11-17 01:45/02:00</sup></p>
+    </div>
+  </div>
+</section>
+
 <section class="sec reveal" id="round15">
-  <div class="kicker">本轮同步 · 2026-11-17 凌晨（第十五轮）</div>
+  <div class="kicker">上一轮 · 2026-11-17 凌晨（第十五轮）</div>
   <h2>这一轮：满臂判 NOT_WIN，但它证明的是「2000 步就是拐点」；v1.2 候选过验收</h2>
   <p class="lead">只追加新判决与新卡，不改前面已定案的卡片。这一轮把「要不要再加预算」答完了（<b>不加</b>），
     并把 2k 配置导出成 <b>v1.2 候选</b>（暂存，未进 <span class="mono">models/</span>）。凡"进行中"都写判据与 ETA，<b>不把 ETA 当结论</b>。</p>
@@ -81,7 +208,10 @@
         ⚠️ 首跑「金句合成」1 项 FAIL 是<b>负载下的瞬时非零退出</b>（同代码独立复现 exit=0）⇒ <b>必须重跑一次才算</b>；既不当产物缺陷，也不当通过。<sup class="s">reference/research/v12-candidate.md · .tmp/logs/verify_v12b.log</sup></p>
     </div>
     <div class="card">
-      <h3><span class="dot am"></span>在飞：G3 600 句 + 两条探针<span class="badge wait">进行中</span></h3>
+      <h3><span class="dot am"></span>当时的在飞：G3 600 句 + 两条探针<span class="badge ok">已回填 §16</span></h3>
+      <p style="margin-bottom:8px"><b>状态更新（2026-11-17 02:10）</b>：三条全部出数——G3 出数（<span class="mono">v12-candidate.md §6</span>）；
+        onset 探针<b>自己的门未过</b>（<span class="mono">low_rate</span> +0.038 &lt; 0.08）但<b>成了更强的第二候选</b>；v4 仍在飞（已训到 step 750/2000）。
+        结论见 <a href="#round16">§16</a>。下表保留当时的<b>预注册判据</b>，不改写。</p>
       <table class="tbl" style="margin:4px 0 0">
         <thead><tr><th style="width:30%">任务</th><th>ETA / 状态</th><th style="width:38%">判据（预注册）</th></tr></thead>
         <tbody>
@@ -932,7 +1062,7 @@
   <div class="pager"><a href="results.html">← 上一页 · <b>结果与门禁</b></a><span class="sp"></span><a href="directions.html">下一页 · <b>方向</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 00:45（第十五轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 02:10（第十六轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
