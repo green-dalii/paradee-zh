@@ -49,6 +49,16 @@
 - **0-GPU 后处理筛查 = NO-GO**（判决后预注册允许的下一步）：10 种"不用教师"的变换（滑动平均/中值/逐帧跳变限幅/半音量化/组合） × 3 桶 × 2 套曲线，无一通过 `Δcorr ≥ +0.05 且 ΔRMSE ≤ −50¢`（最好的 ma3 只有 **+0.014 / −3.5¢**）→ 缺口在**轮廓形状**本身，不是抖动。 旁证：把逐帧跳变限到 3 半音会让 corr 从 0.81 掉到 **0.52** ⇒ 预测曲线里有大量 >3 半音跳变，与"F0 损失用填充掩码而非浊音掩码"一致。 **这条线只剩"改 F0 目标/掩码重训"一个入口**（≈10 h，v1.2 量级，v1.1 不做）。
 - 证据 → [f0-contour-fidelity §7](reference/research/f0-contour-fidelity.md)；落盘 `out/reports/pf0_{v10,v11}.json`、`pf0_decomp_{v10,v11,v11_first4}.json`、`pf0_postproc.json`。
 
+### chore（v1.1 导出链空跑验证通过：int8 8.46 MB / G4 34 句 / G2P / RTF 全过，2026-11-16 10:05）
+- 用 **v1.1 的 stage1 解码器**（不是最终 GAN 解码器）把整条 M6 链空跑到 `models/_smoke_v11`（跑完已删，**没有任何东西上位**）：
+  int8 **8,462,409 B（8.46 MB，与 v1.0 同架构同尺寸）**、**G4 GOLDEN PASS（34 句 × 2 音色）**、
+  **G4 G2P 一致性 PASS**（zh/en/cs，vocab=171，OOV=0，最长 244 音素）、
+  **RTF 1T 36.2× / 2T 54.9×（带 GAN 训在跑，属下限）**——即导出链路对 zf_023 两半没有任何隐藏假设。
+- 交付用一条命令已就位：`.tmp/bench/v2/run_m6_v11.sh`（前置断言：无训练器在跑、checkpoint 存在、
+  `data/config_zh.json` 的 `voices` 与 checkpoint 的 voices 顺序**逐项一致**、目标目录**已存在就拒绝**（v1.x 交付不原地覆盖））
+  → `run_m6_export.sh`（staging + 体积/G4/G2P/RTF 门，全过才 swap）→ `verify_artifact.sh`（体积/G4/中文 CER/UTMOS/RTF）。
+- 注意：RTF 与 CER 必须在**空载**机器上测，脚本已用训练器存活检查拦住"边训边测"。
+
 ### feat（F0 目标探针就绪：`--f0-loss cents` / `--f0-weight` / `--train-only f0`，默认逐位不变，2026-11-16 10:05）
 - 判决与后处理筛查把 F0 线推到唯一入口"改文本端 F0 目标/掩码形式"，而那是 ≈10 h 的 v1.2 级改动。
   先给一个 **0.7 h** 的探针：只训 `predictor.F0/N`（**0.88M/4.23M**），目标改成**浊音帧上的音分 L1**（其余帧保留旧 Hz 项以继续监督清音），
