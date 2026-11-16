@@ -266,7 +266,7 @@ body.present #pnav{display:flex}
   <a href="#e2">E2 判决（相对判别 + R1 正则）</a>
   <a href="#p2">P2 判决（静音整形）</a>
   <a href="#harm">谐波缺口：终裁（轴关闭）</a>
-  <a href="#f0">F0 轮廓保真度</a>
+  <a href="#f0">F0 轮廓（已判 GAP）</a>
   <a href="#s1b">TiTL 拆账 → S1b</a>
 
   <div class="grp">方向</div>
@@ -277,7 +277,7 @@ body.present #pnav{display:flex}
   <a href="#terms">术语表</a>
   <a href="#takeaway">如果只记三件事</a>
 
-  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 09:30（夜链）</div>
+  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 10:00（夜链）</div>
 </nav>
 
 <button id="pmode" title="切换演示模式（一屏一节，←/→ 翻页；Esc 退出）">演示模式</button>
@@ -326,9 +326,9 @@ body.present #pnav{display:flex}
     <div class="s"><b>v1.0 已交付并冻结</b> · 8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>
       <span class="k2">不许原地覆盖；新候选一律同批对比</span></div>
     <div class="s cur"><b>v1.1 正在跑</b> · 主音色 zf_002 → zf_023 · 配置 <span class="mono">["af_heart","zf_023"]</span>
-      <span class="k2">v1.1 语料 ✅ · 文本端 ✅ · stage1 ✅（mel 0.70→0.57）· <b>GAN step ≈550/3000</b>（ETA ≈11:40）· <b>G3 手工接管</b></span></div>
+      <span class="k2">v1.1 语料 ✅ · 文本端 ✅ · stage1 ✅ · <b>GAN step ≈1000/3000</b>（3.5 s/步，ETA ≈11:50）· <b>G3 手工接管</b> · 验收臂已就绪</span></div>
     <div class="s"><b>今晚三个结论</b> · E2 <span class="pill close">CLOSE</span> · P2 <span class="pill nogo">NO-GO</span> · 谐波轴 <span class="pill close">CLOSE</span>
-      <span class="k2">下一个实验已定：S1b 谱损失 warm restart 20k（1.85 h）· 新待查线：F0 轮廓保真度（§19）</span></div>
+      <span class="k2">下一个实验已定：S1b 谱损失 warm restart 20k（1.85 h）· F0 轮廓线已判 <b>GAP</b>（后处理 NO-GO，§22）</span></div>
   </div>
 
   <p style="color:var(--ink3);font-size:13.5px;margin-top:18px">↓ 往下滚动；左侧章节可点击跳转。带虚线的词是术语，悬停有解释。</p>
@@ -1029,7 +1029,7 @@ body.present #pnav{display:flex}
     </tbody>
   </table>
 
-  <p class="hintline">状态提醒（2026-11-16 09:30）：看板是<b>训练曲线</b>（含 v1.0 链与夜间探针），v1.1 的文本端/stage1 已完成、GAN 在跑，
+  <p class="hintline">状态提醒（2026-11-16 10:00）：看板是<b>训练曲线</b>（含 v1.0 链与夜间探针），v1.1 的文本端/stage1 已完成、GAN 在跑，
     它们的曲线还没有解析进来；v1.1 的进度请看 <a href="#v11">§18 v1.1 进度看板</a>。标着「训练中」的 v3 是早前 +1 音色的文本端试水，
     快照停在 11-15 14:06，读数不要当成当前状态。</p>
 </section>
@@ -1207,15 +1207,15 @@ body.present #pnav{display:flex}
       <thead><tr><th style="width:22%">旧结论</th><th style="width:34%">坏在哪（仪器）</th><th>修好后的真实读数</th></tr></thead>
       <tbody>
         <tr><td><b>谐波对比度缺口</b></td><td>帧轴错位 <b>42.7 ms</b> + <b>跨音高比较</b></td>
-          <td>真实 <b>≤1 dB</b> 量级 → 谐波轴关闭 <sup class="s">§18</sup></td></tr>
-        <tr><td><b>F0 轮廓保真度差</b></td><td>估计器<b>倍频错误 10–20%</b>（<span class="mono">f0_track</span> 无倍频抑制）</td>
-          <td>corr <b>0.94–0.98</b>、RMSE <b>129–159 音分</b> <sup class="s">§19</sup></td></tr>
+          <td>真实 <b>≤1 dB</b> 量级 → 谐波轴关闭 <sup class="s">§21</sup></td></tr>
+        <tr><td><b>F0 轮廓保真度差</b></td><td>估计器<b>倍频错误 10–20%</b>、<b>80–91 音分噪声</b>（<span class="mono">f0_track</span> 无倍频抑制）</td>
+          <td>精确 F0：corr <b>0.74–0.86</b>、RMSE <b>235–351 音分</b> → <b>GAP（真缺口）</b> <sup class="s">§22</sup></td></tr>
         <tr><td><b>DTW 底噪 0.3077</b></td><td>底噪虚高 <b>2.6×</b></td>
           <td><b>0.124</b>（只在本栈内可比）<sup class="s">caveats §3</sup></td></tr>
       </tbody>
     </table>
     <div class="figcap"><b>在"看起来有缺口"的地方，先怀疑仪器再怀疑模型。</b>三条旧结论的共同形状：仪器偏置被当成模型缺陷，
-      而修好仪器后缺口要么消失、要么缩到门以下。<sup class="s">§18 / §19</sup></div>
+      而修好仪器后缺口要么消失、要么缩到门以下。<sup class="s">§21 / §22</sup></div>
   </div>
 
   <div class="cards c2">
@@ -1251,7 +1251,7 @@ body.present #pnav{display:flex}
 <!-- ============ 死路 ============ -->
 <section class="sec reveal" id="dead">
   <div class="kicker">15 · 负结果</div>
-  <h2>已封死的路：16 条「不要重做」清单 + 3 条操作教训</h2>
+  <h2>已封死的路：17 条「不要重做」清单 + 3 条操作教训</h2>
   <p class="lead">这些方向的共同点是：<b>都在噪声地板或负收益这一侧</b>，或者判据本身不合法。下面先展开四条最贵的（每条都写了预注册判据；其中第 ② 条是<b>撤回判例</b>：其实没跑，旧数字已删），
     再给一份完整的封死清单——<b>带状态标记</b>：哪条有实测、哪条只是"未跑 / 待复核"、哪条降级成了 UNKNOWN。
     能一眼看出"此路不通"，本身就是这个项目最贵的资产。</p>
@@ -1288,7 +1288,7 @@ body.present #pnav{display:flex}
     </div>
   </div>
 
-  <h3 style="font-size:17px;margin:34px 0 2px">完整封死清单：16 条「不要重做」</h3>
+  <h3 style="font-size:17px;margin:34px 0 2px">完整封死清单：17 条「不要重做」</h3>
   <p class="hintline" style="margin:6px 0 0">状态列决定这条结论有多硬：<span class="tag ok">有实测</span> 可以直接引；
     <span class="tag grey">未跑</span> 表示仓库里没有实验产物（含"旧判撤回"）；<span class="tag grey">UNKNOWN</span> 表示既不能证实也不能证伪。</p>
   <table class="tbl">
@@ -1296,16 +1296,16 @@ body.present #pnav{display:flex}
     <tbody>
       <tr><td><b>int8 量化 / QAT</b></td>
         <td class="n">Δ UTMOS zh −0.013 / en +0.002，测量地板 ±0.011；权重相对误差 1.1e−4 → 已到噪声地板；17 种配置最好一档只值 en +0.021</td>
-        <td><span class="tag ok">有实测</span></td><td>§12 ①</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§15 ①</td></tr>
       <tr><td><b>读音通道</b>（含学习式消歧器）</td>
         <td class="n">全语料折算上界仅 <b>0.15–0.18 pp</b>；<span class="mono">为</span> 一字占 98%，67% 的错音结构上够不着（无短语覆盖）</td>
-        <td><span class="tag ok">有实测</span></td><td>§12 ③</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§15 ③</td></tr>
       <tr><td><b>对抗延长</b>（3k→6k）</td>
         <td class="n">延长段 lr 1e-4→0（末 1000 步 ≤1.3e-5）→ <b>判据不合法</b>：「加预算无收益」曾被误读成饱和</td>
-        <td><span class="tag ok">有实测（调度审计）</span></td><td>§13</td></tr>
+        <td><span class="tag ok">有实测（调度审计）</span></td><td>§16</td></tr>
       <tr><td><b>峰值 lr 重热</b>（P-R0）</td>
         <td class="n">峰值 lr 2e-4 上 700 步：zh <b>+0.0218</b> / en +0.0116 / cs −0.0027；400 步内饱和 → 可动上限 <b>≈0.02 &lt; G-C 的 0.05</b></td>
-        <td><span class="tag ok">有实测</span></td><td>§13</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§16</td></tr>
       <tr><td><b>相位损失</b></td>
         <td class="n">无法证实也无法证伪 → 降级为 <b>UNKNOWN</b>；在裁决前不占预算、不作依据</td>
         <td><span class="tag grey">UNKNOWN</span></td><td>—</td></tr>
@@ -1314,35 +1314,39 @@ body.present #pnav{display:flex}
         <td><span class="tag grey">历史结论</span></td><td>—</td></tr>
       <tr><td><b>flat 损失</b>（高带平坦度）</td>
         <td class="n">0.3109 / 0.3107 / 0.3107 在 GAN 1k/2k/3k 一个数都没动；<span class="mono">--flat-weight 8</span> 训 400 步，训练目标值本身仍 0.1940</td>
-        <td><span class="tag ok">有实测</span></td><td>§12 ④</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§15 ④</td></tr>
       <tr><td><b>接缝统计正则</b>（旧 P3）</td>
         <td class="n"><b>未跑</b>；原判系 <b>R1 半调换读数误植</b>（旧数字已从本页删除，不作依据）</td>
-        <td><span class="tag grey">未跑</span></td><td>§12 ②</td></tr>
+        <td><span class="tag grey">未跑</span></td><td>§15 ②</td></tr>
       <tr><td><b>只训 style 行换音色</b></td>
         <td class="n">CAM++ <b>0.7535</b> vs 硬门 <b>0.90</b>（锚 0.9495，n=200）→ 只换行不改网络的捷径已否证</td>
-        <td><span class="tag ok">有实测</span></td><td>§15</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§18</td></tr>
       <tr><td><b>解码器适配学生特征</b>（stage3 / R2）</td>
         <td class="n">DTW 1.0748→1.0982、UTMOS(en) 4.1975（门 4.20）、cs CER +1.16 pp；stage3 与 R2 两次独立 REJECT</td>
-        <td><span class="tag ok">有实测</span></td><td>§12 末</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§15 末</td></tr>
       <tr><td><b>P2 静音整形</b></td>
         <td class="n">段落时长 −8.7%，但配对 UTMOS <b>−0.0398</b>（zh −0.0606 / en −0.0107 / cs −0.0481；511/600 变差；地板 ±0.011）</td>
-        <td><span class="tag ok">有实测</span></td><td>§17</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§20</td></tr>
       <tr><td><b>判据器改动</b>（E2 相对判别 + R1 正则）</td>
         <td class="n">G-C FAIL、G-B 护栏 FAIL → <span class="pill close">CLOSE</span>；<b>不得再叠判别器改动</b></td>
-        <td><span class="tag ok">有实测</span></td><td>§16</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§19</td></tr>
       <tr><td><b>解码器通道加宽</b>（G 80→160）</td>
         <td class="n">实测 <b>+21.5% decoder FLOP</b> → NO-GO：加宽换不来可测增益，还吃体积与 RTF</td>
-        <td><span class="tag ok">有实测</span></td><td>§18</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§21（另见 §25）</td></tr>
       <tr><td><b>谐波轴 / 谐波加权</b><br>（<span class="mono">--harm-weight</span>）</td>
         <td class="n">终裁：两边归因都错（帧起点 42.7 ms vs 跨音高比较）；各用自己音高后 en +0.002 / zh −0.025 / cs −0.028，
           <b>≤1 dB 无可买头寸</b> → 谐波轴关闭；<span class="mono">--harm-weight</span> 建议退回 0（与 UTMOS 相关 +0.19 但方向相反）</td>
-        <td><span class="tag ok">有实测</span></td><td>§18</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§21</td></tr>
       <tr><td><b>TiTL「片段级」重渲染口径</b></td>
         <td class="n">20 句自检即否证该口径的前提（片段级重渲染不成立）→ 只保留"整句重渲染再裁"的池子，片段级不再做</td>
-        <td><span class="tag ok">有实测</span></td><td>§19 / AGENTS §8.1</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§23 / AGENTS §8.1</td></tr>
+      <tr><td><b>F0 轮廓 · 推理期后处理</b></td>
+        <td class="n">10 种"不用教师"的变换（ma / med / clip / quant / 组合）× 3 桶 × 2 套曲线：<b>无一通过</b> Δcorr ≥+0.05 且 ΔRMSE ≤−50¢（最好 ma3 <b>+0.014 / −3.5¢</b>）；
+          clip3 让 corr <b>0.81→0.52</b> ⇒ 缺口在轮廓形状（>3 半音跳变），不是抖动 → 后处理救不了，只剩"改 F0 目标/掩码重训"</td>
+        <td><span class="tag ok">有实测</span></td><td>§22</td></tr>
       <tr><td><b>training-side 加宽 head / trunk</b></td>
         <td class="n">FLOP <b>+11–12%</b>，而 2T 实时倍率只剩 <b>≈11%</b> 余量 → 加宽换不来可测增益，还吃掉性能门余量</td>
-        <td><span class="tag ok">有实测</span></td><td>§21</td></tr>
+        <td><span class="tag ok">有实测</span></td><td>§25</td></tr>
     </tbody>
   </table>
 
@@ -1463,7 +1467,7 @@ body.present #pnav{display:flex}
       <h4>守卫生效：<span class="mono">G0b(zh) FAIL: voice row mismatch</span></h4>
       <p><span class="mono">data/teacher/zh_zf_023</span> 残留 3 音色实验的 <b>6 个 <span class="mono">voice=2</span> 旧分片</b>，
         而归并是<b>追加式</b>（<span class="mono">shard_{have+k}</span>）→ 30 片里混进 6 片 row=2。
-        修复：旧目录改名移开保留证据（<span class="mono">_voice3_{zh,cs}_zf_023</span>）→ 按行内 voice 重拆 <b>24 / 8 片</b> → <b>三个 G0b 全过</b>（见 §15 守卫卡）。</p></li>
+        修复：旧目录改名移开保留证据（<span class="mono">_voice3_{zh,cs}_zf_023</span>）→ 按行内 voice 重拆 <b>24 / 8 片</b> → <b>三个 G0b 全过</b>（见 §18 守卫卡）。</p></li>
     <li><div class="t">11-16 05:07</div>
       <h4>文本端 step 5,150 / 8,000（64.4%，loss 0.3113）</h4>
       <p>剩 2,850 步 × 2.25 s ≈ 1.78 h；训练内 <span class="mono">EVAL</span>（8 句、不作结论）step 2000 0.7806 → step 4000 0.7081。</p></li>
@@ -1478,25 +1482,34 @@ body.present #pnav{display:flex}
     <li><div class="t">11-16 09:24</div>
       <h4>GAN 3k 进行中：step ≈550 / 3,000（3.35 s/步）</h4>
       <p>剩余 2,450 步 × 3.35 s ≈ 2.28 h → 预计 <b>≈11:40</b> 结束；产物将落 <span class="mono">checkpoints/vh_zh_en_zf023_gan/last.pt</span>。</p></li>
-    <li class="now"><div class="t">11-16 09:30 · 现在</div>
+    <li><div class="t">11-16 09:30</div>
       <h4>GAN 在跑；<b>主链已死</b> → G3 改<b>手工接管</b></h4>
       <p><span class="mono">run_v11_chain.sh</span> 在 GAN 阶段 <b>ABORT</b>：证据语料目录放在 <span class="mono">data/teacher/</span> 下被训练数据 glob 命中，
         报 <span class="mono">must be named &lt;bucket&gt;_&lt;voice&gt;</span> → 之后的 G3 <b>不会自动跑</b>。
-        接管脚本 <span class="mono">.tmp/bench/v2/run_g3_v11.sh</span>（见 §15 卡）。</p></li>
-    <li class="next"><div class="t">≈11:40（ETA）· 手工接管</div>
+        接管脚本 <span class="mono">.tmp/bench/v2/run_g3_v11.sh</span>（见 §18 卡）。</p></li>
+    <li><div class="t">≈09:45（F0 线判决；精确时刻未在快照内）</div>
+      <h4>F0 轮廓线判 <b>GAP</b>；推理期后处理 <b>NO-GO</b></h4>
+      <p>精确 F0 仪器（`--f0-only`，600 对 ≈2 min CPU）重判：出厂路径 corr 0.808/0.736/0.859、RMSE 273/351/235¢，
+        chance 0.04–0.17 → 真缺口，主源 F0 头；10 种后处理无一达标 → 只剩"改 F0 目标/掩码重训"（v1.2 量级，v1.1 不做）。见 §22。</p></li>
+    <li class="now"><div class="t">11-16 10:00 · 现在</div>
+      <h4>GAN step ≈1,000 / 3,000（33.3%，3.5 s/步）→ ETA ≈11:50</h4>
+      <p>剩 2,000 步 × 3.5 s ≈ 1.94 h。同时 <b>v1.1 验收臂已就绪</b>（<span class="mono">run_v11_accept.sh</span> + <span class="mono">ab_pack.py</span>，
+        R1 CAM++≥0.90 / R2 配对 UTMOS ≥−0.010 / R3 CER ≤+0.30 pp，见 §18）。</p></li>
+    <li class="next"><div class="t">≈11:50（ETA）· 手工接管</div>
       <h4>G3：200 句/桶（启用 P-F0-a，期望 600 个 npz）→ <span class="mono">eval_report --gate G3</span></h4>
-      <p>三桶 CER / UTMOS / 混读 / 声调 + 试听包；<b>这一步不由链触发</b>。v1.1 若过门则交付，<b>v1.0 仍然原样保留</b>；之后进 S1b。</p></li>
+      <p>三桶 CER / UTMOS / 混读 / 声调 + 试听包；<b>这一步不由链触发</b>。过 R1+R2+R3 → <span class="mono">DELIVER_CANDIDATE</span>，
+        否则 <span class="mono">HOLD</span>；v1.0 仍然原样保留；之后进 S1b。</p></li>
   </ol>
 
   <div class="cards c4" style="margin-top:12px">
     <div class="card"><h3><span class="dot rd"></span>同一夜的判决 ①</h3>
-      <p><b>E2 相对判别 + R1 正则 = CLOSE</b><br>G-C FAIL、G-B 护栏 FAIL → 关线，不得再叠判别器改动。<sup class="s">§16</sup></p></div>
+      <p><b>E2 相对判别 + R1 正则 = CLOSE</b><br>G-C FAIL、G-B 护栏 FAIL → 关线，不得再叠判别器改动。<sup class="s">§19</sup></p></div>
     <div class="card"><h3><span class="dot rd"></span>同一夜的判决 ②</h3>
-      <p><b>P2 静音整形 = NO-GO</b><br>时长 −8.7% 换来 UTMOS −0.0398（511/600 变差）。<sup class="s">§17</sup></p></div>
+      <p><b>P2 静音整形 = NO-GO</b><br>时长 −8.7% 换来 UTMOS −0.0398（511/600 变差）。<sup class="s">§20</sup></p></div>
     <div class="card"><h3><span class="dot am"></span>同一夜的终裁</h3>
-      <p><b>谐波轴 = CLOSE（≤1 dB）</b><br>两边归因都错（帧起点 / 跨音高比较）→ 无可买头寸；接棒的新线是 F0 轮廓。<sup class="s">§18 / §19</sup></p></div>
+      <p><b>谐波轴 = CLOSE（≤1 dB）</b><br>两边归因都错（帧起点 / 跨音高比较）→ 无可买头寸；接棒的 F0 轮廓已判 <b>GAP</b>（§22）。<sup class="s">§21 / §22</sup></p></div>
     <div class="card"><h3><span class="dot cy"></span>同一夜的下一注</h3>
-      <p><b>S1b 谱损失 warm restart 20k</b><br>TiTL 的 +0.096 拆完只剩"预算"两项 → 补谱步。1.85 h。<sup class="s">§20</sup></p></div>
+      <p><b>S1b 谱损失 warm restart 20k</b><br>TiTL 的 +0.096 拆完只剩"预算"两项 → 补谱步。1.85 h。<sup class="s">§23</sup></p></div>
   </div>
 
   <div class="cards c2" style="margin-top:14px">
@@ -1532,12 +1545,13 @@ body.present #pnav{display:flex}
 <!-- ============ v1.1 进度看板 ============ -->
 <section class="sec reveal" id="v11">
   <div class="kicker">18 · 进行中</div>
-  <h2>v1.1 进度看板：语料 ✅ · 文本端 ✅ · stage1 ✅，GAN 跑到 ≈550/3000</h2>
+  <h2>v1.1 进度看板：语料 ✅ · 文本端 ✅ · stage1 ✅，GAN 跑到 ≈1000/3000</h2>
   <p class="lead">v1.0 已交付并冻结（8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>），
     v1.1 在它旁边另起一条链。<b>阶段 1/5 语料已结束</b>（zh 12,000 行 / cs 4,000 行，en 沿用 v1.0，三桶 G0b 全过），
     <b>阶段 2/5 文本端已完成</b>：step 8,000 收尾 loss <b>0.2977</b>、步时 2.27 s、总耗时 <b>≈5.05 h</b>（01:53 → 06:56），
     <span class="mono">STYLE_GRAD</span> 两行都非零。<b>阶段 3/5 stage1 已完成</b>（20,000 步，mel <b>0.70→0.57</b>），
-    现在在<b>阶段 4/5 GAN</b>（step ≈550 / 3,000，3.35 s/步，ETA ≈11:40）；G3 因主链 ABORT 改<b>手工接管</b>。</p>
+    现在在<b>阶段 4/5 GAN</b>（step <b>≈1,000 / 3,000</b>，<b>3.5 s/步</b>，ETA <b>≈11:50</b>）；G3 因主链 ABORT 改<b>手工接管</b>，
+    验收臂已就绪（见下）。</p>
 
   <div class="dash">
     <div class="prow">
@@ -1557,17 +1571,17 @@ body.present #pnav{display:flex}
       <div class="prog"><i class="ok" style="width:100%"></i></div>
     </div>
     <div class="prow">
-      <div class="pl"><span>阶段 4/5 · 解码器 <b>GAN 3k</b>（进行中，3.35 s/步）</span>
-        <span class="v">step ≈550 / 3,000 · 18.3% · ETA ≈11:40</span></div>
-      <div class="prog"><i class="am" style="width:18.3%"></i></div>
+      <div class="pl"><span>阶段 4/5 · 解码器 <b>GAN 3k</b>（进行中，3.5 s/步）</span>
+        <span class="v">step ≈1,000 / 3,000 · 33.3% · ETA ≈11:50</span></div>
+      <div class="prog"><i class="am" style="width:33.3%"></i></div>
     </div>
     <div class="prow">
       <div class="pl"><span>阶段 5/5 · <b>G3</b> 三桶评测 —— <b>手工接管</b>（主链已死，不自动跑）</span>
         <span class="v">200 句/桶 · 期望 600 个 npz · <span class="mono">--gate G3</span></span></div>
       <div class="prog unk"></div>
     </div>
-<p class="hintline" style="margin:20px 0 0">阶段 1–4 是<b>链</b>（自动接续）；阶段 5 起是<b>手工接管</b>——斜纹条 = 不由链驱动，靠人跑脚本。ETA 为 <b>09:30</b> 快照。</p>
-    <p class="hintline" id="v11note">看板数据 = 2026-11-16 09:30 的快照。GAN 剩 2,450 步 × 3.35 s ≈ <b>2.28 h</b> → <b>ETA ≈11:40</b>。
+<p class="hintline" style="margin:20px 0 0">阶段 1–4 是<b>链</b>（自动接续）；阶段 5 起是<b>手工接管</b>——斜纹条 = 不由链驱动，靠人跑脚本。ETA 为 <b>10:00</b> 快照。</p>
+    <p class="hintline" id="v11note">看板数据 = 2026-11-16 10:00 的快照。GAN 剩 2,000 步 × 3.5 s ≈ <b>1.94 h</b> → <b>ETA ≈11:50</b>。
       产物：文本端 <span class="mono">checkpoints/text_s+mlp_zh_en_zf023/last.pt</span>、stage1 <span class="mono">checkpoints/vh_zh_en_zf023/last.pt</span>、
       GAN <span class="mono">checkpoints/vh_zh_en_zf023_gan/last.pt</span>。⚠️ 主链在 GAN 阶段 <span class="mono">ABORT</span>，G3 不会自动跑，需手工接管（见下卡）。</p>
   </div>
@@ -1626,7 +1640,7 @@ body.present #pnav{display:flex}
       <p><b>修复</b>：把旧目录整体<b>改名移开保留证据</b>（<span class="mono">data/teacher/_voice3_{zh,cs}_zf_023</span>）→ 按行内
         <span class="mono">voice</span> 字段重拆出 <b>24 / 8 片</b> → <b>三个 G0b 全过</b>。</p>
       <p><b>为什么单独写出来</b>：这是「<b>宁可吵，也不静默训错行</b>」守卫的<b>正确工作</b>。没有这道门，就会拿 <b>2 号音色</b>的旧语料
-        去训练 <b>1 号音色</b>的行——不报错、听不出来，只会让 v1.1 静默变成"换音色失败"。代价只有 1 分钟。<sup class="s">§12 操作教训</sup></p>
+        去训练 <b>1 号音色</b>的行——不报错、听不出来，只会让 v1.1 静默变成"换音色失败"。代价只有 1 分钟。<sup class="s">§15 操作教训</sup></p>
     </div>
     <div class="card" style="border-color:var(--brick);background:#fbf1ee">
       <h3><span class="dot rd"></span>主链已死 → G3 改为<b>手工接管</b>（不是链的一部分）</h3>
@@ -1634,8 +1648,37 @@ body.present #pnav{display:flex}
         被训练数据的 glob 命中，报 <span class="mono">must be named &lt;bucket&gt;_&lt;voice&gt;</span>。后果：<b>GAN 之后的 G3 不会自动跑</b>。</p>
       <p><b>接管脚本</b> <span class="mono">.tmp/bench/v2/run_g3_v11.sh</span>：checkpoint 审计 → <span class="mono">make_eval_set</span> 200 句/桶
         （<b>启用 P-F0-a</b> 精确 F0 npz）→ 期望 <b>600 个 npz</b> → <span class="mono">eval_report --gate G3</span>。
-        所以看板上的阶段 5/5 画成<b>斜纹条</b>：它靠人跑，不靠链点火。</p>
+        看板上的阶段 5/5 因此画成<b>斜纹条</b>：它靠人跑，不靠链点火。</p>
+      <p><b>接管前离线预检</b>：<b>PASS 11 / RISK 8 / FAIL 5</b>，已修 <b>5 处</b>"会把崩溃 / FAIL / 半成品读成成功"的缺陷；
+        最硬的一条是 <span class="mono">run_s1b_eval.sh</span> 把 checkpoint 里的 <span class="mono">voices</span>（逗号<b>字符串</b>）当列表<b>逐字符迭代</b>
+        → 审计永远 abort、评测根本起不来。修完后 <span class="mono">run_g3_v11.sh</span> 会断言：
+        文本端 step <b>8000</b> / GAN step <b>3000</b> / <span class="mono">voices</span> 逐字一致 / <span class="mono">f0/*.npz</span> 必须 <b>=600</b> /
+        抓 <span class="mono">report.md</span> 末行判决 / 状态文件写<b>判决</b>（不写 <span class="mono">done</span>）。</p>
     </div>
+  </div>
+
+  <h3 style="font-size:17px;margin:36px 0 2px">v1.1 验收臂（已就绪，GAN 完就可用）</h3>
+  <p class="hintline" style="margin:6px 0 0"><span class="mono">.tmp/bench/v2/run_v11_accept.sh</span> + <span class="mono">ab_pack.py</span>：
+    三条客观 HARD 门 + G3 门表只报不判 + 人耳盲测做最终判据。</p>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card"><h3><span class="dot ok"></span>R1 · CAM++ ≥ 0.90（HARD）</h3>
+      <p>学生 vs <b>自己</b>的教师参考音色，<b>zh ≥ 0.90</b>。锚：v1.0 对 zf_002 = <b>0.9495</b>（<span class="mono">out/eval/g2/spk.json</span>，n=200）。
+        低于 0.90 就不算"换音色成功"，后面不用看。</p></div>
+    <div class="card"><h3><span class="dot ok"></span>R2 · 配对 UTMOS ≥ −0.010（HARD）</h3>
+      <p>与 v1.0 做<b>逐句配对</b>，<b>每桶</b>（zh / en / cs）都 ≥ <b>−0.010</b>。选 0.010 是因为 UTMOS <b>均值地板 ±0.011</b>——
+        门就卡在"能分辨"的边上，不允许"感觉差不多"。</p></div>
+    <div class="card"><h3><span class="dot ok"></span>R3 · 配对中文 CER ≤ +0.30 pp（HARD）</h3>
+      <p>与 v1.0 配对的中文 CER 劣化不超过 <b>+0.30 pp</b>（= 100 句分辨率）。它和 R2 一起守住"换音色不换能力"。</p></div>
+    <div class="card"><h3><span class="dot dd"></span>R4 · G3 门表：只报不判</h3>
+      <p>G3 自己的门<b>不作为 v1.1 判据</b>：v1.0 本身就 FAIL（<b>cer_zh 8.83% &gt; 8%</b>、<b>tone 8.6% &gt; 3%</b>）。
+        所以 R4 只把门表印出来当背景，<b>不参与判决</b>。</p></div>
+    <div class="card"><h3><span class="dot vi"></span>R5 · 人耳盲测（最终判据）</h3>
+      <p><span class="mono">ab_pack.py</span> 出同文本 A/B：<b>同一噪声种子</b>，每条 = <b>[系统1] 0.35 s 静音 [系统2]</b>，顺序<b>随机</b>，
+        映射写 <span class="mono">key.json</span>（<b>最后才看</b>）；<b>每桶 6 句 + 每桶一个 montage</b>。听感是"最后一道门"，不是"顺带听一耳朵"。</p></div>
+    <div class="card" style="border-color:var(--olive)"><h3><span class="dot ok"></span>判定规则</h3>
+      <p><b>R1 + R2 + R3 全过</b> = <span class="mono">DELIVER_CANDIDATE</span>（可进交付流程）；否则 <span class="mono">HOLD</span>。
+        状态文件只写<b>判决</b>，<b>不写 <span class="mono">done</span></b>——"跑完了"与"通过了"是两件事。</p></div>
   </div>
 
   <p class="hintline">⚠️ 本页<b>不</b>回答"zf_023 听感是否最终更好"（那要人耳 A/B），也不回答"6–8 个音色能不能保质量"（三行与八行不是一件事）。</p>
@@ -1663,7 +1706,7 @@ body.present #pnav{display:flex}
     </tbody>
   </table>
   <p class="hintline">⚠️ 旧版这里的 <span class="mono">harm |gap|</span> 绝对值（0.1159 → 0.1157）<b>已作废</b>：
-    谐波轴按"各自音高"重测后改写（§18），那组数字不再作为 E2 的判据。</p>
+    谐波轴按"各自音高"重测后改写（§21），那组数字不再作为 E2 的判据。</p>
 
   <div class="nums" style="margin-top:8px">
     <div class="num cy"><div class="v">+0.0205</div><div class="l">三桶里最大的增益（en，<b>不到 G-C 的 0.05 的一半</b>）</div><div class="s">G-C 要求 ≥ +0.05</div></div>
@@ -1677,7 +1720,7 @@ body.present #pnav{display:flex}
       <p>这是一次<b>同批成对</b>的结构改动：增益最大处（en +0.0205）都不够 G-C 的一半，同时两个桶的 CER 越护栏。
         继续叠判别器改动 = 在已经破 G-B 的方向上追加变量，学不到因果。<sup class="s">ROADMAP 停止规则</sup></p></div>
     <div class="card"><h3><span class="dot dd"></span>它留下的正资产</h3>
-      <p>「改判别目标 ⇒ CER 先破护栏」这条被记进负结果表（§12 第 12 行）：以后任何"换判别器/加判别项"的提案，
+      <p>「改判别目标 ⇒ CER 先破护栏」这条被记进负结果表（§15 第 12 行）：以后任何"换判别器/加判别项"的提案，
         先回答"凭什么不重演 E2"。</p></div>
   </div>
 </section>
@@ -1711,7 +1754,7 @@ body.present #pnav{display:flex}
         3.6 倍地板 + 85.2% 同向，说明<b>在 UTMOS 这个尺子上</b>静音段不是"无信息"——它影响了对停顿/气息的判断。</p></div>
     <div class="card"><h3><span class="dot cy"></span>还剩下的选择</h3>
       <p>真要治"死气"，只能动<b>生成分布</b>（损失/数据），而不是事后裁切；那属于解码器侧预算，
-        优先级低于 S1b。<sup class="s">§20</sup></p></div>
+        优先级低于 S1b。<sup class="s">§23</sup></p></div>
   </div>
 </section>
 
@@ -1753,7 +1796,7 @@ body.present #pnav{display:flex}
       </tbody>
     </table>
     <div class="figcap">旧的 <span class="mono">harm |gap|</span> 绝对值（0.1159 → 0.1157 那组）<b>已作废</b>——它建立在跨音高比较上；
-      正确口径下三桶都 ≤1 dB。<sup class="s">§16 口径随之更正</sup></div>
+      正确口径下三桶都 ≤1 dB。<sup class="s">§19 口径随之更正</sup></div>
   </div>
 
   <div class="cards c3" style="margin-top:16px">
@@ -1763,93 +1806,86 @@ body.present #pnav{display:flex}
       <p>修好口径后它与 UTMOS 的相关是 <b>+0.19</b>，但<b>方向相反</b>——继续拿它当损失项等于朝反方向推。建议默认 0（保留开关，不再作旋钮）。</p></div>
     <div class="card"><h3><span class="dot dd"></span>顺带封死：G 80→160</h3>
       <p>解码器通道 80→160：实测 <b>+21.5% decoder FLOP</b>，没换来可测增益 → <span class="pill nogo">NO-GO</span>。
-        别用"加宽就能补谐波"复活它。<sup class="s">§12 第 13 行</sup></p></div>
+        别用"加宽就能补谐波"复活它。<sup class="s">§15 第 13 行</sup></p></div>
   </div>
 
   <div class="cards c2" style="margin-top:16px">
     <div class="card" style="border-color:var(--blue)">
       <h3><span class="dot cy"></span>接棒的新线：F0 轮廓保真度</h3>
       <p>谐波轴关掉后，频谱侧剩下唯一还没解释的线索是 F0 的<b>轮廓形状</b>（不是谐波包络）。
-        它已经独立成节：第一轮"吓人"的读数有一半是<b>仪器的倍频错误</b>造成的，修好后缺口大幅缩水。<sup class="s">§19</sup></p>
+        它已经独立成节：第一轮"吓人"的读数有一半是<b>仪器的倍频错误</b>造成的，修好后缺口大幅缩水。<sup class="s">§22</sup></p>
     </div>
     <div class="card">
       <h3><span class="dot dd"></span>所以谐波这一节的收尾是</h3>
-      <p>「看起来有缺口 → 先怀疑仪器」：谐波轴在这条教训上关掉了；同一条教训又救回了 F0 轮廓线（读数从 0.53–0.72 抬到 0.94–0.98）。<sup class="s">§10 仪器总账</sup></p>
+      <p>「看起来有缺口 → 先怀疑仪器」：谐波轴在这条教训上关掉了；F0 轮廓线用精确仪器重判后是<b>真缺口（GAP）</b>——
+        仪器修完缺口没消失，只从"τ 级噪声"变成"F0 头的问题"，后处理也救不了。<sup class="s">§13 仪器总账 / §22</sup></p>
     </div>
   </div>
 </section>
 
 <!-- ============ F0 轮廓 ============ -->
 <section class="sec reveal" id="f0">
-  <div class="kicker">22 · 待查线</div>
-  <h2>F0 轮廓保真度：仪器错了一半，缺口跟着缩水</h2>
-  <p class="lead">谐波轴关闭后接棒的新线。第一轮读数很吓人（corr 0.53–0.72、RMSE 428–439 音分），但换成<b>八度校正后的真 F0</b>，
-    读数变成 corr 0.939–0.975、RMSE 129–159 音分——<b>缺口的绝大部分来自仪器的倍频错误</b>。
-    结论：<b>线未关，但先不开训练口</b>（预计 ≈65% 概率可直接判 PASS / 关线）。</p>
+  <div class="kicker">22 · 已判 GAP</div>
+  <h2>F0 轮廓保真度：缺口是真的（GAP），但后处理救不了</h2>
+  <p class="lead">这条线已经<b>判完</b>。用<b>精确 F0 曲线</b>（不用估计器）重判后，缺口<b>依然存在</b>：
+    出厂路径 corr <b>0.808 / 0.736 / 0.859</b>（en / zh / cs）、音分 RMSE <b>273 / 351 / 235¢</b>；主源是 <b>F0 头</b>（时长只吃 ~0.07 corr）。
+    而"不训练、只做推理期后处理"的 10 种变换<b>无一达标</b> → <span class="pill nogo">NO-GO</span>。
+    只剩"<b>改 F0 目标 / 掩码重训</b>"一个入口（≈10 h，v1.2 量级，<b>v1.1 不做</b>）。</p>
 
-  <div class="nums n3" style="margin-top:22px">
-    <div class="num cy"><div class="v">27–34<small> 音分</small></div><div class="l">中位 F0 差（三桶区间）</div><div class="s">不是整体偏移</div></div>
-    <div class="num am"><div class="v">146–244<small> 音分</small></div><div class="l">逐帧轮廓差（初测，估计器 F0）</div><div class="s">≈2 个半音</div></div>
-    <div class="num vi"><div class="v">0.23–0.37</div><div class="l">轮廓相关（初测，估计器 F0）</div><div class="s">八度校正后升到 0.94–0.98</div></div>
+  <div class="cards c3" style="margin-top:20px">
+    <div class="card"><h3><span class="dot ok"></span>仪器：0-GPU 也能判</h3>
+      <p><span class="mono">make_eval_set.py --f0-only</span> 只落精确 F0 曲线（<b>不加载解码器、不合成音频</b>）→ <b>600 对 ≈2 min CPU</b>，
+        判决不再排 GPU 队。三件套：判定 <span class="mono">.tmp/bench/f0/pf0_analyze.py</span>、归因 <span class="mono">pf0_decomp.py</span>、
+        筛查 <span class="mono">pf0_postproc.py</span>。</p></div>
+    <div class="card"><h3><span class="dot ok"></span>仪器校验：与训练落盘逐位一致</h3>
+      <p>同 4 行 B 臂的 Hz RMSE = zh <b>10.04</b> / en <b>15.74</b> / cs <b>14.80</b>，与 <span class="mono">train_text</span> 的
+        <span class="mono">EVAL step 8000</span> 落盘值<b>逐位一致</b>；n=200 = <b>12.76 / 17.36 / 12.63 Hz</b>
+        （正是 <span class="mono">measurement-caveats</span> 的 f0_rmse 常数）→ 仪器不是"又换了一把尺子"。</p></div>
+    <div class="card"><h3><span class="dot am"></span>判据：预注册没改</h3>
+      <p>关线 = corr <b>≥0.95</b> 且 RMSE <b>≤120¢</b>；有缺口 = corr <b>&lt;0.85</b> 或 RMSE <b>&gt;200¢</b>；
+        <b>禁止用估出来的 F0 判</b>。三条都在开跑前写死，本轮只是把数据填进预注册的框里。</p></div>
   </div>
 
   <div class="fig">
-    <div class="ttl">同一批 600 对：仪器一换，结论就翻</div>
+    <div class="ttl">判决：出厂路径 / 用语料时长去掉时长误差 / 换句 chance</div>
     <table class="tbl" style="margin:4px 0 0">
-      <thead><tr><th style="width:34%">口径</th><th>corr en</th><th>corr zh</th><th>corr cs</th><th>RMSE（音分）</th></tr></thead>
+      <thead><tr><th style="width:30%">口径</th><th>corr en</th><th>corr zh</th><th>corr cs</th><th>RMSE（音分）</th></tr></thead>
       <tbody>
-        <tr><td><b>第一轮</b>：自己估 F0 + MFCC-DTW（600 对）</td>
-          <td class="v">0.533</td><td class="v">0.692</td><td class="v">0.719</td><td class="v">428–439</td></tr>
-        <tr><td><b>八度校正后</b>（真 F0）</td>
-          <td class="v up">0.939</td><td class="v up">0.972</td><td class="v up">0.975</td><td class="v up">159 / 136 / 129</td></tr>
-        <tr><td><b>参照：chance</b>（教师 vs 教师，不同句）</td>
-          <td class="n" colspan="3">0.117–0.259</td><td class="n">—</td></tr>
-        <tr><td><b>参照：仪器上界</b></td><td class="n" colspan="3">0.71–0.73</td><td class="n">—</td></tr>
+        <tr><td><b>出厂路径</b></td><td class="v">0.808</td><td class="v">0.736</td><td class="v">0.859</td><td class="v">273 / 351 / 235</td></tr>
+        <tr><td><b>用语料时长</b>（去掉时长误差）</td><td class="v up">0.901</td><td class="v up">0.808</td><td class="v up">0.908</td><td class="v up">195 / 306 / 193</td></tr>
+        <tr><td><b>换句 chance</b></td><td class="n" colspan="3">0.04–0.17</td><td class="n">—</td></tr>
       </tbody>
     </table>
-    <div class="figcap"><b>决定性不利发现</b>：逐帧八度校正后 corr 从 0.53–0.72 抬到 <b>0.939 / 0.972 / 0.975</b>、RMSE 从 428–439 音分压到
-      <b>159 / 136 / 129</b> 音分。真 F0 反查：<b>八度错帧 13.7% / 20.2% / 20.8%</b>（en / zh / cs）。
-      根因在仪器：<span class="mono">harm_metric.f0_track</span> <b>没有倍频抑制</b>，而 <span class="mono">voice_ab</span> 有。<sup class="s">§10 仪器总账</sup></div>
-  </div>
-
-  <div class="cards c2" style="margin-top:16px">
-    <div class="card"><h3><span class="dot am"></span>解耦：差值大头是"局部时序"</h3>
-      <p>把学生线性拉伸到教师时长（全局时长只差 <b>~10%</b>），corr 只补 <b>+0.02~0.04</b>；
-        换 DTW 对齐则补 <b>+0.30~0.39</b> → 差的主要是<b>局部时间结构</b>，不是整体快慢。</p></div>
-    <div class="card"><h3><span class="dot cy"></span>P-F0-a：G3 自带判决要件（已接入）</h3>
-      <p><span class="mono">make_eval_set.py</span> 现在每句落 <span class="mono">out/eval/&lt;set&gt;/f0/&lt;bucket&gt;_&lt;idx&gt;.npz</span>：
-        <span class="mono">f0_student</span>（学生预测 F0 曲线）、<span class="mono">f0_teacher</span>（语料真 F0）、<span class="mono">pred_dur</span>、<span class="mono">f0_source</span>；
-        manifest 增 <span class="mono">f0_npz</span> / <span class="mono">f0_source</span>。目的：<b>不用估 F0 也能判轮廓保真度</b>——
-        估计器本身有 <b>10–20% 八度错、80–91 音分噪声</b>。防御式实现（失败只 WARN、不打断评测）；
-        v1.1 的 G3 接管脚本已启用它，<b>期望 600 个 npz</b>。</p></div>
+    <div class="figcap">去掉时长误差只把 corr 抬 <b>+0.07~0.09</b>、RMSE 降 <b>~50–80¢</b> → <b>大头不在时长，在 F0 头</b>。
+      chance 只有 <b>0.04–0.17</b>，所以"0.74–0.86 的相关"绝不是仪器噪声 → 判 <b>GAP（真缺口）</b>。
+      v1.0 ≈ v1.1 ⇒ 这是<b>继承的已知上限</b>，<b>不进 v1.1 的门</b>。<sup class="s">本页判决</sup></div>
   </div>
 
   <div class="fig">
-    <div class="ttl">判据修订：原来那套撤回，换成"先关线、再谈缺口"</div>
+    <div class="ttl">0-GPU 后处理筛查：10 种"不用教师"的变换，无一通过</div>
     <table class="tbl" style="margin:4px 0 0">
-      <thead><tr><th style="width:26%">条款</th><th>内容</th></tr></thead>
+      <thead><tr><th style="width:34%">变换</th><th style="width:30%">最好结果</th><th>对预注册门（Δcorr ≥+0.05 且 ΔRMSE ≤−50¢）</th></tr></thead>
       <tbody>
-        <tr><td><b>撤回</b></td><td>原判据（corr <b>+0.05</b> / RMSE <b>−10 音分</b>）作废：它比可听 JND 还小 <b>10–30 倍</b>，改了也听不出来。</td></tr>
-        <tr><td><b>关线（PASS）</b></td><td>精确曲线 <b>corr ≥ 0.95 且 RMSE ≤ 120 音分</b> → 直接关线，不再投预算。</td></tr>
-        <tr><td><b>才算有缺口</b></td><td><b>corr &lt; 0.85 或 RMSE &gt; 200 音分</b> → 才认为存在值得动手的缺口。</td></tr>
-        <tr><td><b>若动 GPU 重训 <span class="mono">l_f0</span></b></td><td>必须达到 <b>Δcorr ≥ +0.15 且 ΔRMSE ≤ −50 音分</b>，外加 <b>20 对 ABX</b> 人耳验证。</td></tr>
-        <tr><td><b>禁用</b></td><td><b>禁止用估计器 F0 判</b>（必须用真 F0 / 八度校正后的口径）。</td></tr>
+        <tr><td><b>ma3</b>（3 点滑动平均）</td><td class="n">+0.014 corr / −3.5¢</td><td>❌ 差一个数量级</td></tr>
+        <tr><td><b>clip3</b>（限幅 ±3 半音）</td><td class="n">corr 0.81 → <b>0.52</b></td><td>❌ 且反向暴露线索</td></tr>
+        <tr><td><b>其余 8 种</b>（med / quant / 组合）</td><td class="n">均不超过 ma3</td><td>❌</td></tr>
+        <tr><td><b>合计 10 种 × 3 桶 × 2 套曲线</b></td><td class="n"><b>0 通过</b></td><td><span class="pill nogo">NO-GO</span></td></tr>
       </tbody>
     </table>
-    <div class="figcap">为什么门槛变了：旧的 +0.05 与 10 音分在<b>听不见的量级</b>上打转；新门槛把"关线"与"有缺口"分成两条清楚的路，
-      中间是灰区（先不投预算）。<sup class="s">本页判据 · 20 对 ABX</sup></div>
+    <div class="figcap"><b>clip3 的线索最值钱</b>：把每帧限幅到 ±3 半音后 corr 从 <b>0.81 掉到 0.52</b> ⇒ 学生曲线里有<b>大量 &gt;3 半音的跳变</b>
+      ⇒ 指向"<b>F0 损失用的是填充掩码（padding mask），不是浊音掩码（voicing mask）</b>"。也就是说：缺口不在"抖动"，在后处理救不了的<b>训练目标</b>上。</div>
   </div>
 
   <div class="cards c2" style="margin-top:16px">
-    <div class="card" style="border-color:var(--blue)">
-      <h3><span class="dot cy"></span>当前状态：线未关，先不开训练口</h3>
-      <p>八度校正后 corr 0.939–0.975（zh / cs 已过 0.95 关线门，en 0.939 差一点），但 RMSE 129–159 音分<b>都略高于 120 的关线门</b>，
-        又都远低于 200 的"有缺口"线 → 落在<b>灰区</b>。所以先不动 GPU：把口径钉死（真 F0 + 逐帧八度校正），
-        看 v1.1 的 G3 自带数据能不能直接判。</p></div>
-    <div class="card">
-      <h3><span class="dot am"></span>概率与处置顺序</h3>
-      <p>预计 <b>≈65%</b> 概率可直接判 <b>PASS / 关线</b>（无需开训练口）。剩下 35% 的处置顺序：
-        先 <span class="mono">tone_check</span> 的 <b>decisive</b> 口径复核 → 再 <b>20 对 ABX</b> → 只有 ABX 也确认才谈重训。</p></div>
+    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
+      <h3><span class="dot rd"></span>结论：后处理 NO-GO → 只剩重训</h3>
+      <p>唯一入口是<b>改 F0 目标 / 掩码重训</b>（≈10 h，<b>v1.2 量级</b>）。旋钮已经就位：
+        <span class="mono">train_text.py --f0-loss cents</span>（浊音帧按音分算 + 其余帧保留旧 Hz 项）、<span class="mono">--f0-weight</span>、
+        <span class="mono">--train-only f0</span>（只训 F0/N 块 0.88M/4.23M 的探针）。v1.1 <b>不做</b>：它不在"换音色"的范围里，
+        而且 v1.0 ≈ v1.1 ⇒ 这是继承的已知上限，<b>不进 v1.1 的门</b>。</p></div>
+    <div class="card"><h3><span class="dot dd"></span>历史：上一版读数（已作废）</h3>
+      <p>早期用<b>估计器</b> F0 得 corr 0.53–0.72 / RMSE 428–439¢；做八度校正后得 0.939/0.972/0.975、159/136/129¢，
+        当时判"灰区、先不开训练口"。精确曲线重判后改为 <b>GAP</b>——<b>旧 0.94–0.98 是估计器口径，不能再当关线依据</b>。</p></div>
   </div>
 </section>
 
@@ -1930,7 +1966,7 @@ body.present #pnav{display:flex}
   <div class="cards c2" style="margin-top:16px">
     <div class="card" style="border-color:var(--ochre);background:var(--ochre-soft)">
       <h3><span class="dot am"></span>2026-11-16 凌晨更新：这条线已被"拆账"改写</h3>
-      <p>TiTL 复盘把它的 +0.096 拆成「配方 +0.001 / stage-1 谱步 +0.043 / GAN3 延长 +0.053」→ 收益属<b>预算</b>而非配方（§20）。
+      <p>TiTL 复盘把它的 +0.096 拆成「配方 +0.001 / stage-1 谱步 +0.043 / GAN3 延长 +0.053」→ 收益属<b>预算</b>而非配方（§23）。
         所以本方向的第一步不再是全链 P-A，而是便宜的 <b>S1b：谱损失 warm restart 20k（1.85 h）</b>——先把 +0.043 那一段补上，再谈 P-A。</p></div>
     <div class="card">
       <h3><span class="dot cy"></span>它仍然成立的核心理由</h3>
@@ -2112,13 +2148,13 @@ body.present #pnav{display:flex}
       <div class="big" style="font-size:20px">zh 差 0.22 · 空间 ≈0.02</div>
       <p>唯一的可测差距是解码器音色（zh 3.72 vs 教师 3.94）；"零体积"的招（量化 / 读音 / 平坦度 / 静音整形）已全部实测为 null 或负收益；
         今晚再关三条：E2 判别器改动 <span class="pill close">CLOSE</span>、P2 静音整形 <span class="pill nogo">NO-GO</span>、谐波轴 <span class="pill close">CLOSE</span>（≤1 dB 无可买头寸）；
-        可动空间 <b>≈0.02 &lt; G-C 的 0.05</b>。新开的线是 <b>F0 轮廓保真度</b>：八度校正后 corr 0.94–0.98、RMSE 129–159 音分（落在"关线 0.95/120"与"有缺口 0.85/200"之间的灰区），先不开训练口。<sup class="s">ROADMAP §7.2 / plateau §9 / §16–§19</sup></p>
+        可动空间 <b>≈0.02 &lt; G-C 的 0.05</b>。F0 轮廓线已判 <b>GAP</b>：精确 F0 下 corr 0.74–0.86、RMSE 235–351 音分（chance 只有 0.04–0.17），后处理 10 种变换全不达标 → 只剩"改 F0 目标/掩码重训"（v1.2 量级，v1.1 不做）。<sup class="s">ROADMAP §7.2 / plateau §9 / §16–§19</sup></p>
     </div>
     <div class="card">
       <h3><span class="dot vi"></span>3 · 下一注押"预算"，不是"配方"</h3>
       <div class="big" style="font-size:20px">+0.001 / +0.043 / +0.053</div>
       <p>TiTL 的 +0.096 拆开是「配方 +0.001 + stage-1 谱步 +0.043 + GAN3 延长 +0.053」——<b>配方几乎为零</b>。
-        所以下一注是补预算：<b>S1b 谱损失 warm restart 20k（1.85 h）</b>；同时 v1.1（zf_023）在跑、v1.0 冻结不动。<sup class="s">§20 / §15</sup></p>
+        所以下一注是补预算：<b>S1b 谱损失 warm restart 20k（1.85 h）</b>；同时 v1.1（zf_023）在跑、v1.0 冻结不动。<sup class="s">§23 / §18</sup></p>
     </div>
   </div>
 
