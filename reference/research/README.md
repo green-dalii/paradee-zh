@@ -49,3 +49,4 @@
 | [s1b-protocol](s1b-protocol.md) | S1b 两臂评测协议：`--voices/--eval-ref-voice` 必须显式传（否则 make_eval_set 会**静默改用现行 config 的 zf_023 语料**）；同形状比较只能是 spec-only vs spec-only；判据 zh Δ≥+0.020 且 CI>0；P4 后 CI 下界几乎白送、靠效应量兜底 |
 | [v11-run-state](v11-run-state.md) | **运行状态交接**：v1.1 跑到哪（文本端✅/stage1✅/GAN 进行中）、链已死需手工接管、下一步三条命令、6 条已踩坑、队列与已关闭线 |
 | [v111-release](v111-release.md) | **v1.1.1 发布说明**（权重不变档）：交付读音前端 B1（默认关，`PARADEE_ZH_READING_REV=1 PARADEE_B1=1`），表面读音 **76.89 % → 95.15 %**（可归属 515 条口径；全量 490/518 = 94.59 %）、`tone_sandhi` 31 → 1；**不含声调修正**（A 线 NO-GO）；含"分母口径更正"与三条验收命令实跑证据 | `scripts/g2p_b1.py --selftest` |
+| [tone-repair-v3](tone-repair-v3.md) | **A1′ 语料 replan-v3 可训**：由**自然参照**定门——自然正确的三声自身 52.8 % 的左边界台阶 >150¢、**0 帧**进 low 带（⇒ 台阶是自然现象、起音窗 2 帧不是缺陷），朴素 cap=0 的 531¢ 是自然的 **3.4 倍**（过冲）⇒ 修复 = 前字零拖动 + clamp 到自然 p90 327¢；v3 六门过 5.5 条 | `.tmp/bench/harm/v11m2/v3_gates.py` / `v3_sweep_final.json` |

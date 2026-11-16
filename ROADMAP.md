@@ -84,8 +84,9 @@
   en −0.031、cs −0.095 ⇒ 不交付；**但该臂同时改了 `--harm-weight 2→0`，机理未归属** ⇒ 「dilation + harm 2」2 h 对照未跑，**配方继续用 harm 2**。
   证据 [dilation-rf-experiment](reference/research/dilation-rf-experiment.md)。
 - **在飞两条（不在这里重复判据，点进去看）**：**C1 F0 头探针**（`run_f0probe.sh`，只训 F0/N 块 2000 步 ≈0.7 h，判据 [f0-contour-fidelity §7.4](reference/research/f0-contour-fidelity.md)）／
-  **A1′ 探针（等待 replan-v3）**：v2 语料被 `REPAIR_V2_CAVEAT` 拦下（会教模型压前字韵尾、9.1 % 前字 flat→fall），
-  replan-v3 的五门被证明**互斥**（`REPAIR_V3_VETO`：74 % 的三声需要 >150¢ 的起音下沉，而门只允许前字让出 80/150¢、且禁止边界台阶）→ 正用"**自然参照**"重定门（自然正确三声自身有多少边界台阶/几帧进 low 带），见 `.tmp/bench/harm/v11m2/REPAIR_V3_VETO`。
+  **A1′ 探针（v3 语料就绪）**：v2 被 `REPAIR_V2_CAVEAT` 拦下（会教模型压前字韵尾、9.1 % 前字 flat→fall）；
+  **replan-v3 已建成**（`data/teacher_tonerep_v3/` + `REPAIR_V3_OK`）：由**自然参照**定门（自然正确三声 52.8 % 的边界台阶 >150¢、0 帧进 low 带 ⇒ 台阶是自然现象、起音窗 2 帧不是缺陷），
+  修复 = 前字零拖动 + 台阶夹到自然 p90(327¢)；六门过 5.5 条（`prev flat→fall` 0 %、T4 0.055/0.022、`low_rate` 0.613/0.751），唯一未达是音节内 p99 超 1.3¢（参照即源语料 1001.5）见 [tone-repair-v3](reference/research/tone-repair-v3.md)。
 - **v1.0 已交付并冻结**：`models/paradee_zh_en/paradee_int8.onnx`（8.46 MB）+ `baseline/v1.0_manifest.json`；规则见 [baseline/README.md](baseline/README.md)（**禁止原地覆盖**；新候选同集对比；换基准新建 v1.1）。
 - **两条最强的负结果已定**：stage 3 与实验 R2 都是 REJECT →「解码器这一半不是靠短程再训能修的」。原因归因在 [optimization-plan](reference/research/optimization-plan.md) 与 [measurement-caveats](reference/research/measurement-caveats.md)。
 - **R1/2×2 归因**：解码器 **52%** / 文本端 **48%**（两半各约一半）；早期「解码器占 73%」已**撤回**（算法错）。
