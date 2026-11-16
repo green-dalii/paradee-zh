@@ -84,7 +84,7 @@ ap.add_argument("--f0-onset-weight", type=float, default=0.0,
                      "(onset level 2.45 vs target 2.15, low_rate 0.372 vs target 0.613), i.e. it under-fits "
                      "exactly the frames the ruler cares about. Default 0 keeps the shipped recipe bit-identical.")
 ap.add_argument("--f0-onset-frames", type=int, default=2,
-                help="How many leading F0 frames (80 fps) per token count as onset (default 2 = ~25 ms).")
+                help="How many leading F0 frames (80 fps, 12.5 ms each) per token get the bonus. Default 2 = 25 ms; set 4 to cover the L0-v2 onset window (2 mel frames = 50 ms).")
 ap.add_argument("--f0-loss", choices=["hz", "cents"], default="hz",
                 help="how the F0/N head is scored. hz = the shipped objective, L1 in Hz divided by 100. "
                      "cents = L1 in cents ON VOICED FRAMES (teacher AND student > 10 Hz, the region where "
@@ -300,31 +300,34 @@ def eval_ref_for(bucket):
     return EVAL_REF.get("en") or next(iter(EVAL_REF.values()))
 
 
-def loss_weight_mask(dur, tm, n_frame, onset_w, onset_k):
-    """per-frame multiplier for the F0 loss: 1 + onset_w on the first `onset_k` frames of each token.
+def loss_weight_mask(aln, onset_w, onset_k):
+    """per-F0-frame multiplier: 1 + onset_w on the first `onset_k` F0 frames of every token.
 
-    The F0 axis runs at 80 fps while `dur` counts 40 fps text frames, so token t starts at F0 frame
-    2*cumsum(dur)[t-1]. Returns None when the knob is off so the shipped path stays untouched.
+    IMPORTANT (bug caught 2026-11-16 22:40 before the probe ran): `dur` in the batch is the StyleTTS2
+    *normalised* duration (it sums to ~1), NOT frames -- only `aln` and `pred_dur` are in frames. The first
+    version of this helper integrated `dur` and would have put the whole extra weight on the first two frames
+    of the sentence, i.e. the probe would have measured "nothing happens" for the wrong reason.
+    Deriving the onset from `aln` (B,T,Fm at 40 fps) is exact by construction: the model consumes `aln`.
+    F0 runs at 2x the mel rate, so token t starts at F0 frame 2*first_mel_frame(t).
+
+    Returns None when the knob is off so the shipped path stays untouched.
     """
-    if onset_w <= 0:
+    if onset_w <= 0 or aln is None:
         return None
-    cum = torch.cumsum(dur, dim=1)
-    starts = torch.cat([torch.zeros_like(cum[:, :1]), cum[:, :-1]], dim=1) * 2       # (B,T) F0 frames
-    idx = torch.arange(n_frame, device=dur.device)[None, None, :]                    # (1,1,F)
-    s = starts[:, :, None]
-    hit = (idx >= s) & (idx < (s + max(1, int(onset_k)))) & (tm[:, :, None] > 0)
-    onset = hit.any(dim=1).to(pF0_dtype(dur))                                        # (B,F)
+    B, T, Fm = aln.shape
+    has = (aln > 0).any(dim=2)                                        # (B,T) real tokens
+    first = (aln > 0).float().argmax(dim=2).to(aln.dtype)             # (B,T) first mel frame
+    idx = torch.arange(2 * Fm, device=aln.device, dtype=aln.dtype)[None, None, :]
+    s = (first * 2)[:, :, None]
+    hit = (idx >= s) & (idx < s + max(1, int(onset_k))) & has[:, :, None]
+    onset = hit.any(dim=1).to(aln.dtype)                              # (B, 2*Fm)
     return 1.0 + onset_w * onset
-
-
-def pF0_dtype(t):
-    return t.dtype if t.is_floating_point() else torch.float32
 
 
 def losses(model, batch):
     ids, L, dur, ten, aln, F0, N, tm, fm, win, aud, ok, voices = [x.to(DEV) for x in batch]
     pd, pF0, pN, pasr = model(ids, L, aln, voice=voices)          # <-- the voice tensor, wired through
-    f0w = loss_weight_mask(dur, tm, pF0.shape[1], A.f0_onset_weight, A.f0_onset_frames)
+    f0w = loss_weight_mask(aln, A.f0_onset_weight, A.f0_onset_frames)
     l_dur = (F.l1_loss(torch.log(pd.clamp_min(1e-3)), torch.log(dur.clamp_min(1e-3)), reduction="none") * tm).sum() / tm.sum()
     if A.f0_loss == "cents":
         # Voiced = both sides above the source mute threshold (vhead.sine_bank mutes f0 <= 10 Hz); cents are
