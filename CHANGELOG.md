@@ -83,6 +83,20 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 候选（v1.1 交付之后的一切）
 
+### feat（`train_text.py` 增 **`--f0-onset-weight` / `--f0-onset-frames`**：默认 0，交付配方逐位不变，2026-11-16 18:15）
+- **动机（第一性）**：L0-v2 判三声只读音节**前 25 %（≈2/8 帧）**的 register，而现役 F0 损失是对**所有帧**的 L1 ⇒ 那两帧只占 ~25 % 权重。
+  2000 步探针的读数正好落在"目标与旧语料之间"：**起音 level 2.45 vs 目标 2.15、`low_rate` 0.372 vs 目标 0.613、T4 7.36 % vs 目标 5.51 %**
+  —— 模型**恰好在尺子关心的那几帧上欠拟合**。
+- **实现**：`loss_weight_mask()` 用 `dur` 的累积和把每 token 的前 K 个 80 fps 帧标出来（token 起点 = 2×40 fps 帧），
+  权重 `1+W`，只作用于 F0 项（cents 分支的浊音项与未浊音项、以及 hz 分支都接）。**不增参数、不增数据、不增运行时**。
+  默认 `W=0` ⇒ `loss_weight_mask` 返回 `None`、走原式（代数等价，只有分母加了 `clamp_min(1e-6)` 防零）。
+  启动日志在开 knob 时打印 `F0_ONSET_WEIGHT w=… frames=…`（与 `F0_OBJECTIVE` 同款审计行）。
+- **探针已排队**（`.tmp/bench/night/onset_w_probe.sh`，等满臂释放 MPS 槽后自动跑）：2000 步、`W=2`、`K=2`，
+  与 2k 臂**同一语料同一预算**；预注册：`low_rate` 每桶 **+≥0.08 绝对**、T4 不超过 2k 臂（zh ≤0.0736 / cs ≤0.0925）、
+  配对 UTMOS ≥−0.020 → 才叫 PROMISING。缺陷修在"锚点权重"上，不改目标、不改数据。
+- 同时把 2k 探针的判决快照冻结为 `.tmp/bench/v2/probe2k_tone_l0v2.json`（满臂会覆盖同名 live 文件），
+  `finish_tonerep.sh` 的 `SET` 与输出 JSON 名改成按目录名参数化，多臂可并排。
+
 ### data（**A1′ 2000 步探针 = PROMISING，且幅度远超门槛**：T4 错觉砍半、代价在地板内，2026-11-16 17:43）
 - **探针**：`data/teacher_tonerep_v3/`（replan-v3）+ **只重训文本端 2000 步**、**复用现役 v1.1 解码器**渲染，200/桶配对。
 - **结果**：`tone3_judged_T4_rate` zh **0.1790 → 0.0736（相对 −58.9 %）**、cs **0.1518 → 0.0925（−39.1 %）**（PROMISING 门 ≥30 %）；

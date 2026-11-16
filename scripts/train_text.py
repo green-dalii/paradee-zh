@@ -75,6 +75,16 @@ ap.add_argument("--through-decoder", action="store_true", help="add a log-mel lo
 ap.add_argument("--td-bs", type=int, default=8); ap.add_argument("--seg", type=int, default=48); ap.add_argument("--td-weight", type=float, default=1.0)
 ap.add_argument("--asr-weight", type=float, default=1.0)
 # ---- F0 objective (P-F0-a follow-up; defaults reproduce the shipped behaviour exactly) --------
+ap.add_argument("--f0-onset-weight", type=float, default=0.0,
+                help="Multiplier bonus on the FIRST frames of every token in the F0 loss: per-frame weight "
+                     "becomes 1 + W on onset frames (0 = shipped behaviour, the default). Motivation: the "
+                     "L0-v2 tone ruler judges a syllable by the register of its first 25 %% (2 of ~8 frames), "
+                     "but a plain L1 over all frames gives those 2 frames only ~25 %% of the weight -- measured "
+                     "on the A1' probe the model lands between the repaired target and the old corpus "
+                     "(onset level 2.45 vs target 2.15, low_rate 0.372 vs target 0.613), i.e. it under-fits "
+                     "exactly the frames the ruler cares about. Default 0 keeps the shipped recipe bit-identical.")
+ap.add_argument("--f0-onset-frames", type=int, default=2,
+                help="How many leading F0 frames (80 fps) per token count as onset (default 2 = ~25 ms).")
 ap.add_argument("--f0-loss", choices=["hz", "cents"], default="hz",
                 help="how the F0/N head is scored. hz = the shipped objective, L1 in Hz divided by 100. "
                      "cents = L1 in cents ON VOICED FRAMES (teacher AND student > 10 Hz, the region where "
@@ -290,9 +300,31 @@ def eval_ref_for(bucket):
     return EVAL_REF.get("en") or next(iter(EVAL_REF.values()))
 
 
+def loss_weight_mask(dur, tm, n_frame, onset_w, onset_k):
+    """per-frame multiplier for the F0 loss: 1 + onset_w on the first `onset_k` frames of each token.
+
+    The F0 axis runs at 80 fps while `dur` counts 40 fps text frames, so token t starts at F0 frame
+    2*cumsum(dur)[t-1]. Returns None when the knob is off so the shipped path stays untouched.
+    """
+    if onset_w <= 0:
+        return None
+    cum = torch.cumsum(dur, dim=1)
+    starts = torch.cat([torch.zeros_like(cum[:, :1]), cum[:, :-1]], dim=1) * 2       # (B,T) F0 frames
+    idx = torch.arange(n_frame, device=dur.device)[None, None, :]                    # (1,1,F)
+    s = starts[:, :, None]
+    hit = (idx >= s) & (idx < (s + max(1, int(onset_k)))) & (tm[:, :, None] > 0)
+    onset = hit.any(dim=1).to(pF0_dtype(dur))                                        # (B,F)
+    return 1.0 + onset_w * onset
+
+
+def pF0_dtype(t):
+    return t.dtype if t.is_floating_point() else torch.float32
+
+
 def losses(model, batch):
     ids, L, dur, ten, aln, F0, N, tm, fm, win, aud, ok, voices = [x.to(DEV) for x in batch]
     pd, pF0, pN, pasr = model(ids, L, aln, voice=voices)          # <-- the voice tensor, wired through
+    f0w = loss_weight_mask(dur, tm, pF0.shape[1], A.f0_onset_weight, A.f0_onset_frames)
     l_dur = (F.l1_loss(torch.log(pd.clamp_min(1e-3)), torch.log(dur.clamp_min(1e-3)), reduction="none") * tm).sum() / tm.sum()
     if A.f0_loss == "cents":
         # Voiced = both sides above the source mute threshold (vhead.sine_bank mutes f0 <= 10 Hz); cents are
@@ -302,15 +334,18 @@ def losses(model, batch):
         if _v.any():
             _cs = 1200.0 * torch.log2(pF0.clamp_min(1.0) / 100.0)
             _ct = 1200.0 * torch.log2(F0.clamp_min(1.0) / 100.0)
-            _lv = (F.l1_loss(_cs, _ct, reduction="none") * _v).sum() / _v.sum() / 1200.0
+            _mw = _v.to(_cs.dtype) * (f0w if f0w is not None else 1.0)
+            _lv = (F.l1_loss(_cs, _ct, reduction="none") * _mw).sum() / _mw.sum().clamp_min(1e-6) / 1200.0
         else:
             _lv = torch.zeros((), device=DEV)
         _u = (~_v) & (fm > 0.5)
-        _lu = (((F.l1_loss(pF0, F0, reduction="none") * _u).sum() / _u.sum() / 100.0)
+        _uw = _u.to(pF0.dtype) * (f0w if f0w is not None else 1.0)
+        _lu = (((F.l1_loss(pF0, F0, reduction="none") * _uw).sum() / _uw.sum().clamp_min(1e-6) / 100.0)
                if _u.any() else torch.zeros((), device=DEV))
         l_f0 = (_lv + _lu) * A.f0_weight
     else:
-        l_f0 = (F.l1_loss(pF0, F0, reduction="none") * fm).sum() / fm.sum() / 100 * A.f0_weight
+        _hw = fm * (f0w if f0w is not None else 1.0)
+        l_f0 = (F.l1_loss(pF0, F0, reduction="none") * _hw).sum() / _hw.sum().clamp_min(1e-6) / 100 * A.f0_weight
     l_n = (F.l1_loss(pN, N, reduction="none") * fm).sum() / fm.sum()
     l_asr = (F.l1_loss(pasr, ten, reduction="none") * tm[:, None]).sum() / tm.sum() / 512 * A.asr_weight
     if not A.through_decoder: return l_dur, l_f0, l_n, l_asr
@@ -374,6 +409,9 @@ if A.train_only == "f0":
     print(f"TRAIN_ONLY f0: {sum(p.numel() for p in keep)} params trainable of "
           f"{sum(p.numel() for p in model.parameters())} ({frozen} tensors frozen)", flush=True)
 print(f"F0_OBJECTIVE f0_loss={A.f0_loss} f0_weight={A.f0_weight} train_only={A.train_only}", flush=True)
+if A.f0_onset_weight > 0:
+    print(f"F0_ONSET_WEIGHT w={A.f0_onset_weight} frames={A.f0_onset_frames} "
+          f"(onset frames get 1+w in the F0 loss; default 0 = shipped recipe)", flush=True)
 nparam = sum(p.numel() for p in model.parameters() if p.requires_grad)
 opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=A.lr, weight_decay=0.01)
 sched = lambda s: min(1, s / 500) * 0.5 * (1 + math.cos(math.pi * min(s, A.steps) / A.steps))

@@ -91,7 +91,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_m2_voice.sh` | M2 换音色驱动：`bash scripts/run_m2_voice.sh zf_002`，重做 zh + cs 两桶并等 en 桶 | 契约同 `m2_driver.log` 的 `done ` 行 |
 | `watch_m3.sh` | **自动续跑看门狗**：M3/链意外死亡时从最近 checkpoint 自动重启（最多 6 次），完成即退出 | 训练期挂着；日志 `.tmp/logs/watch_m3.log` |
 | `hotstart.py` | 热启动加载器 + 自检（模块，无 argparse） | 训练脚本 import 它 |
-| `train_text.py` | 文本端训练（多音色/多桶/热启动/`--probe-voices`/`--assert-style-grads`/`--eval-only`/`--eval-no-audio`）；**`--f0-loss hz|cents`**（cents = 浊音帧上按音分算 + 其余帧保留旧 Hz 项）、**`--f0-weight`**、**`--train-only f0`**（只训 F0/N 块 0.88M/4.23M，探针用）。默认 = 交付配方，逐位不变 | 主训练；F0 目标改动前先看 [f0-contour-fidelity §7](reference/research/f0-contour-fidelity.md) |
+| `train_text.py` | 文本端训练（多音色/多桶/热启动/`--probe-voices`/`--assert-style-grads`/`--eval-only`/`--eval-no-audio`）；**`--f0-loss hz|cents`**（cents = 浊音帧上按音分算 + 其余帧保留旧 Hz 项）、**`--f0-weight`**、**`--train-only f0`**（只训 F0/N 块 0.88M/4.23M，探针用）、**`--f0-onset-weight W` + `--f0-onset-frames K`**（每个 token 的前 K 个 F0 帧权重变 `1+W`，默认 0 = 交付配方逐位不变；动机：L0-v2 判三声只看前 25 %（≈2/8 帧），而 L1 平均让这些帧只占 ~25 % 权重 → 模型在锚点上欠拟合）。默认 = 交付配方，逐位不变 | 主训练；F0 目标改动前先看 [f0-contour-fidelity §7](reference/research/f0-contour-fidelity.md) |
 | `train_vhead.py` | vhead 训练（同上 + GAN/`--fine-stft`/`--harm-weight`/`--mod-weight`/`--feat-ckpt`；`--lr-restart/--lr-kick/--lr-hold/--lr-decay` 绕开全局余弦做热重启） | 主训练 |
 | `voice_ab.py` | 音色 A/B 客观指标（字/秒、F0、jitter、正文裁剪） | 换音色时先跑；数字权威 → [voice-selection](reference/research/voice-selection.md) |
 | `asr_zh_cer.py` | 中文 CER（sherpa-onnx Paraformer-zh，**用 conda ai 环境跑**） | `~/miniconda3/envs/ai/bin/python` |
