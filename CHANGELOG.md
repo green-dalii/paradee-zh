@@ -47,6 +47,26 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 候选（v1.1 交付之后的一切）
 
+### eval（**int4 权重敏感性实测 → NO-GO**，并修掉一个会静默稀释结论的 protobuf 迭代 bug，2026-11-16 15:00）
+- **结论**：**int8 8.46 MB 保持不动，量化线关闭**——int8 自身 −0.013 已贴噪声地板（±0.011），下一档是 **−0.25 的悬崖**。
+  证据 [int4-capacity-assessment §6](reference/research/int4-capacity-assessment.md)；复现 `work/REPORT2.md`。
+- **实测（唯一权威批次，`q4core.py` sha256 `06d886a0…`；paired bootstrap，200 zh / 100 en，同句同 `noise`）**：
+  `q4_g64` zh **−0.2467 [−0.273,−0.220] t=−17.8**、en −0.0506；`q8_g64` −0.0018（仪器对照贴地）；
+  **归因：`head` 一个模块就 −0.2225（≈90 %）**，`trunk` −0.0495，**去掉 head 仍 −0.0562**；
+  g32 / 非对称全在 −0.24~−0.26（互相差 ≤0.016）⇒ **结构性，不是粒度/对称性配置问题**。
+  可懂度不坏：zh CER **8.645 → 8.700 %（+0.056 pp，t=0.20）** ⇒ 掉的是自然度与谱距离（mel-L1 +0.54）。
+- **批次对账（口径事故，已 DEPRECATED 旧批）**：14:25 前的 `q4core.py` 在遍历 protobuf repeated field 的同一个循环里
+  `del`/`append`（索引迭代 ⇒ 每删一个就跳过下一个），`chosen` 仍报 **105** 而**实际只替换 85 个**，
+  漏掉 20 个里含 **`head.out`（160×1282，谐波增益）** 与 4× ConvNeXt `pw1` ⇒ 旧批（14:12–14:24）测的是"漏掉 head.out 的 4-bit"，
+  所以温和（−0.063）。修复：快照迭代 + 重建列表 + `assert done == chosen`；`q4core_buggy.py` 可复现逐张量差异。
+  **这条比数字本身重要：一个"读数正确、语义错"的迭代 bug 能让结论差 4 倍且不报错。**
+- **实测体积（真实文件）**：int8 **8,462,409 B**；全 4-bit **4,949,480 B**；4-bit 除 head **5,393,724 B**；
+  head 换 fp16 折算 **6,376,444 B**——**后三档在 ORT 上不可运行**（1.30 的 Conv* 只有 Conv/ConvInteger/ConvTranspose，
+  int4 只有 `MatMulNBits`/`GatherBlockQuantized`）。位宽不换速度（1T fp32 29.3× / int8 23.3× / 4-bit 27.5×）。
+- **用户 ②「20 MB 参数 + int4 压回 10 MB」答复**：**既不必要**（容量已由 R1 半调换证否）**也不可行**（−0.25 + 无 int4 Conv）；
+  唯一理论形状（head 保 fp16、其余 4-bit）实测 6.38 MB、质量仍超门 5 倍，且省下的体积只换到 1.48× 参数，2T RTF 会落到 35–40× 擦线
+  ⇒ 卡点是 RTF 不是体积。预算回到零成本项（感受野 dilation、`head.out` 输出专家）。
+
 ### docs（**v1.2 计划落地**：四条主线 + 两档发布阶梯 + 明确不做清单，2026-11-16 13:35）
 - 计划 → [v12-plan](reference/research/v12-plan.md)；ROADMAP 增 §7.4 摘要。四条主线：
   **A 声调实现**（教师自己 20–26 % 三声在"非三声前"被实现成降调、学生 ≈ 教师 ⇒ 继承；推理期零体积 `ToneShaping` 先做，
