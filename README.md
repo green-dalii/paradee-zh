@@ -4,8 +4,8 @@
 
 | 项 | 值 |
 |---|---|
-| 交付物 | **v1.1**：`models/paradee_zh_en_v1.1/paradee_int8.onnx` **8.46 MB**（fp32 34.78 MB）+ `config.json`；参数 7.885M。v1.0 仍在 `models/paradee_zh_en/`（冻结、未改） |
-| 状态 | **v1.1 已交付并冻结**（2026-11-16 13:05，`baseline/v1.1_manifest.json`）：主音色换 zf_023（**人耳判定更清晰自然**，en 不可分），CER 全线更好（cs 混读 **−2.46 pp**）、DTW 1.075→1.020、CAM++ 0.9493、RTF 1T 34.6×/2T 52.5×；**已知 trade-off：UTMOS zh −0.132**（无可测声学成因，见 [v11-g3-result](reference/research/v11-g3-result.md)）。v1.0 交付物原样保留。当前活动线是**读音/声调正确性** → [ROADMAP](ROADMAP.md) |
+| 交付物 | **v1.1**：`models/paradee_zh_en_v1.1/paradee_int8.onnx` **8.46 MB**（fp32 34.78 MB）+ `config.json`；参数 7.885M。**v1.1.1**：**同一个文件**（仍 8,462,409 B / sha256 `0a90be7c…4cd0d9`）+ 读音前端，见下行「状态」。v1.0 仍在 `models/paradee_zh_en/`（冻结、未改） |
+| 状态 | **v1.1.1 已发布**（2026-11-16 15:10，**权重与 v1.1 相同，仅前端与文档**；`baseline/v1.1.1_manifest.json`）：新交付**读音前端 B1**，**默认关**，`PARADEE_ZH_READING_REV=1 PARADEE_B1=1` 启用 → 表面读音 76.89 % → **95.15 %**（可归属口径；全量 94.59 %）、`tone_sandhi` 误伤 31 → 1；**不含声调修正**（A 线 NO-GO），见 [v111-release](reference/research/v111-release.md)。<br>**v1.1 本体**（`baseline/v1.1_manifest.json`）：主音色换 zf_023（**人耳判定更清晰自然**，en 不可分），CER 全线更好（cs 混读 **−2.46 pp**）、DTW 1.075→1.020、CAM++ 0.9493、RTF 1T 34.6×/2T 52.5×；**已知 trade-off：UTMOS zh −0.132**（无可测声学成因，见 [v11-g3-result](reference/research/v11-g3-result.md)）。v1.0 交付物原样保留。当前活动线是**读音/声调正确性** → [ROADMAP](ROADMAP.md) |
 | 音色 | 2 行 style：`af_heart`（en，行 0）/ `zf_002`（zh，行 1）；`voice=` 也收逻辑标签 `zh`/`cs`/`en` |
 | 词表 | 沿用 `Kokoro-82M-v1.1-zh` 的 178 槽位（中英共用，无并集） |
 | 上游 | [sahilmahendrakar/paradee](https://github.com/sahilmahendrakar/paradee) v1.3 + [hexgrad/Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（均 Apache-2.0） |
@@ -35,10 +35,17 @@ bash scripts/run_m6_export.sh                 # 5) 导出 + 四道门（交付�
 
 ## 端侧用法
 
+> **读音前端（v1.1.1，默认关）**：下面这段代码**不设环境变量时，v1.1.1 与 v1.1 的行为完全相同**。
+> 要启用 B1 读音层（+ 配套的 R8 层），在**进程环境**里同时设置两个变量——缺一个会让 G4 G2P 门按设计 FAIL（训练侧与部署侧必须同源）：
+> ```bash
+> PARADEE_ZH_READING_REV=1 PARADEE_B1=1 python your_app.py    # 两个一起开
+> # 不设这两个变量 ⇒ 与 v1.1 逐位相同（同一份 ONNX + 同一套默认前端）
+> ```
+
 ```python
 import sys; sys.path.insert(0, "scripts")
 from paradee_zh import ParadeeZhEn
-tts = ParadeeZhEn("models/paradee_zh_en/paradee_int8.onnx", "models/paradee_zh_en/config.json")
+tts = ParadeeZhEn("models/paradee_zh_en_v1.1/paradee_int8.onnx", "models/paradee_zh_en_v1.1/config.json")
 tts("今天天气很好，我们一起去公园散步吧。", voice="zh")
 tts("这个 PR 我下午再 review 一下。", voice="zh")                        # 句内混读
 wav, words = tts.with_timestamps("hello there", voice="en")            # 词级时间戳

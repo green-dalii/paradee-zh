@@ -67,6 +67,7 @@
 | **G2** | 完整学生（600 句） | UTMOS(en) **4.3686**；DTW **1.0748**；CER zh 8.83 / cs 10.06 / en 14.38%（Paraformer 逐句均值）；UTMOS 3.72/4.05/4.37；说话人比值 1.018–1.021 | utmos_en ✅；**DTW 门 0.40 FAIL → 门待重校准** |
 | **G3** | 交付解码器（600 句） | zh CER **8.83%** vs 教师 **8.66%**；cs CER **5.41%** vs 7.04%（Whisper 混读通道）；混读召回 **0.8067** vs 0.7667；声调 legacy **8.60%** / decisive **1.36%** | **3/5 PASS**；两条 FAIL 是门/判据问题（门槛低于教师、legacy 声调口径） |
 | **G4** | 交付产物（`verify_artifact.sh`） | 8.46 MB；G4 金句 PASS；G2P 一致性 PASS（n=100）；金句 CER **4.53%**（6 zh + 2 cs）；UTMOS 已打分；RTF 1T **35.7×** / 2T **53.4×**（空载 `out/reports/rtf.json`） | ✅ **6/6 PASS**（其它时间点/负载的测量：manifest 33.2×/53.2×、验收日志 35.1×/52.0×，**不混用**） |
+| **v1.1.1 前端门** | 读音前端 B1（**零字节、默认关；2026-11-16 已发布**）：`g2p_b1.py --selftest`（518 字次 / 340 句）+ `golden_check`（34 句）+ `g2p_consistency --shard-rows 0` | `--selftest` **PASS 95.15 %**（D0 76.89 % → D1+B1 95.15 %；`tone_sandhi` 31 → **1**；结构违例 0、OOV 0）；`golden_check` **PASS 34 句**（开层 / 默认关两种状态都 PASS）；`g2p_consistency --shard-rows 0` **PASS**（zh 113 / en 110 / cs 109 identical） | ✅ 三门前端 PASS；**shard 全量核对 = N/A 直到 v1.2 语料重建**（24,022 行语料是未修订版，开层后 shard 门**按设计 FAIL** → 上线门用 `--shard-rows 0`，理由见 [v111-release](reference/research/v111-release.md)） |
 
 > **口径警告（引用前必读）**：
 > ① 声调有三套数（legacy 8.60% / 新窗口 9.09% / decisive 1.36%）**必须一起报** → [measurement-caveats §1](reference/research/measurement-caveats.md)。
@@ -74,8 +75,14 @@
 > ③ cs CER 有三套数：**Paraformer 逐句均值 10.06%**（报告 `cer_mean`，教师 12.71%）、**Paraformer 字级语料 9.91%**（`cs_cer_split` 的 `corpus` 口径，教师 12.64%，混读归因用它）、**Whisper 混读通道 5.41%**（G3 门口径，教师 7.04%）——**三套都真实，仪器/口径不同，引用时必须写明**。
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
-## 5. 当前进度（2026-11-14 20:30）
+## 5. 当前进度（2026-11-16 15:10）
 
+- **v1.1.1 已发布**（2026-11-16，**权重与 v1.1 相同**）：交付物 = **读音前端 B1 + 文档**，`paradee_int8.onnx` 仍是 **8,462,409 B** / sha256 不变
+  （`baseline/v1.1.1_manifest.json`）；B1 **默认关**（`PARADEE_ZH_READING_REV=1 PARADEE_B1=1`），表面读音 76.89 % → **95.15 %**、`tone_sandhi` 31 → 1；
+  门见 §4「v1.1.1 前端门」，启用/验收/限制见 [v111-release](reference/research/v111-release.md)。**不含**推理期声调修正（A 线 NO-GO），**不是新模型**。
+- **在飞三条（不在这里重复判据，点进去看）**：**D1 免费容量形状**（`--head-dilation 1,2,4`，核恒 7/参数与 FLOPs 不变，1.5 k 步 GAN + 300 句配对判，[§7.4](ROADMAP.md)）／
+  **C1 F0 头探针**（`run_f0probe.sh`，只训 F0/N 块 2000 步 ≈0.7 h，判据 [f0-contour-fidelity §7.4](reference/research/f0-contour-fidelity.md)）／
+  **A1′ 2000 步探针**（修复后语料 + v1.1 解码器渲染，量**渲染后音频**的 T4 率，[pronunciation-plan §11](reference/research/pronunciation-plan.md)）。
 - **v1.0 已交付并冻结**：`models/paradee_zh_en/paradee_int8.onnx`（8.46 MB）+ `baseline/v1.0_manifest.json`；规则见 [baseline/README.md](baseline/README.md)（**禁止原地覆盖**；新候选同集对比；换基准新建 v1.1）。
 - **两条最强的负结果已定**：stage 3 与实验 R2 都是 REJECT →「解码器这一半不是靠短程再训能修的」。原因归因在 [optimization-plan](reference/research/optimization-plan.md) 与 [measurement-caveats](reference/research/measurement-caveats.md)。
 - **R1/2×2 归因**：解码器 **52%** / 文本端 **48%**（两半各约一半）；早期「解码器占 73%」已**撤回**（算法错）。

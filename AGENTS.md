@@ -129,6 +129,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `run_r2_gan_feat.sh` | **实验 R2 一把过**：从 v1.0 解码器热启动 + `--feat-ckpt` + 1500 步 GAN，跑完自动 G2 + 四条预注册规则 | **已 REJECT**，见 §8.2 |
 | `g2p_patch.py` | 中文 G2P 的**读音变体实验件**：把读音上下文放宽到一个标点分句，`/` 边界/长度/标点位置逐字不变（`--selftest` 契约断言） | 只作重建语料零件，**不进训练/部署**；见 §8.3 |
 | `g2p_reading.py` | **R8 读音修订层**：修 pypinyin 单字 `为` 默认 wei4 → wei2，保住 wèi 短语；`--selftest` 断言结构逐字不变 | 默认关闭；`PARADEE_ZH_READING_REV=1` 打开；**R8 线已关闭**，见 [reading-prize](reference/research/reading-prize.md) |
+| `g2p_b1.py` | **B1 读音层（v1.1.1 交付件）**：`tone_sandhi` 过度中和 + 4 个 A 级单字 POS 默认 + 18 条短语补丁；`--selftest` 报**双口径**准确率（可归属 490/515 = 95.15 %，全量 490/518 = 94.59 %） | 默认关闭；`PARADEE_B1=1` **且必须同时** `PARADEE_ZH_READING_REV=1`（一个开关两侧同源）；见 [v111-release](reference/research/v111-release.md) |
 | `seg_ab.py` | **P3 判定器**：音素原样 vs 合并单音节连续段两臂，六类门 + 预注册阈值 → `DECISION`；出 `montage_pairs.wav` | `--self-test` 零重依赖；结论=DISABLE |
 | `freeze_baseline.py` | **基准冻结工具**：`--freeze`（拒绝覆盖、`cp -c` clone、逐文件 sha256、抽指标快照）/ `--verify`（重算哈希）/ `--selftest` | 换基准必用，见 [baseline/README](baseline/README.md) |
 

@@ -1,7 +1,7 @@
 # CHANGELOG
 
 格式：[Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。版本号跟**阶段/产物**走，不跟 commit：
-同一版本里可以有几十条改动，只有 `1.0.0` 是**可交付物**，其余都是同一条链上的过程版本。
+同一版本里可以有几十条改动，**可交付物是 `1.0.0` / `1.1.0` / `1.1.1`**，其余都是同一条链上的过程版本。
 
 | 版本 | 对应阶段 | 含义 | 落地 |
 |---|---|---|---|
@@ -12,6 +12,7 @@
 | `0.4.0` | M5 | **首个可评测的中英模型**（G1/G2 有指标；fp32 + int8 产物落地） | 2026-11-14 09:40 → 11:10 |
 | **`1.0.0`** | M6 | **交付版**：int8 ONNX **8.46 MB**，验收 **6/6 PASS**，基准冻结 | 2026-11-14 14:22 |
 | **`1.1.0`** | M6（第二次交付） | **主音色换 zf_023**：人耳判定更清晰自然、CER 全线更好、CAM++ 0.9493、RTF 34.6×/52.5×；**已知 UTMOS zh −0.132** | 2026-11-16 13:05 |
+| **`1.1.1`** | 运行时/前端交付 | **权重不变**（同一份 8,462,409 B 的 int8 + 2,502 B config）：新交付**读音前端 B1**（默认关，`PARADEE_ZH_READING_REV=1 PARADEE_B1=1` 启用），表面读音 **76.89 % → 95.15 %**（可归属口径 490/515；全量 490/518 = 94.59 %）；**无声调修正、无权重改动** | 2026-11-16 15:10 |
 | `Unreleased` | 1.2.0 候选 | v1.1 之后：读音/声调正确性、F0 目标、其余优化 | 2026-11-16 13:10 → |
 
 > 读法：只想用模型 → 直接看 [`1.0.0`](#v100)；想接续工作 → 看 [`Unreleased`](#unreleased) 顶部五行 + [ROADMAP §7.3](ROADMAP.md#next-start)。
@@ -41,6 +42,41 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 
 **判据/工具（本次交付新增，后续复用）**：`.tmp/bench/v2/run_v11_accept.sh`（R1 CAM++ / R2 配对 UTMOS 等价性带 / R3 CER 带 / R4 G3 只报不判 / R5 人耳）、
 `ab_pack.py`（盲测包）、`run_m6_v11.sh`（一条命令导出 + 交付验收）、`make_eval_set.py --f0-only`（P-F0-a 精确 F0 曲线）。
+
+---
+
+<a id="v111"></a>
+## [1.1.1] — 2026-11-16（**正式发布：权重不变，读音前端 B1 上线**）
+
+### release（读音前端 B1 上线 + 文档，2026-11-16 15:10）
+- **改的是什么：只有读音前端 + 文档，没有动权重/图/config。** 新增 `scripts/g2p_b1.py`（527 行）、
+  `scripts/g2p_b1_phrases.json`（18 条短语）、金标 `scripts/g2p_b1_gold.jsonl`（518 字次 / 340 句）。
+  B1 修三类前端错：① `tone_sandhi` 过度中和（`林地`→di5、`获得`→de5、`头发`→fa5，共 31 处）
+  ② 四个 A 级单字按 POS 的默认读音（长/重/地/干）③ R8 层引入的 3 处断句（`为避车线` 等）。
+- **交付物字节数与哈希不变**：`models/paradee_zh_en_v1.1/paradee_int8.onnx` = **8,462,409 B**、
+  sha256 `0a90be7c1fe2bafa0f421fe8050d04b09879f013cd0e546653a8f9d5744cd0d9`，
+  与 `baseline/v1.1_manifest.json` 的条目逐字节相同（≠重新导出，是同一份文件）。
+- **怎么启用（默认关）**：`PARADEE_ZH_READING_REV=1 PARADEE_B1=1` **两个必须同时开**（运行时 + 语料生成器 + G4 门三侧同源；
+  只开一个会让 `g2p_consistency` 按设计 FAIL）。**不设这两个变量 ⇒ 行为与 v1.1 完全相同。**
+- **表面读音准确率**：76.89 %（D0）→ **95.15 %**（D1+B1；二者均为 515 条可归属口径，全量口径 76.45 % → 94.59 %，518 行中 3 行不可归属）；`tone_sandhi` 误伤 31 → **1**；结构违例 0；OOV 0。
+- **验收怎么跑**（三条，2026-11-16 15:00 实跑，证据见 [v111-release](reference/research/v111-release.md)）：
+  ```bash
+  export HF_HUB_OFFLINE=1; PY=vendor/paradee/training/.venv/bin/python
+  PARADEE_B1=1 PARADEE_ZH_READING_REV=1 $PY scripts/g2p_b1.py --selftest             # rc=0  SELFTEST: PASS
+  ONNX=models/paradee_zh_en_v1.1/paradee_int8.onnx bash scripts/verify_artifact.sh    # 5/6 PASS（RTF 须空载测）
+  PARADEE_B1=1 PARADEE_ZH_READING_REV=1 $PY scripts/g2p_consistency.py --shard-rows 0 # rc=0  结论: PASS
+  ```
+- **已知限制**：
+  ① **语料是未修订版**（24,022 行都合成于 B1/R8 之前）⇒ 开层后 `g2p_consistency` 的 **shard 交叉核对按设计 FAIL**
+     （实测 A/B 仍 43/43 identical，但总结论 FAIL、rc=1）→ 上线门用 `--shard-rows 0`；**v1.2 语料重建后可转默认开**。
+  ② **A 线（推理期声调修正）已 NO-GO**（9 臂 + oracle 全无空间，[pronunciation-plan §10](reference/research/pronunciation-plan.md)）
+     ⇒ v1.1.1 **不含**图内/推理期声调修正，**不要读成"声调已修"**。
+  ③ **4 项金标待人工裁决**（取舍与代价已写进 `g2p_b1_phrases.json` 的 `adjudication` 字段）：
+     `为苏联…赢得` vs `两家为邻居`（保留 wéi，1 处误判）／`头发` tóufa(现汉轻声) vs tóufà(听测口径)／
+     `了解/只有` 三声连读／`是因为` 的 `为`（金标判可疑，暂计 1 个错）。
+- **发布**：`models/paradee_zh_en_v1.1/` 的 `paradee_int8.onnx` **8,462,409 B** 与 `config.json` **2,502 B**，
+  **字节与 v1.1 完全相同**（不是重新导出，是同一份文件；sha256 见 `baseline/v1.1.1_manifest.json`）。
+- **不含**：权重/图/config 的任何改动，也没有声调修正（A 线 NO-GO，见上②）——**v1.1.1 不是新模型**。
 
 ---
 
