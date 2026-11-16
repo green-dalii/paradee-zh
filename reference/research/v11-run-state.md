@@ -1,12 +1,14 @@
-# v1.1 运行状态交接（2026-11-16 09:20，compact 前记录）
+# v1.1 运行状态交接（**2026-11-16 10:10 更新**；初版 09:20）
 
 > 目的：让下一位接手者（或压缩后的我）**不用重新推理**就知道：跑到哪、下一步敲什么、哪些坑已踩过。
 
 ## 1. 一句话状态
 
 v1.1（主音色 zf_002 → **zf_023**）的 **文本端已完成（step 8000）、解码器 stage1 已完成（step 20000）**，
-**GAN stage2 正在跑（09:14 step 450/3000，≈11:30 完成）**；**主链已死**（GAN 阶段 ABORT 后不会再自动继续），
-后续 G3、S1b、E-V3 都要**手工接管**。
+**GAN stage2 正在跑（10:07 step 1300/3000，3.46 s/步 → ≈11:45 完成）**；**主链已死**（GAN 阶段 ABORT 后不会再自动继续），
+后续 G3、S1b 都要**手工接管**。
+**今晚已就绪、只等 GPU 的四条命令**：G3 接管（已加 5 处断言）→ v1.1 验收臂（R1–R5）→ S1b 两臂 → v1.1 导出。
+另外 **F0 轮廓线今晚已判完（GAP + 后处理 NO-GO）**，见 §7。
 
 ## 2. 产物与位置（都在 `checkpoints/`，非入库）
 
@@ -19,27 +21,40 @@ v1.1（主音色 zf_002 → **zf_023**）的 **文本端已完成（step 8000）
 | 旧 3 音色证据语料 | `data/evidence_voice3/_voice3_{zh,cs}_zf_023` | **已移出训练 glob**（见坑 3） |
 | 配置 | `data/config_zh.json` = `["af_heart","zf_023"]`；3 音色副本在 `.tmp/cfg3_keep.json` | ✅ |
 
-## 3. 下一步命令（按序）
+## 3. 下一步命令（按序，全部已加固）
 
 ```bash
-# 1) GAN 结束后（≈11:30）：G3 评测（链已死，手工跑）
-bash .tmp/bench/v2/run_g3_v11.sh            # 200/桶 + eval_report G3 + out/f0/*.npz 计数校验（应 600）
+# 1) GAN 结束后（≈11:45）：G3 评测（链已死，手工跑）
+bash .tmp/bench/v2/run_g3_v11.sh
+#   断言：文本端 step 8000 / GAN step 3000 / voices 逐字一致 / f0 npz 必须 =600 / 抓 report.md 末行判决
+#   → out/eval/g3_v11/{report.md,report.json,spk.json} + out/eval/G3_V11_STATUS.txt（写判决，不写 done）
 
-# 2) G3 通过后：S1b（谱损失 warm restart 20k，1.85 h，判"买步数"是否值）
-bash .tmp/bench/s1b/run_s1b.sh              # 形状：--init-from vh_zh_en/last.pt + --steps 20000 --lr 1e-4
+# 2) 立即：v1.1 验收臂（R1 CAM++ ≥0.90 / R2 配对 UTMOS 每桶 ≥−0.010 / R3 中文 CER ≤+0.30 pp /
+#    R4 G3 只报不判 / R5 人耳盲测）→ verdict DELIVER_CANDIDATE 或 HOLD
+bash .tmp/bench/v2/run_v11_accept.sh
+#   同时产出盲测包 out/listen/ab_v10_vs_v11（每桶 6 句 + montage + key.json，key 最后再看）
 
-# 3) S1b 结束：两臂评测（同形状 spec-only vs spec-only）+ 配对判决
-bash .tmp/bench/s1b/run_s1b_eval.sh         # 含 teacher-wav 逐字节自检 + 配对 bootstrap
+# 3) 通过后：导出 v1.1（新目录，v1.0 不动；前置断言含"目标目录已存在就拒绝"与"config voices 顺序一致"）
+bash .tmp/bench/v2/run_m6_v11.sh            # run_m6_export（staging+体积/G4/G2P/RTF）+ verify_artifact（+CER/UTMOS）
+
+# 4) 之后（GPU 空闲）：S1b 两臂（谱 warm restart 20k，1.85 h）
+bash .tmp/bench/s1b/run_s1b.sh && bash .tmp/bench/s1b/run_s1b_eval.sh
+#   已知：S1b = "+20k 步 **且峰值 lr 减半**"（v1.0 stage1 用默认 2e-4，S1b 用 1e-4），不要写成"只差步数"
+
+# 5) 可选、便宜（0.7 h，判决免费）：F0 目标探针
+bash .tmp/bench/f0/run_f0probe.sh           # 只训 F0/N 块 0.88M，cents 目标；判决用 --f0-only（2 min CPU）
 ```
 
-判据（预注册）：**S1b 两臂 zh ΔUTMOS ≥ +0.020 且 CI 下界 > 0，en/cs ≥ −0.010**（详见 [s1b-protocol](s1b-protocol.md)）。
+判据（预注册，都不改）：**S1b**：zh ΔUTMOS ≥ +0.020 且 CI 下界 > 0，en/cs ≥ −0.010（[s1b-protocol](s1b-protocol.md)）；
+**v1.1 验收**：R1+R2+R3 全过才 `DELIVER_CANDIDATE`（脚本文件头写死）；**F0 探针**：Δcorr ≥ +0.05 且 Δ居中RMSE ≤ −50¢（三桶全中）。
 
 ## 4. 队列与已关闭
 
 - **已关闭**：训练侧目标/判别器族（E2 **CLOSE**：zh −0.0127 / cs −0.0100，cs CER +0.75 pp）、谐波轴（**≤1 dB，仪器误差 100×**）、
   静音整形（**NO-GO**，−0.040）、int8/QAT、读音通道、片段加长、flat 损失、TiTL 片段级重渲染。
-- **排队**：S1b（预算）→ E-V3（style_dim 16→64 零填充，0.5 h，需重建 3 行 stub + `cp .tmp/cfg3_keep.json`）→
-  SWA（0.9 h）→ epoch/配比 A/B（1.5 h）→ trunk 中间层蒸馏（1.5 h）→ **P-F0-a 精确曲线判决**（G3 产出 npz 后即可算）。
+- **排队**：S1b（预算，1.85 h）→ **F0 目标探针**（0.7 h，判决免费）→ E-V3（style_dim 16→64 零填充，0.5 h，需重建 3 行 stub + `cp .tmp/cfg3_keep.json`）→
+  SWA（0.9 h）→ epoch/配比 A/B（1.5 h）→ trunk 中间层蒸馏（1.5 h）。
+- **今晚新增关闭**：**F0 推理期后处理**（10 种变换全不达标，最好的 ma3 +0.014/−3.5¢）；F0 线只剩"改 F0 目标/掩码重训"（≈10 h，v1.2 量级，见 §7）。
 - **不投**：加宽 head/trunk（+11~12 % FLOP，2T 只剩 +11 %）、G 网格加密（+21.5 % FLOP）、任何判别器改动（E2 规则）。
 
 ## 5. 今夜踩过的坑（都已修，别再踩）
@@ -57,3 +72,22 @@ bash .tmp/bench/s1b/run_s1b_eval.sh         # 含 teacher-wav 逐字节自检 + 
 - `STYLE_GRAD` 是文本端的真门（两行须非零）：v1.0 0.047/0.113，v1.1 **0.0378/0.0536**（同号同构）。
 - 训练内 8 句 EVAL **只作"没崩"检查**（曾三次与 600 句结论反向）；判决只看 G3 的 600 句。
 - `harm_metric` 旧绝对值**全部作废**（错位仪器）；如需谐波读数用 `.tmp/bench/harm/harm_metric2.py`（带 `--selftest`）。
+
+## 7. 今晚已判完的 F0 轮廓线（10:00 前完成，**不要再重算**）
+
+- 仪器：`make_eval_set.py --f0-only`（只落精确 F0 曲线，**不加载解码器、不合成音频**）→ 600 对 **≈2 min CPU**；
+  判决 `.tmp/bench/f0/pf0_analyze.py`（`--selftest` 4/4）、归因 `pf0_decomp.py`、后处理筛查 `pf0_postproc.py`、两臂 `pf0_pair.py`。
+- 校验：同 4 行 B 臂 Hz RMSE = 10.04/15.74/14.80，与 `train_text` 的 `EVAL step 8000` **逐位一致**；n=200 = 12.76/17.36/12.63 Hz。
+- 判决 **GAP**：出厂 corr **0.808/0.736/0.859**、音分 RMSE **273/351/235¢**；用语料时长 **0.901/0.808/0.908、195/306/193¢**；chance 0.04–0.17
+  → **主源是 F0 头**（时长只吃 ~0.07 corr）。
+- 后处理 **NO-GO**：10 种"不用教师"的变换无一过门（最好 ma3 +0.014/−3.5¢）；`clip3` 让 corr 0.81→0.52 ⇒ 曲线里有大量 >3 半音跳变
+  → 指向"F0 损失用的是**填充掩码**而非浊音掩码"。
+- **对 v1.1 无影响**：同句配对 corr +0.003/0.000/−0.008（CI 跨 0）、居中 RMSE +38/−2.4/+38¢（低于轮廓 JND 150–300¢ 一个量级）→ 继承上限，不进验收门。
+- 详情 → [f0-contour-fidelity §7](f0-contour-fidelity.md)。
+
+## 8. 已就绪但**未跑**的加固（预检产物）
+
+- `.tmp/bench/s1b/PREFLIGHT.md`：三脚本离线预检 PASS 11 / RISK 8 / FAIL 5；5 处已修，最硬一条是
+  `run_s1b_eval.sh` 对 checkpoint 里的 `voices`（逗号**字符串**）逐字符迭代 → 审计永远 abort。
+- `run_g3_v11.sh` 现已断言 checkpoint step/voices、`f0/*.npz`=600、`report.md` 末行判决（`eval_report.py` **没有 sys.exit**，退出码恒 0）。
+- `run_m6_v11.sh` 已用 v1.1 stage1 解码器空跑验证过整条导出链：int8 **8.46 MB**、G4 34 句 PASS、G2P PASS、RTF 1T 36.2×/2T 54.9×（带训练负载，属下限）。
