@@ -262,7 +262,7 @@ body.present #pnav{display:flex}
 
   <div class="grp">今晚 · 11-15 夜 → 11-16 凌晨</div>
   <a href="#night">夜链时间线</a>
-  <a href="#v11">v1.1 进度看板</a>
+  <a href="#v11">v1.1 结局：HOLD</a>
   <a href="#e2">E2 判决（相对判别 + R1 正则）</a>
   <a href="#p2">P2 判决（静音整形）</a>
   <a href="#harm">谐波缺口：终裁（轴关闭）</a>
@@ -277,7 +277,7 @@ body.present #pnav{display:flex}
   <a href="#terms">术语表</a>
   <a href="#takeaway">如果只记三件事</a>
 
-  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 10:00（夜链）</div>
+  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 12:35（夜链）</div>
 </nav>
 
 <button id="pmode" title="切换演示模式（一屏一节，←/→ 翻页；Esc 退出）">演示模式</button>
@@ -326,9 +326,9 @@ body.present #pnav{display:flex}
     <div class="s"><b>v1.0 已交付并冻结</b> · 8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>
       <span class="k2">不许原地覆盖；新候选一律同批对比</span></div>
     <div class="s cur"><b>v1.1 正在跑</b> · 主音色 zf_002 → zf_023 · 配置 <span class="mono">["af_heart","zf_023"]</span>
-      <span class="k2">v1.1 语料 ✅ · 文本端 ✅ · stage1 ✅ · <b>GAN step ≈1000/3000</b>（3.5 s/步，ETA ≈11:50）· <b>G3 手工接管</b> · 验收臂已就绪</span></div>
+      <span class="k2">v1.1 全链跑完 → 验收 <b>HOLD</b>（R2 FAIL / R1·R3 PASS）· v1.0 未动 · <b>R5 人耳待判</b></span></div>
     <div class="s"><b>今晚三个结论</b> · E2 <span class="pill close">CLOSE</span> · P2 <span class="pill nogo">NO-GO</span> · 谐波轴 <span class="pill close">CLOSE</span>
-      <span class="k2">下一个实验已定：S1b 谱损失 warm restart 20k（1.85 h）· F0 轮廓线已判 <b>GAP</b>（后处理 NO-GO，§22）</span></div>
+      <span class="k2">v1.1 已跑完 = <b>HOLD</b>（等用户 A/B/C/D）· F0 轮廓线 <b>GAP</b>（后处理 NO-GO，§22）</span></div>
   </div>
 
   <p style="color:var(--ink3);font-size:13.5px;margin-top:18px">↓ 往下滚动；左侧章节可点击跳转。带虚线的词是术语，悬停有解释。</p>
@@ -1029,7 +1029,7 @@ body.present #pnav{display:flex}
     </tbody>
   </table>
 
-  <p class="hintline">状态提醒（2026-11-16 10:00）：看板是<b>训练曲线</b>（含 v1.0 链与夜间探针），v1.1 的文本端/stage1 已完成、GAN 在跑，
+  <p class="hintline">状态提醒（2026-11-16 12:35）：看板是<b>训练曲线</b>（含 v1.0 链与夜间探针），v1.1 的文本端/stage1 已完成、GAN 在跑，
     它们的曲线还没有解析进来；v1.1 的进度请看 <a href="#v11">§18 v1.1 进度看板</a>。标着「训练中」的 v3 是早前 +1 音色的文本端试水，
     快照停在 11-15 14:06，读数不要当成当前状态。</p>
 </section>
@@ -1433,9 +1433,10 @@ body.present #pnav{display:flex}
 <!-- ============ 夜链时间线 ============ -->
 <section class="sec reveal" id="night">
   <div class="kicker">17 · 今晚</div>
-  <h2>夜链：2026-11-15 深夜 → 11-16 凌晨</h2>
-  <p class="lead">一句话：<b>v1.0 冻结不动，v1.1 换主音色在跑</b>；今晚出了三个判决（E2 <span class="pill close">CLOSE</span>、
-    P2 <span class="pill nogo">NO-GO</span>、谐波轴 <span class="pill close">CLOSE</span>（终裁）），下一个实验也定了（S1b，1.85 h）。
+  <h2>夜链：2026-11-15 深夜 → 11-16 中午</h2>
+  <p class="lead">一句话：<b>v1.0 冻结不动</b>；v1.1 换主音色<b>已跑完全链</b>，验收臂判决 <b>HOLD</b>（等用户拍板）。
+    这一夜到中午一共四个判决：E2 <span class="pill close">CLOSE</span>、P2 <span class="pill nogo">NO-GO</span>、
+    谐波轴 <span class="pill close">CLOSE</span>（终裁）、F0 轮廓 <span class="pill nogo">GAP</span>（后处理 NO-GO），外加 v1.1 的 <b>HOLD</b>。
     下面只给<b>被记录下来的钟点</b>，其余只给相对顺序——没记录的时刻不补造。</p>
 
   <ol class="tl">
@@ -1491,14 +1492,22 @@ body.present #pnav{display:flex}
       <h4>F0 轮廓线判 <b>GAP</b>；推理期后处理 <b>NO-GO</b></h4>
       <p>精确 F0 仪器（`--f0-only`，600 对 ≈2 min CPU）重判：出厂路径 corr 0.808/0.736/0.859、RMSE 273/351/235¢，
         chance 0.04–0.17 → 真缺口，主源 F0 头；10 种后处理无一达标 → 只剩"改 F0 目标/掩码重训"（v1.2 量级，v1.1 不做）。见 §22。</p></li>
-    <li class="now"><div class="t">11-16 10:00 · 现在</div>
-      <h4>GAN step ≈1,000 / 3,000（33.3%，3.5 s/步）→ ETA ≈11:50</h4>
-      <p>剩 2,000 步 × 3.5 s ≈ 1.94 h。同时 <b>v1.1 验收臂已就绪</b>（<span class="mono">run_v11_accept.sh</span> + <span class="mono">ab_pack.py</span>，
-        R1 CAM++≥0.90 / R2 配对 UTMOS ≥−0.010 / R3 CER ≤+0.30 pp，见 §18）。</p></li>
-    <li class="next"><div class="t">≈11:50（ETA）· 手工接管</div>
-      <h4>G3：200 句/桶（启用 P-F0-a，期望 600 个 npz）→ <span class="mono">eval_report --gate G3</span></h4>
-      <p>三桶 CER / UTMOS / 混读 / 声调 + 试听包；<b>这一步不由链触发</b>。过 R1+R2+R3 → <span class="mono">DELIVER_CANDIDATE</span>，
-        否则 <span class="mono">HOLD</span>；v1.0 仍然原样保留；之后进 S1b。</p></li>
+    <li><div class="t">11-16 10:00</div>
+      <h4>GAN step ≈1,000 / 3,000（33.3%，3.5 s/步）</h4>
+      <p>剩 2,000 步；验收臂已就绪（R1–R5，见 §18）。</p></li>
+    <li><div class="t">11-16 11:39 · GAN 完成</div>
+      <h4>GAN <b>3,000 / 3,000</b> 完成（dtw_l1 <b>0.5778</b>）</h4>
+      <p>产物 <span class="mono">checkpoints/vh_zh_en_zf023_gan/last.pt</span>；主链已 ABORT，所以 G3 由接管脚本手工起跑。</p></li>
+    <li><div class="t">11-16 12:11 · G3</div>
+      <h4>G3 跑完（600 句）：CER zh 8.67% / en 14.17% / cs <b>7.60%</b>、DTW <b>1.0198</b>；UTMOS zh <b>3.5860</b>（−0.1318）、cs 4.0033、en 4.3801</h4>
+      <p>可懂度全线更好（cs −2.46 pp），但自然度 zh / cs 掉了；G3 门 cer_zh / tone 仍 FAIL（v1.0 同项也 FAIL → 只报不判）。</p></li>
+    <li><div class="t">11-16 12:13 · 验收臂</div>
+      <h4>R1 PASS / R3 PASS / <b>R2 FAIL</b> → 判决 <span class="pill nogo">HOLD</span></h4>
+      <p>R2 配对 UTMOS zh −0.132 / cs −0.051（门 −0.010）；R4 只报不判；<b>R5 人耳盲测待用户</b>（<span class="mono">out/listen/ab_v10_vs_v11/</span>：18 条 + 3 montage + key.json）。v1.0 交付物一字未动。</p></li>
+    <li class="now"><div class="t">11-16 12:35 · 现在</div>
+      <h4>v1.1 结论 <span class="pill nogo">HOLD</span>；等用户拍板 A / B / C / D</h4>
+      <p>归因已排除教师变差、管线退化、语速/电平/F0 → 是"对这个音色的克隆"变差且弥散（71.5% 句子更差；学生–教师差距 zh −0.225→−0.366、cs −0.141→−0.215）。
+        选项见 §18：A 按耳朵交付（标注 −0.13）/ B 维持 v1.0 记负结果 / C 补一枪（10k 谱 + 1k GAN，≈3 h）/ D 双音色交付。</p></li>
   </ol>
 
   <div class="cards c4" style="margin-top:12px">
@@ -1544,144 +1553,174 @@ body.present #pnav{display:flex}
 
 <!-- ============ v1.1 进度看板 ============ -->
 <section class="sec reveal" id="v11">
-  <div class="kicker">18 · 进行中</div>
-  <h2>v1.1 进度看板：语料 ✅ · 文本端 ✅ · stage1 ✅，GAN 跑到 ≈1000/3000</h2>
-  <p class="lead">v1.0 已交付并冻结（8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>），
-    v1.1 在它旁边另起一条链。<b>阶段 1/5 语料已结束</b>（zh 12,000 行 / cs 4,000 行，en 沿用 v1.0，三桶 G0b 全过），
-    <b>阶段 2/5 文本端已完成</b>：step 8,000 收尾 loss <b>0.2977</b>、步时 2.27 s、总耗时 <b>≈5.05 h</b>（01:53 → 06:56），
-    <span class="mono">STYLE_GRAD</span> 两行都非零。<b>阶段 3/5 stage1 已完成</b>（20,000 步，mel <b>0.70→0.57</b>），
-    现在在<b>阶段 4/5 GAN</b>（step <b>≈1,000 / 3,000</b>，<b>3.5 s/步</b>，ETA <b>≈11:50</b>）；G3 因主链 ABORT 改<b>手工接管</b>，
-    验收臂已就绪（见下）。</p>
+  <div class="kicker">18 · 已跑完</div>
+  <h2>v1.1 全链跑完：验收 <span class="pill nogo">HOLD</span>（v1.0 未动）</h2>
+  <p class="lead">12:35 快照。GAN <b>3,000 / 3,000</b>（11:39 完成，dtw_l1 <b>0.5778</b>）→ G3（600 句，12:11）→ 验收臂（12:13），判决 <b>HOLD</b>：
+    换音色的<b>克隆质量变差</b>（配对 UTMOS zh <b>−0.132</b>、cs <b>−0.051</b>），但<b>可懂度反而更好</b>（cs CER <b>−2.46 pp</b>）。
+    验收臂 R1 / R3 PASS、<b>R2 FAIL</b>、R4 只报不判、<b>R5 人耳盲测待用户</b>。v1.0 交付物与基准<b>一字未动</b>。</p>
 
   <div class="dash">
     <div class="prow">
-      <div class="pl"><span><b>阶段 1/5 · 语料</b>（重拆为 zh 24 片 / 12,000 行 · cs 8 片 / 4,000 行 · en 沿用 af_heart）</span>
-        <span class="v">✅ G0b 三门全过 · 100%</span></div>
+      <div class="pl"><span><b>阶段 1/6 · 语料</b>（zh 24 片 / 12,000 行 · cs 8 片 / 4,000 行 · en 沿用 af_heart）</span>
+        <span class="v">✅ G0b 三门全过</span></div>
       <div class="prog"><i class="ok" style="width:100%"></i></div>
     </div>
     <div class="prow">
-      <div class="pl"><span><b>阶段 2/5 · 文本端 8,000 步</b>（voices <span class="mono">en_af_heart,zh_zf_023</span>）</span>
-        <span class="v">✅ 8,000 / 8,000 · 100% · loss 0.2977 · 5.05 h</span></div>
-      <div class="prog"><i class="ok" style="width:100%"></i></div>
-    </div>
-
-        <div class="prow">
-      <div class="pl"><span>阶段 3/5 · 解码器 <b>stage1 谱损失 20k</b></span>
-        <span class="v">✅ 20,000 / 20,000 · 100% · mel 0.70→0.57</span></div>
+      <div class="pl"><span><b>阶段 2/6 · 文本端 8,000 步</b>（voices <span class="mono">en_af_heart,zh_zf_023</span>）</span>
+        <span class="v">✅ 8,000 / 8,000 · loss 0.2977 · 5.05 h</span></div>
       <div class="prog"><i class="ok" style="width:100%"></i></div>
     </div>
     <div class="prow">
-      <div class="pl"><span>阶段 4/5 · 解码器 <b>GAN 3k</b>（进行中，3.5 s/步）</span>
-        <span class="v">step ≈1,000 / 3,000 · 33.3% · ETA ≈11:50</span></div>
-      <div class="prog"><i class="am" style="width:33.3%"></i></div>
+      <div class="pl"><span>阶段 3/6 · 解码器 <b>stage1 谱损失 20k</b></span>
+        <span class="v">✅ 20,000 / 20,000 · mel 0.70→0.57</span></div>
+      <div class="prog"><i class="ok" style="width:100%"></i></div>
     </div>
     <div class="prow">
-      <div class="pl"><span>阶段 5/5 · <b>G3</b> 三桶评测 —— <b>手工接管</b>（主链已死，不自动跑）</span>
-        <span class="v">200 句/桶 · 期望 600 个 npz · <span class="mono">--gate G3</span></span></div>
+      <div class="pl"><span>阶段 4/6 · 解码器 <b>GAN 3k</b></span>
+        <span class="v">✅ 3,000 / 3,000 · 11:39 完成 · dtw_l1 0.5778</span></div>
+      <div class="prog"><i class="ok" style="width:100%"></i></div>
+    </div>
+    <div class="prow">
+      <div class="pl"><span>阶段 5/6 · <b>G3</b> 三桶评测（600 句，12:11）</span>
+        <span class="v">已跑 · 门 cer_zh 8.67% / tone 8.34% <b>FAIL</b>（v1.0 同项也 FAIL）</span></div>
+      <div class="prog"><i class="dd" style="width:100%"></i></div>
+    </div>
+    <div class="prow">
+      <div class="pl"><span>阶段 6/6 · <b>验收臂</b> R1–R5（12:13）</span>
+        <span class="v"><span class="pill nogo">HOLD</span> · R2 FAIL · R5 人耳待判</span></div>
       <div class="prog unk"></div>
     </div>
-<p class="hintline" style="margin:20px 0 0">阶段 1–4 是<b>链</b>（自动接续）；阶段 5 起是<b>手工接管</b>——斜纹条 = 不由链驱动，靠人跑脚本。ETA 为 <b>10:00</b> 快照。</p>
-    <p class="hintline" id="v11note">看板数据 = 2026-11-16 10:00 的快照。GAN 剩 2,000 步 × 3.5 s ≈ <b>1.94 h</b> → <b>ETA ≈11:50</b>。
-      产物：文本端 <span class="mono">checkpoints/text_s+mlp_zh_en_zf023/last.pt</span>、stage1 <span class="mono">checkpoints/vh_zh_en_zf023/last.pt</span>、
-      GAN <span class="mono">checkpoints/vh_zh_en_zf023_gan/last.pt</span>。⚠️ 主链在 GAN 阶段 <span class="mono">ABORT</span>，G3 不会自动跑，需手工接管（见下卡）。</p>
+    <p class="hintline" id="v11note">看板数据 = 2026-11-16 12:35 的快照。阶段 1–4 由链自动跑完；阶段 5–6 是<b>手工接管</b>（主链在 GAN 阶段 ABORT，见下卡）。
+      绿色 = 完成；灰色 = 跑完但门 FAIL；斜纹 = 待判（R5 人耳盲测）。</p>
   </div>
 
-  <p class="hintline">语料验收（G0b 三门，<span class="mono">out/reports/g0b_v11_*.json</span>）：语速带 zh <b>p5/p50/p95 = 3.87 / 4.32 / 4.75</b>（带 3.60–5.00）、
-    cs <b>2.83 / 3.32 / 3.80</b>（带 2.60–4.20）；<b>OOV = 0</b>；行数/时长/契约三项全过 → 这是"语料合格"的唯一依据，不是抽样感觉。</p>
+  <div class="fig">
+    <div class="ttl">G3 对照：600 句，同 held-out 句、两臂同形状 spec+GAN</div>
+    <table class="tbl" style="margin:4px 0 0">
+      <thead><tr><th style="width:34%">指标</th><th>v1.0</th><th>v1.1</th><th>Δ / 读法</th></tr></thead>
+      <tbody>
+        <tr><td><b>DTW</b>（相对距离）</td><td class="n">1.0748</td><td class="n">1.0198</td><td class="n up">−0.0550（更近教师）</td></tr>
+        <tr><td><b>CER zh</b></td><td class="n">8.83%</td><td class="n">8.67%</td><td class="n up">−0.16 pp</td></tr>
+        <tr><td><b>CER en</b></td><td class="n">14.38%</td><td class="n">14.17%</td><td class="n">−0.21 pp（仪器口径，见 §13）</td></tr>
+        <tr><td><b>CER cs</b></td><td class="n">10.06%</td><td class="n">7.60%</td><td class="n up"><b>−2.46 pp</b></td></tr>
+        <tr><td><b>CAM++</b> zh / en / cs</td><td class="n">0.9495 / 0.9318 / 0.9475</td><td class="n">0.9493 / 0.9339 / 0.9459</td><td class="n">门 0.90 <span class="tag ok">全过</span>（几乎不动）</td></tr>
+        <tr><td><b>声调</b> decisive</td><td class="n">0.0136</td><td class="n">0.012</td><td class="n up">更低</td></tr>
+        <tr><td><b>混读 cs</b> CER / 英文词召回</td><td class="n">教师 5.75% / 0.7983</td><td class="n">学生 <b>3.56%</b> / <b>0.8542</b>（156/200）</td><td class="n up">混读<b>赢教师</b></td></tr>
+        <tr><td><b>UTMOS 学生</b> zh</td><td class="n">3.7178</td><td class="n">3.5860</td><td class="n dn"><b>−0.1318</b>（CI [−0.161,−0.103]，143/200 更差）</td></tr>
+        <tr><td><b>UTMOS 学生</b> cs</td><td class="n">4.0542</td><td class="n">4.0033</td><td class="n dn">−0.0509</td></tr>
+        <tr><td><b>UTMOS 学生</b> en</td><td class="n">4.3686</td><td class="n">4.3801</td><td class="n up">+0.0114</td></tr>
+        <tr><td>UTMOS 教师 zh / cs / en</td><td class="n">3.9428 / 4.1947 / 4.5205</td><td class="n">3.9522 / 4.2183 / 4.5205</td><td class="n">教师<b>没有</b>变差（en 完全不变）</td></tr>
+        <tr><td><b>G3 门</b> cer_zh / tone</td><td class="n">8.83% / 8.6% <span class="tag no">FAIL</span></td><td class="n">8.67% / 8.34% <span class="tag no">FAIL</span></td><td class="n">v1.0 同项也 FAIL → <b>只报不判</b></td></tr>
+      </tbody>
+    </table>
+    <div class="figcap">两臂<b>同形状、同 held-out 句</b> → 差异只能归因到音色与语料。可懂度全线更好、DTW 更近教师，但
+      <b>自然度（UTMOS）zh / cs 掉了</b>。G3 那两行 FAIL 是<b>门本身的问题</b>（v1.0 也 FAIL），不作 v1.1 判据。</div>
+  </div>
 
   <div class="fig">
-    <div class="ttl">文本端读数：从 step 3000 到收尾 step 8000（loss 与 dur/f0/n 同步下降）</div>
+    <div class="ttl">验收臂 R1–R5 实测（12:13）→ 判决 <b>HOLD</b></div>
     <table class="tbl" style="margin:4px 0 0">
+      <thead><tr><th style="width:22%">臂</th><th style="width:26%">判据</th><th>实测</th><th style="width:12%">结果</th></tr></thead>
+      <tbody>
+        <tr><td><b>R1</b> CAM++</td><td>三桶 ≥ 0.90（HARD）</td>
+          <td class="n">zh 0.9493 / en 0.9339 / cs 0.9459</td><td><span class="tag ok">PASS</span></td></tr>
+        <tr><td><b>R2</b> 配对 UTMOS</td><td>每桶 ≥ −0.010（HARD）</td>
+          <td class="n">zh <b>−0.132</b> / cs <b>−0.051</b> / en +0.011</td><td><span class="tag no">FAIL</span></td></tr>
+        <tr><td><b>R3</b> 配对 CER</td><td>中文 CER ≤ +0.30 pp（HARD）</td>
+          <td class="n">zh −0.165 pp / cs −2.463 pp</td><td><span class="tag ok">PASS</span></td></tr>
+        <tr><td><b>R4</b> G3 门表</td><td>只报不判</td>
+          <td class="n">cer_zh 8.67% / tone 8.34% FAIL（v1.0 也 FAIL）</td><td><span class="tag grey">不计</span></td></tr>
+        <tr><td><b>R5</b> 人耳盲测</td><td>最终判据</td>
+          <td class="n"><span class="mono">out/listen/ab_v10_vs_v11/</span>：18 条 + 3 montage + <span class="mono">key.json</span></td>
+          <td><span class="pill unres">待用户</span></td></tr>
+      </tbody>
+    </table>
+    <div class="figcap">R1 + R2 + R3 全过才 <span class="mono">DELIVER_CANDIDATE</span>；R2 一票否决 → <b>HOLD</b>。
+      R5 是最后一道门：听感可以推翻客观分（v1.0 的 zf_023 本来就是人耳选的）。</div>
+  </div>
+
+  <h3 style="font-size:17px;margin:36px 0 2px">归因：三条最顺手的解释都被排除</h3>
+  <p class="hintline" style="margin:6px 0 0">这是本轮最有信息量的部分——它直接决定下一步该选哪个选项。</p>
+  <div class="cards c3" style="margin-top:12px">
+    <div class="card"><h3><span class="dot dd"></span>① 不是教师变差</h3>
+      <p>教师 zh 3.9428 → <b>3.9522</b>（更高），en 4.5205 <b>完全不变</b>，cs 4.1947 → 4.2183。
+        分母没变坏，掉的只能是学生。</p></div>
+    <div class="card"><h3><span class="dot dd"></span>② 训练管线可复现</h3>
+      <p>en 桶的<b>语料 / 音色 / 代码全不变</b>，v1.0 → v1.1 的 Δ 是 <b>+0.011</b>（CI 含 0）→ 管线本身没有退化。</p></div>
+    <div class="card"><h3><span class="dot dd"></span>③ 不是语速 / 电平 / F0</h3>
+      <p>zf_023 语料同句短 <b>2.83%</b>、RMS <b>+3.8%</b>、无削波；逐句 ΔUTMOS 与两者的相关只有 <b>+0.07 / +0.12</b>；
+        最慢 / 最快四分位分别 <b>−0.148 / −0.124</b>（两端都掉）；F0 两版同档。</p></div>
+  </div>
+  <div class="cards" style="grid-template-columns:1fr;margin-top:14px">
+    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
+      <h3><span class="dot rd"></span>所以：是「对这个音色的克隆」变差，而且是弥散的</h3>
+      <p>学生–教师差距 zh <b>−0.225 → −0.366</b>、cs <b>−0.141 → −0.215</b>；<b>71.5%</b> 的句子更差 →
+        不是个别坏句，是整体往"不那么像这个教师音色"的方向漂。</p></div>
+  </div>
+
+  <h3 style="font-size:17px;margin:36px 0 2px">下一步：四个选项（待用户拍板）</h3>
+  <div class="cards c2" style="margin-top:10px">
+    <div class="card"><h3><span class="dot am"></span>A · 按耳朵交付 v1.1</h3>
+      <p>以 R5 人耳为准：若用户认为更好听则交付，文档明确标注 <b>UTMOS −0.13</b> 与 G3 口径。风险：客观自然度确实下降。</p></div>
+    <div class="card"><h3><span class="dot cy"></span>B · 维持 v1.0，v1.1 记负结果</h3>
+      <p>v1.0 继续是交付版本；v1.1 作为"换音色失败"的完整证据链（含归因与弥散度）留档。<b>零额外成本</b>。</p></div>
+    <div class="card"><h3><span class="dot vi"></span>C · 补一枪（≈3 h）</h3>
+      <p>从现有 <b>GAN 端点热重启</b>：<b>10k 谱 + 1k GAN</b>（<span class="mono">--harm-weight 0</span>）。
+        判据写死：<b>zh / cs ΔUTMOS ≥ −0.010</b> 且 <b>zh CER 不回退 &gt;0.30 pp</b> → <span class="mono">FIXED</span>。</p></div>
+    <div class="card"><h3><span class="dot ok"></span>D · 双音色交付</h3>
+      <p>v1.0 的 zf_002 与 v1.1 的 zf_023 各占一行（≈192 B/音色），按音色让用户选——代价是维护两套评测与语料口径。</p></div>
+  </div>
+
+  <h3 style="font-size:17px;margin:36px 0 2px">链路、产物与两处工具修正</h3>
+  <div class="cards c2" style="margin-top:10px">
+    <div class="card" style="border-color:var(--olive);background:#f3f7f2">
+      <h3><span class="dot ok"></span>导出链空跑验证通过（产物<b>未</b>上位）</h3>
+      <p>int8 <b>8,462,409 B = 8.46 MB</b>；G4 <b>34 句 PASS</b>、G2P <b>PASS</b>；RTF <b>1T 36.2× / 2T 54.9×</b>
+        （<b>带训练负载</b>测的，属下限）。只证明链路能跑通，<b>没有</b>替换 v1.0。</p></div>
+    <div class="card"><h3><span class="dot am"></span><span class="mono">--f0-loss</span> 的 bug 已修</h3>
+      <p>它曾"<b>只解析、不接线</b>"（传了也不生效）。现在启动打印 <span class="mono">F0_OBJECTIVE</span>，并用<b>探针 grep 断言</b>锁死参数真的生效。</p></div>
+    <div class="card" style="border-color:var(--ochre);background:var(--ochre-soft)">
+      <h3><span class="dot am"></span>守卫生效：G0b 抓到「静默训错行」</h3>
+      <p>01:46 <span class="mono">G0b(zh) FAIL: voice row mismatch</span>：<span class="mono">data/teacher/zh_zf_023</span> 残留 6 个 <span class="mono">voice=2</span> 旧分片，
+        而归并是追加式（30 片里 6 片 row=2）。修：旧目录改名移开 → 按行内 voice 重拆 <b>24 / 8 片</b> → 三桶全过。
+        代价 1 分钟，避免"拿 2 号音色语料训 1 号音色行"。<sup class="s">§15 操作教训</sup></p></div>
+    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
+      <h3><span class="dot rd"></span>主链已死 → 阶段 5–6 手工接管</h3>
+      <p><span class="mono">run_v11_chain.sh</span> 在 GAN 阶段 <b>ABORT</b>（证据语料放在 <span class="mono">data/teacher/</span> 下被训练数据 glob 命中 → <span class="mono">must be named &lt;bucket&gt;_&lt;voice&gt;</span>）。
+        接管脚本 <span class="mono">.tmp/bench/v2/run_g3_v11.sh</span> 已跑完：审计 → <span class="mono">make_eval_set</span> 200/桶（P-F0-a）→ <b>600 npz</b> → <span class="mono">eval_report --gate G3</span>。
+        离线预检 <b>PASS 11 / RISK 8 / FAIL 5</b>，已修 5 处"把崩溃 / 半成品读成成功"的缺陷（最硬：<span class="mono">run_s1b_eval.sh</span> 把 voices 逗号字符串逐字符迭代）。</p></div>
+  </div>
+
+  <p class="hintline">⚠️ 本页<b>不</b>替用户做"哪个音色更好听"的决定：R5 的人耳盲测（18 条 + 3 montage）才是最终判据。</p>
+
+  <div class="fig">
+    <div class="ttl">证据附录：语料验收 / 文本端读数 / 训练健康检查</div>
+    <p class="hintline">语料验收（G0b 三门，<span class="mono">out/reports/g0b_v11_*.json</span>）：语速带 zh <b>p5/p50/p95 = 3.87 / 4.32 / 4.75</b>（带 3.60–5.00）、
+      cs <b>2.83 / 3.32 / 3.80</b>（带 2.60–4.20）；<b>OOV = 0</b>；行数 / 时长 / 契约三项全过。</p>
+    <table class="tbl" style="margin:10px 0 6px">
       <thead><tr><th>step</th><th>loss</th><th>dur</th><th>f0</th><th>n</th><th>asr</th><th>步时</th></tr></thead>
       <tbody>
         <tr><td class="n">3000</td><td class="n">0.3790</td><td class="n">0.061</td><td class="n">0.071</td><td class="n">0.180</td><td class="n">0.066</td><td class="n">2.22 s</td></tr>
-        <tr><td class="n">3550</td><td class="n">0.3508</td><td class="n">0.055</td><td class="n">0.062</td><td class="n">0.171</td><td class="n">0.063</td><td class="n">2.23 s</td></tr>
         <tr><td class="n">4100</td><td class="n">0.3541</td><td class="n">0.055</td><td class="n">0.067</td><td class="n">0.168</td><td class="n">0.064</td><td class="n">2.24 s</td></tr>
-        <tr><td class="n">4600</td><td class="n">0.3318</td><td class="n">0.054</td><td class="n">0.061</td><td class="n">0.157</td><td class="n">0.060</td><td class="n">2.25 s</td></tr>
-        <tr><td class="n">5150</td><td class="n up">0.3113</td><td class="n">0.048</td><td class="n">0.057</td><td class="n">0.147</td><td class="n">0.059</td><td class="n">2.25 s</td></tr>
+        <tr><td class="n">5150</td><td class="n">0.3113</td><td class="n">0.048</td><td class="n">0.057</td><td class="n">0.147</td><td class="n">0.059</td><td class="n">2.25 s</td></tr>
         <tr><td class="n"><b>8000</b></td><td class="n up"><b>0.2977</b></td><td class="n"><b>0.046</b></td><td class="n"><b>0.056</b></td><td class="n"><b>0.139</b></td><td class="n"><b>0.058</b></td><td class="n"><b>2.27 s</b></td></tr>
       </tbody>
     </table>
-    <div class="figcap">loss 从 step50 的 <b>1.4282</b> 一路降到收尾 step8000 的 <b>0.2977</b>，<b>八项损失同向下降</b>，步时从 1.84 s 缓升到 <b>2.27 s</b>。
-      这不是"训练变好"的结论，只是"<b>没有崩</b>"的健康检查——判决仍看同一批判据。<sup class="s">AGENTS §8.2 / §16 G-B</sup></div>
+    <div class="figcap">文本端从 step50 的 1.4282 降到收尾 0.2977，八项损失同向下降，5.05 h（01:53→06:56）。
+      训练内 <span class="mono">EVAL</span>（8 句、<b>只作健康检查</b>）：step2000 <b>0.7806</b> → 4000 <b>0.7081</b> → 6000 <b>0.6957</b>
+      → 8000 <b>0.6852</b>（v1.0 同期 0.7884）。8 句与 600 句结论曾三次反向，判决只看 G3。</div>
   </div>
-
-  <p class="hintline">训练内 <span class="mono">EVAL</span>（8 句健康检查，<b>不作结论</b>）：step 2000 <span class="mono">dtw_l1 0.7806</span> →
-    step 4000 <span class="mono">0.7081</span> → step 6000 <span class="mono">0.6957</span>（v1.0 同期 <span class="mono">0.7884</span>）。8 句读数与 600 句结论曾<b>三次反向</b>，
-    所以它只能当"没崩"的体检——<b>判决仍看 G3 的 600 句</b>。<sup class="s">AGENTS §8.2</sup></p>
 
   <div class="cards c2" style="margin-top:16px">
-    <div class="card">
-      <h3><span class="dot ok"></span>hot-start 报告：没串音色</h3>
-      <p><span class="mono">strict load, copied 202 tensors</span>；<span class="mono">VOICE_PROBE</span> 通过：<b>cs → row1</b>，
-        <span class="mono">row0_vs_row1_prosody_maxdiff = 24.04</span> → 语料桶与音色行的映射正确，<b>没有串行</b>。<sup class="s">AGENTS §2 #7/#11</sup></p></div>
-    <div class="card">
-      <h3><span class="dot ok"></span><span class="mono">STYLE_GRAD</span>：两个音色行都被驱动</h3>
-      <p>收尾读数 <span class="mono">row0 0.0378 / row1 0.0536</span>（window 200、used_steps 8000）→ 两行都在拿到梯度；
-        v1.0 是 0.047 / 0.113，<b>量级略小但同号同构</b>，没有"一行被饿死"的静默失败。
-        <sup class="s">AGENTS §2 #7 / §5.0</sup></p></div>
-    <div class="card">
-      <h3><span class="dot am"></span>判据：G-B 不劣 + CAM++ ≥0.90</h3>
-      <p>逐桶（zh / en / cs）<b>CER ≤ +0.3 pp</b> 且 <b>UTMOS ≥ −0.05</b>（相对同夜同集的 v1.0 臂）；
-        另加新硬指标 <b>CAM++ 学生 vs 教师目标音色 ≥ 0.90</b>（锚：v1.0 对 zf_002 = <b>0.9495</b>，n=200）。<sup class="s">voice-expansion §4 / ROADMAP §8.1</sup></p></div>
-    <div class="card">
-      <h3><span class="dot cy"></span>与 v1.0 的边界</h3>
-      <p>v1.0 产物、基准、验收记录<b>一律不动</b>；v1.1 是新候选，过门才交付，且必须与 v1.0 在同一批判据下对比。
-        语料把 zh:en 从 1.5:1 抬到 1.83:1，en 有被挤压的风险——这正是 G-B 要抓的。<sup class="s">voice-expansion §7</sup></p></div>
+    <div class="card"><h3><span class="dot ok"></span>hot-start / <span class="mono">STYLE_GRAD</span></h3>
+      <p><span class="mono">strict load, copied 202 tensors</span>；<span class="mono">VOICE_PROBE</span> 通过（cs→row1，<span class="mono">row0_vs_row1_prosody_maxdiff 24.04</span>）。
+        <span class="mono">STYLE_GRAD</span> 两行都非零：<b>row0 0.0378 / row1 0.0536</b>（v1.0 0.047 / 0.113，同号同构）。<sup class="s">AGENTS §2 #7/#11</sup></p></div>
+    <div class="card"><h3><span class="dot am"></span>判据：R1–R5（见上表实测）</h3>
+      <p>R1 CAM++ ≥0.90（锚 v1.0 = 0.9495，n=200）；R2 配对 UTMOS ≥ −0.010（地板 ±0.011）；R3 配对中文 CER ≤ +0.30 pp；
+        R4 G3 只报不判；R5 人耳盲测。全过 = <span class="mono">DELIVER_CANDIDATE</span>，否则 <span class="mono">HOLD</span>。</p></div>
   </div>
 
-  <div class="cards" style="grid-template-columns:1fr;margin-top:16px">
-    <div class="card" style="border-color:var(--olive);background:#f3f7f2">
-      <h3><span class="dot ok"></span>守卫生效：G0b 抓到一个「会静默训错行」的事故</h3>
-      <p><b>01:45</b> 合成全部完成：zh <b>24 片 / 12,000 行</b>、cs <b>8 片 / 4,000 行</b>、en 沿用 v1.0。<b>01:46</b>
-        <span class="mono">G0b(zh) FAIL: voice row mismatch</span> —— 原因：<span class="mono">data/teacher/zh_zf_023</span> 里残留了 3 音色实验的
-        <b>6 个 <span class="mono">voice=2</span> 旧分片</b>，而 <span class="mono">merge_teacher_shards</span> 是<b>追加式</b>（<span class="mono">shard_{have+k}</span>），
-        于是新旧混进同一目录（30 片里 6 片 row=2）。</p>
-      <p><b>修复</b>：把旧目录整体<b>改名移开保留证据</b>（<span class="mono">data/teacher/_voice3_{zh,cs}_zf_023</span>）→ 按行内
-        <span class="mono">voice</span> 字段重拆出 <b>24 / 8 片</b> → <b>三个 G0b 全过</b>。</p>
-      <p><b>为什么单独写出来</b>：这是「<b>宁可吵，也不静默训错行</b>」守卫的<b>正确工作</b>。没有这道门，就会拿 <b>2 号音色</b>的旧语料
-        去训练 <b>1 号音色</b>的行——不报错、听不出来，只会让 v1.1 静默变成"换音色失败"。代价只有 1 分钟。<sup class="s">§15 操作教训</sup></p>
-    </div>
-    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
-      <h3><span class="dot rd"></span>主链已死 → G3 改为<b>手工接管</b>（不是链的一部分）</h3>
-      <p><span class="mono">scripts/run_v11_chain.sh</span> 在 <b>GAN 阶段 ABORT</b>：证据语料目录放在 <span class="mono">data/teacher/</span> 下，
-        被训练数据的 glob 命中，报 <span class="mono">must be named &lt;bucket&gt;_&lt;voice&gt;</span>。后果：<b>GAN 之后的 G3 不会自动跑</b>。</p>
-      <p><b>接管脚本</b> <span class="mono">.tmp/bench/v2/run_g3_v11.sh</span>：checkpoint 审计 → <span class="mono">make_eval_set</span> 200 句/桶
-        （<b>启用 P-F0-a</b> 精确 F0 npz）→ 期望 <b>600 个 npz</b> → <span class="mono">eval_report --gate G3</span>。
-        看板上的阶段 5/5 因此画成<b>斜纹条</b>：它靠人跑，不靠链点火。</p>
-      <p><b>接管前离线预检</b>：<b>PASS 11 / RISK 8 / FAIL 5</b>，已修 <b>5 处</b>"会把崩溃 / FAIL / 半成品读成成功"的缺陷；
-        最硬的一条是 <span class="mono">run_s1b_eval.sh</span> 把 checkpoint 里的 <span class="mono">voices</span>（逗号<b>字符串</b>）当列表<b>逐字符迭代</b>
-        → 审计永远 abort、评测根本起不来。修完后 <span class="mono">run_g3_v11.sh</span> 会断言：
-        文本端 step <b>8000</b> / GAN step <b>3000</b> / <span class="mono">voices</span> 逐字一致 / <span class="mono">f0/*.npz</span> 必须 <b>=600</b> /
-        抓 <span class="mono">report.md</span> 末行判决 / 状态文件写<b>判决</b>（不写 <span class="mono">done</span>）。</p>
-    </div>
-  </div>
-
-  <h3 style="font-size:17px;margin:36px 0 2px">v1.1 验收臂（已就绪，GAN 完就可用）</h3>
-  <p class="hintline" style="margin:6px 0 0"><span class="mono">.tmp/bench/v2/run_v11_accept.sh</span> + <span class="mono">ab_pack.py</span>：
-    三条客观 HARD 门 + G3 门表只报不判 + 人耳盲测做最终判据。</p>
-
-  <div class="cards c2" style="margin-top:14px">
-    <div class="card"><h3><span class="dot ok"></span>R1 · CAM++ ≥ 0.90（HARD）</h3>
-      <p>学生 vs <b>自己</b>的教师参考音色，<b>zh ≥ 0.90</b>。锚：v1.0 对 zf_002 = <b>0.9495</b>（<span class="mono">out/eval/g2/spk.json</span>，n=200）。
-        低于 0.90 就不算"换音色成功"，后面不用看。</p></div>
-    <div class="card"><h3><span class="dot ok"></span>R2 · 配对 UTMOS ≥ −0.010（HARD）</h3>
-      <p>与 v1.0 做<b>逐句配对</b>，<b>每桶</b>（zh / en / cs）都 ≥ <b>−0.010</b>。选 0.010 是因为 UTMOS <b>均值地板 ±0.011</b>——
-        门就卡在"能分辨"的边上，不允许"感觉差不多"。</p></div>
-    <div class="card"><h3><span class="dot ok"></span>R3 · 配对中文 CER ≤ +0.30 pp（HARD）</h3>
-      <p>与 v1.0 配对的中文 CER 劣化不超过 <b>+0.30 pp</b>（= 100 句分辨率）。它和 R2 一起守住"换音色不换能力"。</p></div>
-    <div class="card"><h3><span class="dot dd"></span>R4 · G3 门表：只报不判</h3>
-      <p>G3 自己的门<b>不作为 v1.1 判据</b>：v1.0 本身就 FAIL（<b>cer_zh 8.83% &gt; 8%</b>、<b>tone 8.6% &gt; 3%</b>）。
-        所以 R4 只把门表印出来当背景，<b>不参与判决</b>。</p></div>
-    <div class="card"><h3><span class="dot vi"></span>R5 · 人耳盲测（最终判据）</h3>
-      <p><span class="mono">ab_pack.py</span> 出同文本 A/B：<b>同一噪声种子</b>，每条 = <b>[系统1] 0.35 s 静音 [系统2]</b>，顺序<b>随机</b>，
-        映射写 <span class="mono">key.json</span>（<b>最后才看</b>）；<b>每桶 6 句 + 每桶一个 montage</b>。听感是"最后一道门"，不是"顺带听一耳朵"。</p></div>
-    <div class="card" style="border-color:var(--olive)"><h3><span class="dot ok"></span>判定规则</h3>
-      <p><b>R1 + R2 + R3 全过</b> = <span class="mono">DELIVER_CANDIDATE</span>（可进交付流程）；否则 <span class="mono">HOLD</span>。
-        状态文件只写<b>判决</b>，<b>不写 <span class="mono">done</span></b>——"跑完了"与"通过了"是两件事。</p></div>
-  </div>
-
-  <p class="hintline">⚠️ 本页<b>不</b>回答"zf_023 听感是否最终更好"（那要人耳 A/B），也不回答"6–8 个音色能不能保质量"（三行与八行不是一件事）。</p>
+  <p class="hintline">v1.0 产物、基准、验收记录<b>仍然一字未动</b>：v1.1 是候选，未过门；下一步取决于 R5 与用户选择。</p>
 </section>
 
 <!-- ============ E2 判决 ============ -->
@@ -2154,7 +2193,7 @@ body.present #pnav{display:flex}
       <h3><span class="dot vi"></span>3 · 下一注押"预算"，不是"配方"</h3>
       <div class="big" style="font-size:20px">+0.001 / +0.043 / +0.053</div>
       <p>TiTL 的 +0.096 拆开是「配方 +0.001 + stage-1 谱步 +0.043 + GAN3 延长 +0.053」——<b>配方几乎为零</b>。
-        所以下一注是补预算：<b>S1b 谱损失 warm restart 20k（1.85 h）</b>；同时 v1.1（zf_023）在跑、v1.0 冻结不动。<sup class="s">§23 / §18</sup></p>
+        所以下一注是补预算：<b>S1b 谱损失 warm restart 20k（1.85 h）</b>；同时 v1.1（zf_023）已跑完，判决 <b>HOLD</b>（UTMOS zh −0.13），v1.0 冻结不动。<sup class="s">§23 / §18</sup></p>
     </div>
   </div>
 
