@@ -234,7 +234,13 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
    → [f0-contour-fidelity §7](reference/research/f0-contour-fidelity.md)。
    可视化站点已同步到 24 节：`reference/pipeline-deck/`。
 
-**9c. v1.1 结果 = HOLD（2026-11-16 12:13）**：zf_023 版 G3 与 v1.0 逐句配对后 —— **R1 CAM++ PASS（zh 0.9493）**、
+**9d. v1.1 已交付（2026-11-16 13:05）**：`models/paradee_zh_en_v1.1/paradee_int8.onnx` **8.46 MB**，基准 `baseline/v1.1_manifest.json`
+（`--verify` PASS）；**v1.0 原样保留**。交付依据 = 预注册 R5（人耳）：用户盲听后判定 **zh 与中英混读 v1.1 更清晰自然、en 不可分**；
+客观面 CER 全线更好（cs **−2.46 pp**）、DTW 1.0748→**1.0198**、CAM++ **0.9493**、RTF 1T 34.6×/2T 52.5×。
+**已知 trade-off**：UTMOS zh **−0.132**（配对 CI [−0.161,−0.103]），57 项声学量无一能解释 → UTMOS 降为诊断读数，不再单独当门。
+**当前活动线换成"读音/声调正确性"**（用户听测发现 `为` 多音字与三声实现两类问题）→ [v11-g3-result](reference/research/v11-g3-result.md)。
+
+**9c. v1.1 跑完时的 HOLD 读数（2026-11-16 12:13，已由 9d 的交付决定覆盖，保留为证据）**：zf_023 版 G3 与 v1.0 逐句配对后 —— **R1 CAM++ PASS（zh 0.9493）**、
 **R2 配对 UTMOS FAIL（zh −0.132、cs −0.051；en +0.011）**、**R3 CER PASS（zh −0.17 pp、cs −2.46 pp）**；
 DTW 1.0748→1.0198。教师反而略好 ⇒ 是"对这个音色的克隆"变差；en 桶（语料未变）Δ+0.011 ⇒ 管线可复现。
 **v1.0 交付物未动**，人耳盲测 `out/listen/ab_v10_vs_v11/` 待用户拍板（A 按耳朵交付 / B 维持 v1.0 记负结果 / C 补一枪）。

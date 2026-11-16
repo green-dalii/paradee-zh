@@ -237,8 +237,10 @@ G0b 判 **p5/p95 是否落在分桶带内**：zh 实测 p5/p50/p95 = 3.87/4.32/4
 
 ## 8. 当前状态（只留最近 3 段；更早的在 [CHANGELOG](CHANGELOG.md) 与 `reference/research/`）
 
-**交付快照（一句话）**：v1.0 已交付并冻结——`models/paradee_zh_en/paradee_int8.onnx` **8.46 MB**，验收 **6/6 PASS**，
-基准 `baseline/v1.0_manifest.json`（禁止原地覆盖）。门的实测值一律看 [ROADMAP §4](ROADMAP.md#gates)，本文件不重复。
+**交付快照（一句话）**：**v1.1 已交付并冻结**（2026-11-16 13:05）——`models/paradee_zh_en_v1.1/paradee_int8.onnx` **8.46 MB**，
+主音色 zf_023（人耳判定更清晰自然）、CER 全线更好、CAM++ 0.9493、RTF 1T 34.6×/2T 52.5×；**已知 trade-off：UTMOS zh −0.132**（无可测成因）。
+基准 `baseline/v1.1_manifest.json`，**v1.0 原样保留**（`models/paradee_zh_en/`、`baseline/v1.0_manifest.json`，两者都禁止原地覆盖）。
+门的实测值一律看 [ROADMAP §4](ROADMAP.md#gates)，本文件不重复。
 
 <a id="state-opt"></a>
 ### 8.1 综合优化第一夜（2026-11-14 23:44 → 11-15）：三条路封死、一条待复核、一条路跑起来、三个运行时缺陷修掉

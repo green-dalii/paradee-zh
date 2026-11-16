@@ -1,6 +1,24 @@
 # baseline/ — 冻结的基准（只读）
 
-**v1.0**（冻结于 2026-11-14 14:55，git `3956f42`）
+**当前基准：v1.1**（冻结于 2026-11-16 13:05，`baseline/v1.1_manifest.json`）——主音色 zf_023、CER 全线更好、CAM++ 0.9493；
+**已知 trade-off：UTMOS zh −0.132**（无可测声学成因，人耳为终判）。**v1.0 仍完整保留、同样禁止覆盖。**
+
+| 文件 | 作用 | 字节 | sha256 |
+|---|---|---|---|
+| `checkpoints/baseline_v1.1/text_side.pt` | 文本端（8000 步，`s+mlp`，`en_af_heart,zh_zf_023`） | 50,493,819 | `c464b7…e6de0` |
+| `checkpoints/baseline_v1.1/decoder.pt` | 解码器（stage1 20k + GAN 3000） | 83,124,171 | `c0e89f…61c81` |
+| `checkpoints/baseline_v1.1/paradee_int8.onnx` | 交付产物 int8 | **8,462,409** | `0a90be…cd0d9` |
+| `checkpoints/baseline_v1.1/config.json` | 交付配置（`["af_heart","zf_023"]` + 171 符号词表） | 2,502 | `dc33ab…8840f` |
+| `checkpoints/baseline_v1.1/reports/` | G3 的 `report.json` `report.md` `set.json` + `rtf.json`（`rtf` = 1T **34.6×** / 2T **52.5×** / 4T 68.5×） | — | — |
+
+v1.1 G3（600 句，2026-11-16 12:11）：DTW **1.0198**、CER zh **8.67 %** / en **14.17 %** / cs **7.60 %**、
+CAM++ ratio 1.0216/1.0226/1.0238（raw vs 教师 zh **0.9493**）、混读英文词召回 **0.8542**（教师 0.7983）、
+声调 decisive **1.19 %**、UTMOS zh **3.586** / cs 4.0033 / en 4.3801（教师 zh **3.9522**）。
+完整哈希、训练来源、指标快照：`baseline/v1.1_manifest.json`。`--verify v1.1` 已通过（8 个文件哈希一致、onnx 8.46 MB ≤ 9 MB）。
+
+---
+
+## v1.0（冻结于 2026-11-14 14:55，git `3956f42`；**保留**，不再作为对照基准）
 
 ## 这是什么
 

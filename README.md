@@ -4,8 +4,8 @@
 
 | 项 | 值 |
 |---|---|
-| 交付物 | `models/paradee_zh_en/paradee_int8.onnx` **8.46 MB**（fp32 34.78 MB）+ `config.json`；参数 7.885M |
-| 状态 | **v1.0 交付并冻结**：验收 **6/6 PASS**（2026-11-14 14:22，`baseline/v1.0_manifest.json`）。后续 R1/R2/stage 3 已判决、v1.0 仍是交付物；当前活动线是 R8 读音 → [ROADMAP](ROADMAP.md) |
+| 交付物 | **v1.1**：`models/paradee_zh_en_v1.1/paradee_int8.onnx` **8.46 MB**（fp32 34.78 MB）+ `config.json`；参数 7.885M。v1.0 仍在 `models/paradee_zh_en/`（冻结、未改） |
+| 状态 | **v1.1 已交付并冻结**（2026-11-16 13:05，`baseline/v1.1_manifest.json`）：主音色换 zf_023（**人耳判定更清晰自然**，en 不可分），CER 全线更好（cs 混读 **−2.46 pp**）、DTW 1.075→1.020、CAM++ 0.9493、RTF 1T 34.6×/2T 52.5×；**已知 trade-off：UTMOS zh −0.132**（无可测声学成因，见 [v11-g3-result](reference/research/v11-g3-result.md)）。v1.0 交付物原样保留。当前活动线是**读音/声调正确性** → [ROADMAP](ROADMAP.md) |
 | 音色 | 2 行 style：`af_heart`（en，行 0）/ `zf_002`（zh，行 1）；`voice=` 也收逻辑标签 `zh`/`cs`/`en` |
 | 词表 | 沿用 `Kokoro-82M-v1.1-zh` 的 178 槽位（中英共用，无并集） |
 | 上游 | [sahilmahendrakar/paradee](https://github.com/sahilmahendrakar/paradee) v1.3 + [hexgrad/Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（均 Apache-2.0） |
@@ -19,7 +19,7 @@
 ## 产物在哪
 
 - `models/paradee_zh_en/`：交付 ONNX（int8 + fp32）与 `config.json`；`checkpoints/`：文本端 + 解码器 stage1/2（stage 3 已否证）。
-- `checkpoints/baseline_v1.0/` + `baseline/`：只读基准（权重 + 产物 + 报告 + 哈希 + 替换规则）；`out/eval/*/`：各门评测集与 `report.{md,json}`。
+- `checkpoints/baseline_v1.{0,1}/` + `baseline/`：只读基准（权重 + 产物 + 报告 + 哈希 + 替换规则；**v1.0 与 v1.1 都在，禁止原地覆盖**）；`out/eval/*/`：各门评测集与 `report.{md,json}`。
 - `out/listen/`、`out/voice_screen*/`：试听包与音色选型证据。
 ## 怎么跑一次
 
