@@ -234,6 +234,12 @@ UTMOS **3.72 / 4.37 / 4.05**；说话人 1.018–1.020；RTF **35.7× / 53.4×**
    → [f0-contour-fidelity §7](reference/research/f0-contour-fidelity.md)。
    可视化站点已同步到 24 节：`reference/pipeline-deck/`。
 
+**9c. v1.1 结果 = HOLD（2026-11-16 12:13）**：zf_023 版 G3 与 v1.0 逐句配对后 —— **R1 CAM++ PASS（zh 0.9493）**、
+**R2 配对 UTMOS FAIL（zh −0.132、cs −0.051；en +0.011）**、**R3 CER PASS（zh −0.17 pp、cs −2.46 pp）**；
+DTW 1.0748→1.0198。教师反而略好 ⇒ 是"对这个音色的克隆"变差；en 桶（语料未变）Δ+0.011 ⇒ 管线可复现。
+**v1.0 交付物未动**，人耳盲测 `out/listen/ab_v10_vs_v11/` 待用户拍板（A 按耳朵交付 / B 维持 v1.0 记负结果 / C 补一枪）。
+详见 [v11-g3-result](reference/research/v11-g3-result.md)。
+
 **9b. 今夜执行状态（快照 10:10；实时进度看 [v11-run-state](reference/research/v11-run-state.md) 的第一条命令）**：语料 ✅（G0b 三门）、文本端 ✅ 8000 步（loss 0.2977）、解码器 stage1 ✅ 20000 步、
 GAN 跑到 ≈step 1000/3000（3.5 s/步 → ETA ≈11:50）；**主链已在 GAN 阶段 ABORT 一次**（证据语料放在 `data/teacher/` 下被训练数据 glob 命中），
 所以 G3 改为手工接管（**已用 `.tmp/bench/v2/after_gan.sh` 挂在 GAN 之后自动跑 G3 + 验收臂**） `.tmp/bench/v2/run_g3_v11.sh`（checkpoint 审计+断言 → 200 句/桶 + P-F0-a npz 断言 600 → `eval_report --gate G3` → 状态文件写**判决**而不是 `done`）。
