@@ -83,7 +83,14 @@
 - **D1 免费容量形状 = LOSS（2026-11-16 15:40）**：`--head-dilation 1,2,4`（参数/FLOPs 不变）配对 zh UTMOS **−0.131 [−0.152,−0.109]（9/91）**，
   en −0.031、cs −0.095 ⇒ 不交付；**但该臂同时改了 `--harm-weight 2→0`，机理未归属** ⇒ 「dilation + harm 2」2 h 对照未跑，**配方继续用 harm 2**。
   证据 [dilation-rf-experiment](reference/research/dilation-rf-experiment.md)。
-- **在飞两条（不在这里重复判据，点进去看）**：**C1 F0 头探针**（`run_f0probe.sh`，只训 F0/N 块 2000 步 ≈0.7 h，判据 [f0-contour-fidelity §7.4](reference/research/f0-contour-fidelity.md)）／
+- **A1′ 2000 步探针 = PROMISING（2026-11-16 17:43）**：replan-v3 语料 + **只重训文本端** + **现役 v1.1 解码器**渲染 ⇒
+  `tone3_judged_T4_rate` zh **17.90 % → 7.36 %（相对 −58.9 %）**、cs **15.18 % → 9.25 %（−39.1 %）**；起音 p50 3.00→**2.45**；
+  UTMOS −0.014/−0.001/−0.017（门 −0.020）、zh CER **8.67→8.49 %**。上下文分解：zh「非三声前」**20.0 %→8.51 %**、「三声前」6.25 %→0 %。
+  ⇒ 病因判断被证实（病灶在**目标**不在曲线），且**重渲教师/解码器重训可能不必买**。证据 [a1p-probe-2k](reference/research/a1p-probe-2k.md)。
+  **残留的下一步入口**：`low_rate` 0.372 vs 语料目标 0.613、起音 level 2.45 vs 目标 2.15 ⇒ 模型在"尺子关心的前 2 帧"上欠拟合，
+  已加 `train_text --f0-onset-weight`（默认 0 = 交付配方不变）并排了 2000 步探针（等满臂释放 GPU 后自动跑）。
+- **满臂 8000 步在飞**（17:52 起跑，≈22:45 训完、≈23:05 判决；WIN = T4 ≤10 % 每桶 + 配对 UTMOS ≥−0.020 + zh CER ≤+0.30 pp）。
+- **C1 F0 头探针 = NO-GO（已跑完）**（`run_f0probe.sh`，只训 F0/N 块 2000 步 ≈0.7 h，判据 [f0-contour-fidelity §7.4](reference/research/f0-contour-fidelity.md)）／
   **A1′ 探针（v3 语料就绪）**：v2 被 `REPAIR_V2_CAVEAT` 拦下（会教模型压前字韵尾、9.1 % 前字 flat→fall）；
   **replan-v3 已建成**（`data/teacher_tonerep_v3/` + `REPAIR_V3_OK`）：由**自然参照**定门（自然正确三声 52.8 % 的边界台阶 >150¢、0 帧进 low 带 ⇒ 台阶是自然现象、起音窗 2 帧不是缺陷），
   修复 = 前字零拖动 + 台阶夹到自然 p90(327¢)；六门过 5.5 条（`prev flat→fall` 0 %、T4 0.055/0.022、`low_rate` 0.613/0.751），唯一未达是音节内 p99 超 1.3¢（参照即源语料 1001.5）见 [tone-repair-v3](reference/research/tone-repair-v3.md)。
