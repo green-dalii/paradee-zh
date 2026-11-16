@@ -83,6 +83,20 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 候选（v1.1 交付之后的一切）
 
+### eval（**C1 F0 目标探针 = NO-GO**：只改损失形式不解决轮廓缺口；另修一个"训练跑完但判决丢失"的路径 bug，2026-11-16 16:42）
+- **探针**：从 v1.1 文本端起，`--train-only f0`（只训 F0/N 块 0.88 M/4.23 M）+ `--f0-loss cents`（浊音帧音分 L1），
+  2000 步 / lr 2e-4 / 25 min GPU；判据（预注册）**每桶 Δcorr ≥ +0.10 且 Δcentred RMSE ≤ −100¢**。
+- **结果（精确曲线配对 200 句/桶）**：Δcorr zh **−0.0016** [−0.0065,+0.0026] / en **+0.0049** [+0.0012,+0.0085] / cs +0.0006；
+  Δcentred RMSE **+3.9 / +1.5 / +2.6¢（全部更差）** ⇒ **NO-GO**，移动量是需求的 **1/20**。
+- **怎么读**：本探针同时固定了"损失形式 + 只训 0.88 M + 2000 步"，否证的是"小改动就能拿到可听收益"，
+  **不**否证"改目标 + 全文本端 + 解码器同步重训"的 10 h 组合 —— 但那一组**不买**（要动先做"F0 头输入里有没有轮廓信息"的 oracle 上界）。
+  F0 缺口继续记为继承上限。证据 [f0-contour-fidelity §8](reference/research/f0-contour-fidelity.md)。
+- **修掉一个让整轮判决消失的 bug**：探针脚本用 `checkpoints/txt$TAG/last.pt` 找产物，而 `train_text.py:124` 写
+  `checkpoints/text_s+mlp$TAG/last.pt` ⇒ 训练**干净跑完**却被判 `ckpt missing` 并 ABORT。已修路径 + 加"**>1 MB 才认 checkpoint**"的 stub 门，
+  并用 `finish_f0probe.sh` 从同一 checkpoint 续跑第 2–4 步**捞回结果、没有重训**。
+  同批清理：过夜链干跑在 `checkpoints/` 留下的 **5 字节** `txt_zh_en_zf023_tonerep8k/last.pt` 已删除（`need` 只看存在性，会把它当成满臂产物），
+  干跑 stub 改写到 `.tmp/bench/night/dry/`。
+
 ### data（**A1′ replan-v3 语料建成并可训**：自然参照定门 + 边界台阶夹到自然 p90，2026-11-16 15:53）
 - **先纠正一条自己的错**：`REPAIR_V3_VETO` 判定"五门互斥"所依据的 G4-boundary 门（"边界台阶 ≤ v2 的 20 %"）**是我写错的**——
   源语料自身就有 **38.4 %** 的浊音相连边界 >150¢，该统计量测的是音高重置/浊音态，不是伪影。门改由**自然参照**定。
