@@ -96,6 +96,10 @@
   第一性解释：v3 目标是合成轨迹，训越久越贴合它 ⇒ band 上行、自然度下行 ⇒ **2k 是拐点**。
   ⇒ **v1.2 候选 = 2000 步配置**（v3 语料 + 2k 文本端 + 复用 v1.1 解码器）：三门全过（T4 7.36 %、UTMOS −0.0142 CI 含 0、zh CER 8.49 %）。
   证据 [a1p-probe-2k §13](reference/research/a1p-probe-2k.md)。**不再加预算**；下一步转 [hard-case-targeting](reference/research/hard-case-targeting.md) 的 A-θ + placebo。
+- **v1.2 候选（两版，都过 `verify_artifact` 6/6）**：① 普通 2k（T4 7.36 %、金句 CER 6.83 %）；② **2k + onset 帧加权（推荐，T4 5.79 %、音频侧 0.97 %、金句 CER 6.32 %、UTMOS −0.015 CI 含 0、RTF 34.3×/49.8×）**
+  —— 加权把"4 倍预算才买到的 band 指标"在 2000 步内拿到且无自然度代价；**但其主判据 `low_rate` 未过 ⇒ 属"实测更强"，不是机理被证实**。证据 [v12-candidate §8](reference/research/v12-candidate.md)。
+- **v4（三声时长层）= 声调中性、自然度 +0.023 UTMOS**：曲线侧 T4 略差是 span 改变导致的**口径伪影**（音频侧 1.28 % 与普通 2k 打平、`low_rate` 0.928 最高）⇒ 不作三声修复，但作为**独立自然度旋钮**保留（新假设：纯时长可能是不花钱的 UTMOS 来源，未验证）。
+- **v5（cs 按自己的自然 p90 252.5¢ 重夹边界）**：语料已建过 K0；单臂在跑，判据用**时长不敏感**的 TEI∞ 臂差（只 T4 降而 TEI∞ 不动 ⇒ 判伪影）。
 - **C1 F0 头探针 = NO-GO（已跑完）**（`run_f0probe.sh`，只训 F0/N 块 2000 步 ≈0.7 h，判据 [f0-contour-fidelity §7.4](reference/research/f0-contour-fidelity.md)）／
   **A1′ 探针（v3 语料就绪）**：v2 被 `REPAIR_V2_CAVEAT` 拦下（会教模型压前字韵尾、9.1 % 前字 flat→fall）；
   **replan-v3 已建成**（`data/teacher_tonerep_v3/` + `REPAIR_V3_OK`）：由**自然参照**定门（自然正确三声 52.8 % 的边界台阶 >150¢、0 帧进 low 带 ⇒ 台阶是自然现象、起音窗 2 帧不是缺陷），
