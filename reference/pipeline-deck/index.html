@@ -129,6 +129,13 @@ p{margin:12px 0}
 .sumbar{margin-top:18px;overflow-x:auto}
 .sumbar .tbl{font-size:12.5px;margin:8px 0 0}
 .sumbar .tbl th,.sumbar .tbl td{padding:7px 9px}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.panel{background:#fffdf8;border:1px solid var(--rule);border-radius:8px;padding:11px 12px 8px}
+.panel h4{font-size:13.5px;font-weight:700;margin-bottom:3px}
+.panel .ph{font-size:11.5px;color:var(--ink3);line-height:1.5;margin:0 0 8px;min-height:34px}
+.panel canvas{width:100%;height:148px;display:block;cursor:crosshair;border-radius:4px}
+.panel .pfoot{font-size:11px;color:var(--ink3);margin-top:5px;font-variant-numeric:tabular-nums;min-height:15px}
+@media (max-width:1000px){.lgrid{grid-template-columns:1fr}}
 /* ---------- mini charts ---------- */
 .minis{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:24px}
 .mini{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px 14px 10px;box-shadow:var(--shadow)}
@@ -232,6 +239,9 @@ body.present #pnav{display:flex}
   <div class="sub">8M 中英双语 TTS 蒸馏 · 项目讲解</div>
 
   <div class="grp">背景</div>
+  <a href="#models">两个模型：82M → 8M</a>
+  <a href="#paper">原论文的思路与指标</a>
+  <a href="#ours">我们改了什么</a>
   <a href="#problem">问题：为什么不能上大模型</a>
   <a href="#halves">教师与学生：为什么是两半</a>
   <a href="#ladder">帧阶梯（全项目的钥匙）</a>
@@ -267,7 +277,7 @@ body.present #pnav{display:flex}
   <a href="#terms">术语表</a>
   <a href="#takeaway">如果只记三件事</a>
 
-  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 06:57（夜链）</div>
+  <div class="foot">单文件 · 离线 · 零外链<br>数据快照：<span id="navstamp">—</span><br>页面更新：2026-11-16 09:30（夜链）</div>
 </nav>
 
 <button id="pmode" title="切换演示模式（一屏一节，←/→ 翻页；Esc 退出）">演示模式</button>
@@ -316,7 +326,7 @@ body.present #pnav{display:flex}
     <div class="s"><b>v1.0 已交付并冻结</b> · 8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>
       <span class="k2">不许原地覆盖；新候选一律同批对比</span></div>
     <div class="s cur"><b>v1.1 正在跑</b> · 主音色 zf_002 → zf_023 · 配置 <span class="mono">["af_heart","zf_023"]</span>
-      <span class="k2">v1.1 文本端 <b>✅ 完成</b>（step 8000，STYLE_GRAD 0.038/0.054）· 解码器 <b>stage1 进行中</b> · 链尾 G3 ≈12:20</span></div>
+      <span class="k2">v1.1 语料 ✅ · 文本端 ✅ · stage1 ✅（mel 0.70→0.57）· <b>GAN step ≈550/3000</b>（ETA ≈11:40）· <b>G3 手工接管</b></span></div>
     <div class="s"><b>今晚三个结论</b> · E2 <span class="pill close">CLOSE</span> · P2 <span class="pill nogo">NO-GO</span> · 谐波轴 <span class="pill close">CLOSE</span>
       <span class="k2">下一个实验已定：S1b 谱损失 warm restart 20k（1.85 h）· 新待查线：F0 轮廓保真度（§19）</span></div>
   </div>
@@ -324,9 +334,211 @@ body.present #pnav{display:flex}
   <p style="color:var(--ink3);font-size:13.5px;margin-top:18px">↓ 往下滚动；左侧章节可点击跳转。带虚线的词是术语，悬停有解释。</p>
 </section>
 
+<!-- ============ 背景 1：两个模型 ============ -->
+<section class="sec reveal" id="models">
+  <div class="kicker">01 · 背景</div>
+  <h2>两个模型：82M 教师 → 8M 学生</h2>
+  <p class="lead">先说清楚两端是什么。<b>教师</b>是现成的开源模型（Kokoro-82M），<b>学生</b>是这个项目要交付的东西（Paradee-8M）。
+    它不是"把教师压小"，而是用教师当老师、重新训一个同族但小 10 倍的模型——所以要先看两者的骨架。</p>
+
+  <div class="fig">
+    <div class="ttl">同一族的骨架，两种尺寸（方块宽度 ∝ 参数量；悬停看职责）</div>
+    <svg viewBox="0 0 1000 372" role="img" aria-label="Kokoro-82M 与 Paradee-8M 架构对比">
+      <g font-size="12">
+        <!-- headers -->
+        <text x="20" y="26" fill="#2f5d80" font-size="13" font-weight="700">Kokoro-82M（教师 · 81.8M）</text>
+        <text x="560" y="26" fill="#6e4e63" font-size="13" font-weight="700">Paradee-8M（学生 · 7.88M）</text>
+
+        <!-- teacher blocks -->
+        <g class="hot" data-tip="<b>冻结的 ALBERT（plbert）</b><br>768 维 / 12 层 / 12 头 / 最大位置 512。它负责「这句话的语义上下文」，训练时<b>冻结</b>——教师的这部分算力不参与蒸馏。<br><span class='k'>reference/research/kokoro-zh.md</span>">
+          <rect x="20" y="46" width="330" height="66" rx="8" fill="#eef2f6" stroke="#b9c7d1"/>
+          <text x="36" y="70" fill="#1c1b17" font-size="12.5" font-weight="700">① 文本前端 · 冻结 ALBERT</text>
+          <text x="36" y="90" fill="#55524a" font-size="11.5">768 维 / 12 层 / 12 头</text>
+          <text x="36" y="106" fill="#8c877b" font-size="11">负责「语义上下文」，不训练</text>
+        </g>
+        <g class="hot" data-tip="<b>StyleTTS2 文本端</b><br>时长 / 音高(F0) / 能量(N) 预测器 + 128 维 style 向量（前 128 = style mean，后 128 = style std）。它回答「说多快、什么调」。<br><span class='k'>kokoro-zh.md §style</span>">
+          <rect x="20" y="120" width="200" height="66" rx="8" fill="#eef2f6" stroke="#b9c7d1"/>
+          <text x="36" y="144" fill="#1c1b17" font-size="12.5" font-weight="700">② StyleTTS2 文本端</text>
+          <text x="36" y="164" fill="#55524a" font-size="11.5">dur / F0 / N + style</text>
+          <text x="36" y="180" fill="#8c877b" font-size="11">「怎么读」</text>
+        </g>
+        <g class="hot" data-tip="<b>iSTFTNet 解码器 53.31M</b><br>谐波源（SineGen）+ 噪声源 → STFT 域卷积 → iSTFT。它占教师参数的 <b>65%</b>：教师的大部分算力花在「发出声音」上。<br>trunk 5 块（1024 通道 @40 fps）+ generator（256/128 通道 @800/4800 fps）。<br><span class='k'>.tmp/bench/levers/README.md p1</span>">
+          <rect x="20" y="194" width="470" height="66" rx="8" fill="#e9eff4" stroke="#9db4c6"/>
+          <text x="36" y="218" fill="#1c1b17" font-size="12.5" font-weight="700">③ iSTFTNet 解码器 · 53.31M（65%）</text>
+          <text x="36" y="238" fill="#55524a" font-size="11.5">谐波源 + 噪声源 → STFT → iSTFT</text>
+          <text x="36" y="254" fill="#8c877b" font-size="11">「发出声音」</text>
+        </g>
+        <text x="20" y="286" fill="#8c877b" font-size="11.5">输出 24 kHz · 80 mel · 词表 178 槽位（171 符号）· 一行 style = 一个音色</text>
+
+        <!-- student blocks -->
+        <g class="hot" data-tip="<b>小 ALBERT 256×6（可训）</b><br>学生没有冻结前端：同样的语义职责，但只有 256 维 / 6 层，且<b>参与训练</b>。<br><span class='k'>pipeline-anatomy §1</span>">
+          <rect x="560" y="46" width="180" height="66" rx="8" fill="#f3eef2" stroke="#d9c9d4"/>
+          <text x="574" y="70" fill="#1c1b17" font-size="12.5" font-weight="700">① ALBERT 256×6</text>
+          <text x="574" y="90" fill="#55524a" font-size="11.5">可训（不冻结）</text>
+          <text x="574" y="106" fill="#8c877b" font-size="11">语义上下文</text>
+        </g>
+        <g class="hot" data-tip="<b>学生文本端 4.232M</b><br>ALBERT → bert_encoder → ProsodyPredictor（时长 / 音高 / 能量）+ 512 维 t_en 投影。输出 5 个中间量里的 4 个。<br><span class='k'>pipeline-anatomy §4</span>">
+          <rect x="560" y="120" width="140" height="66" rx="8" fill="#f3eef2" stroke="#d9c9d4"/>
+          <text x="574" y="144" fill="#1c1b17" font-size="12.5" font-weight="700">② 文本端 4.23M</text>
+          <text x="574" y="164" fill="#55524a" font-size="11.5">dur / F0 / N / t_en</text>
+          <text x="574" y="180" fill="#8c877b" font-size="11">「怎么读」</text>
+        </g>
+        <g class="hot" data-tip="<b>学生解码器 3.653M</b><br>AdaIN trunk 5 块（256 通道 @40 fps）→ 帧率头 SourceFilterHead2（dim 160 / 4 块 @80 fps）→ iSTFT。比教师的 53.3M 小了 <b>14.6×</b>，这也是音质差距的主要来源。<br><span class='k'>pipeline-anatomy §4</span>">
+          <rect x="560" y="194" width="230" height="66" rx="8" fill="#f2edf0" stroke="#c3aebd"/>
+          <text x="574" y="218" fill="#1c1b17" font-size="12.5" font-weight="700">③ 解码器 3.653M（46%）</text>
+          <text x="574" y="238" fill="#55524a" font-size="11.5">source-filter 头 → iSTFT</text>
+          <text x="574" y="254" fill="#8c877b" font-size="11">「发出声音」</text>
+        </g>
+        <text x="560" y="286" fill="#8c877b" font-size="11.5">输出 24 kHz · 80 mel · 同一套 178 槽位词表 · 我们做了 2 行 style</text>
+
+        <!-- center arrows -->
+        <g stroke="#a2742c" stroke-width="1.4" fill="none">
+          <path d="M500 79 L552 79" marker-end="url(#arw)"/>
+          <path d="M500 153 L552 153" marker-end="url(#arw)"/>
+          <path d="M500 227 L552 227" marker-end="url(#arw)"/>
+        </g>
+        <defs><marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#a2742c"/></marker></defs>
+        <text x="500" y="322" fill="#a2742c" font-size="12" font-weight="700">整体 81.8M → 7.88M（10.4×）</text>
+        <text x="500" y="342" fill="#8c877b" font-size="11">文本侧 28.5M → 4.23M（6.7×）· 解码器 53.3M → 3.65M（14.6×）</text>
+      </g>
+    </svg>
+    <div class="figcap"><b>关键点</b>：教师 65% 的参数在解码器上，而学生把解码器压得最狠（14.6×）——所以"学生听起来不如教师"这件事，
+      几乎全部落在解码器这一侧。<sup class="s">kokoro-zh / pipeline-anatomy §4</sup></div>
+  </div>
+
+  <table class="tbl">
+    <thead><tr><th>维度</th><th>Kokoro-82M（教师）</th><th>Paradee-8M（学生）</th></tr></thead>
+    <tbody>
+      <tr><td>参数量</td><td class="n">81,810,022 ≈ 81.8M</td><td class="n">7.885M（文本端 4.232M + 解码器 3.653M）</td></tr>
+      <tr><td>文本前端</td><td>冻结 ALBERT（768 维 / 12 层 / 12 头）</td><td>可训小 ALBERT（256 维 / 6 层）</td></tr>
+      <tr><td>解码器</td><td>iSTFTNet 53.31M（1024 通道 trunk + generator）</td><td>source-filter 头 3.653M（256 通道 trunk + 160 维帧率头）</td></tr>
+      <tr><td>体积</td><td class="n">fp32 ≈ 327 MB（按 4 B/参数估算）</td><td class="n">fp32 34.78 MB / <b>int8 8.46 MB</b></td></tr>
+      <tr><td>中间量</td><td>音素 id · dur · F0 · N · <b>t_en[512,T]</b>（都是它"教"的东西）</td><td>同样的 5 个量，逐项回归</td></tr>
+      <tr><td>语言 / 音色</td><td>多语言、多音色（一行 style = 一个音色）</td><td>原版：英文单音色；本仓库：中英双语 2 音色 + 句内混读</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ 背景 2：原论文 ============ -->
+<section class="sec reveal" id="paper">
+  <div class="kicker">02 · 背景</div>
+  <h2>原论文怎么做的：两段式蒸馏 + 一次 int8 导出</h2>
+  <p class="lead">Paradee 的核心判断是：<b>8M 学生不可能端到端对齐 82M 教师的波形</b>，但可以逐项对齐教师暴露的中间量。
+    所以训练被切成两段——先学"怎么读"，再学"发出什么声音"。</p>
+
+  <div class="fig">
+    <div class="ttl">原版配方（悬停看每一步做什么）</div>
+    <svg viewBox="0 0 1000 236" role="img" aria-label="Paradee 两段式蒸馏配方">
+      <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#a2742c"/></marker></defs>
+      <g font-size="12">
+        <g class="hot" data-tip="<b>教师（冻结）</b><br>先离线把整份语料用教师合成一遍，同时把 5 个中间量落盘：音素 id、逐音素 dur、逐帧 F0 / N、t_en[512,T]。<br>之后训练只读这些落盘数据，不再跑教师。">
+          <rect x="6" y="36" width="168" height="104" rx="9" fill="#eef2f6" stroke="#b9c7d1"/>
+          <text x="90" y="64" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">① 教师离线合成</text>
+          <text x="90" y="86" text-anchor="middle" fill="#55524a" font-size="11.5">冻结 Kokoro-82M</text>
+          <text x="90" y="105" text-anchor="middle" fill="#55524a" font-size="11.5">落 5 个中间量 + 音频</text>
+          <text x="90" y="126" text-anchor="middle" fill="#8c877b" font-size="10.5">23.9 h 语料（原版）</text>
+        </g>
+        <g class="hot" data-tip="<b>stage one：文本端</b><br>只回归教师的 dur / F0 / N / t_en 与音素级对齐（<b>禁止</b>用过教师解码器的音频损失——会让特征过拟合到教师解码器）。<br><span class='k'>AGENTS §2 #8</span>">
+          <rect x="204" y="36" width="190" height="104" rx="9" fill="#e9eff4" stroke="#9db4c6"/>
+          <text x="299" y="64" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">② stage one：文本端</text>
+          <text x="299" y="86" text-anchor="middle" fill="#55524a" font-size="11.5">回归 dur / F0 / N / t_en</text>
+          <text x="299" y="105" text-anchor="middle" fill="#55524a" font-size="11.5">"说多快、什么调"</text>
+          <text x="299" y="126" text-anchor="middle" fill="#8c877b" font-size="10.5">本仓库 8k 步</text>
+        </g>
+        <g class="hot" data-tip="<b>stage two：解码器（谱损失）</b><br>把教师整句渲染切成 <b>1.6 s 片段</b>当目标，用 mel + STFT 损失回归。这一段教会解码器「画出谱」，但目标本身依赖整句 AdaIN 统计 + 随机激励——这正是后来被 TiTL 指出的天花板来源。<br><span class='k'>stage1-plan §1</span>">
+          <rect x="424" y="36" width="190" height="104" rx="9" fill="#f6efe1" stroke="#d9c3a0"/>
+          <text x="519" y="64" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">③ 解码器：谱损失</text>
+          <text x="519" y="86" text-anchor="middle" fill="#55524a" font-size="11.5">mel + STFT，1.6 s 片段</text>
+          <text x="519" y="105" text-anchor="middle" fill="#55524a" font-size="11.5">"画出谱"</text>
+          <text x="519" y="126" text-anchor="middle" fill="#8c877b" font-size="10.5">本仓库 20k 步</text>
+        </g>
+        <g class="hot" data-tip="<b>stage two：对抗微调</b><br>判别器（MPD/MRD）+ feature matching，把谱损失的「平均感」磨掉。论文 <b>5,000</b> 步；本仓库只跑了 3,000 步（≈2.6 h）。<br><span class='k'>adversarial-budget §1</span>">
+          <rect x="644" y="36" width="170" height="104" rx="9" fill="#f7efe3" stroke="#c9a469"/>
+          <text x="729" y="64" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">④ GAN 微调</text>
+          <text x="729" y="86" text-anchor="middle" fill="#55524a" font-size="11.5">论文 5k 步</text>
+          <text x="729" y="105" text-anchor="middle" fill="#55524a" font-size="11.5">"像不像人"</text>
+          <text x="729" y="126" text-anchor="middle" fill="#a2742c" font-size="10.5">最大增益在这一步</text>
+        </g>
+        <g class="hot" data-tip="<b>int8 单文件导出</b><br>只量化权重、Snake 参数保持 fp32、用 ConvSTFT、保留内部张量名。原版 9.17 MB、单线程 24–26× 实时。<br><span class='k'>AGENTS §2 #9 / TiTL §2</span>">
+          <rect x="844" y="36" width="150" height="104" rx="9" fill="#eef3ee" stroke="#bccfbe"/>
+          <text x="919" y="64" text-anchor="middle" fill="#1c1b17" font-size="13" font-weight="700">⑤ int8 导出</text>
+          <text x="919" y="86" text-anchor="middle" fill="#55524a" font-size="11.5">9.17 MB（原版）</text>
+          <text x="919" y="105" text-anchor="middle" fill="#55524a" font-size="11.5">单线程 24–26×</text>
+          <text x="919" y="126" text-anchor="middle" fill="#8c877b" font-size="10.5">只量化权重</text>
+        </g>
+        <g stroke="#a2742c" stroke-width="1.5" fill="none" marker-end="url(#a5)">
+          <path d="M176 88 L200 88"/><path d="M396 88 L420 88"/><path d="M616 88 L640 88"/><path d="M816 88 L840 88"/>
+        </g>
+        <text x="6" y="172" fill="#8c877b" font-size="11.5">原版指标：8.07M 参数 · int8 9.17 MB · en UTMOS 4.37（教师 4.52）· 单线程 24–26× 实时 · 语料 23.9 h · 英文单音色</text>
+        <text x="6" y="196" fill="#a34a3a" font-size="11.5">已知短板：① 照公开配方从零重跑只得到 1.94 / 2.89 UTMOS（发布权重里有未文档化的细节）② 2 kHz 以上谐波对比是 8M 档共同缺陷</text>
+      </g>
+    </svg>
+    <div class="figcap">读法：<b>②③④ 三段是有顺序的</b>——文本端先定"读音与节奏"，解码器先学谱、再用对抗磨细节。
+      本仓库复用这条链，但把每一步都换成了自己的语料与门禁。<sup class="s">teacher-in-the-loop §1–§2 / adversarial-budget §1</sup></div>
+  </div>
+
+  <div class="cards c3">
+    <div class="card"><h3><span class="dot cy"></span>为什么"两段"是对的</h3>
+      <p>82M 教师端到端学必然过拟合；两段之后，学生每一半只需对齐<b>几种中间量</b>，而不是整段波形。
+        代价是引入一个"接缝"：两半各自都能对齐，合起来却会互相放大误差（交互项 −0.48）。<sup class="s">pipeline-anatomy §4–§5</sup></p></div>
+    <div class="card"><h3><span class="dot am"></span>原版没做的三件事</h3>
+      <p>① 中文（教师 zh 音色本身最弱）；② 句内中英混读；③ 可复现的评测口径（论文只给英文单音色指标）。
+        这三件正好是我们这次的主战场。<sup class="s">README / 方案 §1</sup></p></div>
+    <div class="card"><h3><span class="dot vi"></span>原版的真实天花板</h3>
+      <p>en 4.37 距离教师 4.52 还差 0.15，而后续论文（TiTL）用同架构做到 <b>4.47</b>——说明差的不是架构，是<b>训练预算与目标</b>。<sup class="s">teacher-in-the-loop §2</sup></p></div>
+  </div>
+</section>
+
+<!-- ============ 背景 3：我们的改进 ============ -->
+<section class="sec reveal" id="ours">
+  <div class="kicker">03 · 背景</div>
+  <h2>我们这次改了什么：三个层面</h2>
+  <p class="lead">架构基本照抄（同族、同参数量级），改动集中在三处：<b>让它说双语</b>、<b>不从零训</b>、<b>让每个结论可验证</b>。</p>
+
+  <div class="cards c3">
+    <div class="card">
+      <h3><span class="dot cy"></span>① 模型侧：让 8M 说中英双语</h3>
+      <p><b>双教师</b>：中文用 <span class="mono">Kokoro-82M-v1.1-zh</span> 的 <span class="mono">zf_002</span>、英文用 <span class="mono">v1.0</span> 的 <span class="mono">af_heart</span>（同源同架构）。
+        <b>一套词表</b>：沿用 v1.1-zh 的 178 槽位（105 个符号 id 完全相同，禁止并集）。
+        <b>新增混读桶</b>：4k 句 cs（1/2/3 个英文术语分层），文本端 style 表 2 行（row0=en，row1=zh）。<sup class="s">ROADMAP §2 D1/D6</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot am"></span>② 工程侧：不从零训</h3>
+      <p><b>热启动</b>：两半都从 Paradee v1.3 的同架构权重出发（省解码器约 16 h），中文仍是从零学。
+        <b>语料</b>：24,022 行 / 45.46 h（论文 23.9 h 的 <b>1.90×</b>），教师一遍 CPU 合成（4 进程 × 2 线程 11.0×）。
+        整条训练链 ≈8 h。<sup class="s">ROADMAP §2 D2 / §8</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot vi"></span>③ 测量侧：让结论可信</h3>
+      <p>五道阶段门 + 四道优化门 + <b>预注册判据</b>（先写后测）；修掉 8 类仪器/口径问题（声调 8.6%→<b>1.36%</b>、
+        <span class="mono">f0_rmse</span> 51→<b>14.25 Hz</b>、en CER 是 artifact、DTW 只同栈可比）；运行时修切句 bug（数字句 CER <b>25.47→3.44%</b>）与文本规范化，
+        流式首包 <b>645→121 ms</b>。<sup class="s">caveats / ROADMAP §7.2 / runtime-contract-audit</sup></p>
+    </div>
+  </div>
+
+  <table class="tbl">
+    <thead><tr><th>维度</th><th>原版 Paradee-8M</th><th>本仓库 v1.0（已交付冻结）</th></tr></thead>
+    <tbody>
+      <tr><td>语言</td><td>英文</td><td><b>中英双语 + 句内混读</b>（cs 桶 4k 句）</td></tr>
+      <tr><td>音色</td><td>1（单音色）</td><td>2（en <span class="mono">af_heart</span> / zh <span class="mono">zf_002</span>）</td></tr>
+      <tr><td>语料</td><td class="n">23.9 h</td><td class="n">45.46 h（1.90×）· 24,022 行</td></tr>
+      <tr><td>参数</td><td class="n">8.07M</td><td class="n">7.885M</td></tr>
+      <tr><td>int8 体积</td><td class="n">9.17 MB（同架构后续论文口径）</td><td class="n"><b>8,462,135 B（8.46 MB）</b></td></tr>
+      <tr><td>英文 UTMOS</td><td class="n">4.37（教师 4.52）</td><td class="n">4.37（教师 4.52）</td></tr>
+      <tr><td>中文 UTMOS</td><td>—</td><td class="n">3.72（教师 3.94）</td></tr>
+      <tr><td>混读</td><td>—</td><td class="n">cs CER 5.41%（教师 7.04%）· 英文词召回 0.8067（教师 0.7667）</td></tr>
+      <tr><td>实时倍率</td><td class="n">单线程 24–26×（不同机器，不可直接比）</td><td class="n">1T 35.7× / 2T 53.4×（空载，M1 Pro）</td></tr>
+      <tr><td>可复现性</td><td>公开配方从零重跑只有 1.94 / 2.89 UTMOS</td><td><b>6/6 PASS + 基准冻结（哈希 + 替换规则）</b></td></tr>
+    </tbody>
+  </table>
+  <p class="lead" style="margin-top:18px">一句话：<b>原版证明了"8M 能到 4.37"，我们证明了"8M 能说中英双语、混读还比教师好、并且一切可复现"。</b>
+    代价写在明处：中文自然度仍差教师 0.22，而这条差距的全部手段都已试到底（见后面的"已封死的路"与"机会地图"）。</p>
+</section>
+
 <!-- ============ 问题 ============ -->
 <section class="sec reveal" id="problem">
-  <div class="kicker">01 · 问题</div>
+  <div class="kicker">04 · 问题</div>
   <h2>为什么不能直接上大模型</h2>
   <p class="lead">三条约束同时成立，把「拿一个大模型塞进端侧」从起点就排除了。这不是偏好，是硬门。</p>
 
@@ -353,7 +565,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 两半 ============ -->
 <section class="sec reveal" id="halves">
-  <div class="kicker">02 · 教师与学生</div>
+  <div class="kicker">05 · 教师与学生</div>
   <h2>82M → 8M：为什么要把模型切成"两半"</h2>
   <p class="lead">把一个 82M 模型端到端压成 8M 必然过拟合。Paradee 的做法是把它切成上半身/下半身：学生两半各自对齐教师的
     <b>5 个中间量</b>，而不是去对齐波形。</p>
@@ -454,7 +666,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 帧阶梯 ============ -->
 <section class="sec reveal" id="ladder">
-  <div class="kicker">03 · 核心概念</div>
+  <div class="kicker">06 · 核心概念</div>
   <h2>帧阶梯：理解这个项目的钥匙</h2>
   <p class="lead">这条链不是一个帧率，而是<b>三档</b>。搞清楚这一点，才会明白为什么 <span class="mono">F0</span> 的长度是
     <span class="mono">2F</span> 而不是 <span class="mono">F</span>，也才能读懂所有形状报错。</p>
@@ -571,7 +783,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 数据流水线 ============ -->
 <section class="sec reveal" id="data">
-  <div class="kicker">04 · 数据</div>
+  <div class="kicker">07 · 数据</div>
   <h2>数据流水线：24,022 句、45.46 小时、10.4 GB</h2>
   <p class="lead">教师是"离线的出题人"：先把整份语料合成完、落盘、过门，训练才开始。合成<b>只跑一遍 CPU</b>（MPS 实测反而更慢 4.5× vs 7.5×）。</p>
 
@@ -647,7 +859,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 训练链 ============ -->
 <section class="sec reveal" id="training">
-  <div class="kicker">05 · 训练</div>
+  <div class="kicker">08 · 训练</div>
   <h2>训练链：一条约 8 小时的流水线</h2>
   <p class="lead">四段训练 + 一次导出。每一段都留下了实测速度，所以这条时间轴不是估算，是<b>用 s/步 × 步数</b>折算出来的。
     悬停每个色块可以看到该段的真实数字。</p>
@@ -731,10 +943,11 @@ body.present #pnav{display:flex}
 
 <!-- ============ 训练看板 ============ -->
 <section class="sec reveal" id="dashboard">
-  <div class="kicker">06 · 训练看板</div>
-  <h2>训练看板：把 8 条训练曲线放在一张图里</h2>
-  <p class="lead">数据直接来自训练器 stdout（每 50 步一行）与 <span class="mono">log.jsonl</span> 的 EVAL 记录，已解析进本文件——
-    <b>不需要后端、不需要联网</b>。选 run、开指标、悬停读数。</p>
+  <div class="kicker">09 · 训练看板</div>
+  <h2>训练看板：六张联动小图，一张回答一个问题</h2>
+  <p class="lead">把十来个指标塞进一张图必然读不清。这里拆成六张<b>联动</b>小图：<b>鼠标停在任意一张图上，所有图会在同一个 step 对齐</b>，
+    并在提示框里给出该 step 的读数。数据来自训练器 stdout（每 50 步一行）与 <span class="mono">log.jsonl</span> 的 EVAL 记录，已解析进本文件——
+    不需要后端、不需要联网。</p>
 
   <div class="dash">
     <div class="dashrow">
@@ -742,23 +955,50 @@ body.present #pnav{display:flex}
       <span id="runbar"></span>
       <button class="chip sw" id="btnAll" type="button">全部叠加</button>
       <button class="chip sw" id="btnOne" type="button">只看当前</button>
+      <button class="chip sw" id="btnLog" type="button">对数 Y（损失类图）</button>
+      <button class="chip sw on" id="btnEval" type="button">显示 EVAL 点</button>
     </div>
-    <div class="dashrow">
-      <span class="lbl">指标</span>
-      <span id="metricbar"></span>
+
+    <div class="lgrid">
+      <div class="panel">
+        <h4>① 总损失 / 谱损失 <span style="font-weight:400;color:#8c877b;font-size:11.5px">loss · mel · stft</span></h4>
+        <p class="ph">每行<b>独立缩放</b>（看趋势，数值看右侧和悬停提示）。<b>mel/stft</b> 是"画谱像不像教师"的主指标：纯谱阶段应一路向下、没有平台——有平台就说明目标不可达（§24）。</p>
+        <canvas id="g-spec"></canvas>
+        <div class="pfoot" id="f-spec"></div>
+      </div>
+      <div class="panel">
+        <h4>② 对抗 <span style="font-weight:400;color:#8c877b;font-size:11.5px">adv · fm · d</span></h4>
+        <p class="ph"><b>adv</b> 生成器侧对抗损失、<b>fm</b> 判别器特征差、<b>d</b> 判别器输出。adv 稳在 2.0、d 稳在 3.9 附近 = 进入平衡（<b>不是越低越好</b>）；某一侧单边走 = GAN 失衡。</p>
+        <canvas id="g-adv"></canvas>
+        <div class="pfoot" id="f-adv"></div>
+      </div>
+      <div class="panel">
+        <h4>③ 正则项 <span style="font-weight:400;color:#8c877b;font-size:11.5px">harm · mod · flat</span></h4>
+        <p class="ph"><b>harm</b> 谐波能量比、<b>mod</b> 包络/调制、<b>flat</b> 高带平坦度（历史探针）。这三条的性质是「开了也不动」——说明瓶颈是<b>容量</b>不是训练量（§21 终裁）。</p>
+        <canvas id="g-reg"></canvas>
+        <div class="pfoot" id="f-reg"></div>
+      </div>
+      <div class="panel">
+        <h4>④ 学习率 <span style="font-weight:400;color:#8c877b;font-size:11.5px">lr</span></h4>
+        <p class="ph">「这一步真的在学吗」。调度按<b>绝对步 / 绝对预算</b>归一化，<span class="mono">step == --steps</span> 时 lr 恰好 0——「加预算没收益」的旧结论曾被这条尾巴混淆（§16）。</p>
+        <canvas id="g-lr"></canvas>
+        <div class="pfoot" id="f-lr"></div>
+      </div>
+      <div class="panel">
+        <h4>⑤ 文本端分量 <span style="font-weight:400;color:#8c877b;font-size:11.5px">dur · f0 · n · asr</span></h4>
+        <p class="ph">文本端四项回归损失。注意：文本端的真判据不是这些数，而是 <b>dur_mae</b> 与声调（G1 实测 3.74 ms / decisive 1.36%）。</p>
+        <canvas id="g-text"></canvas>
+        <div class="pfoot" id="f-text"></div>
+      </div>
+      <div class="panel">
+        <h4>⑥ EVAL 健康检查 <span style="font-weight:400;color:#8c877b;font-size:11.5px">dtw_l1</span></h4>
+        <p class="ph">训练器内每若干步跑 <b>8 句</b> held-out 的 dtw_l1。它只用来判「没崩」：三次与 600 句结论反向，<b>不能当结论</b>。</p>
+        <canvas id="g-eval"></canvas>
+        <div class="pfoot" id="f-eval"></div>
+      </div>
     </div>
-    <div class="dashrow">
-      <span class="lbl">坐标</span>
-      <button class="chip sw on" id="btnLin" type="button">线性 Y</button>
-      <button class="chip sw" id="btnLog" type="button">对数 Y</button>
-      <button class="chip sw on" id="btnEval" type="button">显示 EVAL · dtw_l1</button>
-      <span class="hintline" id="dashhint" style="margin:0 0 0 6px"></span>
-    </div>
-    <div class="cwrap">
-      <canvas id="chart" width="1600" height="700"></canvas>
-    </div>
-    <div class="legend" id="legend"></div>
-    <div class="hintline">悬停显示该 step 上<strong>每个已选 run</strong>的读数；EVAL 点是训练器内 8 句健康检查的 dtw_l1（只能当"没崩"的体检，不能当结论）。</div>
+
+    <div class="hintline">悬停任意一张图 → <b>所有图在同一 step 画出竖线</b>，提示框给出该图的全部读数；每行右侧是「首值 → 末值」。点「全部叠加」可叠加多个 run（同色 = 同指标，线型 = 不同 run）。</div>
 
     <div class="sumbar">
       <table class="tbl" id="sumtable">
@@ -771,14 +1011,32 @@ body.present #pnav{display:flex}
     <p class="hintline" id="snapnote"></p>
   </div>
 
-  <p class="hintline">状态提醒（2026-11-16 06:57）：看板是<b>训练曲线</b>的快照（未重解析日志），v1.1 文本端<b>已跑完</b>（step 8000）、stage1 在跑，但<b>还没有</b>它们的曲线；v1.1 进度请看 §15 看板（step/步时/ETA）；
-    标着「训练中」的 v3 是早前 +1 音色的文本端试水，快照停在 11-15 14:06，已由 v1.1 主线取代——
-    它的读数是解析时刻的快照，不要当成当前状态。<sup class="s">§15 v1.1 进度看板</sup></p>
+  <table class="tbl">
+    <thead><tr><th style="width:16%">指标</th><th style="width:34%">是什么</th><th>怎么看（本项目的口径）</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">loss</td><td>训练总损失（各项加权和）</td><td>只用来判断「有没有崩」；<b>不同 run 之间不可比</b>（文本端 0.3 与解码器 8.6 是两个量纲）</td></tr>
+      <tr><td class="mono">mel</td><td>对数梅尔谱 L1（80 mel）</td><td>解码器「画谱」的主指标，纯谱阶段应逐段下降；它有平台 = 目标不可达（§24）</td></tr>
+      <tr><td class="mono">stft</td><td>多分辨率 STFT 损失</td><td>与 mel 同步下降；对瞬态/相位更敏感，通常比 mel 晚平</td></tr>
+      <tr><td class="mono">adv</td><td>生成器侧的对抗损失</td><td>和 d 一起看；稳定在 2.0 附近代表双方平衡，<b>不是越低越好</b></td></tr>
+      <tr><td class="mono">fm</td><td>feature matching（判别器中间层特征差）</td><td>下降说明「细节在被学到」；它比 adv 更平滑，适合看趋势</td></tr>
+      <tr><td class="mono">d</td><td>判别器输出（越高 = 判别器越强）</td><td>与 adv 反向波动；长期单边上行 = 判别器碾压生成器</td></tr>
+      <tr><td class="mono">harm</td><td>谐波能量比正则（<span class="mono">--harm-weight 2</span>）</td><td>已实测：加权重也不动 → 容量问题（§21）</td></tr>
+      <tr><td class="mono">mod</td><td>调制/包络正则（<span class="mono">--mod-weight 5</span>）</td><td>同上，主要看平稳性，不看绝对值</td></tr>
+      <tr><td class="mono">flat</td><td>高带平坦度损失（历史探针，<span class="mono">--flat-weight</span>）</td><td>探针 run 才出现；前 8 点 = 后 8 点，说明梯度对它是无效的</td></tr>
+      <tr><td class="mono">lr</td><td>学习率（每步的实测值）</td><td>必看：<span class="mono">step == --steps</span> 时为 0；判「饱和」必须比同样退火到 0 的端点</td></tr>
+      <tr><td class="mono">dur / f0 / n / asr</td><td>文本端四项分量损失</td><td>只看趋势；判决用 dur_mae、声调与终端的 G1/G3 门</td></tr>
+      <tr><td class="mono">dtw_l1</td><td>8 句 held-out 的 DTW 距离（EVAL 行）</td><td>「没崩」体检，<b>不能当结论</b>；判决一律用同一批 600 句成对评测</td></tr>
+    </tbody>
+  </table>
+
+  <p class="hintline">状态提醒（2026-11-16 09:30）：看板是<b>训练曲线</b>（含 v1.0 链与夜间探针），v1.1 的文本端/stage1 已完成、GAN 在跑，
+    它们的曲线还没有解析进来；v1.1 的进度请看 <a href="#v11">§18 v1.1 进度看板</a>。标着「训练中」的 v3 是早前 +1 音色的文本端试水，
+    快照停在 11-15 14:06，读数不要当成当前状态。</p>
 </section>
 
 <!-- ============ 读数怎么看 ============ -->
 <section class="sec reveal" id="read">
-  <div class="kicker">07 · 读数</div>
+  <div class="kicker">10 · 读数</div>
   <h2>读数怎么看：四条曲线各自在讲一件事</h2>
   <p class="lead">同一个训练器会印出十来个数字，但真正能改变决策的只有四条。下面每张图都是从上面的日志里直接画出来的（悬停可读点）。</p>
 
@@ -818,7 +1076,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 交付快照 ============ -->
 <section class="sec reveal" id="ship">
-  <div class="kicker">08 · 交付物</div>
+  <div class="kicker">11 · 交付物</div>
   <h2>交付物快照：v1.0 已交付并冻结</h2>
   <p class="lead">一个 int8 ONNX 出一段音频，端侧实时；中英混读不丢英文词；可懂度与教师同级、混读好于教师。
     这张快照是<b>基准</b>：任何新候选都要在同一批 600 句上与它对比，不许原地覆盖。</p>
@@ -839,7 +1097,7 @@ body.present #pnav{display:flex}
 
   <div class="cards c3">
     <div class="card"><h3><span class="dot ok"></span>基准冻结的规则</h3>
-      <p>禁止原地覆盖；新候选必须在<b>同一批 600 句</b>上对比；换基准要新建 v1.1（`freeze_baseline.py` 逐文件 sha256）。<sup class="s">baseline/README</sup></p></div>
+      <p>禁止原地覆盖；新候选必须在<b>同一批 600 句</b>上对比；换基准要新建 v1.1（<span class="mono">freeze_baseline.py</span> 逐文件 sha256）。<sup class="s">baseline/README</sup></p></div>
     <div class="card"><h3><span class="dot cy"></span>端侧一条命令</h3>
       <p><span class="mono">bash scripts/run_m6_export.sh</span>：导出 → 体积门 → G4 金句 → G4 G2P → RTF，全过才 mv 上位。<sup class="s">AGENTS §5.0</sup></p></div>
     <div class="card"><h3><span class="dot vi"></span>混读是相对优势</h3>
@@ -849,7 +1107,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 门禁 ============ -->
 <section class="sec reveal" id="gates">
-  <div class="kicker">09 · 门禁</div>
+  <div class="kicker">12 · 门禁</div>
   <h2>门禁体系：五道阶段门 + 四道优化门</h2>
   <p class="lead">这个项目最有价值的方法论不是模型，是<b>门</b>：每个结论都必须能被"通过 / 不通过 / 没测"三态区分。
     阶段门管"这一步做完了没有"，优化门管"这个改动值不值得留"。</p>
@@ -921,7 +1179,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 评测栈 ============ -->
 <section class="sec reveal" id="eval">
-  <div class="kicker">10 · 评测</div>
+  <div class="kicker">13 · 评测</div>
   <h2>五把尺子，五个盲区</h2>
   <p class="lead">这个项目最重要的教训之一：<b>大部分"发现的缺陷"最后都被证明是仪器问题</b>。引用任何数字前，先读它那一行的盲区。</p>
 
@@ -971,7 +1229,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 上界 ============ -->
 <section class="sec reveal" id="ceiling">
-  <div class="kicker">11 · 上界</div>
+  <div class="kicker">14 · 上界</div>
   <h2>已知上界：学生已经贴住教师</h2>
   <p class="lead">教师就是天花板——学生不可能超过它。所以"还能提升多少"这个问题，可以先用减法算出来。</p>
 
@@ -992,8 +1250,8 @@ body.present #pnav{display:flex}
 
 <!-- ============ 死路 ============ -->
 <section class="sec reveal" id="dead">
-  <div class="kicker">12 · 负结果</div>
-  <h2>已封死的路：14 条「不要重做」清单 + 3 条操作教训</h2>
+  <div class="kicker">15 · 负结果</div>
+  <h2>已封死的路：16 条「不要重做」清单 + 3 条操作教训</h2>
   <p class="lead">这些方向的共同点是：<b>都在噪声地板或负收益这一侧</b>，或者判据本身不合法。下面先展开四条最贵的（每条都写了预注册判据；其中第 ② 条是<b>撤回判例</b>：其实没跑，旧数字已删），
     再给一份完整的封死清单——<b>带状态标记</b>：哪条有实测、哪条只是"未跑 / 待复核"、哪条降级成了 UNKNOWN。
     能一眼看出"此路不通"，本身就是这个项目最贵的资产。</p>
@@ -1017,8 +1275,8 @@ body.present #pnav{display:flex}
     <div class="card dead">
       <h3><span class="dot dd"></span>③ 读音通道（含学习式消歧器） → 上界 0.15–0.18 pp</h3>
       <div class="big">上界 0.15–0.18 pp</div>
-      <p>全语料折算上界只有 <b>0.15–0.18 pp</b>：`为` 一个字占 <b>98%</b>，67% 的错音<b>结构上够不着</b>（无短语覆盖）。
-        而且读音是<b>共模</b>（教师学生吃同一串音素）→ 修它不改变 `+1 pp` 这个相对门。
+      <p>全语料折算上界只有 <b>0.15–0.18 pp</b>：<span class="mono">为</span> 一个字占 <b>98%</b>，67% 的错音<b>结构上够不着</b>（无短语覆盖）。
+        而且读音是<b>共模</b>（教师学生吃同一串音素）→ 修它不改变 <span class="mono">+1 pp</span> 这个相对门。
         用户 A/B 已显示 T1 收益真实（−1.20 pp / p=0.0034），但收益是"产品正确性"，不是 CER 门。<sup class="s">reading-prize / ROADMAP §7.2 R8</sup></p>
     </div>
     <div class="card dead">
@@ -1030,7 +1288,7 @@ body.present #pnav{display:flex}
     </div>
   </div>
 
-  <h3 style="font-size:17px;margin:34px 0 2px">完整封死清单：14 条「不要重做」</h3>
+  <h3 style="font-size:17px;margin:34px 0 2px">完整封死清单：16 条「不要重做」</h3>
   <p class="hintline" style="margin:6px 0 0">状态列决定这条结论有多硬：<span class="tag ok">有实测</span> 可以直接引；
     <span class="tag grey">未跑</span> 表示仓库里没有实验产物（含"旧判撤回"）；<span class="tag grey">UNKNOWN</span> 表示既不能证实也不能证伪。</p>
   <table class="tbl">
@@ -1079,6 +1337,12 @@ body.present #pnav{display:flex}
         <td class="n">终裁：两边归因都错（帧起点 42.7 ms vs 跨音高比较）；各用自己音高后 en +0.002 / zh −0.025 / cs −0.028，
           <b>≤1 dB 无可买头寸</b> → 谐波轴关闭；<span class="mono">--harm-weight</span> 建议退回 0（与 UTMOS 相关 +0.19 但方向相反）</td>
         <td><span class="tag ok">有实测</span></td><td>§18</td></tr>
+      <tr><td><b>TiTL「片段级」重渲染口径</b></td>
+        <td class="n">20 句自检即否证该口径的前提（片段级重渲染不成立）→ 只保留"整句重渲染再裁"的池子，片段级不再做</td>
+        <td><span class="tag ok">有实测</span></td><td>§19 / AGENTS §8.1</td></tr>
+      <tr><td><b>training-side 加宽 head / trunk</b></td>
+        <td class="n">FLOP <b>+11–12%</b>，而 2T 实时倍率只剩 <b>≈11%</b> 余量 → 加宽换不来可测增益，还吃掉性能门余量</td>
+        <td><span class="tag ok">有实测</span></td><td>§21</td></tr>
     </tbody>
   </table>
 
@@ -1103,7 +1367,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ P-R0 ============ -->
 <section class="sec reveal" id="pr0">
-  <div class="kicker">13 · 判决</div>
+  <div class="kicker">16 · 判决</div>
   <h2>P-R0：对抗阶段的可动空间只有 ≈0.02</h2>
   <p class="lead">这是本夜最干净的一次实验设计：先在峰值学习率上真训 700 步，再退火到 0，只比较<b>两端同样是 lr=0 的点</b>。
     结论是它只值 +0.0218，而且 400 步内就饱和。</p>
@@ -1164,7 +1428,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 夜链时间线 ============ -->
 <section class="sec reveal" id="night">
-  <div class="kicker">14 · 今晚</div>
+  <div class="kicker">17 · 今晚</div>
   <h2>夜链：2026-11-15 深夜 → 11-16 凌晨</h2>
   <p class="lead">一句话：<b>v1.0 冻结不动，v1.1 换主音色在跑</b>；今晚出了三个判决（E2 <span class="pill close">CLOSE</span>、
     P2 <span class="pill nogo">NO-GO</span>、谐波轴 <span class="pill close">CLOSE</span>（终裁）），下一个实验也定了（S1b，1.85 h）。
@@ -1203,16 +1467,25 @@ body.present #pnav{display:flex}
     <li><div class="t">11-16 05:07</div>
       <h4>文本端 step 5,150 / 8,000（64.4%，loss 0.3113）</h4>
       <p>剩 2,850 步 × 2.25 s ≈ 1.78 h；训练内 <span class="mono">EVAL</span>（8 句、不作结论）step 2000 0.7806 → step 4000 0.7081。</p></li>
-    <li class="now"><div class="t">11-16 06:56–06:57 · 现在</div>
-      <h4>文本端 ✅ 完成 step 8,000（loss 0.2977）· stage1 已自动起步</h4>
-      <p>总耗时 <b>≈5.05 h</b>（01:53 → 06:56），步时 2.27 s；<span class="mono">STYLE_GRAD</span> 两行都非零（row0 0.0378 / row1 0.0536）。
-        stage1 于 06:56 自动起步：内存守卫 free <b>25 GB ≥ 14</b>，<span class="mono">20000 steps, bs 16, tag _zh_en_zf023</span>；ETA ≈08:45。</p></li>
-    <li class="next"><div class="t">08:45（ETA）· 自动接续</div>
-      <h4>解码器：GAN 3k（≈2.6 h）→ ETA ≈11:20</h4>
-      <p>stage1 谱损失（20k 步）跑完后自动接 GAN 3k，热启动自 v1.1 的 stage1 产物；预算 ≈2.6 h。</p></li>
-    <li class="next"><div class="t">11:20（ETA）· 验收</div>
-      <h4>G3：200 句/桶（≈1 h）→ ETA ≈12:20</h4>
-      <p>三桶 CER / UTMOS / 混读 / 声调 + 试听包，预算 <b>≈1 h</b>；v1.1 若过门则交付，<b>v1.0 仍然原样保留</b>。</p></li>
+    <li><div class="t">11-16 06:56</div>
+      <h4>文本端 ✅ 完成 step 8,000（loss 0.2977）· stage1 自动起步</h4>
+      <p>总耗时 <b>≈5.05 h</b>（01:53 → 06:56），步时 2.27 s；<span class="mono">STYLE_GRAD</span> 两行都非零（row0 0.0378 / row1 0.0536），
+        产物 <span class="mono">checkpoints/text_s+mlp_zh_en_zf023/last.pt</span>（voices <span class="mono">en_af_heart,zh_zf_023</span>）。
+        stage1 起步：内存守卫 free <b>25 GB ≥ 14</b>、<span class="mono">20000 steps, bs 16, tag _zh_en_zf023</span>。</p></li>
+    <li><div class="t">≈08:45（ETA 命中；精确时刻未在快照内）</div>
+      <h4>stage1 谱损失 ✅ 完成 20,000 步（mel 0.70 → 0.57）</h4>
+      <p>产物 <span class="mono">checkpoints/vh_zh_en_zf023/last.pt</span>（step 20000）。</p></li>
+    <li><div class="t">11-16 09:24</div>
+      <h4>GAN 3k 进行中：step ≈550 / 3,000（3.35 s/步）</h4>
+      <p>剩余 2,450 步 × 3.35 s ≈ 2.28 h → 预计 <b>≈11:40</b> 结束；产物将落 <span class="mono">checkpoints/vh_zh_en_zf023_gan/last.pt</span>。</p></li>
+    <li class="now"><div class="t">11-16 09:30 · 现在</div>
+      <h4>GAN 在跑；<b>主链已死</b> → G3 改<b>手工接管</b></h4>
+      <p><span class="mono">run_v11_chain.sh</span> 在 GAN 阶段 <b>ABORT</b>：证据语料目录放在 <span class="mono">data/teacher/</span> 下被训练数据 glob 命中，
+        报 <span class="mono">must be named &lt;bucket&gt;_&lt;voice&gt;</span> → 之后的 G3 <b>不会自动跑</b>。
+        接管脚本 <span class="mono">.tmp/bench/v2/run_g3_v11.sh</span>（见 §15 卡）。</p></li>
+    <li class="next"><div class="t">≈11:40（ETA）· 手工接管</div>
+      <h4>G3：200 句/桶（启用 P-F0-a，期望 600 个 npz）→ <span class="mono">eval_report --gate G3</span></h4>
+      <p>三桶 CER / UTMOS / 混读 / 声调 + 试听包；<b>这一步不由链触发</b>。v1.1 若过门则交付，<b>v1.0 仍然原样保留</b>；之后进 S1b。</p></li>
   </ol>
 
   <div class="cards c4" style="margin-top:12px">
@@ -1258,42 +1531,49 @@ body.present #pnav{display:flex}
 
 <!-- ============ v1.1 进度看板 ============ -->
 <section class="sec reveal" id="v11">
-  <div class="kicker">15 · 进行中</div>
-  <h2>v1.1 进度看板：文本端 ✅ 完成，解码器 stage1 进行中</h2>
+  <div class="kicker">18 · 进行中</div>
+  <h2>v1.1 进度看板：语料 ✅ · 文本端 ✅ · stage1 ✅，GAN 跑到 ≈550/3000</h2>
   <p class="lead">v1.0 已交付并冻结（8,462,135 B · 验收 6/6 PASS · 基准 <span class="mono">baseline/v1.0_manifest.json</span>），
     v1.1 在它旁边另起一条链。<b>阶段 1/5 语料已结束</b>（zh 12,000 行 / cs 4,000 行，en 沿用 v1.0，三桶 G0b 全过），
     <b>阶段 2/5 文本端已完成</b>：step 8,000 收尾 loss <b>0.2977</b>、步时 2.27 s、总耗时 <b>≈5.05 h</b>（01:53 → 06:56），
-    <span class="mono">STYLE_GRAD</span> 两行都非零；现在进入<b>阶段 3/5 解码器 stage1</b>（06:56 自动起步）。</p>
+    <span class="mono">STYLE_GRAD</span> 两行都非零。<b>阶段 3/5 stage1 已完成</b>（20,000 步，mel <b>0.70→0.57</b>），
+    现在在<b>阶段 4/5 GAN</b>（step ≈550 / 3,000，3.35 s/步，ETA ≈11:40）；G3 因主链 ABORT 改<b>手工接管</b>。</p>
 
   <div class="dash">
     <div class="prow">
-      <div class="pl"><span><b>阶段 1/5 · 语料</b>（5 进程并行合成 → 重拆为 zh 24 片 / 12,000 行 · cs 8 片 / 4,000 行 · en 沿用 v1.0）</span>
-        <span class="v">G0b 三桶全过（01:46）· 100%</span></div>
+      <div class="pl"><span><b>阶段 1/5 · 语料</b>（重拆为 zh 24 片 / 12,000 行 · cs 8 片 / 4,000 行 · en 沿用 af_heart）</span>
+        <span class="v">✅ G0b 三门全过 · 100%</span></div>
       <div class="prog"><i class="ok" style="width:100%"></i></div>
     </div>
     <div class="prow">
-      <div class="pl"><span><b>阶段 2/5 · 文本端 8,000 步</b>（热启动；2.27 s/步）</span>
-        <span class="v">✅ 8,000 / 8,000 · 100% · 5.05 h（01:53→06:56）</span></div>
+      <div class="pl"><span><b>阶段 2/5 · 文本端 8,000 步</b>（voices <span class="mono">en_af_heart,zh_zf_023</span>）</span>
+        <span class="v">✅ 8,000 / 8,000 · 100% · loss 0.2977 · 5.05 h</span></div>
       <div class="prog"><i class="ok" style="width:100%"></i></div>
     </div>
 
-    <p class="hintline" style="margin:20px 0 0">下游链条（横条长度按预算时长等比；ETA 为 <b>06:57</b> 快照下的链式顺延）</p>
-    <div class="prow">
-      <div class="pl"><span>阶段 3/5 · 解码器 <b>stage1 谱损失 20k</b>（06:56 起步，进行中）</span><span class="v">≈1.8 h · ETA ≈08:45</span></div>
-      <div class="prog"><i class="am" style="width:6%"></i></div>
+        <div class="prow">
+      <div class="pl"><span>阶段 3/5 · 解码器 <b>stage1 谱损失 20k</b></span>
+        <span class="v">✅ 20,000 / 20,000 · 100% · mel 0.70→0.57</span></div>
+      <div class="prog"><i class="ok" style="width:100%"></i></div>
     </div>
     <div class="prow">
-      <div class="pl"><span>阶段 4/5 · 解码器 <b>GAN 3k</b></span><span class="v">≈2.6 h · ETA ≈11:20</span></div>
-      <div class="prog"><i class="am" style="width:57%"></i></div>
+      <div class="pl"><span>阶段 4/5 · 解码器 <b>GAN 3k</b>（进行中，3.35 s/步）</span>
+        <span class="v">step ≈550 / 3,000 · 18.3% · ETA ≈11:40</span></div>
+      <div class="prog"><i class="am" style="width:18.3%"></i></div>
     </div>
     <div class="prow">
-      <div class="pl"><span>阶段 5/5 · <b>G3</b> 三桶评测（200 句/桶）</span><span class="v">≈1 h · ETA ≈12:20</span></div>
-      <div class="prog"><i class="cy" style="width:22%"></i></div>
+      <div class="pl"><span>阶段 5/5 · <b>G3</b> 三桶评测 —— <b>手工接管</b>（主链已死，不自动跑）</span>
+        <span class="v">200 句/桶 · 期望 600 个 npz · <span class="mono">--gate G3</span></span></div>
+      <div class="prog unk"></div>
     </div>
-    <p class="hintline" id="v11note">看板数据 = 2026-11-16 06:57 的快照。文本端实测 <b>5.05 h</b>（8,000 步 / 2.27 s 每步）；
-      stage1 于 <b>06:56 自动起步</b>：内存守卫 free <b>25 GB ≥ 14</b>、<span class="mono">20000 steps, bs 16, tag _zh_en_zf023</span>。
-      链式 ETA：stage1 ≈08:45 → GAN3k ≈11:20 → G3 ≈12:20，以 <span class="mono">v11_status.txt</span> 为准。<b>链条自动接续</b>，不需要人工点火。</p>
+<p class="hintline" style="margin:20px 0 0">阶段 1–4 是<b>链</b>（自动接续）；阶段 5 起是<b>手工接管</b>——斜纹条 = 不由链驱动，靠人跑脚本。ETA 为 <b>09:30</b> 快照。</p>
+    <p class="hintline" id="v11note">看板数据 = 2026-11-16 09:30 的快照。GAN 剩 2,450 步 × 3.35 s ≈ <b>2.28 h</b> → <b>ETA ≈11:40</b>。
+      产物：文本端 <span class="mono">checkpoints/text_s+mlp_zh_en_zf023/last.pt</span>、stage1 <span class="mono">checkpoints/vh_zh_en_zf023/last.pt</span>、
+      GAN <span class="mono">checkpoints/vh_zh_en_zf023_gan/last.pt</span>。⚠️ 主链在 GAN 阶段 <span class="mono">ABORT</span>，G3 不会自动跑，需手工接管（见下卡）。</p>
   </div>
+
+  <p class="hintline">语料验收（G0b 三门，<span class="mono">out/reports/g0b_v11_*.json</span>）：语速带 zh <b>p5/p50/p95 = 3.87 / 4.32 / 4.75</b>（带 3.60–5.00）、
+    cs <b>2.83 / 3.32 / 3.80</b>（带 2.60–4.20）；<b>OOV = 0</b>；行数/时长/契约三项全过 → 这是"语料合格"的唯一依据，不是抽样感觉。</p>
 
   <div class="fig">
     <div class="ttl">文本端读数：从 step 3000 到收尾 step 8000（loss 与 dur/f0/n 同步下降）</div>
@@ -1348,6 +1628,14 @@ body.present #pnav{display:flex}
       <p><b>为什么单独写出来</b>：这是「<b>宁可吵，也不静默训错行</b>」守卫的<b>正确工作</b>。没有这道门，就会拿 <b>2 号音色</b>的旧语料
         去训练 <b>1 号音色</b>的行——不报错、听不出来，只会让 v1.1 静默变成"换音色失败"。代价只有 1 分钟。<sup class="s">§12 操作教训</sup></p>
     </div>
+    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
+      <h3><span class="dot rd"></span>主链已死 → G3 改为<b>手工接管</b>（不是链的一部分）</h3>
+      <p><span class="mono">scripts/run_v11_chain.sh</span> 在 <b>GAN 阶段 ABORT</b>：证据语料目录放在 <span class="mono">data/teacher/</span> 下，
+        被训练数据的 glob 命中，报 <span class="mono">must be named &lt;bucket&gt;_&lt;voice&gt;</span>。后果：<b>GAN 之后的 G3 不会自动跑</b>。</p>
+      <p><b>接管脚本</b> <span class="mono">.tmp/bench/v2/run_g3_v11.sh</span>：checkpoint 审计 → <span class="mono">make_eval_set</span> 200 句/桶
+        （<b>启用 P-F0-a</b> 精确 F0 npz）→ 期望 <b>600 个 npz</b> → <span class="mono">eval_report --gate G3</span>。
+        所以看板上的阶段 5/5 画成<b>斜纹条</b>：它靠人跑，不靠链点火。</p>
+    </div>
   </div>
 
   <p class="hintline">⚠️ 本页<b>不</b>回答"zf_023 听感是否最终更好"（那要人耳 A/B），也不回答"6–8 个音色能不能保质量"（三行与八行不是一件事）。</p>
@@ -1355,7 +1643,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ E2 判决 ============ -->
 <section class="sec reveal" id="e2">
-  <div class="kicker">16 · 判决</div>
+  <div class="kicker">19 · 判决</div>
   <h2>E2（相对判别 + R1 正则）→ CLOSE</h2>
   <p class="lead">把判别器换成<b>相对判别</b>、并叠 <b>R1 正则</b>（γ=10、每 7 步施加一次）后，三桶读数几乎不动，
     但细看是"一桶升、两桶降"，而且 CER 侧有两条越过 G-B 护栏。规模：<b>n=100 句/桶，每臂 300 句</b>（成对）。
@@ -1396,7 +1684,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ P2 判决 ============ -->
 <section class="sec reveal" id="p2">
-  <div class="kicker">17 · 判决</div>
+  <div class="kicker">20 · 判决</div>
   <h2>P2 静音整形 → NO-GO</h2>
   <p class="lead">把句首/句尾的静音裁到 <b>80 / 250 ms</b>：段落时长真的短了 <b>−8.7%</b>（"死气"变少，是产品收益），
     但配对 UTMOS 掉了 <b>−0.0398</b>——是测量地板的 <b>3.6 倍</b>，而且 <b>511/600 句</b>朝同一方向变差。判决：<span class="pill nogo">NO-GO</span>。</p>
@@ -1429,7 +1717,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 谐波冲突 ============ -->
 <section class="sec reveal" id="harm">
-  <div class="kicker">18 · 终裁</div>
+  <div class="kicker">21 · 终裁</div>
   <h2>谐波缺口：终裁 —— 两边都错，谐波轴关闭 <span class="pill close">CLOSE</span></h2>
   <p class="lead">这场「伪影 vs 真实」的争论已经裁决：<b>两边的归因都错</b>。harm-mech 错在<b>帧起点</b>（42.7 ms 的起点偏差把谐波梳齿整体挪位），
     harm-grid 错在<b>跨音高比较</b>（用一边的音高去量另一边）。各用自己音高重测后，缺口只有 <b>≤1 dB</b> 量级——
@@ -1493,7 +1781,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ F0 轮廓 ============ -->
 <section class="sec reveal" id="f0">
-  <div class="kicker">19 · 待查线</div>
+  <div class="kicker">22 · 待查线</div>
   <h2>F0 轮廓保真度：仪器错了一半，缺口跟着缩水</h2>
   <p class="lead">谐波轴关闭后接棒的新线。第一轮读数很吓人（corr 0.53–0.72、RMSE 428–439 音分），但换成<b>八度校正后的真 F0</b>，
     读数变成 corr 0.939–0.975、RMSE 129–159 音分——<b>缺口的绝大部分来自仪器的倍频错误</b>。
@@ -1528,11 +1816,12 @@ body.present #pnav{display:flex}
     <div class="card"><h3><span class="dot am"></span>解耦：差值大头是"局部时序"</h3>
       <p>把学生线性拉伸到教师时长（全局时长只差 <b>~10%</b>），corr 只补 <b>+0.02~0.04</b>；
         换 DTW 对齐则补 <b>+0.30~0.39</b> → 差的主要是<b>局部时间结构</b>，不是整体快慢。</p></div>
-    <div class="card"><h3><span class="dot cy"></span>P-F0-a 已落地：G3 自带判决要件</h3>
-      <p><span class="mono">make_eval_set.py</span> 现在每句落 <span class="mono">out/f0/&lt;bucket&gt;_&lt;idx&gt;.npz</span>：
-        <span class="mono">f0_student</span>（文本端预测 F0）、<span class="mono">f0_teacher</span>（语料真 F0）、<span class="mono">pred_dur</span>、<span class="mono">f0_source</span>；
-        manifest 增 <span class="mono">f0_npz</span> / <span class="mono">f0_source</span>。实现是<b>防御式</b>的（失败只 WARN、不打断评测）→
-        <b>v1.1 的 G3 会自带判决要件</b>，不必再补造评测集。</p></div>
+    <div class="card"><h3><span class="dot cy"></span>P-F0-a：G3 自带判决要件（已接入）</h3>
+      <p><span class="mono">make_eval_set.py</span> 现在每句落 <span class="mono">out/eval/&lt;set&gt;/f0/&lt;bucket&gt;_&lt;idx&gt;.npz</span>：
+        <span class="mono">f0_student</span>（学生预测 F0 曲线）、<span class="mono">f0_teacher</span>（语料真 F0）、<span class="mono">pred_dur</span>、<span class="mono">f0_source</span>；
+        manifest 增 <span class="mono">f0_npz</span> / <span class="mono">f0_source</span>。目的：<b>不用估 F0 也能判轮廓保真度</b>——
+        估计器本身有 <b>10–20% 八度错、80–91 音分噪声</b>。防御式实现（失败只 WARN、不打断评测）；
+        v1.1 的 G3 接管脚本已启用它，<b>期望 600 个 npz</b>。</p></div>
   </div>
 
   <div class="fig">
@@ -1566,7 +1855,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ TiTL 拆账 → S1b ============ -->
 <section class="sec reveal" id="s1b">
-  <div class="kicker">20 · 下一注</div>
+  <div class="kicker">23 · 下一注</div>
   <h2>TiTL 的 +0.096 拆开看：钱主要花在「预算」不在「配方」</h2>
   <p class="lead">外部证据（TiTL）看起来是"换了配方就 +0.096"。把它拆成三项之后，结论反转：
     <b>配方本身只值 +0.001</b>，剩下全是"多跑的那部分预算"。于是下一注不是抄配方，而是<b>补预算</b>。
@@ -1616,8 +1905,14 @@ body.present #pnav{display:flex}
       <h3><span class="dot am"></span>口径（写死，别重犯）</h3>
       <p>① 必须用 <span class="mono">--lr-restart</span> 锚定 resume 步：全局余弦按"绝对步 / 绝对预算"归一化，
         <span class="mono">step == --steps</span> 时 lr 恰好 0，不加 restart 就整段跑在 lr→0 尾巴上，<b>等于没训</b>。<br>
-        ② 判据预注册：G-C（UTMOS ≥ +0.05 或 CER −0.3 pp）+ G-B（三桶不劣化）。<br>
+        ② <b>判据（预注册，S1b 线口径）</b>：zh <b>ΔUTMOS ≥ +0.020 且配对 CI 下界 &gt; 0</b>；en / cs <b>≥ −0.010</b>。<br>
         ③ 产物另立命名空间，<b>不覆盖 v1.0 基准</b>。</p>
+    </div>
+    <div class="card" style="border-color:var(--blue)">
+      <h3><span class="dot cy"></span>链后队列（G3 之后）</h3>
+      <p>① <b>S1b</b> 谱损失 restart 20k（1.85 h，判据见左卡）→ ② <b>E-V3</b>：<span class="mono">style_dim</span> 16→64，
+        <b>零填充、函数保持</b>（先用等价性自检证明不改变现值）→ ③ <b>SWA</b> → ④ <b>epoch / 桶配比 A/B</b> →
+        ⑤ <b>trunk 中层蒸馏</b>。顺序是"先便宜、可复现、可回退"。</p>
     </div>
   </div>
 
@@ -1627,7 +1922,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 重渲染 ============ -->
 <section class="sec reveal" id="rerender">
-  <div class="kicker">21 · 下一个方向</div>
+  <div class="kicker">24 · 下一个方向</div>
   <h2>唯一还有外部证据的方向：stage-1 目标重渲染</h2>
   <p class="lead">所有"多训练"的路都被实测堵住了。剩下的唯一一条是<b>换目标</b>——而且它的依据不是猜的：
     连教师自己都复现不出当初存下来的那个目标。</p>
@@ -1698,7 +1993,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 机会地图 ============ -->
 <section class="sec reveal" id="map">
-  <div class="kicker">22 · 机会地图</div>
+  <div class="kicker">25 · 机会地图</div>
   <h2>把所有方向摆到"体积 × 增益"上</h2>
   <p class="lead">横轴是体积代价，纵轴是可能的质量增益，气泡大小是工程成本。灰色底带是"增益低于测量地板"的区域——
     那里躺着所有已经证否的路。悬停任意气泡看说明。</p>
@@ -1782,7 +2077,7 @@ body.present #pnav{display:flex}
 
 <!-- ============ 术语 ============ -->
 <section class="sec reveal" id="terms">
-  <div class="kicker">23 · 参考</div>
+  <div class="kicker">26 · 参考</div>
   <h2>术语表（10 个词）</h2>
   <p class="lead">正文里所有带虚线的词都能跳到这里。</p>
 
@@ -1802,14 +2097,14 @@ body.present #pnav{display:flex}
 
 <!-- ============ 三件事 ============ -->
 <section class="sec reveal" id="takeaway">
-  <div class="kicker">24 · 结尾</div>
+  <div class="kicker">27 · 结尾</div>
   <h2>如果只能记住三件事</h2>
 
   <div class="cards c3" style="margin-top:26px">
     <div class="card">
       <h3><span class="dot cy"></span>1 · 交付是真的</h3>
       <div class="big" style="font-size:20px">8.46 MB / 7.885M / 6-of-6</div>
-      <p>v1.0 已交付并冻结：`paradee_int8.onnx` 8,462,135 B、7.885M 参数、验收 6/6 PASS、基准哈希已冻结。
+      <p>v1.0 已交付并冻结：<span class="mono">paradee_int8.onnx</span> 8,462,135 B、7.885M 参数、验收 6/6 PASS、基准哈希已冻结。
         任何新候选都必须过<b>同一套门、同一批 600 句</b>，不许原地覆盖。<sup class="s">ROADMAP §4/§5</sup></p>
     </div>
     <div class="card">
@@ -1831,8 +2126,8 @@ body.present #pnav{display:flex}
     ③ 它的依据是同一 600 句的成对实测，还是单句/8 句读数？</b></p>
 
   <p style="color:var(--ink3);font-size:12.5px;margin-top:40px;line-height:1.7">
-    本页所有数字的出处都在页内标注（<span class="mono">ROADMAP §x</span> 指仓库根 `ROADMAP.md` 的章节；<span class="mono">caveats §x</span> 指
-    `reference/research/measurement-caveats.md`；其余同理）。单文件、离线、零外链。<br>
+    本页所有数字的出处都在页内标注（<span class="mono">ROADMAP §x</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节；<span class="mono">caveats §x</span> 指
+    <span class="mono">reference/research/measurement-caveats.md</span>；其余同理）。单文件、离线、零外链。<br>
     数据快照：<span id="footstamp">—</span> · 训练曲线来自训练器 stdout 与 <span class="mono">log.jsonl</span>，已解析内嵌。
   </p>
 </section>
@@ -1968,7 +2263,7 @@ addEventListener('keydown',function(e){
   else if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();jump(-1);}
 });
 
-/* ---------------- dashboard ---------------- */
+/* ---------------- dashboard（六张联动小图 · 每指标一行独立缩放） ---------------- */
 var METRICS=[
   {k:'loss',label:'loss',c:'#2f5d80'},
   {k:'mel',label:'mel',c:'#a2742c'},
@@ -1985,14 +2280,19 @@ var METRICS=[
   {k:'n',label:'n',c:'#4a6b7a'},
   {k:'asr',label:'asr',c:'#7a5b6e'}
 ];
+var MCOL={}; METRICS.forEach(function(m){ MCOL[m.k]=m; });
 var DASHES=[[],[6,4],[2,3],[10,4]];
-var D={runs:{},metrics:{},log:false,ev:true};
-function pick(arr){return arr[0];}
-(function(){
-  var def=RUNS.filter(function(r){return r.id==='stage2';})[0]||RUNS[0];
-  if(def) D.runs[def.id]=true;
-  ['mel','stft','adv','d'].forEach(function(k){D.metrics[k]=true;});
-})();
+var PANELS=[
+  {id:'spec',rows:['loss','mel','stft'],log:true,hint:'换一个解码器 run 试试（stage1 / stage2 / G1）'},
+  {id:'adv', rows:['adv','fm','d'],hint:'只有 GAN 阶段的 run 有 adv / fm / d（stage2 / G1 / P-R0）'},
+  {id:'reg', rows:['harm','mod','flat'],hint:'harm/mod 在 stage1 与 GAN 阶段都有；flat 只在 flat 探针 run 里'},
+  {id:'lr',  rows:['lr'],expo:true,hint:'只有 P-R0 那条 run 记录了 lr —— 点上面的「P-R0 峰值 lr」'},
+  {id:'text',rows:['dur','f0','n','asr'],hint:'只有文本端 run 有这四项 —— 点上面的「文本端 M3」'},
+  {id:'eval',rows:[],eval:true,hint:'当前 run 没写 EVAL 行'}
+];
+var D={runs:{},log:false,ev:true};
+var HOV=null;
+function sel(){ return RUNS.filter(function(r){return D.runs[r.id];}); }
 function fmt(v){
   if(v===null||v===undefined)return '—';
   var a=Math.abs(v);
@@ -2003,244 +2303,204 @@ function fmt(v){
   if(a>=0.01) return v.toFixed(4);
   return v.toPrecision(4);
 }
-function availSet(){
-  var s={};
-  RUNS.forEach(function(r){ if(!D.runs[r.id])return; Object.keys(r.series).forEach(function(k){
-    if((r.series[k]||[]).some(function(v){return v!==null&&v!==undefined;})) s[k]=true;
-  });});
-  return s;
+function xDom(rs){
+  var a=Infinity,b=-Infinity;
+  rs.forEach(function(r){ r.steps.forEach(function(v){ if(v<a)a=v; if(v>b)b=v; }); });
+  if(!isFinite(a))return null;
+  if(a===b)b=a+1;
+  return [a,b];
 }
 function buildChips(){
-  var rb=$('#runbar'); rb.innerHTML='';
+  var rb=$('#runbar'); if(!rb)return; rb.innerHTML='';
   RUNS.forEach(function(r){
     var b=document.createElement('button'); b.type='button';
     b.className='chip run'+(D.runs[r.id]?' on':'');
-    b.textContent=r.short||r.label;
-    b.title=r.log||'';
+    b.textContent=r.short||r.label; b.title=r.log||'';
     b.addEventListener('click',function(){
       if(D.runs[r.id]){ if(Object.keys(D.runs).length>1) delete D.runs[r.id]; }
       else D.runs[r.id]=true;
-      syncChips(); drawChart();
+      syncChips(); drawAll();
     });
     rb.appendChild(b);
   });
-  var mb=$('#metricbar'); mb.innerHTML='';
-  METRICS.forEach(function(m){
-    var b=document.createElement('button'); b.type='button';
-    b.className='chip'+(D.metrics[m.k]?' on':''); b.dataset.k=m.k;
-    b.innerHTML='<i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:'+m.c+';margin-right:6px"></i>'+m.label;
-    b.addEventListener('click',function(){ D.metrics[m.k]=!D.metrics[m.k]; b.classList.toggle('on',D.metrics[m.k]); drawChart(); });
-    mb.appendChild(b);
-  });
-  $('#btnLin').classList.toggle('on',!D.log);
-  $('#btnLog').classList.toggle('on',D.log);
-  $('#btnEval').classList.toggle('on',D.ev);
 }
 function syncChips(){
-  var av=availSet();
   $$('#runbar .chip').forEach(function(b,i){ var r=RUNS[i]; if(r) b.classList.toggle('on',!!D.runs[r.id]); });
-  $$('#metricbar .chip').forEach(function(b){
-    b.classList.toggle('on',!!D.metrics[b.dataset.k]);
-    var has=!!av[b.dataset.k];
-    b.style.opacity=has?1:.34;
-    b.title=has?'':'当前所选 run 没有这个指标';
-  });
-  $('#btnLin').classList.toggle('on',!D.log);
-  $('#btnLog').classList.toggle('on',D.log);
-  $('#btnEval').classList.toggle('on',D.ev);
+  if($('#btnLog')) $('#btnLog').classList.toggle('on',D.log);
+  if($('#btnEval')) $('#btnEval').classList.toggle('on',D.ev);
 }
-$('#btnLin').addEventListener('click',function(){D.log=false;syncChips();drawChart();});
-$('#btnLog').addEventListener('click',function(){D.log=true;syncChips();drawChart();});
-$('#btnEval').addEventListener('click',function(){D.ev=!D.ev;syncChips();drawChart();});
-$('#btnAll').addEventListener('click',function(){RUNS.forEach(function(r){D.runs[r.id]=true;});syncChips();drawChart();});
-$('#btnOne').addEventListener('click',function(){
-  var keep=Object.keys(D.runs)[0]||(RUNS[0]&&RUNS[0].id);
-  D.runs={}; if(keep)D.runs[keep]=true; syncChips(); drawChart();
-});
-
-var CH=null;
-function niceTicks(a,b,n){
-  var span=b-a; if(!(span>0))return [a];
-  var step=Math.pow(10,Math.floor(Math.log(span/n)/Math.LN10));
-  var err=span/n/step;
-  if(err>=7.5) step*=10; else if(err>=3.5) step*=5; else if(err>=1.5) step*=2;
-  var out=[], v=Math.ceil(a/step-1e-9)*step, g=0;
-  while(v<=b+step*1e-6&&g<40){ out.push(v); v+=step; g++; }
-  return out;
-}
-function tickFmt(v,span){
-  if(D.log) return v>=1? String(Math.round(v)) : v.toExponential(0).replace('e-','e-');
-  if(span>=100) return v.toFixed(0);
-  if(span>=10) return v.toFixed(1);
-  if(span>=1) return v.toFixed(2);
-  if(span>=0.1) return v.toFixed(3);
-  return v.toPrecision(3);
-}
-function evalDomain(rs){
-  var mn=Infinity,mx=-Infinity;
-  rs.forEach(function(r){ (r.eval||[]).forEach(function(e){ if(e.d<mn)mn=e.d; if(e.d>mx)mx=e.d; }); });
-  if(!isFinite(mn))return null;
-  var pad=(mx-mn)*0.3||0.02;
-  return {min:mn-pad,max:mx+pad};
-}
-function drawChart(){
-  var cv=$('#chart'); if(!cv)return;
-  var cssW=cv.clientWidth||900, cssH=cv.clientHeight||430;
+function drawPanel(p){
+  var cv=document.getElementById('g-'+p.id); if(!cv)return null;
+  var rs=sel(); var xd=xDom(rs);
+  var rows=p.eval?['__eval']:p.rows;
+  var W=cv.clientWidth||420;
   var dpr=Math.min(2,window.devicePixelRatio||1);
-  cv.width=Math.round(cssW*dpr); cv.height=Math.round(cssH*dpr);
-  var ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.clearRect(0,0,cssW,cssH);
-  var rs=RUNS.filter(function(r){return D.runs[r.id];});
-  var ms=METRICS.filter(function(m){return D.metrics[m.k];});
-  if(!rs.length||!ms.length){
-    ctx.fillStyle='#8c877b'; ctx.font='13px sans-serif';
-    ctx.fillText('选择至少一个 run 和一个指标',66,cssH/2); CH=null; buildLegend(); return;
+  if(p.eval && !D.ev){
+    var Hh=64; cv.style.height=Hh+'px';
+    cv.width=Math.round(W*dpr); cv.height=Math.round(Hh*dpr);
+    var ch=cv.getContext('2d'); ch.setTransform(dpr,0,0,dpr,0,0); ch.clearRect(0,0,W,Hh);
+    ch.fillStyle='#b6b0a2'; ch.font='11px sans-serif'; ch.textAlign='center';
+    ch.fillText('已隐藏 EVAL 点（点上方「显示 EVAL 点」打开）',W/2,34);
+    return null;
   }
-  var ed=D.ev?evalDomain(rs):null;
-  var L=66, R=ed?66:20, T=20, B=44, w=cssW-L-R, h=cssH-T-B;
-  var xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
-  rs.forEach(function(r){ r.steps.forEach(function(st){ if(st<xmin)xmin=st; if(st>xmax)xmax=st; }); });
-  function addY(v){ if(v===null||v===undefined)return; if(D.log&&v<=0)return; if(v<ymin)ymin=v; if(v>ymax)ymax=v; }
-  ms.forEach(function(m){ rs.forEach(function(r){ (r.series[m.k]||[]).forEach(addY); }); });
-  if(!isFinite(xmin)){
-    ctx.fillStyle='#8c877b'; ctx.font='13px sans-serif';
-    ctx.fillText('无数据',L,h/2); CH=null; buildLegend(); return;
+  var anyData = xd && rows.some(function(k){
+    if(k==='__eval') return rs.some(function(r){ return (r.eval||[]).length>0; });
+    return rs.some(function(r){ var a=r.series[k]; return a && a.some(function(v){return v!==null&&v!==undefined;}); });
+  });
+  if(!anyData){
+    var H0=64; cv.style.height=H0+'px';
+    cv.width=Math.round(W*dpr); cv.height=Math.round(H0*dpr);
+    var c0=cv.getContext('2d'); c0.setTransform(dpr,0,0,dpr,0,0); c0.clearRect(0,0,W,H0);
+    c0.fillStyle='#b6b0a2'; c0.font='11px sans-serif'; c0.textAlign='center';
+    c0.fillText('当前 run 无此指标',W/2,26);
+    c0.fillStyle='#a9a496'; c0.font='10.5px sans-serif';
+    c0.fillText(p.hint||'',W/2,46);
+    return null;
   }
-  if(xmin===xmax)xmax=xmin+1;
-  if(!isFinite(ymin)){ ymin=0; ymax=1; }
-  if(D.log&&ymin<=0){
-    var pos=Infinity;
-    ms.forEach(function(m){ rs.forEach(function(r){ (r.series[m.k]||[]).forEach(function(v){ if(v>0&&v<pos)pos=v; }); }); });
-    if(isFinite(pos)) ymin=pos;
-  }
-  if(ymin===ymax){ ymin=ymin*0.98; ymax=ymax*1.02; }
-  var pad=(ymax-ymin)*0.08;
-  if(!D.log){ ymin-=pad; ymax+=pad; } else { ymin=ymin/1.07; ymax=ymax*1.07; }
+  var rowH=34,T=2,B=13,H=T+rows.length*rowH+B;
+  cv.style.height=H+'px';
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  var ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
+  ctx.font='10px ui-monospace,Menlo,monospace';
+  var L=58,R=108,w=W-L-R,xmin=xd[0],xmax=xd[1];
   var xp=function(v){ return L+((v-xmin)/(xmax-xmin))*w; };
-  var yp=function(v){
-    if(D.log) return T+h-((Math.log10(v)-Math.log10(ymin))/(Math.log10(ymax)-Math.log10(ymin)))*h;
-    return T+h-((v-ymin)/(ymax-ymin))*h;
-  };
-  var ey=null;
-  if(ed) ey=function(v){ return T+h-((v-ed.min)/(ed.max-ed.min))*h; };
-
-  /* grid + labels */
-  ctx.lineWidth=1;
-  var yticks=D.log? (function(){var a=[];for(var i=0;i<=5;i++)a.push(Math.pow(10,Math.log10(ymin)+(i/5)*(Math.log10(ymax)-Math.log10(ymin))));return a;})()
-                  : niceTicks(ymin,ymax,5);
-  ctx.textAlign='right'; ctx.font='10.5px ui-monospace,Menlo,monospace';
-  yticks.forEach(function(v){
-    var yy=yp(v); if(yy<T-1||yy>T+h+1)return;
-    ctx.strokeStyle='#e9e3d5'; ctx.beginPath(); ctx.moveTo(L,yy); ctx.lineTo(L+w,yy); ctx.stroke();
-    ctx.fillStyle='#9a958a'; ctx.fillText(tickFmt(v,ymax-ymin), L-9, yy+3.5);
-  });
-  ctx.textAlign='center';
-  niceTicks(xmin,xmax,6).forEach(function(v){
-    if(v<xmin-1e-9||v>xmax+1e-9)return;
-    var xx=xp(v);
-    ctx.strokeStyle='#e9e3d5'; ctx.beginPath(); ctx.moveTo(xx,T); ctx.lineTo(xx,T+h); ctx.stroke();
-    ctx.fillStyle='#9a958a';
-    ctx.fillText(v>=10000? (v/1000).toFixed(1)+'k' : String(Math.round(v)), xx, T+h+18);
-  });
-  ctx.fillStyle='#8c877b'; ctx.font='11px sans-serif';
-  ctx.fillText('step', L+w/2, T+h+35);
-  /* right axis for eval */
-  if(ed){
-    ctx.textAlign='left'; ctx.font='10.5px ui-monospace,Menlo,monospace';
-    [ed.min+(ed.max-ed.min)*0.15, (ed.min+ed.max)/2, ed.max-(ed.max-ed.min)*0.15].forEach(function(v){
-      var yy=ey(v);
-      ctx.fillStyle='#7d8a96'; ctx.fillText(v.toFixed(3), L+w+8, yy+3.5);
-      ctx.strokeStyle='#d8d2c2'; ctx.beginPath(); ctx.moveTo(L+w,yy); ctx.lineTo(L+w+5,yy); ctx.stroke();
-    });
-    ctx.save(); ctx.translate(L+w+52, T+8); ctx.rotate(-Math.PI/2);
-    ctx.fillStyle='#7d8a96'; ctx.font='10.5px sans-serif'; ctx.textAlign='right';
-    ctx.fillText('EVAL · dtw_l1', -6, 0); ctx.restore();
-  }
-
-  /* lines */
-  rs.forEach(function(r,ri){
-    ctx.setLineDash(rs.length>1? DASHES[ri%DASHES.length] : []);
-    ms.forEach(function(m){
-      var arr=r.series[m.k]; if(!arr)return;
-      ctx.strokeStyle=m.c; ctx.lineWidth=1.7; ctx.globalAlpha=rs.length>1?0.92:1;
-      ctx.beginPath(); var started=false;
-      for(var jj=0;jj<arr.length;jj++){
-        var v=arr[jj];
-        if(v===null||v===undefined||(D.log&&v<=0)){ started=false; continue; }
-        var px=xp(r.steps[jj]), py=yp(v);
-        if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+  var geo={L:L,w:w,T:T,rowH:rowH,xmin:xmin,xmax:xmax,xp:xp,p:p,rows:[]};
+  var measured=false;
+  rows.forEach(function(k,ri){
+    var y0=T+ri*rowH, yTop=y0+4, yBot=y0+25;
+    var isEval=(k==='__eval');
+    var m=isEval?null:MCOL[k];
+    var color=isEval?'#2f5d80':m.c;
+    var series=[], vmin=Infinity, vmax=-Infinity;
+    rs.forEach(function(r){
+      if(isEval){
+        var ev=(r.eval||[]).map(function(e){ return {x:e.s,y:e.d}; });
+        ev.forEach(function(q){ if(q.y<vmin)vmin=q.y; if(q.y>vmax)vmax=q.y; });
+        if(ev.length) series.push({r:r,pts:ev,dash:false});
+      } else {
+        var arr=r.series[k]; if(!arr)return;
+        var pts=[];
+        for(var j=0;j<arr.length;j++){
+          var v=arr[j]; if(v===null||v===undefined)continue;
+          pts.push({x:r.steps[j],y:v});
+          if(v<vmin)vmin=v; if(v>vmax)vmax=v;
+        }
+        if(pts.length) series.push({r:r,pts:pts});
       }
-      ctx.stroke(); ctx.globalAlpha=1;
     });
-    if(ed){
-      (r.eval||[]).forEach(function(e){
-        var px=xp(e.s), py=ey(e.d);
-        ctx.beginPath(); ctx.arc(px,py,3.6,0,6.2832);
-        ctx.fillStyle='#fffefb'; ctx.fill();
-        ctx.strokeStyle='#2f5d80'; ctx.lineWidth=1.5; ctx.stroke();
-      });
+    /* label */
+    ctx.textAlign='left'; ctx.font='10.5px ui-monospace,Menlo,monospace';
+    ctx.fillStyle='#8c877b'; ctx.fillText(k==='__eval'?'dtw_l1':k, 4, y0+16);
+    if(!series.length||!isFinite(vmin)){
+      ctx.fillStyle='#cfc8b8'; ctx.fillText('—', L+4, y0+16);
+      geo.rows.push({k:k,has:false});
+      return;
     }
+    measured=true;
+    var LOG=(D.log&&p.log&&vmin>0);
+    var lo=LOG?Math.log10(vmin):vmin, hi=LOG?Math.log10(vmax):vmax;
+    if(hi-lo<1e-12){ hi+=0.5; lo-=0.5; }
+    var pad=(hi-lo)*0.15; lo-=pad; hi+=pad;
+    var yp=function(v){ var t=LOG?Math.log10(v):v; return yBot-((t-lo)/(hi-lo))*(yBot-yTop); };
+    /* baseline + separator */
+    ctx.strokeStyle='#efe9dc'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(L,yBot); ctx.lineTo(L+w,yBot); ctx.stroke();
+    /* lines */
+    series.forEach(function(s,si){
+      ctx.setLineDash(series.length>1?DASHES[si%DASHES.length]:[]);
+      if(isEval){
+        s.pts.forEach(function(q){
+          var px=xp(q.x),py=yp(q.y);
+          ctx.beginPath(); ctx.arc(px,py,2.6,0,6.2832);
+          ctx.fillStyle='#fffdf8'; ctx.fill();
+          ctx.strokeStyle=color; ctx.lineWidth=1.3; ctx.stroke();
+        });
+      } else {
+        ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.beginPath();
+        var started=false;
+        s.pts.forEach(function(q){
+          var px=xp(q.x),py=yp(q.y);
+          if(!started){ ctx.moveTo(px,py); started=true; } else ctx.lineTo(px,py);
+        });
+        ctx.stroke();
+      }
+    });
+    ctx.setLineDash([]);
+    /* right readout */
+    var first=series[0].pts[0].y, last=series[0].pts[series[0].pts.length-1].y;
+    ctx.textAlign='right'; ctx.fillStyle='#b6b0a2'; ctx.font='9.5px ui-monospace,Menlo,monospace';
+    var txt = fmt(first)+' → '+fmt(last);
+    ctx.fillText(txt, W-4, y0+12);
+    geo.rows.push({k:k,has:true,series:series,yp:yp,LOG:LOG});
   });
-  ctx.setLineDash([]);
-  CH={L:L,T:T,w:w,h:h,xmin:xmin,xmax:xmax,ymin:ymin,ymax:ymax,rs:rs,ms:ms,xp:xp,yp:yp,ey:ey,ed:ed};
-  buildLegend();
-}
-function buildLegend(){
-  var lg=$('#legend'); if(!lg)return;
-  var html='';
-  var rs=RUNS.filter(function(r){return D.runs[r.id];});
-  var ms=METRICS.filter(function(m){return D.metrics[m.k];});
-  ms.forEach(function(m){ html+='<span><i style="background:'+m.c+'"></i>'+m.label+'</span>'; });
-  if(D.ev) html+='<span><i class="ev" style="width:10px;height:10px;border-radius:50%;border:2px solid #2f5d80;background:transparent"></i>EVAL · dtw_l1（右轴）</span>';
-  if(rs.length>1){
-    html+='<span style="color:#8c877b">线条样式（实线→虚线）依次对应：'+rs.map(function(r){return r.short||r.label;}).join(' / ')+'</span>';
+  /* x labels */
+  ctx.textAlign='left'; ctx.fillStyle='#b6b0a2'; ctx.font='9.5px ui-monospace,Menlo,monospace';
+  ctx.fillText('step '+Math.round(xmin), L, H-2);
+  ctx.textAlign='right';
+  ctx.fillText(String(Math.round(xmax)), L+w, H-2);
+  /* crosshair */
+  if(HOV!==null){
+    var xx=xp(HOV);
+    if(xx>=L-1&&xx<=L+w+1){
+      ctx.strokeStyle='#b9b2a2'; ctx.setLineDash([2,3]); ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(xx,T); ctx.lineTo(xx,T+rows.length*rowH-2); ctx.stroke(); ctx.setLineDash([]);
+    }
   }
-  lg.innerHTML=html;
+  return geo;
 }
-var hov=null;
-(function(){
-  var cv=$('#chart'); if(!cv)return;
-  cv.addEventListener('mousemove',function(e){
-    if(!CH)return;
-    var b=cv.getBoundingClientRect(), mx=e.clientX-b.left, my=e.clientY-b.top;
-    if(mx<CH.L||mx>CH.L+CH.w||my<CH.T||my>CH.T+CH.h){ hov=null; drawChart(); hideTip(); return; }
-    var sv=CH.xmin+((mx-CH.L)/CH.w)*(CH.xmax-CH.xmin);
-    var rows='', nearest=null, nd=1e9;
-    CH.rs.forEach(function(r){
-      var bi=0;
-      for(var j=0;j<r.steps.length;j++){ if(Math.abs(r.steps[j]-sv)<Math.abs(r.steps[bi]-sv)) bi=j; }
-      var s=r.steps[bi]; if(Math.abs(s-sv)<nd){nd=Math.abs(s-sv);nearest=s;}
-      var vals=CH.ms.map(function(m){
-        var arr=r.series[m.k]; if(!arr||arr[bi]===undefined||arr[bi]===null)return '';
-        return '<span style="color:'+m.c+'">'+m.label+'</span> '+fmt(arr[bi]);
-      }).filter(Boolean).join(' · ');
-      var ev=(r.eval||[]).filter(function(x){return x.s===s;})[0];
-      rows+='<div style="margin-top:3px"><b>'+(r.short||r.label)+'</b> <span class="k">step '+s+'</span><br>'+ (vals||'<span class="k">该 step 无指标</span>')
-            + (ev?' · <span style="color:#2f5d80">dtw '+ev.d.toFixed(4)+'</span>':'') +'</div>';
+function drawAll(){
+  PANELS.forEach(function(p){ p.geo=drawPanel(p); });
+  var all=PANELS.some(function(p){ return p.geo && p.geo.rows.some(function(r){return r.has;}); });
+  if(!all){ $$('.panel .pfoot').forEach(function(el){ el.textContent='当前 run 无这些指标'; }); }
+  else { $$('.panel .pfoot').forEach(function(el){ el.textContent=''; }); }
+}
+function hoverRows(p,step){
+  var html='';
+  var rows=(p.eval?['__eval']:p.rows);
+  sel().forEach(function(r){
+    var bi=0;
+    for(var j=0;j<r.steps.length;j++){ if(Math.abs(r.steps[j]-step)<Math.abs(r.steps[bi]-step)) bi=j; }
+    var st=r.steps[bi], bits=[];
+    rows.forEach(function(k){
+      if(k==='__eval'){
+        var ev=(r.eval||[]).filter(function(x){return x.s===st;})[0];
+        if(ev) bits.push('<span style="color:#2f5d80">dtw_l1</span> '+ev.d.toFixed(4));
+        return;
+      }
+      var arr=r.series[k]; if(!arr||arr[bi]===null||arr[bi]===undefined)return;
+      bits.push('<span style="color:'+(MCOL[k]?MCOL[k].c:'#55524a')+'">'+k+'</span> '+fmt(arr[bi]));
     });
-    hov=nearest;
-    drawChart();
-    /* crosshair + markers */
-    var ctx=cv.getContext('2d'), dpr=Math.min(2,window.devicePixelRatio||1);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    var xx=CH.xp(nearest);
-    ctx.strokeStyle='#b9b2a2'; ctx.setLineDash([3,3]); ctx.beginPath(); ctx.moveTo(xx,CH.T); ctx.lineTo(xx,CH.T+CH.h); ctx.stroke(); ctx.setLineDash([]);
-    CH.rs.forEach(function(r){
-      var bi=0;
-      for(var j=0;j<r.steps.length;j++){ if(Math.abs(r.steps[j]-nearest)<Math.abs(r.steps[bi]-nearest)) bi=j; }
-      CH.ms.forEach(function(m){
-        var arr=r.series[m.k]; if(!arr||arr[bi]===undefined||arr[bi]===null)return;
-        if(D.log&&arr[bi]<=0)return;
-        ctx.beginPath(); ctx.arc(xx,CH.yp(arr[bi]),3.2,0,6.2832); ctx.fillStyle=m.c; ctx.fill();
-      });
-    });
-    showTip('<b>step '+nearest+'</b>'+rows, e.clientX, e.clientY);
+    html+='<div style="margin-top:3px"><b>'+(r.short||r.label)+'</b> <span class="k">step '+st+'</span><br>'+(bits.join(' · ')||'<span class="k">该 step 无读数</span>')+'</div>';
   });
-  cv.addEventListener('mouseleave',function(){ hov=null; hideTip(); drawChart(); });
-  addEventListener('resize',function(){ drawChart(); drawMinis(); });
+  return html;
+}
+PANELS.forEach(function(p){
+  var cv=document.getElementById('g-'+p.id); if(!cv)return;
+  cv.addEventListener('mousemove',function(e){
+    if(!p.geo)return;
+    var b=cv.getBoundingClientRect(), mx=e.clientX-b.left, my=e.clientY-b.top;
+    if(mx<p.geo.L||mx>p.geo.L+p.geo.w||my<0||my>p.geo.T+p.geo.rows.length*p.geo.rowH){ HOV=null; drawAll(); hideTip(); return; }
+    var v=p.geo.xmin+((mx-p.geo.L)/p.geo.w)*(p.geo.xmax-p.geo.xmin);
+    var r=sel()[0]; if(!r)return;
+    var near=r.steps[0], nd=1e9;
+    r.steps.forEach(function(st){ if(Math.abs(st-v)<nd){nd=Math.abs(st-v);near=st;} });
+    HOV=near; drawAll();
+    showTip('<b>step '+near+'</b>'+hoverRows(p,near), e.clientX, e.clientY);
+  });
+  cv.addEventListener('mouseleave',function(){ HOV=null; drawAll(); hideTip(); });
+});
+if($('#btnAll'))$('#btnAll').addEventListener('click',function(){ RUNS.forEach(function(r){D.runs[r.id]=true;}); syncChips(); drawAll(); });
+if($('#btnOne'))$('#btnOne').addEventListener('click',function(){
+  var keep=Object.keys(D.runs)[0]||(RUNS[0]&&RUNS[0].id);
+  D.runs={}; if(keep)D.runs[keep]=true; syncChips(); drawAll();
+});
+if($('#btnLog'))$('#btnLog').addEventListener('click',function(){ D.log=!D.log; syncChips(); drawAll(); });
+if($('#btnEval'))$('#btnEval').addEventListener('click',function(){ D.ev=!D.ev; syncChips(); drawAll(); });
+(function(){
+  var def=RUNS.filter(function(r){return r.id==='stage2';})[0]||RUNS[0];
+  if(def) D.runs[def.id]=true;
 })();
-
-function buildTable(){
+function buildSummary(){
   var tb=$('#sumtable')&&$('#sumtable').querySelector('tbody'); if(!tb)return;
   tb.innerHTML='';
   RUNS.forEach(function(r){
@@ -2257,13 +2517,13 @@ function buildTable(){
     var logp=(r.log||'').split(' + ').map(function(x){ return x.replace(/^\.tmp\//,''); }).join(' + ');
     tr.innerHTML='<td><b>'+(r.short||r.label)+'</b></td><td class="n">'+r.steps[0]+' → '+last+'</td><td class="n">'+r.steps.length+'</td>'
       +'<td class="n">'+(key.join(' · ')||'—')+'</td><td class="n">'+(r.has_lr?'✓':'—')+'</td>'
-      +'<td class="n" style="font-size:11.5px;color:#8c877b;white-space:normal">'+logp+'<br><span style="color:#9a958a">'+r.updated+'</span></td>'
+      +'<td class="n" style="font-size:11.5px;color:#8ba0bf;white-space:normal">'+logp+'<br><span style="color:#a9a496">'+r.updated+'</span></td>'
       +'<td>'+status+'</td>';
     tb.appendChild(tr);
   });
   if($('#snapnote')){
-    $('#snapnote').innerHTML='数据快照 <b>'+(META.built||'—')+'</b>：解析 '+RUNS.length+' 个 run、共 '+META.points+' 个 step 点（每 run 已下采样到 ≤1200 点）。'
-      +' 训练中 run 的读数是<b>解析时刻</b>的快照，不会自动刷新。EVAL 点用的是训练器内 8 句健康检查的 dtw_l1。';
+    $('#snapnote').innerHTML='数据快照 <b>'+(META.built||'—')+'</b>：'+RUNS.length+' 个 run、共 '+META.points+' 个 step 点（每 run 已下采样到 ≤1200 点）。'
+      +' 训练中 run 的读数是<b>解析时刻</b>的快照，不会自动刷新。';
   }
 }
 
@@ -2347,8 +2607,13 @@ function drawMinis(){
 
 /* ---------------- boot ---------------- */
 function boot(){
-  buildChips(); syncChips(); drawChart(); buildTable(); drawMinis();
+  buildChips(); syncChips(); drawAll(); buildSummary(); drawMinis();
 }
+var rz=null;
+addEventListener('resize',function(){
+  clearTimeout(rz);
+  rz=setTimeout(function(){ drawAll(); drawMinis(); },120);
+});
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot);
 else boot();
 })();
