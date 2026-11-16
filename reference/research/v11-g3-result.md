@@ -72,3 +72,21 @@ bash .tmp/bench/v2/run_v11_accept.sh    # R1-R5 + 盲测包
 ```
 产物：`out/eval/g3_v11/{report.md,report.json,spk.json}`、`.tmp/bench/v2/v11_accept.json`、`.tmp/bench/v2/v11_pair.json`、
 `out/listen/ab_v10_vs_v11/`。状态行：`out/eval/G3_V11_STATUS.txt`、`.tmp/bench/v2/V11_ACCEPT_STATUS.txt`。
+
+## 6. 交付链已为 v1.1 验证过（2026-11-16 12:42，空跑，**未上位**）
+
+用**最终的 GAN 解码器**（`checkpoints/vh_zh_en_zf023_gan/last.pt`）把整条导出/验收链跑到 `models/_v11_check`
+（跑完已删，`models/paradee_zh_en/` 一行未动）：
+
+| 门 | 结果 |
+|---|---|
+| 体积（int8） | **8,462,409 B = 8.46 MB** ≤ 9 MB PASS |
+| G4 金句（34 句 × 2 音色，G2P 逐字 + 电平 + 空音频 + 逐音色不同） | **PASS** |
+| G4 端侧 G2P 一致性（zh 113/113、en 110/110、cs 109/109，vocab 171，OOV 0，最长 281 音素） | **PASS** |
+| 中文 CER（`verify_artifact` 自带的短句示意集，**不是 G3 的 600 句**） | **7.28 %**（可测，仅示意） |
+| RTF（**机器并不空载**：两个 CPU 分析任务同时在跑 → 数字属下限） | 导出脚本内 **1T 33.6× / 2T 50.1×**、`verify_artifact` **1T 30.1× / 2T 41.9×**，两处都过门（25/40） |
+| 交付验收总判定 | **ACCEPTANCE: PASS** |
+
+⇒ **只要人耳放行，选项 A 的交付是一键的**（`OUT=models/paradee_zh_en_v1.1 bash .tmp/bench/v2/run_m6_v11.sh`），
+再按 `freeze_baseline.py --freeze --version v1.1 ... --reports-dir out/eval/g3_v11 --supersedes v1.0` 冻结基准（v1.0 不覆盖）。
+⚠️ **交付前必须空载重测 RTF**（门禁口径要求空载；上面两组数都是在有 CPU 负载时取的）。
