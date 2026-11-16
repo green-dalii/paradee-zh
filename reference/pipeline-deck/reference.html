@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html" class="on">参考</a></nav>
-  <span class="snap">数据快照 2026-11-16 22:30（第十四轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 00:45（第十五轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -105,6 +105,14 @@
       <tr><td><span class="mono">REPAIR_V4_OK</span></td><td><span class="mono">.tmp/bench/harm/v11m2/REPAIR_V4_OK</span></td><td>v4 语料五门（薄点 <span class="mono">low_rate</span> 0.5749）、时长自洽版 −16.5% vs 只拉 span −40.7%</td></tr>
       <tr><td><span class="mono">a1p_focus/PACK.md</span></td><td><span class="mono">out/listen/a1p_focus/</span>（<span class="mono">PACK.md</span> + <span class="mono">expectations.json</span>）</td><td>8 判别句（v1.1 有 2–3 个 T4 类 / B 有 0–1）+ 1 对照 + 2 混读；新预注册判据 ≥6/8</td></tr>
       <tr><td><span class="mono">night_full_train.log</span></td><td><span class="mono">.tmp/logs/night_full_train.log</span> · <span class="mono">.tmp/bench/night/</span>（<span class="mono">full_arm_v3.sh</span> / <span class="mono">onset_w_probe.sh</span> / <span class="mono">v4_probe.sh</span> / <span class="mono">export_v12_candidate.sh</span>）</td><td>满臂进度（22:25 在 step 6300/8000）与三条排队的预注册判据</td></tr>
+      <tr><td><span class="mono">a1p-probe-2k §13</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span></td><td>满臂 8000 步 <span class="mono">NOT_WIN</span>（T4 5.81% / CER 8.61% / 配对 UTMOS −0.0363）、「2k 是拐点」、三口径与三条限制</td></tr>
+      <tr><td><span class="mono">FULL_ARM_VERDICT</span> / <span class="mono">READOUT</span></td><td><span class="mono">.tmp/bench/night/FULL_ARM_VERDICT.json</span> · <span class="mono">FULL_ARM_READOUT.json</span></td><td>满臂门表、三口径 sensitivity（zh 29.87/5.81/0.73%、cs 27.03/9.36/4.27%）、<span class="mono">low_rate</span> 0.4646/0.5172、起音 p50 2.31</td></tr>
+      <tr><td><span class="mono">full_audio</span></td><td><span class="mono">.tmp/bench/night/full_audio.json</span></td><td>音频侧 T4 与 <span class="mono">low_rate</span>（8k 1.30%/0.901 vs 2k 1.29%/0.904、v1.1 2.28%/0.816）</td></tr>
+      <tr><td><span class="mono">v12-candidate</span></td><td><span class="mono">reference/research/v12-candidate.md</span></td><td>v1.2 形态（v3 语料 + 2k 文本端 + 复用 v1.1 解码器）、产物与 sha256、验收明细、四条限制、基准冻结条件</td></tr>
+      <tr><td><span class="mono">verify_v12b.log</span></td><td><span class="mono">.tmp/logs/verify_v12b.log</span></td><td><span class="mono">ACCEPTANCE: PASS (6/6)</span>、G2P 113/110/109 identical、金句 CER 6.83%、RTF 1T 30.3× / 2T 43.5×</td></tr>
+      <tr><td><span class="mono">hard-case-targeting</span></td><td><span class="mono">reference/research/hard-case-targeting.md</span></td><td>6 条难例定向机制排序、A-θ、<span class="mono">--f0-onset-weight</span> 1.61× 上限（62.3% 帧落窗）、明确不做（推理期/D 1.11×/C 89.2%/B-self）、3 h A-θ vs placebo 组合</td></tr>
+      <tr><td><span class="mono">a1p_budget/PACK.md</span></td><td><span class="mono">out/listen/a1p_budget/</span>（<span class="mono">PACK.md</span> + <span class="mono">index.json</span>）</td><td>2k vs 8k 的 8 句判别包与判据（≥5/8 判 8k ⇒ 按耳朵选 8k；≥5/8 判 2k ⇒ 权衡为真；听不出 ⇒ 选 2k）</td></tr>
+      <tr><td><span class="mono">g3_v12</span></td><td><span class="mono">out/eval/g3_v12/</span> · <span class="mono">.tmp/logs/g3_v12.log</span></td><td>v1.2 候选的 G3 600 句全指标（在飞，≈01:05 出数；与 v1.1 同批配对）</td></tr>
     </tbody>
   </table>
 </section>
@@ -131,7 +139,7 @@
   <div class="pager"><a href="directions.html">← 上一页 · <b>方向</b></a><span class="sp"></span></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-16 22:30（第十四轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 00:45（第十五轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

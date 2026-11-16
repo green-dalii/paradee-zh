@@ -11,13 +11,13 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html" class="on">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-16 22:30（第十四轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 00:45（第十五轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第六章 · 方向</div>
     <h1>方向：现在在哪、下一步押什么</h1>
-    <p class="lead">v1.1 已交付。这一页回答「然后呢」：唯一还有外部证据的方向是什么、六个候选在「体积 × 增益」上分别落在哪，以及本轮在飞的满臂与排队的三条探针。</p>
+    <p class="lead">v1.1 已交付。这一页回答「然后呢」：唯一还有外部证据的方向是什么、六个候选在「体积 × 增益」上分别落在哪，以及 v1.2 候选的验收状态与在飞的三条探针。</p>
     <div class="toc"><span class="lab">本页</span><a href="#nextsteps">现在在哪</a>
       <a href="#webgpu">浏览器与 WebGPU（评估中）</a><a href="#rerender">唯一还有外部证据的方向：stage-1 目标重渲染</a><a href="#map">把所有方向摆到"体积 × 增益"上</a></div>
   </div>
@@ -35,14 +35,13 @@
          而"更多 fresh-lr 步、无 dilation"的对照只 +0.23~0.28 dB、envAC≈0、UTMOS −0.011）⇒ <b>harm-weight 2→0 不是元凶</b>，配方继续用 harm 2。
          <b>C1 F0 小改动</b>：移动量只有需求的 1/20。
          三条都进了「已封死的路」清单。<sup class="s">da239ac · 4f1d331 · 544774a</sup></p></div>
-    <div class="card"><h3><span class="dot am"></span>③ 在飞 + 三条排队</h3>
-      <p><b>A1′ 2000 步探针已终判（PROMISING）</b>：T4 率 zh <b>17.90% → 7.36%</b>（相对 −58.9%）、cs <b>15.18% → 9.25%</b>（−39.1%）；
-         起音 level 中位 3.00 → 2.45；UTMOS −0.014/−0.001/−0.017、zh CER 8.67 → <b>8.49%</b>。但幅度只够"少数句子 B 明显更好"
-         ——<b>方向对、幅度不够</b>，且判决器本身在 ±1 帧下摆 ~30 pp（三口径 = AMBIGUOUS）。<br>
-         <b>满臂 8000 步在飞</b>：22:25 在 step 6300/8000 → ≈<b>23:27 训完</b> / ≈<b>23:50 判决</b>
-         （WIN = T4 ≤10%/桶 + 配对 UTMOS ≥−0.020 + zh CER ≤ v1.1+0.30 pp，<b>必须同时报三口径</b>）。<br>
-         <b>后面排着三条</b>：onset 权重探针（≈00:20）、v4 时长层探针（≈01:20）、v1.2 导出链（<b>只在满臂 WIN 时触发</b>，落 <span class="mono">out/candidates/v1.2</span> 暂存）。
-         <sup class="s">a1p-probe-2k.md · .tmp/bench/night/PROBE_VERDICT.json · .tmp/bench/v2/judge_sensitivity.json</sup></p></div>
+    <div class="card"><h3><span class="dot ok"></span>③ v1.2 候选过验收，三条在飞</h3>
+      <p><b>v1.2 候选</b>（<span class="mono">out/candidates/v1.2/</span>，暂存未进 <span class="mono">models/</span>）= v3 语料 + 2000 步文本端 + 复用 v1.1 解码器；
+         int8 <b>8,462,409 B</b>，<span class="mono">verify_artifact.sh</span> 重跑 <b>ACCEPTANCE PASS（6/6）</b>（RTF 1T 30.3–31.3× / 2T 43.5–47.2×，带载下界）。<br>
+         <b>满臂 8000 步判 NOT_WIN</b>：zh T4 5.81% ✅、CER 8.61% ✅，但配对 UTMOS <b>−0.0363 ❌</b>；8k 只在 band 指标上更好、听感三量 2k 打平或更好
+         ⇒ <b>2000 步是拐点、不再加预算</b>。<br>
+         <b>在飞三条</b>：G3 600 句全指标（≈01:05）、onset 权重探针（≈01:35；注意它只是"改写损失"不是定向，1.61× 上限）、v4 时长层探针（≈02:40）。
+         <b>下一步不是加步数，是定向</b>（A-θ + placebo，34 min 可判死）。<sup class="s">a1p-probe-2k.md §13 · v12-candidate.md · .tmp/logs/verify_v12b.log</sup></p></div>
     <div class="card"><h3><span class="dot cy"></span>④ 新开的一条评估线</h3>
       <p><b>浏览器 / WebGPU 部署</b>：纯 wasm（SIMD+threads）是默认路径且数值与 Python 一致；
          WebGPU EP 仍有算子缺口与 LSTM 岛屿化问题。三条调研已完成，状态<b>评估中</b>，不是结论。<sup class="s">§浏览器与 WebGPU</sup></p></div>
@@ -232,7 +231,7 @@
   <div class="pager"><a href="experiments.html">← 上一页 · <b>实验与判决</b></a><span class="sp"></span><a href="reference.html">下一页 · <b>参考</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-16 22:30（第十四轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 00:45（第十五轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

@@ -11,17 +11,119 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html" class="on">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-16 22:30（第十四轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 00:45（第十五轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第五章 · 实验与判决</div>
     <h1>实验与判决：哪些路走通了、哪些被证否</h1>
     <p class="lead">这个项目最贵的资产不是模型，是「哪些路已经走过」的清单。这一页按时间与类型排列：本轮同步、封死清单、P-R0 判决、夜链时间线，以及 E2 / P2 / 谐波 / F0 / TiTL 五条实验线的终判。</p>
-    <div class="toc"><span class="lab">本页</span><a href="#round14">本轮同步（A1′ 终判 / 仪器 ±1 帧缺陷 / TEI / 人耳 / H1 / v4 / 满臂在飞）</a><a href="#round13">上一轮（v1.1.1 / 量化 / D1 / C1 / A1′）</a><a href="#dead">已封死的路：21 条「不要重做」清单 + 3 条操作教训</a><a href="#pr0">P-R0：对抗阶段的可动空间只有 ≈0.02</a><a href="#night">夜链：2026-11-15 深夜 → 11-16 中午</a><a href="#e2">E2（相对判别 + R1 正则）→ CLOSE</a><a href="#p2">P2 静音整形 → NO-GO</a><a href="#harm">谐波缺口：终裁 —— 两边都错，谐波轴关闭 CLOSE</a><a href="#f0">F0 轮廓保真度：缺口是真的（GAP），但后处理救不了</a><a href="#s1b">TiTL 的 +0.096 拆开看：钱主要花在「预算」不在「配方」</a></div>
+    <div class="toc"><span class="lab">本页</span><a href="#round15">本轮同步（满臂 NOT_WIN / 2k 拐点 / v1.2 候选过验收 / 三条在飞 / 难例定向）</a><a href="#round14">上一轮（A1′ 终判 / 仪器 ±1 帧 / TEI / 人耳 / H1 / v4）</a><a href="#round13">上上轮（v1.1.1 / 量化 / D1 / C1 / A1′）</a><a href="#dead">已封死的路：21 条「不要重做」清单 + 3 条操作教训</a><a href="#pr0">P-R0：对抗阶段的可动空间只有 ≈0.02</a><a href="#night">夜链：2026-11-15 深夜 → 11-16 中午</a><a href="#e2">E2（相对判别 + R1 正则）→ CLOSE</a><a href="#p2">P2 静音整形 → NO-GO</a><a href="#harm">谐波缺口：终裁 —— 两边都错，谐波轴关闭 CLOSE</a><a href="#f0">F0 轮廓保真度：缺口是真的（GAP），但后处理救不了</a><a href="#s1b">TiTL 的 +0.096 拆开看：钱主要花在「预算」不在「配方」</a></div>
   </div>
+<section class="sec reveal" id="round15">
+  <div class="kicker">本轮同步 · 2026-11-17 凌晨（第十五轮）</div>
+  <h2>这一轮：满臂判 NOT_WIN，但它证明的是「2000 步就是拐点」；v1.2 候选过验收</h2>
+  <p class="lead">只追加新判决与新卡，不改前面已定案的卡片。这一轮把「要不要再加预算」答完了（<b>不加</b>），
+    并把 2k 配置导出成 <b>v1.2 候选</b>（暂存，未进 <span class="mono">models/</span>）。凡"进行中"都写判据与 ETA，<b>不把 ETA 当结论</b>。</p>
+
+  <div class="cards c2">
+    <div class="card dead">
+      <h3><span class="dot dd"></span>满臂 8000 步：NOT_WIN<span class="badge no">一条门不过</span></h3>
+      <div class="big" style="font-size:20px">zh T4 5.81%（−67.5%）✅ · zh CER 8.61% ✅ · 配对 UTMOS −0.0363 ❌</div>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th>门（预注册，未改）</th><th style="width:34%">满臂实测</th><th style="width:22%">门限</th><th>判</th></tr></thead>
+        <tbody>
+          <tr><td>zh T4 率（shift 0）</td><td><b>5.81%</b>（v1.1 17.90%）</td><td>≤10%</td><td>✅</td></tr>
+          <tr><td>zh 配对 UTMOS</td><td><b>−0.0363 [−0.058, −0.015]</b>（显著为负）</td><td>≥−0.020</td><td>❌</td></tr>
+          <tr><td>zh CER</td><td><b>8.61%</b>（v1.1 8.67%）</td><td>≤8.97%</td><td>✅</td></tr>
+          <tr><td>cs T4 率</td><td>9.36%（v1.1 15.18%）</td><td>≤10%</td><td>✅（但见下）</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px"><b>三口径</b>：zh <b>29.87 / 5.81 / 0.73%</b>（shift −1/0/+1；v1.1 34.83 / 17.90 / 5.39）；
+        <b>cs 在 −1 帧反向</b>（<b>27.03%</b> vs v1.1 26.14%）⇒ <b>cs 的收益不跨口径稳健</b>。另两条限制：cs CER <b>8.26%（+0.66 pp）</b>、TEI 绝对中位不可跨口径引用。
+        按预注册规则<b>不改门、不挑口径</b>。<sup class="s">a1p-probe-2k.md §13.1 / §13.4 · .tmp/bench/night/FULL_ARM_VERDICT.json · FULL_ARM_READOUT.json</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot am"></span>真正的结论：2000 步是拐点，<b>不再加预算</b></h3>
+      <div class="big" style="font-size:20px">8k 只买到 band 指标；听感相关三量 2k 打平或更好</div>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th>量</th><th>v1.1</th><th>2k 探针</th><th>8k 满臂</th><th>更好的是</th></tr></thead>
+        <tbody>
+          <tr><td>zh T4 率（band 判定）</td><td>17.90%</td><td>7.36%</td><td><b>5.81%</b></td><td>8k</td></tr>
+          <tr><td>zh <span class="mono">low_rate</span></td><td>—</td><td>0.372</td><td><b>0.465</b></td><td>8k</td></tr>
+          <tr><td>起音 level p50</td><td>3.00</td><td>2.45</td><td><b>2.31</b></td><td>8k</td></tr>
+          <tr><td>zh <b>配对 UTMOS</b></td><td>0（基准）</td><td><b>−0.0142 [−0.0335, +0.0047]（CI 含 0）</b></td><td>−0.0363（显著）</td><td><b>2k</b></td></tr>
+          <tr><td>zh <b>TEI</b>（跨边界下沉）</td><td>−3.38</td><td><b>−3.52（Δ −0.147 显著）</b></td><td>−3.44（Δ −0.062）</td><td><b>2k</b></td></tr>
+          <tr><td>zh <b>音频侧</b> T4 / <span class="mono">low_rate</span></td><td>2.28% / 0.816</td><td><b>1.29% / 0.904</b></td><td>1.30% / 0.901</td><td><b>两者相同</b></td></tr>
+          <tr><td>zh CER</td><td>8.67%</td><td><b>8.49%</b></td><td>8.61%</td><td>2k</td></tr>
+          <tr><td>cs CER</td><td><b>7.60%</b></td><td>8.09%（+0.49 pp）</td><td>8.26%（+0.66 pp）</td><td>v1.1</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px"><b>第一性解释</b>：v3 的 F0 目标是<b>人工重规划</b>出来的合成轨迹（起音置位 + 边界台阶 clamp）；训练越久，模型越贴合这些合成轨迹
+        ⇒ band 指标上行，但轨迹与教师自然轮廓的差异也被拟合进去 ⇒ 自然度下行。而 band 判定的口径依赖已被证明 ±1 帧就摆 ~30 pp
+        ⇒ <b>8k 多出的 6000 步，买到的主要是一个脆弱指标的改善</b>。<b>结论：不再加预算；下一步是定向（A-θ），不是加步数。</b><br>
+        人耳对照包（都只准备、不判）：<span class="mono">out/listen/a1p_focus/</span>（2k vs v1.1，8 句判别句，判据 ≥6/8）、
+        <span class="mono">out/listen/a1p_budget/</span>（2k vs 8k，8 句；≥5/8 判 8k ⇒ 按耳朵选 8k、≥5/8 判 2k ⇒ 权衡为真选 2k、听不出 ⇒ 选 2k）。
+        <sup class="s">a1p-probe-2k.md §13.2 / §13.3 / §13.5 · .tmp/bench/night/full_audio.json · out/listen/a1p_budget/PACK.md</sup></p>
+    </div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card">
+      <h3><span class="dot ok"></span>v1.2 候选已导出并过验收<span class="badge ok">ACCEPTANCE PASS 6/6</span></h3>
+      <div class="big" style="font-size:20px">8,462,409 B · <span class="mono">80f85b5409bfafd2</span> · 暂存，未进 models/</div>
+      <p><b>形态</b> = v3 语料 + <b>2000 步文本端</b>（从 v1.1 续训，lr 3e-4）+ <b>复用 v1.1 解码器</b>（未重训、未重渲）⇒ 体积与 RTF 不变。<br>
+        产物在 <span class="mono">out/candidates/v1.2/</span>：<span class="mono">paradee_int8.onnx</span> <b>8,462,409 B</b>（sha256 前 16 <span class="mono">80f85b5409bfafd2</span>）、
+        fp32 <b>34,779,522 B</b>、<span class="mono">config.json</span> <b>2,502 B</b>（与 v1.1 相同，词表/音色顺序未变）。<br>
+        <b><span class="mono">verify_artifact.sh</span> 重跑 = ACCEPTANCE PASS（6/6）</b>：体积 8.46 MB ≤9 MB；<b>G4 金句 34 句 PASS</b>；
+        <b>G2P 一致性 zh 113/113、en 110/110、cs 109/109 identical（OOV 双侧 0）</b>；金句中文 CER <b>6.83%</b>；UTMOS 可打分；
+        RTF <b>1T 30.3–31.3× / 2T 43.5–47.2×</b>（带载下界，门 25× / 40×）。<br>
+        ⚠️ 首跑「金句合成」1 项 FAIL 是<b>负载下的瞬时非零退出</b>（同代码独立复现 exit=0）⇒ <b>必须重跑一次才算</b>；既不当产物缺陷，也不当通过。<sup class="s">reference/research/v12-candidate.md · .tmp/logs/verify_v12b.log</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot am"></span>在飞：G3 600 句 + 两条探针<span class="badge wait">进行中</span></h3>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th style="width:30%">任务</th><th>ETA / 状态</th><th style="width:38%">判据（预注册）</th></tr></thead>
+        <tbody>
+          <tr><td><b>G3 600 句全指标</b><br><span class="mono">out/eval/g3_v12</span> + 与 v1.1 配对</td><td>00:27 起跑 → ≈<b>01:05 出数</b></td>
+            <td>DTW / CER / UTMOS / CAM++ / 混读 / 声调，<b>同批 600 句与 v1.1 配对</b></td></tr>
+          <tr><td><b>onset 权重探针</b><br><span class="mono">--f0-onset-weight 2 --f0-onset-frames 2</span>，2000 步</td><td>00:45 在 <b>step 1000/2000</b> → ≈<b>01:35 判决</b></td>
+            <td><span class="mono">low_rate</span> 每桶 <b>+≥0.08</b> 且 T4 <b>不超 2k 臂</b></td></tr>
+          <tr><td><b>v4（时长层）探针</b></td><td>排在 onset 之后 → ≈<b>02:40</b></td>
+            <td>T4 ≤<b>7.36%(zh) / ≤10.25%(cs)</b>、zh <span class="mono">low_rate</span> +≥0.03、UTMOS ≥−0.020</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px"><b>onset 探针的设计提醒（别把它当"定向"读）</b>：该旋钮当前对<b>每个 token</b>加权，而 <b>62.3%</b> 的 F0 帧都落进 onset 窗
+        ⇒ 归一化把权重吃掉，<b>相对增益上限只有 1.61×</b>（W=2 实际只值 <b>1.34×</b>）。
+        真正的定向版是 <b>A-θ</b>：同一 W 只加在三声音节（占 2.7% 帧）上值 <b>2.85×</b>、上限 37×。<sup class="s">.tmp/logs/onset_w_train.log · .tmp/logs/g3_v12.log · reference/research/hard-case-targeting.md</sup></p>
+    </div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card">
+      <h3><span class="dot vi"></span>难例定向：6 条机制里只有 A-θ 值得跑 3 h<span class="badge wait">设计，未开跑</span></h3>
+      <p><b>A-θ（目标侧加权，标签 = 尺子判 T4 的音节）</b>是最像"只动已知那 44.7%"的一条：它的触达句集合<b>按构造 ≡</b> 已知缺陷句集合。
+        机制上它只给被判 high_fall 的三声<b>起音帧</b>加权，其余帧保持 1.0 ⇒ 不再把"最好 25%"（已够深）推得更浅（现在 +0.593 半音就是那个副作用）。<br>
+        <b>判定不做（都带证据）</b>：① 推理期 F0 后处理（九臂 + oracle 已 NO-GO，且 TEI 是<b>跨边界量</b>、本音节内改不动它）；
+        ② D 上下文加权（富集只有 <b>1.11×</b>：T4 密度 20.0% vs 全局 17.9%，因为 <b>88.3%</b> 的三声本来就长在"非三声前"）；
+        ③ C 句子级过采样（<b>89.2%</b> 的句子都有浅三声）；④ B-self 自加权（状态依赖目标 + 学生的误差是系统性收缩 + 两侧归一化已证明"深的那侧过头"）。<br>
+        <b>3 h 最小组合</b>：A-θ vs <b>placebo P</b>（同样帧数、随机 token）各 2000 步，<b>判死点 = step 800（34 min）的起音 level</b>——有 P 才能把"定向"和"多给 F0 权重"分开。
+        <b>否证条件</b>：T4 降 ≥3 pp 但 <b>TEI∞ 臂差 CI 触 0</b> 或 <b>音频侧 T4 不降</b> ⇒ 判"拟合仪器"，关线。<sup class="s">reference/research/hard-case-targeting.md §1–§4</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot cy"></span>这一轮的账：一句话记法</h3>
+      <div class="big" style="font-size:20px">加步数 ✗ · 加定向 ✓（待证）· 加体积 ✗</div>
+      <p>三件事同时成立：<br>
+        ① <b>加步数无效</b>——2000→8000 只在脆弱指标上更好，真实自然度显著变差（UTMOS −0.0363）⇒ 「再加预算」关线；<br>
+        ② <b>加体积无效</b>——量化线（int4/int8/fp16）已全关，v1.2 候选体积与 v1.1 逐字节同档（8,462,409 B）；<br>
+        ③ <b>下一步只有"定向"</b>——A-θ + placebo，34 min 可判死；可听性预算的未知量仍是<b>耳朵阈值（θ\* = 1.22 半音）</b>，不是训练量。<br>
+        <b>v1.2 成不成，卡在 G3 + 人耳</b>：只有 G3 600 句与两个试听包都过，才用 <span class="mono">freeze_baseline.py --freeze --version v1.2</span> 新建基准（<b>不覆盖 v1.1</b>）。<sup class="s">v12-candidate.md §5 · a1p-probe-2k.md §13.5</sup></p>
+    </div>
+  </div>
+</section>
+
 <section class="sec reveal" id="round14">
-  <div class="kicker">本轮同步 · 2026-11-16 夜间（第十四轮）</div>
+  <div class="kicker">上一轮 · 2026-11-16 夜间（第十四轮）</div>
   <h2>这一轮：探针从 PROMISING 走到终判，判决仪器自己被查出 3 倍门宽的缺陷</h2>
   <p class="lead">只追加新判决与新卡，不改前面已定案的卡片。「方向对不对」已经答完（PROMISING），问题变成三件事：
     <b>幅度够不够</b>（TEI / 人耳）、<b>尺子信不信</b>（±1 帧摆 30 pp）、<b>还要不要加预算</b>（满臂 + 三条排队）。
@@ -29,8 +131,8 @@
 
   <div class="cards c2">
     <div class="card">
-      <h3><span class="dot am"></span>在飞：满臂 8000 步 + 三条排队<span class="badge wait">进行中</span></h3>
-      <div class="big" style="font-size:20px">22:25 在 step 6300 / 8000 · 判决 ≈23:50</div>
+      <h3><span class="dot dd"></span>当时的在飞：满臂 8000 步 + 三条排队<span class="badge no">已判决</span></h3>
+      <div class="big" style="font-size:20px">满臂 00:05 判 NOT_WIN · 探针队列仍在跑（见 §第十五轮）</div>
       <table class="tbl" style="margin:4px 0 0">
         <thead><tr><th style="width:28%">任务</th><th>ETA / 状态</th><th style="width:36%">判据（预注册）</th></tr></thead>
         <tbody>
@@ -44,7 +146,7 @@
             <td>导出到 <span class="mono">out/candidates/v1.2</span> <b>暂存</b>，<b>不自动进 <span class="mono">models/</span></b></td></tr>
         </tbody>
       </table>
-      <p style="margin-top:10px">满臂与探针同配方、同语料，差别只在步数（8000 vs 2000）。<b>ETA 是按 22:25 的 step 读数线性外推</b>，不是结论。<sup class="s">.tmp/logs/night_full_train.log · .tmp/bench/night/full_arm_v3.sh / onset_w_probe.sh / v4_probe.sh / export_v12_candidate.sh</sup></p>
+      <p style="margin-top:10px"><b>本节保留 22:25 的即时状态</b>（判据写在跑之前，未事后修改）；判决结果与"2k 是拐点"的结论见 §第十五轮。满臂与探针同配方、同语料，差别只在步数（8000 vs 2000）。ETA 是按 22:25 的 step 读数线性外推，不是结论。<sup class="s">.tmp/logs/night_full_train.log · .tmp/bench/night/full_arm_v3.sh / onset_w_probe.sh / v4_probe.sh / export_v12_candidate.sh</sup></p>
     </div>
     <div class="card">
       <h3><span class="dot ok"></span>A1′ 2000 步探针终判<span class="badge ok">PROMISING</span></h3>
@@ -830,7 +932,7 @@
   <div class="pager"><a href="results.html">← 上一页 · <b>结果与门禁</b></a><span class="sp"></span><a href="directions.html">下一页 · <b>方向</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-16 22:30（第十四轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 00:45（第十五轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
