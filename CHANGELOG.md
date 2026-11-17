@@ -84,7 +84,7 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
-- （空）候选 **D = `_v3` 语料 + B1 边界层**（`data/teacher_v3_b1`）训练中；它只可能是 **v1.3 候选**，替换判据五条在 `.tmp/bench/night/D_VS_B_DOMINANCE.md`。
+- **候选 D（`_v3` + B1 边界层）= 判决 WIN，但按预注册五条*不*替换 v1.2 = B**（2026-11-17 15:24；自判 + 独立判官都是 WIN）：K1a zh 配对 UTMOS **+0.0365 [+0.0157,+0.0574]**、K1b zh CER −0.107 pp、K1c 语速比 0.9905、机制读数 1.34× 全过；**但**它在**每一条声调轴**上都比 B 差（曲线侧 zh 7.55 % vs **5.79 %**、cs 10.14 % vs **8.31 %** 且 span −1 **反向**；音频侧 1.66 % vs **0.97 %**），cs CER 也更差（+0.63 vs +0.32 pp）⇒ 预注册条件 2（两口径都不差于 B）**失败** ⇒ **v1.2 保持 B，D 转 v1.3 候选留档**；仅凭 UTMOS（差值落在不可排序的 ±0.05 带内）没有理由为它再发一版。⚠️ 独立判官打印的"收益可记在 final lengthening 名下"是**脚本旧措辞**，剂量-收益关系已被证否（[duration-survey §11.1](reference/research/duration-survey.md)）——机制读数成立 ≠ 机制解释成立。见 [v12-candidate §11](reference/research/v12-candidate.md)。
 - 排队：**空臂对照**（`data/teacher` 原样再训 2000 步 ×2，≈3.7 h，判据 K1 `|Δ|≥0.020` / K2 `≤0.010`，见 [retrain-variance](reference/research/retrain-variance.md)）、T4 三声**时长**层、`soup_probe.sh`。
 
 ## [1.2.0] — 2026-11-17 14:30（第三次交付：**v1.2 = 三声读法更准**，只换文本端权重）
