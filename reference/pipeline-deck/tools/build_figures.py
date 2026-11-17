@@ -282,6 +282,72 @@ def shift_readout():
             '臂与臂的差别几乎只在最右列"平均 Δ"上。</p>')
 
 
+
+# ---------------------------------------------------------------- F7: dose / threshold
+# Evidence: reference/research/audibility-thresholds.md §1（阈值）与 §2/§4（本栈剂量）.
+# 每项 = (标签, 低倍数, 高倍数, 单位说明)
+AUDIB = [
+    ("三声音高（+60¢ 对 400¢ 语流分辨）", 0.15, 0.40, "60–80¢ ÷ 400¢"),
+    ("T4 局部时长（+65–110 ms 对 20 ms DL）", 2.9, 5.5, "65–110 ms ÷ 20 ms"),
+    ("T4 句子级语速（+4.61 % 对 5 % JND）", 0.92, 0.92, "+4.61 % ÷ 5 %"),
+    ("其它办法（UTMOS 期望 ÷ 0.021 分辨率）", 0.0, 2.4, "0–0.05 ÷ 0.021（期望上限）"),
+]
+
+
+def build_audib():
+    xmax = 6.0
+    x0, x1 = 300.0, 900.0
+    row0, dy = 66.0, 62.0
+
+    def sx(v):
+        return x0 + v / xmax * (x1 - x0)
+
+    h = row0 + dy * len(AUDIB) + 70
+    out = [f'<svg viewBox="0 0 1000 {h:.0f}" role="img" '
+           f'aria-label="四类改动量相对耳朵门槛的倍数（1.0 = 刚好能听出）">'
+           f'<g font-family="{FONT}">']
+    # threshold line at 1.0
+    out.append(f'<line x1="{sx(1.0):.1f}" y1="30" x2="{sx(1.0):.1f}" y2="{row0+dy*len(AUDIB)-14:.0f}" '
+               f'stroke="#8a857a" stroke-dasharray="3 4"/>')
+    out.append(f'<text x="{sx(1.0)+6:.1f}" y="24" fill="#8a857a" font-size="10.5">门槛 1×（刚好听得出）</text>')
+    for t in (0, 2, 4, 6):
+        c = "#e8e3d8" if t else "#cfc8b8"
+        out.append(f'<line x1="{sx(t):.1f}" y1="30" x2="{sx(t):.1f}" y2="{row0+dy*len(AUDIB)-14:.0f}" stroke="{c}"/>')
+        out.append(f'<text x="{sx(t):.1f}" y="{row0+dy*len(AUDIB)+8:.0f}" text-anchor="middle" '
+                   f'fill="#7d786e" font-size="11">{t}×</text>')
+    for i, (label, lo, hi, unit) in enumerate(AUDIB):
+        y = row0 + dy * i
+        out.append(f'<text x="290" y="{y-8:.1f}" text-anchor="end" fill="#1c1b17" font-size="11.5">{label}</text>')
+        out.append(f'<text x="290" y="{y+6:.1f}" text-anchor="end" fill="#8c877b" font-size="10">{unit}</text>')
+        good = hi >= 1.0
+        color = "#3f6b4a" if good else "#a2742c"
+        xa, xb = sx(lo), sx(hi)
+        bh = 18
+        out.append(f'<rect x="{xa:.1f}" y="{y-bh/2:.1f}" width="{max(xb-xa, 2.0):.1f}" height="{bh}" rx="3" '
+                   f'fill="{color}" opacity=".85"/>')
+        if hi != lo:
+            txt = f"{lo:.2g}–{hi:.2g}×"
+        else:
+            txt = f"{hi:.2g}×"
+        tx = xb + 8
+        out.append(f'<text x="{tx:.1f}" y="{y+4:.1f}" fill="{color}" font-size="11" font-weight="600">{txt}</text>')
+    out.append('</g></svg>')
+    return "".join(out)
+
+
+def audib_readout():
+    """Prose readout for F7, computed from AUDIB (no hand-typed numbers)."""
+    real_over = [hi for _, _, hi, _ in AUDIB[:3] if hi >= 1.0]
+    under = [hi for _, _, hi, _ in AUDIB[:3] if hi < 1.0]
+    hi_max = max(hi for _, _, hi, _ in AUDIB[:3])
+    ceil = AUDIB[3][2]
+    return ('<p class="figcap" id="audib-readout"><b>读数摘要（生成物，随图更新，别手改）</b>：'
+            f'前三条"真改动"里只有 <b>{len(real_over)} 条</b>整段过 1×（最高 {hi_max:.3g}×），'
+            f'另有 <b>{len(under)} 条</b>整段在门槛以下；'
+            f'第四条"其它办法"是<b>期望值的最乐观上端</b>（{ceil:.3g}×），不是实测机制。'
+            '⇒ 剩下的杠杆即使全都成功，可听收益也只是"局部节奏变了、没变差"，而不是"整体更好听"。</p>')
+
+
 def write_svg(name, svg):
     open(os.path.join(DECK, "assets", name), "w", encoding="utf-8").write(svg + "\n")
 
@@ -305,7 +371,11 @@ def main():
     write_svg("fig_shift.svg", shift)
     inline(page, "shift", "\n      " + shift + "\n      " + shift_readout() + "\n    ")
 
-    print("wrote assets/fig_forest.svg + assets/fig_shift.svg and inlined both into experiments.html")
+    audib = build_audib()
+    write_svg("fig_audib.svg", audib)
+    inline(page, "audib", "\n      " + audib + "\n      " + audib_readout() + "\n    ")
+
+    print("wrote assets/fig_forest.svg + fig_shift.svg + fig_audib.svg and inlined all into experiments.html")
     for label, tups, src in ARMS:
         for b in ("zh", "cs"):
             t = tups[b]

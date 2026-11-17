@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html" class="on">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 14:40（第二十一轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 17:30（第二十一轮 d）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -148,7 +148,9 @@
     <div class="card"><h3><span class="dot vi"></span><span class="h3t">混读是相对优势</span></h3>
       <p>英文词召回 <b>0.8067</b> vs 教师 0.7667，cs CER 5.41% vs 7.04%——优势<b>100% 来自解码器</b>，不要动它。<sup class="s">why-cs-beats-teacher</sup></p></div>
   </div>
-</section>
+</section>  <p class="hintline">耳朵记录的口径（2026-11-17 补）：<b>24 句 0 句更差 ⇒ 劣化率 95 % 上界 11.7 %</b>，
+    这<b>不是</b>"没有劣化"；"更好听"的声称另有更高门槛（n ≥ 60 且更好 ≥15、更差 ≤1）。详见 <a href="experiments.html#audibility">实验 · 可听性阈值</a>。</p>
+
 <section class="sec reveal" id="v12">
   <div class="kicker">最新交付</div>
   <h2>v1.2 已发布：只换文本端权重，声称的是「三声读法更准」——<b>不是「更好听」</b></h2>
@@ -186,7 +188,8 @@
       <p>候选 B 一共听了三包（每包 8 句、互不重叠，共 24 句）：<b>没有任何一句被判更差</b>；正面项集中在 2–3 句。<br>
         最近一包（B 修三声最多的 8 句）记分：<b>好 2–3 句 / 平 5–6 句 / 差 0 句</b>——
         而<b>预注册的可听性判据是"8 句里 ≥6 句判更好"</b>，<b>没有达到</b>。<br>
-        ⇒ 所以全站<b>不许出现"v1.2 听起来更好"</b>；能写的是"<b>三声读法更准；可听性未达判据</b>"。</p>
+        ⇒ 所以全站<b>不许出现"v1.2 听起来更好"</b>；能写的是"<b>三声读法更准；可听性未达判据</b>"。<br>
+        <b>准确含义（2026-11-17 新增口径）</b>："24 句 0 句更差"<b>不是"没有劣化"</b>——它是<b>劣化率 95 % 上界 11.7 %</b>；要写"劣化率 &lt;5 %"必须 <b>n=60 且 0–1 句差</b>。见 <a href="experiments.html#audibility">实验 · 可听性阈值</a>。</p>
       <p class="s">判据与记分原文：<span class="mono">out/listen/{a1p_onsetw,a1p_b_v2,a1p_b_v3}/PACK.md</span> · <span class="mono">v12-candidate.md §10.6/§10.7</span></p></div>
     <div class="card" style="border-color:var(--ochre);background:var(--ochre-soft)">
       <h3><span class="dot am"></span><span class="h3t">为什么"判据没达到"仍然发：两条声称被拆开，且否决分支一次都没触发</span></h3>
@@ -632,7 +635,7 @@
   <div class="pager"><a href="dashboard.html">← 上一页 · <b>训练看板</b></a><span class="sp"></span><a href="experiments.html">下一页 · <b>实验与判决</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 14:40（第二十一轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 17:30（第二十一轮 d） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

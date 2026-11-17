@@ -46,6 +46,19 @@
 
 **下一轮注意**：空臂 rep1 约 **17:39** 训完、rep2 约 **19:14**、链 DONE 后 T4 才起跑（`t4_watch.sh`）——**回填时先看 `null_arm.log` 的 `DONE` 行**，再看 `V*_VERDICT`；`data.js` 里 queued 的两个 run 在它们真正开跑前**不该有曲线**。
 
+## 0d. round 21d 内容补充（2026-11-17 17:30）
+
+**新增 `experiments#audibility`（在 `#method` 之后）**，把 `reference/research/audibility-thresholds.md` 讲成三件事 + 两张表 + 一张生成图：
+1. **耳朵分辨率 = 0.021 分，不是 0.05**：候选 C 的 +0.0207 被听成 1 好/6 平/1 差；同时写明这是**纠正**——**0.05 从未被耳测过**（v6 +0.0517 / 边界层 +0.0596 / D +0.0365 都没有听音记录）。
+2. **三声修复为什么听不出来**：起音 +60¢ 对"语流音高移动分辨 &lt;400¢" = **0.15–0.4×**；且"三声起音该抬多少音分"文献里没有一手数字。
+3. **听音要多少句**：否决式表（n=8/24/60/100 × 0/1/2 句差的上界；**0/24 ⇒ 11.7 %**、0/60 ⇒ 4.9 %）＋证明式表（n=24/40/60/100 × 判据/下界/功效；**n≈100** 才有 80 % 功效检出 25 % 偏好；**8 句需真实偏好率 89.6 %**）＋三条选句/剂量规则＋仪器前置。
+   - **F7 生成图**：`tools/build_figures.py` 新增 `build_audib()`，数据来自 `audibility-thresholds.md` 的阈值/剂量表，写 `assets/fig_audib.svg` 并 inline 到 `<!-- BEGIN/END fig:audib -->`；图下"读数摘要"同样由生成器写（4 行：三声音高 0.15–0.4×、T4 局部 2.9–5.5×、T4 整句 0.92×、其它办法 0–2.4×）。
+   - 术语：`reference#g-audib`（可听性阈值）、`#g-ear`（耳朵分辨率 ≈0.021）新增；`#g-veto` 由"否决式耳测"扩写为**否决式听音测试**（保留 id，补 n/上界规则）⇒ 术语表 **32 → 34 词**；出处表加 `audibility-thresholds.md` 一行。
+**`directions#nextsteps` 新增一行**：**停止改进音质**——理由一句话（剩余办法预期收益是耳朵分辨率的 0–2.4 倍；再打一发拿到"可交付更好听"概率中位 ≈5 %、最乐观 ≈30 %），T4 只作归因。
+⚠️ 口径更新：派活时要求标"root 建议、等用户拍板"，但 **AGENTS §8 / ROADMAP 决策 #17 已更新为"2026-11-17 17:20 用户批准先暂停改音质"** ⇒ 页面按**最新证据**写"已获用户批准（root 16:40 首提），可随时重开；重开条件 = 预期可听幅度 ≥1.5× 阈值 + n=60 否决式听测"。
+**`results#v12` 与 `#ship` 各补一句**："24 句 0 句更差"的准确含义 = **劣化率 95 % 上界 11.7 %**，不是"没有劣化"；要写"劣化率 &lt;5 %"需 n=60 且 0–1 句差。
+**`dashboard` 快照**按最新 `data.js` 更新为 **20 run / 1735 点 / 17:23**（空臂 rep1 已到 step 1550，rep2/T4 排队）；**`index` 的"下一步"三句**按"质线收口已获批 + 空臂在跑 + 等用户 cs 取舍"重写，并加"可听性阈值"快捷入口。
+
 ## 1. 这一轮改了什么（逐页一句话）
 
 | 页 | 改了什么 |
@@ -55,7 +68,7 @@
 | `experiments.html` | `#b1` **整节重写**：三门全过 = WIN + **机制被推翻**（剂量 ρ、未拉长 8 句、真正相关的是"原来多差"）+ 语料门/解码器门 + 去向（并进 v1.3 候选）+ "下一步做空臂"；`#method` 新增 **④ 全局平移 / ⑤ 重训方差** 两块证据 + **F6 生成图**；`#forest` 改成 **9 臂**（加边界层 + D）、prose 去掉手写数字改指生成读数；`#q-tone` 人耳卡换成三包记分；`#q-natural` 的 v6 卡加"不可当机制证据"；`#v7` 卡补"留档 + B 已发版"；`#path` 主机点改"v1.2 已发布"、⑤ 加权节点改"= v1.2"、⑥ 边界层改"✓（机制否）"、⑨ 队列新增"D（v1.3 候选）判 WIN 但不替换"（橙色 `!`，节点文案 `D WIN·不替换`）；`#log` 新增 **`#round21`**。 |
 | `directions.html` | leadconc 改 15 条线/三行已进交付；泳道：声调行→"已发布 = v1.2"、v7 行→"耳朵否决·留档"、边界层行→"有收益（机制不成立）"、**新增 v1.3 候选行（已判 WIN·不替换）**；`#nextsteps` 三句话重写（四版冻结 / 本轮三条改判 / 已判不替换+未跑+等用户）。 |
 | `reference.html` | 术语表 27→**32 词**（新增 `#g-global` 全局平移、`#g-var` 重训方差/种子、`#g-veto` 否决式耳测、`#g-swap` 替换判据五条、`#g-twin` 同名不同量）；出处表新增 **E 组（判断口径与发版）5 行**、更新 v12-candidate / 看板 / 试听包 / 边界层 4 行；takeaway 三张卡改 v1.2 + 全局平移 + "赢了也要问机制"；口径提醒补两条。 |
-| `dashboard.html` | 顶栏/正文/页脚快照改 **20 run / 1718 点 / 16:40**；唯一「训练中」= **空臂 rep1**，空臂 rep2 与 T4 显示「排队」；v1.3 候选（D）已判 WIN 但不替换。 | |
+| `dashboard.html` | 顶栏/正文/页脚快照改 **20 run / 1735 点 / 17:23**；唯一「训练中」= **空臂 rep1**（step 1550），空臂 rep2 与 T4 显示「排队」；v1.3 候选（D）已判 WIN 但不替换。 | |
 | `pipeline.html` / `background.html` | 只改时间戳（正文未动）。 |
 | `tools/build_figures.py` | 加**第八臂（边界层，读 `V7B_VERDICT.json`）**、生成**森林图读数摘要**（写进 BEGIN/END 之间，杜绝手写）、新增 **F6 全局平移图**（`SHIFT` 数据表 + 生成式读数摘要 + `assets/fig_shift.svg`）；`inline()` 的 marker 正则改成不要求换行的写法。 |
 | `tools/build_data.py` | RUNS 加五行：`v7b`（done）、`v3b1`（done，已判）、`null1`（running）、`null2`/`t4q`（queued）；`site.js` 支持 `queued` 状态渲染；重生成 `assets/data.js` = **20 run / 1718 点 / 16:40**。 |
@@ -158,7 +171,7 @@ node --check assets/site.js
 # 生成器幂等 + 非空
 cd /Users/greener/project/paradee-zh
 python3 reference/pipeline-deck/tools/build_figures.py   # 应输出 8 臂 16 行读数
-python3 reference/pipeline-deck/tools/build_data.py      # 应输出 runs=20 points=1718
+python3 reference/pipeline-deck/tools/build_data.py      # 应输出 runs=20 points=1735
 ls -la reference/pipeline-deck/assets/fig_{forest,shift}.svg reference/pipeline-deck/assets/data.js   # 三者都非空
 ```
 

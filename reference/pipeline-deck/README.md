@@ -4,7 +4,7 @@
 直接 `open reference/pipeline-deck/index.html` 就能读。
 
 > 这是**给接手的人看的地图**，不是第二个站点：每页只写"它管什么、看图去哪、改动碰哪里"。
-> 内容快照与口径以页面页脚为准（当前 **2026-11-17 14:40 · 第二十一轮**）；数字出处见 `reference.html#sources`。
+> 内容快照与口径以页面页脚为准（当前 **2026-11-17 17:30 · 第二十一轮 d**）；数字出处见 `reference.html#sources`。
 
 ---
 
@@ -56,7 +56,7 @@ reference/pipeline-deck/
 
 主要锚点（外部链接常指这里，**改名前先全局 grep**）：
 `results.html#ship / #budget / #candidates / #v12 / #v11 / #v111 / #gates / #eval / #caliber3 / #ceiling`、
-`experiments.html#forest / #path / #method / #shift / #q-tone / #q-natural / #b1 / #pr0 / #q-target / #q-capacity / #q-side / #dead / #s1b / #log`（附录内保留原 `#round13…#round17`、`#night`、`#e2`、`#p2`、`#harm`、`#f0`）、
+`experiments.html#forest / #path / #method / #shift / #audibility / #q-tone / #q-natural / #b1 / #pr0 / #q-target / #q-capacity / #q-side / #dead / #s1b / #log`（附录内保留原 `#round13…#round17`、`#night`、`#e2`、`#p2`、`#harm`、`#f0`）、
 `directions.html#lanes / #nextsteps / #defects / #rerender / #webgpu / #map`、`reference.html#glossary / #sources / #maintain`。
 
 ---
@@ -71,6 +71,7 @@ reference/pipeline-deck/
 | F4 | **三口径区间图**：T4 率在 span −1/0/+1 帧下的区间条 | `results.html#caliber3` | 手写 inline SVG | `v2/judge_sensitivity.json`、`night/full_sensitivity.json` |
 | F5 | **实验路径图**（git graph 式）：主干交付线 + 9 条支线的分叉/证否/推进 | `experiments.html#path` | 手写 inline SVG（坐标手工排） | 各问题节读数（V4/V5/V6/ONSETW/FULL_ARM/plateau §9/int4-capacity §6–§8） |
 | F6 | **全局平移图**（第二十一轮新增）：6 个 2000 步臂的"最差 25% / 最好 25%"逐句 ΔUTMOS + 秩相关 | `experiments.html#shift` | **生成物**：`tools/build_figures.py` | `reference/research/utmos-is-a-global-shift.md` 的结论表（六臂 × 200 句 zh） |
+| F7 | **改动量 ÷ 耳朵门槛**（第二十一轮 d 新增）：4 类剩余杠杆的"声学剂量相当于几倍可听阈值"条形图（1× = 刚好听得出） | `experiments.html#audibility` | **生成物**：`tools/build_figures.py` | `reference/research/audibility-thresholds.md` §1/§2/§4 |
 
 另有既有图保留：`pipeline.html` 4 张方法图、`background.html` 2 张、`results.html` 三桶锚点 / 上界 / 四道门仪表、`experiments.html` TiTL 堆叠条与 P-R0 表、`directions.html` 机会地图、`dashboard.html` 6 张联动小图 + 4 张 sparkline。
 
@@ -143,6 +144,7 @@ python3 reference/pipeline-deck/tools/build_data.py
 9. **生成图旁边的数字由生成器写**（第二十一轮起）：森林图 / 全局平移图的 `读数摘要` 是生成物；手写文案里不许再出现 arm 级数字，只能写定性判断——
    上一轮的缺陷就是"手写 prose 与图上数字对不上"。
 10. **全站禁写"人耳已通过"**；v1.2 的耳朵记录是"三包 24 句 0 句更差、可听性判据未达到"，只许写"三声读法更准"，不许写"听起来更好"。
+11. **可听性口径（round 21d 起）**：耳朵分辨率实测 **≈0.021 分**（0.05 未测过，不许当"已知听不出"）；"未发现劣化"必须同时给 **n 与 95 % 上界**（0/24 ⇒ 11.7 %、0/60 ⇒ 4.9 %）；"更好听"须 **n ≥ 60 且更好 ≥15、更差 ≤1**；**禁止**再出现"8 句 ≥6/8"。
 
 ---
 

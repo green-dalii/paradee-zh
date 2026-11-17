@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html" class="on">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 14:40（第二十一轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 17:30（第二十一轮 d）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -22,13 +22,13 @@
         正文里凡是带虚线下划线的词，都能点到这里。</p>
       <p class="own">另两节：<a href="#sources">数字出处</a>（每个数字指向仓库里哪个文件）· <a href="#maintain">站点怎么维护</a>。</p>
     </div>
-    <div class="toc"><span class="lab">本页</span><a href="#glossary">术语表（32 个词，按"你会先撞到哪个"排）</a><a href="#sources">数字出处（按主题分组）</a><a href="#takeaway">如果只能记住三件事</a><a href="#maintain">站点维护</a></div>
+    <div class="toc"><span class="lab">本页</span><a href="#glossary">术语表（34 个词，按"你会先撞到哪个"排）</a><a href="#sources">数字出处（按主题分组）</a><a href="#takeaway">如果只能记住三件事</a><a href="#maintain">站点维护</a></div>
   </div>
 
 <section class="sec reveal" id="glossary">
   <span id="terms"></span>
   <div class="kicker">术语表</div>
-  <h2>32 个词：先人话，再技术名</h2>
+  <h2>34 个词：先人话，再技术名</h2>
   <p class="lead">排序不是字母序，是<b>读页面时会先撞到哪个</b>：先"我们怎么判"，再"用什么量判"，最后"模型与工程"。<br>
     正文里的虚线下划线词（如 <a class="term-l" href="#g-t4">T4 率</a>）第一次出现时都会带一句解释 + 链到这里。</p>
 
@@ -121,10 +121,19 @@
       <div class="say">"同一配方再训一次"本身会变多少——这个方差必须知道，否则分不清"语料有用"和"这次抽到的 batch 好"。</div>
       <div class="tech">技术名 <b>retrain variance / seed</b>。本项目训练脚本<b>完全没有种子</b>（batch 采样与 dropout 都没种）；实测未种子两次 20 步 CPU 短跑已分叉（max|Δw| <b>5.7e-5</b>），种上后两次<b>逐位相同</b>；
         评测侧噪声 = 0（同权重评两遍 600/600 逐句分数全等）。<b>因为这个方差还没测过，所有"±0.02 级更优"一律写"未分辨"</b>；最小实验 = 同配方 2000 步"空臂"（≈3.7 h）。证据 <span class="mono">retrain-variance.md</span>。</div></div>
-    <div class="g" id="g-veto"><h4>否决式耳测</h4>
-      <div class="say">只问"有没有哪一句明显更差"，不问"有没有更好"。</div>
-      <div class="tech">技术名 <b>veto-only listening test</b>。用于"改动量级远小于耳朵分辨力"的场合（每句只改 1–2 个音节）：<b>没有任何一句被判更差即通过</b>。
-        与"增益式"耳测（8 句里 ≥6 句判更好）分开：后者对单音节级改动<b>没有分辨力</b>，本项目已把两种声称拆开并留痕。</div></div>
+    <div class="g" id="g-veto"><h4>否决式听音测试（veto test）</h4>
+      <div class="say">只问"有没有句子明显更差"，并报"多大概率漏掉劣化"；不问"有没有更好"。</div>
+      <div class="tech">技术名 <b>veto-only listening test</b>。用于"改动量级远小于耳朵分辨力"的场合（每句只改 1–2 个音节）：判据 = <b>更差句数</b>的 95 % 单侧上界。
+        <b>0/24 ⇒ 11.7 %</b>、<b>0/60 ⇒ 4.9 %</b>（要写"劣化率 &lt;5 %"必须 n=60 且 0–1 句差）。与"增益式"耳测分开：后者要 <b>n ≥ 60 且更好 ≥15、更差 ≤1</b>；
+        本项目<b>禁止</b>再出现"8 句 ≥6/8"这种门，也禁止用 UTMOS 差代替偏好。见 <a href="experiments.html#audibility">实验 · 可听性阈值</a>。</div></div>
+    <div class="g" id="g-audib"><h4>可听性阈值（audibility threshold）</h4>
+      <div class="say">"改动多大才刚好能被人耳听出来"的门槛；小于门槛的改善，仪器上动了、耳朵大概率为平。</div>
+      <div class="tech">按声学轴分别给：语流里"音高移动幅度"相当多受试分辨不出 <b>&lt;400 音分</b>；音节时长差别阈 <b>≈20 ms</b>（Weber 15 %）；语速 JND <b>≈5 %</b>。
+        本项目的做法是把"声学改动量 ÷ 对应阈值"算成倍数，<b>≥1× 才值得送耳测</b>。证据 <a href="reference.html#sources">audibility-thresholds</a>；可视化见 <a href="experiments.html#audibility">实验 · 改动量 ÷ 门槛</a>。</div></div>
+    <div class="g" id="g-ear"><h4>耳朵分辨率（本栈 ≈0.021）</h4>
+      <div class="say">在这套系统上，"多小的质量差就已经听不出来"——实测约 0.021 分，不是常被引用的 0.05。</div>
+      <div class="tech">由候选 C 测得：自动打分高 <b>+0.0207</b>（区间 [+0.0006,+0.0406]），用户听完 8 句为 <b>1 好 / 6 平 / 1 差</b> ⇒ 0.021 量级<b>已被测出"分不出"</b>。
+        ⚠️ 这是<b>纠正</b>：0.05 从未被耳测过（v6 +0.0517、边界层 +0.0596、D +0.0365 都没有听音记录），"没测"不是"听不出"。</div></div>
     <div class="g" id="g-swap"><h4>替换判据（五条）</h4>
       <div class="say">"下一个候选什么情况下才配替换现在发布的主体"——在它判决之前先写死。</div>
       <div class="tech">预注册五条：① 三桶不劣化；② 两个口径的三声判读都不差于现役；③ 至少一处<b>真的更好</b>（≥+0.011 且区间下界 &gt;0，或三声两口径都严格更优）；④ 交付面不变（≤8.5 MB、验收 6/6、图拓扑相同）；⑤ 过一张<b>否决式</b>耳朵包。
@@ -183,7 +192,7 @@
       <tr><td><span class="mono">ROADMAP §4/§7.1/§8</span> · <span class="mono">AGENTS §2/§6.2</span></td><td><span class="mono">ROADMAP.md</span> · <span class="mono">AGENTS.md</span></td><td>验收门实测值、四道优化门阈值、实测常数（24,022 行 / 45.46 h / 10.4 GB / s 每步）、13 条硬约束、门禁工程原则</td></tr>
       <tr><td colspan="3" style="background:var(--wash);font-weight:700">D · 背景与 deck 自身</td></tr>
       <tr><td><span class="mono">kokoro-zh</span> · <span class="mono">pipeline-anatomy</span> · <span class="mono">teacher-in-the-loop</span></td><td>同名 md</td><td>教师 81,810,022 参数、解码器 53.31M、24 kHz / 80 mel、178 槽位；学生参数预算 4.232 + 3.653M、三档帧率；论文 int8 9.17 MB / en 4.37（教师 4.52）</td></tr>
-      <tr><td><span class="mono">build_data.py / data.js</span></td><td><span class="mono">reference/pipeline-deck/tools/build_data.py</span> · <span class="mono">assets/data.js</span></td><td>看板数据唯一生成器（<b>20 个 run / 1718 点 / 快照 2026-11-17 16:40</b>，含已判的边界层、已判的 v1.3 候选 D、<b>训练中的空臂 rep1</b> 与 <b>排队的 rep2 / T4</b>）：日志 → 每 50 步一行 → 下采样 ≤1200 点 → <span class="mono">window.DECK_DATA</span></td></tr>
+      <tr><td><span class="mono">build_data.py / data.js</span></td><td><span class="mono">reference/pipeline-deck/tools/build_data.py</span> · <span class="mono">assets/data.js</span></td><td>看板数据唯一生成器（<b>20 个 run / 1735 点 / 快照 2026-11-17 17:23</b>，含已判的边界层、已判的 v1.3 候选 D、<b>训练中的空臂 rep1</b> 与 <b>排队的 rep2 / T4</b>）：日志 → 每 50 步一行 → 下采样 ≤1200 点 → <span class="mono">window.DECK_DATA</span></td></tr>
       <tr><td><span class="mono">v7_probe.sh / v7_train.log</span></td><td><span class="mono">.tmp/bench/night/v7_probe.sh</span> · <span class="mono">.tmp/logs/v7_train.log</span> · <span class="mono">.tmp/bench/night/V7_STATUS.txt</span></td><td>v7 预注册四条判据与进度（08:46 起跑、2000 步；18 轮同步时 09:27 在 step 850、≈2.75 s/步 ⇒ 预计 ≈10:20 训完、判决 ≈10:50–11:00）</td></tr>
       <tr><td><span class="mono">V7_VERDICT.json / .md</span> · <span class="mono">tonerep_v7_pair.json</span> · <span class="mono">v7_audio_paired.json</span></td>
         <td><span class="mono">.tmp/bench/night/</span> · <span class="mono">.tmp/bench/v2/</span></td>
@@ -225,6 +234,9 @@
         <td>六臂逐句 ΔUTMOS 与 v1.1 分数的秩相关（<b>−0.156…−0.292</b>）、最差/最好四分位（+0.0117…+0.1034 / −0.0739…+0.0026）、臂间差 = 平均平移 ⇒ <b>不能按 UTMOS 排序候选</b></td></tr>
       <tr><td><span class="mono">retrain-variance.md</span> · <span class="mono">repcheck_shas.json</span></td><td><span class="mono">reference/research/retrain-variance.md</span> · <span class="mono">.tmp/bench/lever2/{REPLICATE_VARIANCE_PLAN.md,seeded_train.py,repcheck_shas.json}</span> · <span class="mono">.tmp/logs/repcheck_{u1,u2,s1,s2}.log</span></td>
         <td>训练脚本无种子（<span class="mono">train_text.py:580</span> 的 <span class="mono">random.sample</span>、vendor dropout）；未种子两次 20 步分叉 max|Δw| <b>5.7e-5</b>、种上后 sha 逐位相同；<b>评测侧噪声 = 0</b>（600/600 全等）⇒ ±0.02 级一律"未分辨"</td></tr>
+      <tr><td><span class="mono">audibility-thresholds.md</span></td><td><span class="mono">reference/research/audibility-thresholds.md</span> · <span class="mono">.tmp/bench/lever2/AUDIBILITY_THRESHOLDS.md</span> · <span class="mono">audibility_power.py</span></td>
+        <td><b>可听性阈值与本栈耳朵分辨率</b>：语流音高移动分辨 <b>&lt;400¢</b>、音节时长 DL <b>≈20 ms</b>、语速 JND <b>≈5 %</b>；本栈分辨率 <b>≈0.021</b>（候选 C +0.0207 → 1 好/6 平/1 差）；
+          否决式上界表（0/24 ⇒ <b>11.7 %</b>、0/60 ⇒ <b>4.9 %</b>）与证明式样本量（n≥60 且更好 ≥15、更差 ≤1；80 % 功效需 n≈100）；剩余杠杆剂量÷阈值 <b>0–2.4×</b></td></tr>
     </tbody>
   </table>
   <p class="hintline">口径提醒（全站通用）：<b>UTMOS 单句不可比</b>（均值地板 ±0.011）且<b>臂间不可排序</b>（±0.05 是<a class="term-l" href="#g-global">全局平移</a>）；<b>DTW 只在本栈内可比</b>；<b>en CER 是仪器 artifact</b>；<b>声调三套数必须一起报</b>；<b>8 句读数只能当体检</b>；<b>三声判错率的曲线侧与音频侧<a class="term-l" href="#g-twin">同名不同量</a></b>，不许互换或相乘；<b>RTF 只认门径口径</b>（1T 35.3× / 2T 53.2× / 4T 71.8×），<b>不同时点的读数不混用</b>。</p>
@@ -264,7 +276,7 @@
     <div class="card"><h3><span class="dot vi"></span><span class="h3t">刷新训练曲线</span></h3>
       <p>曲线在 <span class="mono">assets/data.js</span>（<span class="mono">window.DECK_DATA</span>）：<span class="mono">python3 reference/pipeline-deck/tools/build_data.py</span>。
         ⚠️ 训练器用 <span class="mono">--tag</span> 写同名日志，页面数据是<b>解析时刻的快照</b>；「训练中」只应出现在真正在跑的那个 run 上。
-      本轮已给 RUNS 加上<b>边界层（v7b，done）</b>、<b>v1.3 候选（done，已判不替换）</b>、<b>空臂 rep1（running）</b>与<b>空臂 rep2 / T4（queued）</b>并重生成（<b>20 run / 1718 点 / 16:40</b>）；`queued` 只是状态，不带任何读数。<b>加 run 的契约</b>：只改 RUNS 表、保留 <span class="mono">m3/stage1/stage2/pr0</span> 四个 id、状态只写 <span class="mono">done|running|nodata</span>。</p></div>
+      本轮已给 RUNS 加上<b>边界层（v7b，done）</b>、<b>v1.3 候选（done，已判不替换）</b>、<b>空臂 rep1（running）</b>与<b>空臂 rep2 / T4（queued）</b>并重生成（<b>20 run / 1735 点 / 17:23</b>）；`queued` 只是状态，不带任何读数。<b>加 run 的契约</b>：只改 RUNS 表、保留 <span class="mono">m3/stage1/stage2/pr0</span> 四个 id、状态只写 <span class="mono">done|running|nodata</span>。</p></div>
     <div class="card"><h3><span class="dot dd"></span><span class="h3t">三条写作约定</span></h3>
       <p>① 每个关键数字带上标出处；② 有争议的数字必须写口径（仪器 / 规模 / 日期）；③ 未跑完的实验写「进行中 + ETA + 判据」，<b>不写估值</b>；
         <b>人耳没结论就写没有结论</b>。自检脚本见 <span class="mono">reference/pipeline-deck/HANDOFF.md §4</span>。</p></div>
@@ -274,7 +286,7 @@
   <div class="pager"><a href="directions.html">← 上一页 · <b>方向</b></a><span class="sp"></span></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 14:40（第二十一轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 17:30（第二十一轮 d） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
