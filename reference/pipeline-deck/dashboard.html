@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html" class="on">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">训练看板数据快照 2026-11-17 10:52（第十九轮同步）· 看板数据生成于 10:52（assets/data.js，第十九轮重生成 · 15 个 run / 1624 点）· 站点快照 2026-11-17 10:50（第十九轮同步）；判决/状态见首页与「实验与判决」</span>
+  <span class="snap">看板数据快照 2026-11-17 10:52（15 个 run / 1624 点；<b>在跑的 B1/K1 尚未进 data.js</b>）· 站点快照 2026-11-17 13:00（第二十轮同步）；判决/状态见首页与「实验与判决」</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -119,7 +119,8 @@
     v1.1 交付链（文本端 8k / stage1 20k / GAN 3k）、以及 2026-11-16→17 的<b>夜链各臂</b>（满臂 8k、A′ 2k、加权 2k、v4、v5、v6、v7 叠加）。
     <b>这份快照里的 run 都已训完</b>——v7 训到 2000/2000 并判 <b>WIN</b>（见 <a href="experiments.html#v7">实验 · v7 判决卡</a>），runbar 里的 chip 不带「训练中」。
     ⚠️ 快照之后 <b>B1 的 K1 臂（v7b）11:08 起在跑</b>（2000 步，未出结论），<span class="mono">build_data.py</span> 的 RUNS 里还没有它 ⇒ 下一步重跑生成器时把它的 <span class="mono">status</span> 写成 <span class="mono">running</span>。
-    首屏默认选中的仍是 <b>v1.1 GAN</b>——它是唯一把六张图都填满的 run。
+    首屏默认选中的仍是 <b>v1.1 GAN</b>——它是唯一把六张图都填满的 run。<br>
+    ⚠️ <b>在跑的 B1 的 K1 臂（v7b）还不在看板里</b>：它的日志格式未被 <span class="mono">build_data.py</span> 的 RUNS 收录，下一次重生成时再决定要不要加一条 run（加之前先读 <span class="mono">tools/build_data.py</span> 的四个保留 id 契约）。
     快照是<b>生成时刻</b>的解析结果，不会自动刷新——重跑 <span class="mono">python3 tools/build_data.py</span> 即可推进。
     判决读数不要从曲线读，去 <a href="experiments.html#round17">实验与判决 §17</a>。</p>
 </section><section class="sec reveal" id="read">
@@ -163,7 +164,7 @@
   <div class="pager"><a href="pipeline.html">← 上一页 · <b>链路</b></a><span class="sp"></span><a href="results.html">下一页 · <b>结果与门禁</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  训练看板数据快照 2026-11-17 10:52（<span class="mono">tools/build_data.py</span> 重生成；15 个 run / 1624 点，<b>无「训练中」</b>） · 站点快照 2026-11-17 10:50（第十九轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  训练看板数据快照 2026-11-17 10:52（<span class="mono">tools/build_data.py</span> 重生成；15 个 run / 1624 点；看板里<b>无「训练中」</b>——v7 已 done，<b>在跑的 B1/K1 还没进 data.js</b>，下轮重生成会带上） · 站点快照 2026-11-17 13:00（第二十轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/data.js"></script>

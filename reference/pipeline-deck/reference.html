@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html" class="on">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 10:50（第十九轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 13:00（第二十轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -172,6 +172,21 @@
           音频侧 T4 zh 2.28→1.12% / cs 2.82→1.83%、low_rate zh 0.816→0.923；zh CER +0.291 pp（CI 含 0）</td></tr>
       <tr><td><span class="mono">verify_artifact.log</span>（v7 段）</td><td><span class="mono">.tmp/logs/verify_artifact.log:354–380</span></td>
         <td>候选 C：<span class="mono">out/candidates/v1.2_v7/paradee_int8.onnx</span> 8,462,409 B、<b>ACCEPTANCE: PASS</b>、金句中文 CER <b>6.92%</b>、RTF 1T <b>35.0×</b> / 2T <b>51.6×</b>；导出时该目录缺 <span class="mono">config.json</span>，10:58 已补入（2,502 B，与 A 那份逐字节相同）</td></tr>
+      <tr><td><span class="mono">v12-candidate §10</span> · <span class="mono">EAR_VERDICT_v7.md</span></td>
+        <td><span class="mono">reference/research/v12-candidate.md §10</span> · <span class="mono">.tmp/bench/night/EAR_VERDICT_v7.md</span> · <span class="mono">out/listen/a1p_v7/PACK.md</span></td>
+        <td><b>耳朵判决（2026-11-17 12:35，用户听 8 句）</b>：明确更好 <b>1</b> 句（zh_002）/ 区别不大 <b>6</b> 句 / 明确更差 <b>1</b> 句（zh_094）
+          ⇒ 达不到预注册 ≥6/8 ⇒ <b>候选 C 不作 v1.2 交付</b>；用户原话与记分逐条落盘在 §10.1</td></tr>
+      <tr><td><span class="mono">zh_094 归因</span></td><td><span class="mono">.tmp/bench/ear/inspect_zh094_er2.py</span> · <span class="mono">.tmp/bench/ear/er_across_arms.py</span></td>
+        <td>那句"二"= 音素 <b>ㄦ4</b>（G2P 对、模型实现错）；#31 音节预测 F0 前后 25% 帧 delta：A <b>−73</b> / B <b>−101（正确）</b> / v4 <b>+87</b> / v6 −71 / C <b>+11.5</b> 音分；
+          渲染音频 teacher +60 / v1.1 −30 / C <b>+128 音分</b>；归因 = v4 语料（F0 重规划 + 时长）组合，不是 onset 加权</td></tr>
+      <tr><td><span class="mono">a1p_onsetw/PACK.md</span> · <span class="mono">a1p_v7/PACK.md</span></td>
+        <td><span class="mono">out/listen/a1p_onsetw/</span> · <span class="mono">out/listen/a1p_v7/</span></td>
+        <td>两个 8 句判别包（各含 <span class="mono">montage_AB_all.wav</span>）：<b>a1p_v7</b> = A(v1.1) / B(v7) / T(teacher)，已判 1 好/6 平/1 差；
+          <b>a1p_onsetw</b> = A(v1.1) / B(加权 2k 候选)，<b>还没被听过</b>（判据 ≥6/8）</td></tr>
+      <tr><td><span class="mono">REPAIR_V7B_OK</span> · <span class="mono">v7b_probe.sh</span> · <span class="mono">v7b_train.log</span></td>
+        <td><span class="mono">.tmp/bench/harm/v11m2/REPAIR_V7B_OK</span> · <span class="mono">.tmp/bench/night/v7b_probe.sh</span> · <span class="mono">.tmp/logs/v7b_train.log</span></td>
+        <td>B1（边界 final lengthening）：K0 逐调 1.429/1.429/1.429/1.333/1.75、tone-matched pooled <b>1.429</b>、12000 行动 11997；
+          K0b teacher-forced 末音节浊音段 <b>+30.3%</b>、<b>20/20</b> 变长、总时长不变；K1 判据写在脚本文件头（K1a UTMOS ≥+0.011 且 CI_lo&gt;0 / K1b CER ≤+0.30 pp / K1c 语速 |Δ|≤1%）</td></tr>
     </tbody>
   </table>
   <p class="hintline">口径提醒（全站通用）：<b>UTMOS 单句不可比</b>（均值地板 ±0.011）；<b>DTW 只在本栈内可比</b>；<b>en CER 是仪器 artifact</b>；<b>声调三套数必须一起报</b>；<b>8 句读数只能当体检</b>。</p>
@@ -219,7 +234,7 @@
   <div class="pager"><a href="directions.html">← 上一页 · <b>方向</b></a><span class="sp"></span></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 10:50（第十九轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 13:00（第二十轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

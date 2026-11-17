@@ -1,27 +1,32 @@
-# HANDOFF — pipeline-deck（第十九轮：v7 判决回填）
+# HANDOFF — pipeline-deck（第二十轮：耳朵判决回填 · 主线换 B · B1 的 K1 在跑）
 
 > 给接手 agent：本文件只记「deck」这件事的已交付状态、**口径纪律**与下一步。**只改 `reference/pipeline-deck/`，不 commit。**
-> 快照基准：**2026-11-17 10:50（第十九轮）**；证据基准 = `.tmp/bench/night/V7_VERDICT.{json,md}`（10:43）+ `tonerep_v7_pair.json` + `v7_audio_paired.json` + `.tmp/logs/verify_artifact.log:355–380`（10:47）。
+> 快照基准：**2026-11-17 13:00（第二十轮）**；证据基准 = `reference/research/v12-candidate.md §10`（12:35 耳朵判决）+ `.tmp/bench/night/EAR_VERDICT_v7.md` + `out/listen/{a1p_v7,a1p_onsetw}/PACK.md` + `.tmp/bench/ear/{inspect_zh094_er2.py,er_across_arms.py}` + `REPAIR_V7B_OK` + `.tmp/bench/night/v7b_probe.sh` 文件头（K1 判据）。
 > 本轮诊断与设计先落盘在同目录 **`ROUND18-PLAN.md`**（逐页问题 / 目标节序 / 去重表 / 5 张图的数据出处）。
 
-## 0. 第十九轮交付物清单（v7 回填）
+## 0. 第二十轮交付物清单（耳朵判决回填）
 
-- **判决**：v7（v4 语料 + onset 加权 2k）= **`WIN_BUT_TONE_CONVENTION_AMBIGUOUS`**。四门全过：
-  R1 zh 配对 UTMOS **+0.0207 [+0.0006,+0.0406]**（114 好/86 差）；R2 曲线侧 T4 zh **5.94%** / cs **9.78%**；
-  R3 音频侧 T4 zh **2.28%→1.12%** / cs 2.82→1.83%（low_rate zh 0.816→**0.923**、起音 p50 1.62→**1.35**）；R4 zh CER **+0.291 pp**（CI [−0.444,+1.057] 含 0）。其余桶：cs UTMOS +0.0074（CI 含 0）、en +0.0115（CI 触 0）、cs CER +0.21 pp、en −0.26 pp。
-- **三口径（必须一起报）**：zh 34.83→28.71 / 17.90→5.94 / 5.39→0.29（全降，臂自身摆 28.4 pp）；**cs 26.14→26.94（唯一反向 +0.80 pp）** / 15.18→9.78 / 7.84→5.22 ⇒ **cs 按 AMBIGUOUS 记，禁写"cs 声调变好"**。
-- **harness bug 留档（比判决更重要）**：首判 NOT_WIN 的原因是判决脚本把 `audio_tone_check.py --f0` 传成逗号串（参数是 `action="append"`）⇒ 音频侧没测到 ⇒ 脚本把"**没测**"读成"**失败**"。修好后四门全过。术语表已加 **`#g-notest`"没测 ≠ 失败"**。
-- **候选 C**：`out/candidates/v1.2_v7/paradee_int8.onnx` **8,462,409 B**、`ACCEPTANCE: PASS`（10:47）、金句中文 CER **6.92%**、RTF 1T **35.0×** / 2T **51.6×**。
-  ✅ `config.json` 已于 10:58 补上（2,502 B，与 A/B 逐字节相同）；导出脚本现在**断言**它存在且与导出用的那份一致（这个缺口是 deck 复核发现的）。
-- **改了哪些页**：`experiments.html`（`#v7` 卡改判决 + 四门表 + 三口径 + harness 折叠；`#path` 的 v7 节点 ◉→✓、图注/图例/主干 tooltip；附录新增 `#round19`）、
-  `results.html`（两轴表"叠加"行 → WIN；`#ship` 新增 **`#candidates`** 三形态表）、`directions.html`（泳道 v7 行 → WIN、未决两项、候选卡）、
-  `index.html`（"在飞"→"已判 WIN / 无在飞"，两个未决卡）、`reference.html`（术语 +1 = 27 词、出处 +2 行）、`dashboard.html`（无「训练中」）、
-  `tools/build_data.py`（v7 `running`→`done`）+ **重生成 `assets/data.js`（10:52 / 15 run / 1624 点）**、8 页快照统一 **10:50（第十九轮同步）**。
-- **没碰**：`<!-- BEGIN/END fig:forest -->` 之间的 7 臂森林图、`#forest` 的两段文案（已用 `git diff` 验证 0 命中）；`#path` 图是手写 SVG，只改了 v7 一个节点与三处文案。
+- **耳朵判决（2026-11-17 12:35，用户听 <span class="mono">out/listen/a1p_v7/</span> 8 句）**：明确更好 **1**（`zh_002`）/ 区别不大 **6** / 明确更差 **1**（`zh_094`）
+  ⇒ 达不到预注册 **≥6/8 ⇒ 候选 C（v7）不作 v1.2 交付**。**结论只写这三档记分，不替用户外推。**
+- **缺陷已定位并归因**：`zh_094`「128 声道」的"二"= 音素 **ㄦ4**（**G2P 对、模型实现错**）。该音节 #31 预测 F0 前后 25% 帧 delta：
+  A **−73** / **B −101（正确）** / v4 **+87** / v6 −71 / **C +11.5** 音分；渲染音频 teacher **+60** / v1.1 −30 / C **+128** 音分。
+  **归因 = v4 语料（F0 重规划 + 时长重采样）的组合，不是 onset 加权**（B 仍正确降；v6 只加时长也没翻）。
+- **主线变更**：**候选 B（`out/candidates/v1.2_onsetw/`）升为首选**，但**它的耳朵包还没被听过**（`a1p_onsetw`，同 8 句）；
+  **v4 语料降级**（修掉音节级缺陷前不作交付形态）；**A 仍备选、C 仍在册 ⇒ 一个都不删**。
+- **在飞**：**B1（边界 final lengthening）的 K1 臂**，11:08 起跑 2000 步，**判决未出**（≈13:10，线性外推）。
+  **K0 PASS**（逐调 1.429/1.429/1.429/1.333/1.75、tone-matched pooled **1.429**、12000 行动 11997、0 违例）、
+  **K0b PASS**（teacher-forced 渲 20 句：末音节浊音段 **+30.3%**、**20/20** 变长、总时长不变）。K1 判据 = K1a UTMOS ≥+0.011 且 CI_lo>0 / K1b zh CER ≤+0.30 pp / K1c 语速 |Δ|≤1%。
+- **改了哪些页**：`results.html#candidates`（**B 提到第一 = 首选·等耳朵**；C 加 `badge no`「耳朵未过 1好/6平/1差」；A 第三；**三行都在**）、
+  `index.html#now`（四卡：耳朵判决 / 主线 B 等耳朵 / B1 K1 在跑 / cs 未决）、`directions.html`（leadconc + 泳道 v7 行改「耳朵否决」+ `#nextsteps` + 候选卡）、
+  `experiments.html`（v7 卡加**耳朵复核段 + 跨臂归因表**并写明"仪器判决 ≠ 交付判决"；`#path` 的 v7 节点改 ochre「仪器 WIN / 耳朵否决」；
+  **新增 `#b1` 节**（K0/K0b/K1 三卡 + 为什么不算 v4 同族风险）；附录新增 **`#round20`**）、
+  `reference.html`（+4 出处行：§10 耳朵判决 / zh_094 归因脚本 / 两个 PACK / REPAIR_V7B_OK+K1 判据）、`dashboard.html`（说明在跑的 K1 还不在 `data.js`）、
+  8 页快照统一 **13:00（第二十轮同步）**。
+- **没碰**：`BEGIN/END fig:forest` 与 `#forest` 两段文案（`git diff` 0 命中）。
 
-## 1. 第十八轮做了什么（结构，不是加卡）
+### 上一轮（第十九轮）交付物清单：v7 的仪器判决回填
 
-## 1. 本轮做了什么（结构，不是加卡）
+## 1. 第十八轮做了什么（结构：按问题重组 + 补图 + 去黑话）
 
 用户原话：**「内容杂乱、术语黑话过多、逻辑顺序不强、可视化不足」**。四条动作：
 
@@ -62,16 +67,20 @@
 - 8 个 html 文件名不变、主要锚点 id 不变；零外链（`grep -n "http" *.html` 必须为空）；只用本地 `assets/`。
 - 新图数据纪律：**只画证据文件里有的数**；没有 CI 的臂不画 CI 条（画 ◆ 并注明）。
 
-## 3. 下一轮要同步的开口（截至 2026-11-17 10:55 仍未落盘）
+## 3. 下一轮要同步的开口（截至 2026-11-17 13:00 仍未落盘）
 
-1. **v7 已回填** ✅（19 轮）。**下一个回填点**不是训练，而是：① 人耳（A/B/C 三形态）② v1.2 发版决定 ③ B1 的 K1 臂。
-2. ~~`out/candidates/v1.2_v7/` 缺 `config.json`~~ **已补（10:58，2,502 B）**；`export_v7_candidate.sh` 已加断言。
-3. **A/B/C 判别试听包要重建**：现有 `out/listen/a1p_onsetw/` 只覆盖 A=v1.1 / B=加权 2k；C（v7）没有对应包。重建时按同一批 held-out 句、同噪声种子、随机顺序 + key。
-4. **人耳仍无结论**（全站禁写"已通过"）；**cs 的取法**等用户拍板（cs CER +0.49 pp 的 CI 含 0；v7 的 cs 在 −1 帧口径 +0.80 pp 反向）。
-5. **v1.2 发版**：耳朵通过后 `bash .tmp/bench/night/release_v12.sh`（`freeze_baseline --version v1.2`，**不覆盖 v1.1**）；届时把 A/B/C 的最终取舍同步到 `results#candidates` / `index#now` / `directions#lanes` 三处。
-6. **B1 边界时长语料**（`duration-survey.md §3`）：构建中（CPU）。K0 → K0b → K1 判据已预注册；有结果要新增一行泳道。
-7. **看板**：`assets/data.js` 现为 **10:52 / 15 run / 1624 点 / 无训练中**。若再开训，只改 `tools/build_data.py` 的 RUNS 表（`status=running` 仅限真在跑的那个）并重跑生成器；别手改 `data.js`。
-8. **森林图**：F1 现为 7 臂（v7 已加入），由 `tools/build_figures.py` 生成；回填任何新臂必须同步改 `build_figures.py` 的数据源，别手改 SVG。
+1. **等用户听 B 的耳朵包**（`out/listen/a1p_onsetw/`，A=v1.1 / B=加权 2k，同 8 句，判据 ≥6/8；`montage_AB_all.wav` 已就绪）。
+   **这是 v1.2 的唯一阻塞项**。C 的包（`a1p_v7`）已判未过，别再拿它当候选。
+2. **B1 的 K1 判决**（≈13:10）：K1a/K1b/K1c + 机制量（只报不判）；出数后回填 `experiments#b1`、`directions#lanes`（B1 行）、`index#now`（在飞卡）。
+   **判决前不许写成结论。**
+3. **v4 语料的音节级缺陷**（`zh_094` 的"二"）：机制未查（猜测经对齐/上下文传递），已记为「B1 之后值得单独做的定位」，**不阻塞发版**。
+   要修的话先按 `.tmp/bench/ear/er_across_arms.py` 的口径复现，再动语料。
+4. **v1.2 发版**：B 的耳朵过预注册判据后 `bash .tmp/bench/night/release_v12.sh`（`freeze_baseline --version v1.2`，**不覆盖 v1.1**）；
+   届时同步 `results#candidates` / `index#now` / `directions#lanes` 三处。C 的 `config.json` 已补齐（10:58）。
+5. **cs 取舍两项**等用户拍板：B 的 cs CER +0.49 pp（CI 含 0）、v7 的 cs 在 −1 帧口径 +0.80 pp 反向。
+6. **看板**：`assets/data.js` 仍是 **10:52 / 15 run / 1624 点**；**B1 的 K1（v7b）不在里面**（日志格式未收录）。
+   要加先读 `tools/build_data.py` 的四个保留 id 契约，只改 RUNS 表再重生成。
+7. **森林图**：F1 现为 7 臂（v7 已加入），由 `tools/build_figures.py` 生成；回填新臂必须改脚本数据源，别手改 SVG。
 
 ## 4. 自检方法（每轮收尾必跑，18 轮全绿）
 
@@ -114,6 +123,10 @@ node --check assets/site.js                # site.js 里加了 hash→展开 <de
 - ~~`out/candidates/v1.2_v7/` 缺 `config.json`~~ **已补**。
 - ⚠️ **`.tmp/logs/export_v7_accept.log` 已被一次误重跑覆盖成 v1.0 的验收**（原因：改正在运行的 shell 脚本 ⇒ bash 按字节偏移重读，见 AGENTS §6.1）。
   候选 C 的真读数保留在 `.tmp/bench/night/preserved/V7_C_ACCEPTANCE_PRESERVED.log`（来自 `export_v7.log:1–41` 与 `verify_artifact.log:354–380`）。
+- **"仪器 WIN" ≠ "能交付"**：v7 是最清楚的例子——四门全过（`WIN_BUT_TONE_CONVENTION_AMBIGUOUS`），但耳朵 1 好/6 平/1 差 ⇒ 不作 v1.2。
+  页面上**两条判决必须分开写**（仪器判决 / 交付判决），任何"v7 赢了"的单句都要补"但耳朵否决"。
+- **耳朵结论只许写记分**：1 好 / 6 平 / 1 差 + 那句原话里的具体例子；**不许替用户外推**（不写"整体更好/更差"、不写"人耳已通过"）。
+- **v4 语料已降级**：它带着一个已知可听缺陷（`zh_094` 的"二"被实现成升调）。别再把它当"v7 的语料"推荐；B1 不是同族（只动边界音节、不重规划 F0、不加帧）。
 - **`experiments.html#log` 的轮次日志是"时间流水"，不是证据正文**：那里只写"当时怎么判"，读数在问题节；两者不一致时以问题节 + 证据文件为准。
 - **v6 的 T4 有两个基线名在流通**：`tone3_judged_T4_rate` 里 **v1.1 = 0.1959（预注册基线）**、`baseline_same_ruler = 0.179`（页面常用的 17.90%）。写"同档"时给两个数。
 - **候选 B 的"更强"只指仪器读数**：它自己的主判据（`low_rate`）没过；页面上的措辞已锁死为"实测更强 ≠ 机理被证实"，别改成"机理成立"。

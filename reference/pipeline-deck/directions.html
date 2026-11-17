@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html" class="on">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 10:50（第十九轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 13:00（第二十轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -54,10 +54,12 @@
       <div><span class="st win">已发版</span></div>
       <div>表面读音准确率 <b>76.89% → 95.15%</b>，权重逐字节不变（v1.1.1）· <a href="experiments.html#q-side">§⑥</a></div></div>
 
-    <div class="row"><div>叠加实验 v7<div class="bar" style="background:#4a6b52;opacity:.85"></div></div>
-      <div>v4 语料（F0 修复 + 时长）+ 起音帧加权，2000 步；<b>两条轴第一次同台</b></div>
-      <div><span class="st win">WIN</span></div>
-      <div>zh 配对 UTMOS <b>+0.0207 [+0.0006,+0.0406]</b>、音频侧 T4 <b>2.28%→1.12%</b>、曲线侧 zh 17.90→5.94%；R1–R4 四门全过。⚠️ <b>cs 在 −1 帧口径反向</b>（26.14→26.94）⇒ 声调按 AMBIGUOUS 记。已导出候选 C 并过验收；<b>A/B 两臂仍在册</b>，人耳未判 · <a href="experiments.html#v7">实验 §② v7 判决卡</a></div></div>
+    <div class="row"><div>叠加实验 v7<div class="bar" style="background:#a34a3a;opacity:.85"></div></div>
+      <div>v4 语料（F0 重规划 + 时长）+ 起音帧加权，2000 步</div>
+      <div><span class="st no">耳朵否决</span></div>
+      <div><b>仪器四门全过</b>（zh UTMOS +0.0207、音频侧 T4 1.12%、曲线侧 5.94%）<b>但耳朵未过</b>：8 句 1 好/6 平/1 差 ⇒ C 不作 v1.2；
+        缺陷 = <span class="mono">zh_094</span> 的"二"被读成升调（+11.5 音分），归因在 v4 语料组合、不在加权。已导出候选 C（不删）· <a href="experiments.html#v7">实验 §② v7 卡</a></div></div>
+
 
     <div class="row"><div>难例定向 A-θ<div class="bar" style="background:#cfc8b8"></div></div>
       <div>只对"被判成高位下行"的三声起音帧加权（+ 随机 placebo 对照）</div>
@@ -258,12 +260,11 @@
         <b>读数与更正细节归 <a href="experiments.html#q-natural">实验 · §② 自然度</a></b>；"v6 增益到底来自什么"记为<b>未决</b>。</p>
     </div>
     <div class="card">
-      <h3><span class="dot vi"></span>三个形态都在册，<b>一个都不删，等耳朵</b></h3>
-      <p><b>A 普通 2k</b>（备选，不删）、<b>B 2k + onset 加权</b>（实测更强，但自己的 <span class="mono">low_rate</span> 门没过）、
-         <b>C = v7 叠加</b>（<b>唯一配对自然度显著为正</b>：zh UTMOS +0.0207、音频侧 T4 1.12%、曲线侧 T4 5.94%；但 zh 曲线侧略逊 B 的 5.79%、金句 CER 6.92% 高于 B 的 6.32%；已过验收）⇒ 三者都是 8,462,409 B、都未进 <span class="mono">models/</span>。<br>
-         顺序：<b>用最终候选重建 A/B/C 判别包 → 人耳 → 才冻结基准</b>（<span class="mono">freeze_baseline --version v1.2</span>，不覆盖 v1.1）。<br>
-         ⚠️ 两条限定：① <b>人耳没有结论</b>，不写"已通过"；② <b>cs 的声调不能写成"变好"</b>——v7 在 −1 帧口径下反向 +0.80 pp，按 AMBIGUOUS 记。
-         <sup class="s">V7_VERDICT.json · ONSETW_VERDICT.json · paired_2k.json</sup></p>
+      <h3><span class="dot vi"></span>三形态都在册：<b>主线 B</b>，C 耳朵未过，一个都不删</h3>
+      <p><b>B 加权 2k</b>（<span class="mono">v1.2_onsetw</span>）= <b>当前首选</b>：T4 5.79%、音频侧 0.97%、金句 CER 6.32%，且<b>在 <span class="mono">zh_094</span> 的"二"上正确下降（−101 音分）</b>；<b>它的耳朵包还没被听过</b>。<br>
+         <b>C = v7</b>（<span class="mono">v1.2_v7</span>）= 仪器四门全过，但<b>耳朵 1 好/6 平/1 差 ⇒ 未过</b>；缺陷与归因见 <a href="experiments.html#v7">v7 卡</a>。<br>
+         <b>A 普通 2k</b> = 备选（耳朵听不出时回退）。三者都是 8,462,409 B、都过验收、都未进 <span class="mono">models/</span>。<br>
+         顺序：<b>听 B 的包 → 过预注册判据 → 才冻结 v1.2 基准</b>（<span class="mono">freeze_baseline --version v1.2</span>，不覆盖 v1.1）。<b>v4 语料降级</b>，修掉音节级缺陷前不作交付形态。<sup class="s">v12-candidate.md §10 · EAR_VERDICT_v7.md · V7_VERDICT.json · ONSETW_VERDICT.json</sup></p>
     </div>
   </div>
 </section>
@@ -383,7 +384,7 @@
   <div class="pager"><a href="experiments.html">← 上一页 · <b>实验与判决</b></a><span class="sp"></span><a href="reference.html">下一页 · <b>参考</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 10:50（第十九轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 13:00（第二十轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

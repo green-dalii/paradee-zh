@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html" class="on">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 10:50（第十九轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 13:00（第二十轮同步）</span>
 </header>
 <div class="wrap">
 
@@ -46,24 +46,35 @@
 
 <section class="sec reveal" id="now">
   <div class="kicker">在飞 / 已判 / 未决</div>
-  <h2>v7 已判 WIN；19 轮快照时无在飞，其后 K1 臂起跑</h2>
-  <div class="cards c3">
+  <h2>耳朵把 C 否了：v7 仪器 WIN 但未过耳朵；主线换 B，等耳朵；B1 的 K1 在跑</h2>
+  <div class="cards c2">
+    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
+      <h3><span class="dot rd"></span>耳朵判决：C 未过<span class="badge no">1 好 / 6 平 / 1 差</span></h3>
+      <p>用户 2026-11-17 12:35 听完 <span class="mono">out/listen/a1p_v7/</span>（8 句）：<b>1 句明确更好（zh_002）、6 句区别不大、1 句明确更差（zh_094）</b>
+        ⇒ 达不到预注册的 ≥6/8 ⇒ <b>C（v7）不作 v1.2 交付</b>（规则在生效，不是临时改主意）。<br>
+        那句缺陷已定位：<span class="mono">zh_094</span>「128 声道」的"<b>二</b>"，G2P 给的是<b>去声 ㄦ4（对的）</b>，是模型把它实现成了升调
+        （该音节 F0 delta <b>+11.5 音分</b>，渲染音频 <b>+128 音分</b>）。归因 = <b>v4 语料（F0 重规划 + 时长）的组合</b>，<b>不是 onset 加权</b>。
+        细节见 <a href="experiments.html#v7">实验 · v7 卡「耳朵复核」</a>。</p></div>
     <div class="card" style="border-color:var(--olive);background:#f3f7f2">
-      <h3><span class="dot ok"></span>v7 已判 WIN（快照时无在飞）<span class="badge ok">WIN</span></h3>
-      <p><b>v7 = v4 语料（F0 修复 + 时长）+ 起音帧加权</b>，2000 步。<b>四门全过</b>：zh 配对 UTMOS <b>+0.0207</b> [+0.0006,+0.0406]、
-        音频侧三声判错率 zh <b>2.28% → 1.12%</b>、曲线侧 zh 17.90% → <b>5.94%</b>、zh CER +0.29 pp（CI 含 0）。<br>
-        ⚠️ <b>cs 的声调按 AMBIGUOUS 记</b>（−1 帧口径反向 +0.80 pp），不写"cs 声调变好"。<br>
-        v7 已导出<b>候选 C</b> 并过验收（<a href="results.html#candidates">结果 · 三个候选</a>）。<b>19 轮快照（10:50）时没有训练在跑</b>；其后 <b>B1 的 K1 臂（v7b）</b>11:08 起跑 2000 步（≈3.7 s/步 ⇒ 预计 ≈13:15，线性外推、不是结论；看板 <span class="mono">data.js</span> 尚未收录这个 run）。</p></div>
-    <div class="card"><h3><span class="dot am"></span>等用户 ①：耳朵（A/B/C 三形态）<span class="badge wait">无结论</span></h3>
-      <p>现在有三个可交付形态：<b>A 普通 2k</b>（备选）、<b>B 加权 2k</b>、<b>C = v7 叠加</b>（唯一配对自然度显著为正）。需要重建 <b>A/B/C 判别包</b>后由用户听；
-        旧的 <span class="mono">out/listen/a1p_onsetw/</span>（A=v1.1、B=加权 2k）判据是 ≥6/8 判 B。<b>全站不写"人耳已通过"</b>。
-        背景见 <a href="experiments.html#q-tone">实验 · 声调线</a>。</p></div>
-    <div class="card"><h3><span class="dot cy"></span>等用户 ②：cs 的 CER 取舍</h3>
-      <p>候选 B 的混读桶 CER 比现役 <b>+0.49 pp</b>（8.09% vs 7.60%，均值差口径），但配对 Δ 的 95% CI 是 <b>[−0.16,+1.14] 含 0</b> ⇒ 统计上不成立。
-        若不想承担这个不显著的风险，就停在研究结论、不发版。读数见 <a href="results.html#eval">结果 · 四臂表</a>。</p></div>
+      <h3><span class="dot ok"></span>主线换成 B：等耳朵<span class="badge wait">待用户听</span></h3>
+      <p><b>B = 2k + onset 加权</b>（<span class="mono">out/candidates/v1.2_onsetw/</span>）：仪器三门略强（zh T4 5.79%、音频侧 0.97%、金句 CER 6.32%），
+        而且<b>在 <span class="mono">zh_094</span> 那个"二"上是正确下降（−101 音分）</b>。<b>但它的耳朵包还没被听过</b>——
+        请听 <span class="mono">out/listen/a1p_onsetw/</span>（同样这 8 句，重点仍是 <span class="mono">zh_094</span> 的"二"与 <span class="mono">zh_002</span>）。
+        <b>全站不写"人耳已通过"。</b></p></div>
   </div>
-  <p class="hintline">候选 A（普通 2k，<span class="mono">out/candidates/v1.2/</span>）与候选 B（加权 2k，<span class="mono">out/candidates/v1.2_onsetw/</span>）
-    <b>都在册、都过验收、都还没进 <span class="mono">models/</span></b>（C = v7 已过验收，见 <a href="results.html#candidates">结果 · 三个候选</a>）；<b>一个都不删</b>。</p>
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card" style="border-color:var(--plum);background:var(--plum-soft)">
+      <h3><span class="dot vi"></span>在飞：B1 的 K1 臂<span class="badge wait">训练中</span></h3>
+      <p><b>B1 = 边界音节 final lengthening</b>：只把停在边界音节上的死帧让给发声核（×1.4），<b>不动 pred_dur / 总帧 / 音频长度</b>。<br>
+        <b>K0 已过</b>（逐调边界/句中 1.429 / 1.429 / 1.429 / 1.333 / 1.75，tone-matched pooled <b>1.429</b>；12000 行动了 11997、0 违例）、
+        <b>K0b 已过</b>（teacher-forced 渲 20 句：末音节浊音段 <b>+30.3%</b>、<b>20/20</b> 变长、总时长不变）。<br>
+        K1 臂 11:08 起跑 2000 步，<b>判决未出</b>（≈13:10，线性外推、不是结论）。判据见 <a href="experiments.html#b1">实验 · B1</a>。</p></div>
+    <div class="card"><h3><span class="dot cy"></span>未决：cs 的取舍（两项）</h3>
+      <p>① B 的混读桶 CER 比现役 <b>+0.49 pp</b>（配对 CI [−0.16,+1.14] 含 0）；② v7 的 cs 声调在 −1 帧口径反向 <b>+0.80 pp</b>（AMBIGUOUS）。
+        要不要为 zh 的明确收益接受这两条 cs 的不确定性，需要拍板。读数见 <a href="results.html#eval">结果 · 四臂表</a>。</p></div>
+  </div>
+  <p class="hintline">三形态都在册、都过验收、都还没进 <span class="mono">models/</span>，<b>一个都不删</b>（<b>B 首选</b> / C 耳朵未过 / A 备选）——见 <a href="results.html#candidates">结果 · 三个候选</a>。
+    <b>v4 语料（F0 重规划 + 时长）由此降级</b>：修掉音节级缺陷前不作交付形态。</p>
 </section>
 
 <section class="sec reveal" id="map">
@@ -76,7 +87,7 @@
     <a class="sm" href="pipeline.html"><div class="n">第二章 · 怎么做</div><h4>链路</h4>
       <p>为什么切成两半、三档帧率（25 ms / 12.5 ms / 24 kHz）、语料怎么造、一次训练要多久。</p></a>
     <a class="sm" href="dashboard.html"><div class="n">第三章 · 过程</div><h4>训练看板</h4>
-      <p>六张联动小图 + 指标字典：悬停任意一张，所有图在同一 step 对齐；含已完成的 v7。</p></a>
+      <p>六张联动小图 + 指标字典：悬停任意一张，所有图在同一 step 对齐；含 v7 与在跑的 v7b。</p></a>
     <a class="sm" href="results.html"><div class="n">第四章 · 数字</div><h4>结果与门禁</h4>
       <p>三版交付物、体积/参数构成图、五道阶段门 + 四道优化门、五把尺子与三口径图、四臂表、上界。</p></a>
     <a class="sm" href="experiments.html"><div class="n">第五章 · 证据</div><h4>实验与判决</h4>
@@ -105,7 +116,7 @@
 
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（<span class="mono">ROADMAP §4</span> = 仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。<br>
-  数据快照 2026-11-17 10:50（第十九轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 13:00（第二十轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
