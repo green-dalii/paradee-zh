@@ -25,7 +25,7 @@
   <div class="leadconc"><span class="lab">30 秒版</span>
     <p><b>交付是真的</b>：三版冻结交付（8.46 MB / 7.885M 参数 / 验收 6-of-6），现役 <b>v1.1.1</b>。数字见 <a href="results.html#ship">结果 · 交付物</a>。</p>
     <p><b>剩下的差距很窄</b>：学生保留教师 en 96.6% / cs 96.7% / zh 94.3%（v1.0 三桶：学生/教师均值）；"零体积"的招已全部实测为 null 或负收益。<b>两条真实正向</b>：声调（三声判错率 17.90% → 5.79%）与自然度（配对 UTMOS +0.0517）。决策见 <a href="directions.html#lanes">方向 · 判决泳道</a>。</p>
-    <p><b>v7 叠加判了 WIN</b>（zh 配对 UTMOS +0.0207、音频侧三声判错率 2.28%→1.12%），<b>本轮已无在飞训练</b>。<b>等用户两件</b>：人耳（A/B/C 三形态）、cs 的取法。</p>
+    <p><b>v7 叠加判了 WIN</b>（zh 配对 UTMOS +0.0207、音频侧三声判错率 2.28%→1.12%），<b>19 轮快照（10:50）时无在飞训练</b>；之后 <b>B1 的 K1 臂（v7b）</b>于 11:08 起跑 2000 步（预注册 K1a–K1c，<b>未出结论</b>）。<b>等用户两件</b>：人耳（A/B/C 三形态）、cs 的取法。</p>
   </div>
 
   <div class="nums">
@@ -46,16 +46,16 @@
 
 <section class="sec reveal" id="now">
   <div class="kicker">在飞 / 已判 / 未决</div>
-  <h2>本轮没有训练在跑：v7 已判 WIN，两件事等拍板</h2>
+  <h2>v7 已判 WIN；19 轮快照时无在飞，其后 K1 臂起跑</h2>
   <div class="cards c3">
     <div class="card" style="border-color:var(--olive);background:#f3f7f2">
-      <h3><span class="dot ok"></span>本轮无在飞：v7 已判 WIN<span class="badge ok">WIN</span></h3>
+      <h3><span class="dot ok"></span>v7 已判 WIN（快照时无在飞）<span class="badge ok">WIN</span></h3>
       <p><b>v7 = v4 语料（F0 修复 + 时长）+ 起音帧加权</b>，2000 步。<b>四门全过</b>：zh 配对 UTMOS <b>+0.0207</b> [+0.0006,+0.0406]、
         音频侧三声判错率 zh <b>2.28% → 1.12%</b>、曲线侧 zh 17.90% → <b>5.94%</b>、zh CER +0.29 pp（CI 含 0）。<br>
         ⚠️ <b>cs 的声调按 AMBIGUOUS 记</b>（−1 帧口径反向 +0.80 pp），不写"cs 声调变好"。<br>
-        v7 已导出<b>候选 C</b> 并过验收（<a href="results.html#candidates">结果 · 三个候选</a>）。<b>现在没有训练在跑</b>——B1 的 K1 臂尚未启动。</p></div>
+        v7 已导出<b>候选 C</b> 并过验收（<a href="results.html#candidates">结果 · 三个候选</a>）。<b>19 轮快照（10:50）时没有训练在跑</b>；其后 <b>B1 的 K1 臂（v7b）</b>11:08 起跑 2000 步（≈3.7 s/步 ⇒ 预计 ≈13:15，线性外推、不是结论；看板 <span class="mono">data.js</span> 尚未收录这个 run）。</p></div>
     <div class="card"><h3><span class="dot am"></span>等用户 ①：耳朵（A/B/C 三形态）<span class="badge wait">无结论</span></h3>
-      <p>现在有三个可交付形态：<b>A 普通 2k</b>（备选）、<b>B 加权 2k</b>、<b>C = v7 叠加</b>（全套指标最好）。需要重建 <b>A/B/C 判别包</b>后由用户听；
+      <p>现在有三个可交付形态：<b>A 普通 2k</b>（备选）、<b>B 加权 2k</b>、<b>C = v7 叠加</b>（唯一配对自然度显著为正）。需要重建 <b>A/B/C 判别包</b>后由用户听；
         旧的 <span class="mono">out/listen/a1p_onsetw/</span>（A=v1.1、B=加权 2k）判据是 ≥6/8 判 B。<b>全站不写"人耳已通过"</b>。
         背景见 <a href="experiments.html#q-tone">实验 · 声调线</a>。</p></div>
     <div class="card"><h3><span class="dot cy"></span>等用户 ②：cs 的 CER 取舍</h3>

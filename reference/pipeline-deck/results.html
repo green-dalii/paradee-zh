@@ -110,17 +110,18 @@
         <tr><td><b>B 加权 2k</b><br><span class="tag run">实测更强</span></td><td>A + 每音节前 25 ms 的 F0 帧加权</td>
           <td>zh T4 <b>5.79%</b>、音频侧 0.97%、配对 UTMOS −0.0150（CI 含 0）、金句 CER <b>6.32%</b>；<br>⚠️ 自己的主判据 <span class="mono">low_rate</span> +0.038 &lt; 0.08 ⇒ "实测更强"不是"机理被证实"</td>
           <td class="n"><span class="mono">out/candidates/v1.2_onsetw/</span><br>8,462,409 B · 验收 PASS</td></tr>
-        <tr style="background:#f3f7f2"><td><b>C = v7 叠加</b><br><span class="tag ok">WIN · 指标最好</span></td><td>v4 语料（F0 修复 + 时长）+ 起音帧加权</td>
+        <tr style="background:#f3f7f2"><td><b>C = v7 叠加</b><br><span class="tag ok">WIN · 唯一自然度显著</span></td><td>v4 语料（F0 修复 + 时长）+ 起音帧加权</td>
           <td>zh 配对 UTMOS <b>+0.0207 [+0.0006,+0.0406]</b>、曲线侧 T4 <b>5.94%</b>、音频侧 T4 <b>1.12%</b>、<span class="mono">low_rate</span> <b>0.923</b>、金句 CER 6.92%；<br>
             ⚠️ cs 声调三口径符号不一致 ⇒ AMBIGUOUS（−1 帧反向 +0.80 pp）</td>
           <td class="n"><span class="mono">out/candidates/v1.2_v7/</span><br>8,462,409 B · <span class="mono">ACCEPTANCE: PASS</span><br>RTF 1T <b>35.0×</b> / 2T <b>51.6×</b></td></tr>
       </tbody>
     </table>
-    <div class="figcap"><b>这张表说人话</b>：三个形态的<b>体积、RTF 完全一样</b>（都是 8.46 MB，都复用 v1.1 解码器），差别只在"文本端怎么训"。
-      <b>A 是保险</b>（耳朵听不出时回退它）、<b>B 是第一个把三声修好的候选</b>（但自己的主判据没过）、<b>C 是两条轴叠起来的最强形态</b>。
+    <div class="figcap"><b>这张表说人话</b>：三个形态的<b>体积完全一样</b>（都是 8,462,409 B，都复用 v1.1 同一份解码器），差别只在"文本端怎么训"；
+      <b>RTF 是三次验收各测各的</b>（A 30.3–31.3× / 43.5–47.2×、B 34.3× / 49.8×、C 35.0× / 51.6×——同一台机器不同时刻，别读成"模型差异"）。
+      <b>A 是保险</b>（耳朵听不出时回退它）、<b>B 是第一个把三声修好的候选</b>（但自己的主判据没过）、<b>C 是唯一"配对自然度显著为正"的形态</b>（代价：zh 曲线侧 T4 <b>5.94%</b> 略逊 B 的 <b>5.79%</b>、金句 CER <b>6.92%</b> 高于 B 的 <b>6.32%</b>）。
       顺序仍是：<b>重建 A/B/C 判别包 → 人耳 → 才冻结 v1.2 基准</b>（不覆盖 v1.1）。<br>
-      ⚠️ <b>C 的目录里还缺 <span class="mono">config.json</span></b>（A/B 都有 2,502 B 那份）⇒ 发货前必须补，验收脚本不检查这一项。
-      <sup class="s">.tmp/bench/night/V7_VERDICT.json · ONSETW_VERDICT.json · paired_2k.json · .tmp/logs/verify_artifact.log（380 行）</sup></div>
+      ✅ <b>C 的 <span class="mono">config.json</span> 已在 10:58 补入</b>（2,502 B，与 A 那份逐字节相同；导出当时的目录里没有它）。验收脚本不检查这一项，发货前仍要单独核一次。
+      <sup class="s">.tmp/bench/night/V7_VERDICT.json · ONSETW_VERDICT.json · paired_2k.json · .tmp/logs/verify_artifact.log:354–380（v7 段；该文件之后还会被追加别的验收，所以引行号不引总行数）</sup></div>
   </div>
 
   <div class="cards c3">

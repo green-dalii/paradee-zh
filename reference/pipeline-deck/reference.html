@@ -163,15 +163,15 @@
       <tr><td><span class="mono">ROADMAP §4/§7.1/§8</span> · <span class="mono">AGENTS §2/§6.2</span></td><td><span class="mono">ROADMAP.md</span> · <span class="mono">AGENTS.md</span></td><td>验收门实测值、四道优化门阈值、实测常数（24,022 行 / 45.46 h / 10.4 GB / s 每步）、13 条硬约束、门禁工程原则</td></tr>
       <tr><td colspan="3" style="background:var(--wash);font-weight:700">D · 背景与 deck 自身</td></tr>
       <tr><td><span class="mono">kokoro-zh</span> · <span class="mono">pipeline-anatomy</span> · <span class="mono">teacher-in-the-loop</span></td><td>同名 md</td><td>教师 81,810,022 参数、解码器 53.31M、24 kHz / 80 mel、178 槽位；学生参数预算 4.232 + 3.653M、三档帧率；论文 int8 9.17 MB / en 4.37（教师 4.52）</td></tr>
-      <tr><td><span class="mono">build_data.py / data.js</span></td><td><span class="mono">reference/pipeline-deck/tools/build_data.py</span> · <span class="mono">assets/data.js</span></td><td>看板数据唯一生成器（15 个 run / 1591 点 / 快照 2026-11-17 09:05）：日志 → 每 50 步一行 → 下采样 ≤1200 点 → <span class="mono">window.DECK_DATA</span></td></tr>
+      <tr><td><span class="mono">build_data.py / data.js</span></td><td><span class="mono">reference/pipeline-deck/tools/build_data.py</span> · <span class="mono">assets/data.js</span></td><td>看板数据唯一生成器（15 个 run / 1624 点 / 快照 2026-11-17 10:52）：日志 → 每 50 步一行 → 下采样 ≤1200 点 → <span class="mono">window.DECK_DATA</span></td></tr>
       <tr><td><span class="mono">v7_probe.sh / v7_train.log</span></td><td><span class="mono">.tmp/bench/night/v7_probe.sh</span> · <span class="mono">.tmp/logs/v7_train.log</span> · <span class="mono">.tmp/bench/night/V7_STATUS.txt</span></td><td>v7 预注册四条判据与进度（08:46 起跑、2000 步；18 轮同步时 09:27 在 step 850、≈2.75 s/步 ⇒ 预计 ≈10:20 训完、判决 ≈10:50–11:00）</td></tr>
       <tr><td><span class="mono">V7_VERDICT.json / .md</span> · <span class="mono">tonerep_v7_pair.json</span> · <span class="mono">v7_audio_paired.json</span></td>
         <td><span class="mono">.tmp/bench/night/</span> · <span class="mono">.tmp/bench/v2/</span></td>
         <td>v7（v4 语料 + onset 加权）判决：<b>WIN_BUT_TONE_CONVENTION_AMBIGUOUS</b>；zh 配对 UTMOS <b>+0.0207 [+0.0006,+0.0406]</b>（114/86）、
           cs +0.0074 [−0.010,+0.025]、en +0.0115 [−0.0002,+0.023]；曲线侧 T4 zh 5.94% / cs 9.78%；<b>三口径</b> zh 34.83→28.71 / 17.90→5.94 / 5.39→0.29、cs 26.14→<b>26.94</b> / 15.18→9.78 / 7.84→5.22；<b>cs 符号不一致 ⇒ AMBIGUOUS</b>；
           音频侧 T4 zh 2.28→1.12% / cs 2.82→1.83%、low_rate zh 0.816→0.923；zh CER +0.291 pp（CI 含 0）</td></tr>
-      <tr><td><span class="mono">verify_artifact.log</span>（v7 段）</td><td><span class="mono">.tmp/logs/verify_artifact.log:355–380</span></td>
-        <td>候选 C：<span class="mono">out/candidates/v1.2_v7/paradee_int8.onnx</span> 8,462,409 B、<b>ACCEPTANCE: PASS</b>、金句中文 CER <b>6.92%</b>、RTF 1T <b>35.0×</b> / 2T <b>51.6×</b>；⚠️ 该目录缺 <span class="mono">config.json</span></td></tr>
+      <tr><td><span class="mono">verify_artifact.log</span>（v7 段）</td><td><span class="mono">.tmp/logs/verify_artifact.log:354–380</span></td>
+        <td>候选 C：<span class="mono">out/candidates/v1.2_v7/paradee_int8.onnx</span> 8,462,409 B、<b>ACCEPTANCE: PASS</b>、金句中文 CER <b>6.92%</b>、RTF 1T <b>35.0×</b> / 2T <b>51.6×</b>；导出时该目录缺 <span class="mono">config.json</span>，10:58 已补入（2,502 B，与 A 那份逐字节相同）</td></tr>
     </tbody>
   </table>
   <p class="hintline">口径提醒（全站通用）：<b>UTMOS 单句不可比</b>（均值地板 ±0.011）；<b>DTW 只在本栈内可比</b>；<b>en CER 是仪器 artifact</b>；<b>声调三套数必须一起报</b>；<b>8 句读数只能当体检</b>。</p>
@@ -209,7 +209,7 @@
         <b>方法与管线</b>→<span class="mono">pipeline</span>；<b>背景与对标</b>→<span class="mono">background</span>；<b>术语与出处</b>→本页。<b>重复写第二遍就是 bug</b>，改成一行结论 + 链接。</p></div>
     <div class="card"><h3><span class="dot vi"></span>刷新训练曲线</h3>
       <p>曲线在 <span class="mono">assets/data.js</span>（<span class="mono">window.DECK_DATA</span>）：<span class="mono">python3 reference/pipeline-deck/tools/build_data.py</span>。
-        ⚠️ 训练器用 <span class="mono">--tag</span> 写同名日志，页面数据是<b>解析时刻的快照</b>；「训练中」只应出现在真正在跑的那个 run 上；<b>v7 训完后已把 <span class="mono">build_data.py</span> 里它的状态改成 <span class="mono">done</span> 并重生成 `data.js`</b>（第十九轮），当前<b>没有在飞</b>。</p></div>
+        ⚠️ 训练器用 <span class="mono">--tag</span> 写同名日志，页面数据是<b>解析时刻的快照</b>；「训练中」只应出现在真正在跑的那个 run 上；<b>v7 训完后已把 <span class="mono">build_data.py</span> 里它的状态改成 <span class="mono">done</span> 并重生成 <span class="mono">data.js</span></b>（第十九轮，10:52 快照：15 run / 1624 点，无「训练中」）。⚠️ 19 轮之后 <b>B1 的 K1 臂（v7b）11:08 起在跑</b>，<span class="mono">data.js</span> 尚未收录它（要重跑 <span class="mono">build_data.py</span> 并给 RUNS 加一行）。</p></div>
     <div class="card"><h3><span class="dot dd"></span>三条写作约定</h3>
       <p>① 每个关键数字带上标出处；② 有争议的数字必须写口径（仪器 / 规模 / 日期）；③ 未跑完的实验写「进行中 + ETA + 判据」，<b>不写估值</b>；
         <b>人耳没结论就写没有结论</b>。自检脚本见 <span class="mono">reference/pipeline-deck/HANDOFF.md §4</span>。</p></div>

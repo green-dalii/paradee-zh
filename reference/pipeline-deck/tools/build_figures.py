@@ -154,7 +154,8 @@ def build():
             f'<text x="{ZERO:.1f}" y="30" text-anchor="middle" fill="#9a958a" font-size="10.5">'
             f'测量地板 ±{FLOOR}</text>')
     svg = (f'<svg viewBox="0 0 1000 {y_end+34:.0f}" role="img" '
-           f'aria-label="六条实验臂相对 v1.1 的配对 Δ UTMOS：点 = 均值，横线 = 95% 配对自举区间，灰带 = 测量地板">'
+           f'aria-label="相对 v1.1 的配对 Δ UTMOS（{len(ARMS)} 条实验臂 × zh/cs）：'
+           f'点 = 均值，横线 = 95% 配对自举区间，灰带 = 测量地板">'
            f'<g font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif">'
            f'{band}{tick_svg}'
            f'<line x1="{ZERO:.1f}" y1="40" x2="{ZERO:.1f}" y2="{y_end:.1f}" stroke="#8a857a" stroke-dasharray="3 4"/>'

@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html" class="on">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">训练看板数据快照 2026-11-17 10:50（第十九轮同步）· 看板数据生成于 09:05（assets/data.js，第十七轮重生成 · 15 个 run）· 站点快照 2026-11-17 09:30（第十八轮同步）；判决/状态见首页与「实验与判决」</span>
+  <span class="snap">训练看板数据快照 2026-11-17 10:52（第十九轮同步）· 看板数据生成于 10:52（assets/data.js，第十九轮重生成 · 15 个 run / 1624 点）· 站点快照 2026-11-17 10:50（第十九轮同步）；判决/状态见首页与「实验与判决」</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -20,7 +20,8 @@
     <p class="lead">训练曲线不该挤在一张图里。这里按「要回答的问题」拆成六张联动小图：悬停任意一张，其余五张会在同一个 step 对齐；下面还有指标字典与四条曲线的读法。</p>
     <div class="leadconc" style="margin-top:14px"><span class="lab">这一页只解读曲线</span>
       <p>曲线是"过程"，不是"结论"：<b>指标定义、地板与盲区</b>归 <a href="results.html#eval">结果 · 五把尺子</a>，
-        <b>判决</b>归 <a href="directions.html#lanes">方向</a>。<b>本轮已没有「训练中」的 run</b>——v7（v4 语料 + 起音帧加权）已训完 2000/2000 并判 WIN，
+        <b>判决</b>归 <a href="directions.html#lanes">方向</a>。<b>本快照（10:52）里没有「训练中」的 run</b>——v7（v4 语料 + 起音帧加权）已训完 2000/2000 并判 WIN；
+        ⚠️ <b>快照之后</b> B1 的 K1 臂（v7b）11:08 起跑，<b>还没进这份数据</b>（要重跑 <span class="mono">tools/build_data.py</span> 并给 RUNS 加一行），所以"看板上没有训练中"≠"机器上没在跑"。
         看板是<b>解析时刻的快照</b>，不会自动刷新；重生成见 <span class="mono">tools/build_data.py</span>。</p>
     </div>
 
@@ -116,7 +117,8 @@
 
   <p class="hintline">状态提醒（2026-11-17 10:52 重生成）：看板现在覆盖<b>三条链</b>——v1.0 交付链（M3 / stage1 / stage2）、
     v1.1 交付链（文本端 8k / stage1 20k / GAN 3k）、以及 2026-11-16→17 的<b>夜链各臂</b>（满臂 8k、A′ 2k、加权 2k、v4、v5、v6、v7 叠加）。
-    <b>全部 run 都已完成</b>——v7 训到 2000/2000 并判 <b>WIN</b>（见 <a href="experiments.html#v7">实验 · v7 判决卡</a>），runbar 里的 chip 已不带「训练中」。
+    <b>这份快照里的 run 都已训完</b>——v7 训到 2000/2000 并判 <b>WIN</b>（见 <a href="experiments.html#v7">实验 · v7 判决卡</a>），runbar 里的 chip 不带「训练中」。
+    ⚠️ 快照之后 <b>B1 的 K1 臂（v7b）11:08 起在跑</b>（2000 步，未出结论），<span class="mono">build_data.py</span> 的 RUNS 里还没有它 ⇒ 下一步重跑生成器时把它的 <span class="mono">status</span> 写成 <span class="mono">running</span>。
     首屏默认选中的仍是 <b>v1.1 GAN</b>——它是唯一把六张图都填满的 run。
     快照是<b>生成时刻</b>的解析结果，不会自动刷新——重跑 <span class="mono">python3 tools/build_data.py</span> 即可推进。
     判决读数不要从曲线读，去 <a href="experiments.html#round17">实验与判决 §17</a>。</p>

@@ -12,7 +12,7 @@
 - **三口径（必须一起报）**：zh 34.83→28.71 / 17.90→5.94 / 5.39→0.29（全降，臂自身摆 28.4 pp）；**cs 26.14→26.94（唯一反向 +0.80 pp）** / 15.18→9.78 / 7.84→5.22 ⇒ **cs 按 AMBIGUOUS 记，禁写"cs 声调变好"**。
 - **harness bug 留档（比判决更重要）**：首判 NOT_WIN 的原因是判决脚本把 `audio_tone_check.py --f0` 传成逗号串（参数是 `action="append"`）⇒ 音频侧没测到 ⇒ 脚本把"**没测**"读成"**失败**"。修好后四门全过。术语表已加 **`#g-notest`"没测 ≠ 失败"**。
 - **候选 C**：`out/candidates/v1.2_v7/paradee_int8.onnx` **8,462,409 B**、`ACCEPTANCE: PASS`（10:47）、金句中文 CER **6.92%**、RTF 1T **35.0×** / 2T **51.6×**。
-  ⚠️ **该目录还没有 `config.json`**（A/B 都有 2,502 B 那份）⇒ 发货前必须补；验收脚本不检查这一项。
+  ✅ `config.json` 已于 10:58 补上（2,502 B，与 A/B 逐字节相同）；导出脚本现在**断言**它存在且与导出用的那份一致（这个缺口是 deck 复核发现的）。
 - **改了哪些页**：`experiments.html`（`#v7` 卡改判决 + 四门表 + 三口径 + harness 折叠；`#path` 的 v7 节点 ◉→✓、图注/图例/主干 tooltip；附录新增 `#round19`）、
   `results.html`（两轴表"叠加"行 → WIN；`#ship` 新增 **`#candidates`** 三形态表）、`directions.html`（泳道 v7 行 → WIN、未决两项、候选卡）、
   `index.html`（"在飞"→"已判 WIN / 无在飞"，两个未决卡）、`reference.html`（术语 +1 = 27 词、出处 +2 行）、`dashboard.html`（无「训练中」）、
@@ -65,7 +65,7 @@
 ## 3. 下一轮要同步的开口（截至 2026-11-17 10:55 仍未落盘）
 
 1. **v7 已回填** ✅（19 轮）。**下一个回填点**不是训练，而是：① 人耳（A/B/C 三形态）② v1.2 发版决定 ③ B1 的 K1 臂。
-2. **`out/candidates/v1.2_v7/` 缺 `config.json`**：发货前从 `out/candidates/v1.2/`（2,502 B）复制并核对词表/音色顺序；`verify_artifact.sh` 不查这项。
+2. ~~`out/candidates/v1.2_v7/` 缺 `config.json`~~ **已补（10:58，2,502 B）**；`export_v7_candidate.sh` 已加断言。
 3. **A/B/C 判别试听包要重建**：现有 `out/listen/a1p_onsetw/` 只覆盖 A=v1.1 / B=加权 2k；C（v7）没有对应包。重建时按同一批 held-out 句、同噪声种子、随机顺序 + key。
 4. **人耳仍无结论**（全站禁写"已通过"）；**cs 的取法**等用户拍板（cs CER +0.49 pp 的 CI 含 0；v7 的 cs 在 −1 帧口径 +0.80 pp 反向）。
 5. **v1.2 发版**：耳朵通过后 `bash .tmp/bench/night/release_v12.sh`（`freeze_baseline --version v1.2`，**不覆盖 v1.1**）；届时把 A/B/C 的最终取舍同步到 `results#candidates` / `index#now` / `directions#lanes` 三处。
@@ -111,7 +111,9 @@ node --check assets/site.js                # site.js 里加了 hash→展开 <de
 - **`#path` 路径图是手写坐标的 SVG**（viewBox 1000×700，行距 57–68 px）：再往里加节点/长标签一定会碰撞，改之前先按 §6 末尾的截图目检法过一遍；标签规矩 = 上下交错 + ≤8 个汉字。
 - **v7 的 cs 声调不许写成"变好"**：三口径里 −1 帧反向 +0.80 pp，判决串里就带 `CONVENTION_AMBIGUOUS`；任何"cs 也改善了"的写法都要附三口径。
 - **"没测 ≠ 失败"**：v7 首判 NOT_WIN 是 harness bug（`--f0` 传逗号串），不是实验失败。以后看到 NOT_WIN 先查 `missing` 字段（`V7_VERDICT.json` 里是 `missing: []`）。
-- **`out/candidates/v1.2_v7/` 缺 `config.json`**（A/B 都有）——发货前补，否则装进 `models/` 时缺配置。
+- ~~`out/candidates/v1.2_v7/` 缺 `config.json`~~ **已补**。
+- ⚠️ **`.tmp/logs/export_v7_accept.log` 已被一次误重跑覆盖成 v1.0 的验收**（原因：改正在运行的 shell 脚本 ⇒ bash 按字节偏移重读，见 AGENTS §6.1）。
+  候选 C 的真读数保留在 `.tmp/bench/night/preserved/V7_C_ACCEPTANCE_PRESERVED.log`（来自 `export_v7.log:1–41` 与 `verify_artifact.log:354–380`）。
 - **`experiments.html#log` 的轮次日志是"时间流水"，不是证据正文**：那里只写"当时怎么判"，读数在问题节；两者不一致时以问题节 + 证据文件为准。
 - **v6 的 T4 有两个基线名在流通**：`tone3_judged_T4_rate` 里 **v1.1 = 0.1959（预注册基线）**、`baseline_same_ruler = 0.179`（页面常用的 17.90%）。写"同档"时给两个数。
 - **候选 B 的"更强"只指仪器读数**：它自己的主判据（`low_rate`）没过；页面上的措辞已锁死为"实测更强 ≠ 机理被证实"，别改成"机理成立"。
