@@ -1,7 +1,34 @@
 # baseline/ — 冻结的基准（只读）
 
-**当前基准：v1.1**（冻结于 2026-11-16 13:05，`baseline/v1.1_manifest.json`）——主音色 zf_023、CER 全线更好、CAM++ 0.9493；
-**已知 trade-off：UTMOS zh −0.132**（无可测声学成因，人耳为终判）。**v1.0 仍完整保留、同样禁止覆盖。**
+**当前基准：v1.2**（冻结于 2026-11-17 14:30，`baseline/v1.2_manifest.json`，**supersedes v1.1.1**）——
+**只换文本端权重**（三声修复语料 replan-v3 重训 2000 步 + onset 帧加权），解码器 / 音色 / 读音前端与 v1.1 完全相同。
+三声被判成四声（L0-v2 曲线侧）zh **17.90 → 5.79 %**（三口径同向）、音频侧 **2.28 → 0.97 %**、zh CER **8.44 %**、CAM++ 0.9445。
+**口径**：这是**读音正确率**基准，**不是"更好听"**（预注册可听性判据 2–3/8 未达到）→ [v12-release](../reference/research/v12-release.md)。
+**v1.0 / v1.1 / v1.1.1 全部完整保留、同样禁止覆盖。**
+
+## v1.2（冻结于 2026-11-17 14:30；**当前基准**）
+
+| 文件 | 作用 | 字节 | sha256 |
+|---|---|---|---|
+| `checkpoints/baseline_v1.2/text_side.pt` | 文本端（**2000 步**，`s+mlp`，`data/teacher_tonerep_v3`，`--f0-onset-weight 2 --f0-onset-frames 2`） | 50,493,819 | `cc732522…db897f2f` |
+| `checkpoints/baseline_v1.2/decoder.pt` | 解码器（**与 v1.1 同一份**，stage1 20k + GAN 3000） | 83,124,171 | `c0e89f73…27761c81` |
+| `checkpoints/baseline_v1.2/paradee_int8.onnx` | 交付产物 int8 | **8,462,409** | `1edd554d…2013c9a3` |
+| （`models/paradee_zh_en_v1.2/paradee.onnx`） | fp32（同一次导出；**不在基准哈希表里**，与 v1.1 的做法一致） | 34,779,522 | `63886782…915e90cc` |
+| `checkpoints/baseline_v1.2/config.json` | 交付配置（**与 v1.1 逐字节相同**） | 2,502 | `dc33abe5…3b88840f` |
+| `checkpoints/baseline_v1.2/reports/` | G3 的 `report.json` `report.md` `set.json` + `rtf.json`（`rtf` = 1T **35.3×** / 2T **53.2×** / 4T 71.8×，空载） | — | — |
+
+v1.2 G3（600 句 = 200/桶，**评测集逐句与 v1.1 同一批**）：zh CER **8.44 %**（v1.1 8.67）、en 14.58 / cs 7.92 %（配对 CI 全含 0）、
+CAM++ **zh 0.9445** / en 0.9340 / cs 0.9429、UTMOS zh **3.5709**（配对 vs v1.1 −0.0150，CI 含 0）、`verify_artifact` **6/6 PASS**、金句中文 CER **6.32 %**。
+RTF 与 v1.1 **不可分辨**（int8 图 2545 节点 op/name 全等、518 个 initializer 名/形/dtype 全等，仅 215/518 个权重**值**不同）。
+完整哈希、训练来源、指标快照：`baseline/v1.2_manifest.json`；`--verify v1.2` 通过。
+
+## v1.1.1（2026-11-16；**权重与 v1.1 相同**，仅前端与文档）
+
+`baseline/v1.1.1_manifest.json`：**同一份 8,462,409 B 的 int8**（sha256 `0a90be7c…4cd0d9`）+ **读音前端 B1**（**默认关**，
+`PARADEE_ZH_READING_REV=1 PARADEE_B1=1` 启用）→ 表面读音 76.89 % → **95.15 %**（可归属口径；全量 94.59 %）。见 [v111-release](../reference/research/v111-release.md)。
+v1.2 沿用这一层前端，**行为不变**。
+
+## v1.1（2026-11-16 13:05；保留）
 
 | 文件 | 作用 | 字节 | sha256 |
 |---|---|---|---|
@@ -35,7 +62,7 @@ CAM++ ratio 1.0216/1.0226/1.0238（raw vs 教师 zh **0.9493**）、混读英文
 
 完整哈希、训练来源、指标快照：`baseline/v1.0_manifest.json`。
 
-## 基准指标（引用时用这一份）
+## v1.0 的基准指标（历史快照；**当前基准的数字看 §v1.2 / `baseline/v1.2_manifest.json`**）
 
 | 指标 | 值 | 出处 |
 |---|---|---|

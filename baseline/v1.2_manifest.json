@@ -1,0 +1,158 @@
+{
+ "baseline": "v1.2",
+ "frozen_at": "2026-11-17T15:04:02+08:00",
+ "git_commit": "073fdbd193906992039da9fec366035f6e8365b6",
+ "policy": "只读基准。任何新候选（解码器/文本端/量化）都必须与同一版本在同一评测集上对比；禁止原地覆盖这些文件。要改基准就新建版本号并在 baseline/README.md 记一条。",
+ "supersedes": "v1.1.1",
+ "provenance": {
+  "note": "v1.2 = candidate B (2k + f0-onset weighting on corpus v3): tone-3 register repaired on the CORPUS side (data/teacher_tonerep_v3: onset placed at the sentence p10..p90 level 2.20 band, left-boundary step clamped to the natural p90 327 cents, previous-syllable drag removed), text side retrained 2000 steps from v1.1 with the SAME v1.1 decoder (no re-render, no decoder retrain), plus --f0-onset-weight 2 --f0-onset-frames 2. 600 sentences = 200/bucket, sentence-for-sentence the SAME eval set as v1.1. Tone-3 misjudged-as-tone-4 rate, CURVE side (curve_side_L0v2.t4, L0-v2 judge on the predicted F0): zh 17.90 -> 5.79 % at span 0, and 34.83 -> 27.77 % at span -1, 5.39 -> 0.58 % at span +1 (all three conventions improve); cs 15.18 -> 8.31 % at span 0, 26.14 -> 25.00 % at span -1, 7.84 -> 4.25 % at span +1 (all three improve). AUDIO side (rendered waveform, a DIFFERENT quantity that happens to share the field name tone3_judged_T4_rate): zh 2.28 -> 0.97 %, cs 2.82 -> 1.85 %. zh CER 8.67 -> 8.44 % (paired -0.23 pp, CI includes 0), en 14.17 -> 14.58 % (+0.41 pp, CI includes 0), cs 7.60 -> 7.92 % (+0.32 pp, CI includes 0); zh paired UTMOS -0.0150 (CI includes 0, non-inferiority gate delta=0.030), en +0.0039, cs -0.0084; CAM++ zh 0.9445 / en 0.9340 / cs 0.9429 (gate 0.90); golden-check zh CER 6.32 %; DTW log-mel L1 1.0289 (v1.1 1.0198, +0.009 vs noise floor 0.12); cs mixed-reading (Whisper channel) student CER 3.86 % / English-word recall 0.8375 vs teacher 5.75 % / 0.7983 (v1.1 was 3.56 % / 0.8542); int8 8,462,409 B; verify_artifact ACCEPTANCE PASS 6/6. LEGACY tone ruler (tone_check, measures similarity to the TEACHER contour) moves the OTHER WAY: tone error 0.0834 -> 0.0933, claim 0.0525 -> 0.0593, decisive 0.0119 -> 0.0204 - this is EXPECTED, not a regression: the repair deliberately raises the tone-3 onset by ~60 cents and deepens the onset-to-offset drop by ~80 cents (measured on the corpus targets vs the teacher audio, same 500 rows), so agreement with the teacher's contour MUST fall. The G3 gate therefore FAILS on both cer_zh (0.0844 > 0.08) and tone_zh (0.0933 > 0.03) - exactly as it already fails on v1.1 (0.0867 / 0.0834) - so it is not evidence of a regression. Tone correctness may only be quoted from L0-v2 with all three span conventions. RTF: the int8 graph is topologically IDENTICAL to v1.1 (2545 nodes with equal op_type+name, 518 initializers with equal name/shape/dtype, opset 17, producer pytorch 2.14.0; only 215 of 518 weight tensors differ in VALUE) so latency cannot differ by construction and RTF differences across measurement sessions are noise. KNOWN: (1) the knob's own pre-registered hypothesis (low_rate gain >= +0.08) was NOT confirmed (+0.0376) - the arm is a stronger delivered candidate on other measures, not a confirmed mechanism; (2) naturalness is NOT claimed to improve (zh UTMOS -0.0150, CI includes 0; n=200 MDE ~0.028; and UTMOS at this scale is a global shift that cannot rank arms); (3) the ear pack built from the 8 sentences where v1.1 mis-read the most tone-3 syllables was judged \"2-3 of 8 clearly better, rest no clear difference, none worse\", i.e. the PRE-REGISTERED audibility bar (>=6/8) was NOT met -> v1.2 is released as a tone-correctness release, NOT an audibility/quality release; (4) v1.1 and v1.1.1 are kept read-only.",
+  "sources": {
+   "text_side.pt": {
+    "from": "checkpoints/text_s+mlp_zh_en_zf023_onsetw/last.pt",
+    "role": "文本端 checkpoint",
+    "copy": "clone"
+   },
+   "decoder.pt": {
+    "from": "checkpoints/vh_zh_en_zf023_gan/last.pt",
+    "role": "解码器 checkpoint",
+    "copy": "clone"
+   },
+   "paradee_int8.onnx": {
+    "from": "out/candidates/v1.2_onsetw/paradee_int8.onnx",
+    "role": "交付产物 int8",
+    "copy": "clone"
+   },
+   "config.json": {
+    "from": "out/candidates/v1.2_onsetw/config.json",
+    "role": "交付配置（voices 顺序 + 词表）",
+    "copy": "clone"
+   }
+  },
+  "reports_dir": ".tmp/bench/v2/freeze_in_b",
+  "reports_sources": {
+   "g3.report.json": ".tmp/bench/v2/freeze_in_b/g3.report.json",
+   "g3.report.md": ".tmp/bench/v2/freeze_in_b/g3.report.md",
+   "g3.set.json": ".tmp/bench/v2/freeze_in_b/g3.set.json",
+   "rtf.json": ".tmp/bench/v2/freeze_in_b/rtf.json"
+  }
+ },
+ "files": [
+  {
+   "name": "text_side.pt",
+   "role": "文本端 checkpoint",
+   "path": "checkpoints/baseline_v1.2/text_side.pt",
+   "bytes": 50493819,
+   "sha256": "cc732522b06cd50464a6ee69c26e068834820c5f210b24d9026b1de9db897f2f"
+  },
+  {
+   "name": "decoder.pt",
+   "role": "解码器 checkpoint",
+   "path": "checkpoints/baseline_v1.2/decoder.pt",
+   "bytes": 83124171,
+   "sha256": "c0e89f730f695745b2f75f83d8f7da1aae810bc3ff6778ddd60d467127761c81"
+  },
+  {
+   "name": "paradee_int8.onnx",
+   "role": "交付产物 int8",
+   "path": "checkpoints/baseline_v1.2/paradee_int8.onnx",
+   "bytes": 8462409,
+   "sha256": "1edd554dd60a1fd0f352efb56e0582bac007bf9e93d74405792336ad2013c9a3"
+  },
+  {
+   "name": "config.json",
+   "role": "交付配置（voices 顺序 + 词表）",
+   "path": "checkpoints/baseline_v1.2/config.json",
+   "bytes": 2502,
+   "sha256": "dc33abe55ee6e7a9ed558c9b99fb96619025d9e2827f691d0f748d883b88840f"
+  }
+ ],
+ "reports": [
+  {
+   "name": "g3.report.json",
+   "role": "report snapshot",
+   "path": "checkpoints/baseline_v1.2/reports/g3.report.json",
+   "bytes": 5705,
+   "sha256": "cfef3b1f36159ca8d5396ded70aaa79641f88abb0a71055bcc6344b872893c18"
+  },
+  {
+   "name": "g3.report.md",
+   "role": "report snapshot",
+   "path": "checkpoints/baseline_v1.2/reports/g3.report.md",
+   "bytes": 2014,
+   "sha256": "5d8babcaa017f6b6645f2a3bb48555a344ec63b920321438b5b8071ae640c237"
+  },
+  {
+   "name": "g3.set.json",
+   "role": "report snapshot",
+   "path": "checkpoints/baseline_v1.2/reports/g3.set.json",
+   "bytes": 389,
+   "sha256": "f9d3b38f4afd3f41a4e272c2bf72500e8eae45dec027e42636ef9960c0fd7259"
+  },
+  {
+   "name": "rtf.json",
+   "role": "RTF 测量快照",
+   "path": "checkpoints/baseline_v1.2/reports/rtf.json",
+   "bytes": 1309,
+   "sha256": "f788bac56913c570645aa3c107496bd02a85b23c9ef7d78d7d82801eddd70169"
+  }
+ ],
+ "metrics": {
+  "g3": {
+   "gate": "G3",
+   "all_ok": false,
+   "dtw_l1": 1.0289,
+   "raw_l1": 2.5933,
+   "dur_delta_ms": 96.0,
+   "cer_mean": {
+    "zh": 0.0844,
+    "cs": 0.0792,
+    "en": 0.1458
+   },
+   "cer_teacher": {
+    "zh": 0.0884,
+    "cs": 0.0922,
+    "en": 0.146
+   },
+   "utmos": {
+    "zh": 3.5709,
+    "cs": 3.9949,
+    "en": 4.384
+   },
+   "utmos_teacher": {
+    "zh": 3.9522,
+    "cs": 4.2183,
+    "en": 4.5205
+   },
+   "spk_ratio": {
+    "zh": 1.0188,
+    "cs": 1.0196,
+    "en": 1.0224
+   },
+   "cs_recall": {
+    "student": 0.8375,
+    "teacher": 0.7983
+   },
+   "tone": {
+    "all_syllables": 0.0933,
+    "claim": 0.0593,
+    "decisive": 0.0204,
+    "mode": "legacy",
+    "window_offset": 0,
+    "n_syl": 5253
+   }
+  },
+  "rtf": {
+   "1t": 35.3,
+   "2t": 53.2,
+   "4t": 71.8
+  },
+  "_sources": {
+   "g3": "reports/g3.report.json",
+   "rtf": "reports/rtf.json"
+  }
+ },
+ "tool": {
+  "script": "scripts/freeze_baseline.py",
+  "schema": 2
+ }
+}

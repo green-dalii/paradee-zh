@@ -210,6 +210,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **读音修订层应用时机** | 在 `ZHG2P` 构造**之前**打补丁会被 `large_pinyin.load()` 覆盖（`为着`/`更为` 仍错） | 必须在 G2P 构造**之后**应用，见 `g2p_reading.py`；且必须过 Tier 1 A/B |
 | **`--eval-only` 忘了 `--tag _zh_en`** | 加载未训练 hotstart，读出 200+ Hz、`dur_delta` 54 s | 永远带 `--tag _zh_en` |
 | **语料 F0 是 40 fps、npz F0 是 80 fps** | 语料 shard 里 `f0_curve(row)` 是**每 mel 帧 1 个样本**（40 fps）；`make_eval_set --f0-only` 落盘的 `f0_student` 是**每 mel 帧 2 个样本**（80 fps）。把两者混用会取到**错位一半**的片段：实测同一晚踩了三次（`k0_t4` 把 80fps 曲线喂给 40fps 的 span ⇒ 选错音节；T4 语料剂量被读成 212 c 虚高 12×；把语料当 80fps 用 ⇒ 误判"52 % 音节没有 F0 监督"） | 从语料读：`seg = f0[s:e]`；从 npz 读：`seg = f0[2*s:2*e]`。**写任何 F0 对齐代码时先打印 `len(f0)` 与 `sum(pred_dur)` 的关系并断言**（1:1 还是 2:1） |
+| **`eval_report.py` 忘了 `--text-ckpt`** | tone 分支**只在传了 `--text-ckpt` 时才会跑**，没传就**不出声地跳过**（`tone_zh: None`），G3 门把它记成 `MISSING → FAIL` —— 不是静默通过，但白跑一遍 ASR/UTMOS（25 min）。实测 2026-11-17 v1.2 发版时踩到 | 跑 G3 一律带 `--text-ckpt checkpoints/text_s+mlp<TAG>/last.pt`；补跑用 **`--reuse --text-ckpt ...`**（只重算 tone/DTW，≈4 min） |
 | **改正在运行的 shell 脚本** | bash 按**字节偏移**增量读取脚本：运行中在文件前部插入/删除行，偏移会错位 ⇒ 脚本**从错误位置继续执行**。实测 2026-11-17：给正在跑的 `export_v7_candidate.sh` 补 7 行断言，第 3–4 步被**重跑一遍**，且新一轮里变量是空的 ⇒ `verify_artifact.sh` 的 `ONNX` 空值退回默认 `models/paradee_zh_en/`（把 v1.0 又验了一遍），并 `rm -rf` 重渲了 G3 评测集，白跑半小时 | **改脚本前先 `pgrep -f <脚本名>`**；要改就停掉→改→重启。长流程拆成"生成"与"校验"两个脚本，只改校验那个 |
 
 ### 6.2 门禁工程原则（"静默通过"防御，已修，务必保持）
@@ -277,9 +278,10 @@ G0b 判 **p5/p95 是否落在分桶带内**：zh 实测 p5/p50/p95 = 3.87/4.32/4
 
 ## 8. 当前状态（只留最近 3 段；更早的在 [CHANGELOG](CHANGELOG.md) 与 `reference/research/`）
 
-**交付快照（一句话）**：**v1.1 已交付并冻结**（2026-11-16 13:05）——`models/paradee_zh_en_v1.1/paradee_int8.onnx` **8.46 MB**，
-主音色 zf_023（人耳判定更清晰自然）、CER 全线更好、CAM++ 0.9493、RTF 1T 34.6×/2T 52.5×；**已知 trade-off：UTMOS zh −0.132**（无可测成因）。
-基准 `baseline/v1.1_manifest.json`，**v1.0 原样保留**（`models/paradee_zh_en/`、`baseline/v1.0_manifest.json`，两者都禁止原地覆盖）。
+**交付快照（一句话）**：**v1.2 已交付并冻结**（2026-11-17 14:30）——`models/paradee_zh_en_v1.2/paradee_int8.onnx` **8.46 MB**（**只换文本端权重**，解码器/音色/前端与 v1.1 相同）：
+三声被判成四声 zh **17.90 → 5.79 %**（三档口径同向）、音频侧 2.28 → 0.97 %、zh CER **8.44 %**、CAM++ 0.9445；**这是"读音正确率"版本，不是"更好听"版本**（预注册可听性判据 2–3/8 未达到）。
+基准 `baseline/v1.2_manifest.json`（supersedes v1.1.1），**v1.0 / v1.1 / v1.1.1 全部原样保留、禁止原地覆盖**。
+另两条口径结论已生效：**UTMOS 在臂间不可排序**（±0.05 是全局平移）、**重训方差未测**（训练脚本无种子）⇒ 选型只按「声调 + CER + 耳朵」。
 门的实测值一律看 [ROADMAP §4](ROADMAP.md#gates)，本文件不重复。
 
 <a id="state-opt"></a>

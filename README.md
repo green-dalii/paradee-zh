@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 |---|---|
-| 交付物 | **v1.1**：`models/paradee_zh_en_v1.1/paradee_int8.onnx` **8.46 MB**（fp32 34.78 MB）+ `config.json`；参数 7.885M。**v1.1.1**：**同一个文件**（仍 8,462,409 B / sha256 `0a90be7c…4cd0d9`）+ 读音前端，见下行「状态」。v1.0 仍在 `models/paradee_zh_en/`（冻结、未改） |
-| 状态 | **v1.1.1 已发布**（2026-11-16 15:10，**权重与 v1.1 相同，仅前端与文档**；`baseline/v1.1.1_manifest.json`）：新交付**读音前端 B1**，**默认关**，`PARADEE_ZH_READING_REV=1 PARADEE_B1=1` 启用 → 表面读音 76.89 % → **95.15 %**（可归属口径；全量 94.59 %）、`tone_sandhi` 误伤 31 → 1；**不含声调修正**（A 线 NO-GO），见 [v111-release](reference/research/v111-release.md)。<br>**v1.1 本体**（`baseline/v1.1_manifest.json`）：主音色换 zf_023（**人耳判定更清晰自然**，en 不可分），CER 全线更好（cs 混读 **−2.46 pp**）、DTW 1.075→1.020、CAM++ 0.9493、RTF 1T 34.6×/2T 52.5×；**已知 trade-off：UTMOS zh −0.132**（无可测声学成因，见 [v11-g3-result](reference/research/v11-g3-result.md)）。v1.0 交付物原样保留。当前活动线是**读音/声调正确性** → [ROADMAP](ROADMAP.md) |
-| 音色 | 2 行 style：`af_heart`（en，行 0）/ `zf_002`（zh，行 1）；`voice=` 也收逻辑标签 `zh`/`cs`/`en` |
+| 交付物 | **v1.2**：`models/paradee_zh_en_v1.2/paradee_int8.onnx` **8.46 MB**（fp32 34.78 MB）+ `config.json`；参数 7.885M；base 基准 `baseline/v1.2_manifest.json`。**v1.1 / v1.1.1**：`models/paradee_zh_en_v1.1/`（8,462,409 B / sha256 `0a90be7c…4cd0d9`，v1.1.1 = 同一文件 + 读音前端）。v1.0 仍在 `models/paradee_zh_en/`（冻结、未改） |
+| 状态 | **v1.2 已发布**（2026-11-17，`baseline/v1.2_manifest.json`，supersedes v1.1.1）：**只换文本端权重**（三声修复语料 replan-v3 重训 2000 步 + onset 帧加权，解码器与 v1.1 完全相同）。三声被判成四声的比例（L0-v2，**三档口径全同向**）zh **17.90 % → 5.79 %**、cs 15.18 % → 8.31 %；渲染波形侧 zh 2.28 % → 0.97 %；CER zh 8.67 → **8.44 %**（en/cs 各 +0.41/+0.32 pp，CI 全含 0）；UTMOS zh −0.0150（CI 含 0）；CAM++ zh 0.9445；体积/结构/音色**不变**，RTF **1T 35.3× / 2T 53.2×**（与 v1.1 同会话交替实测 35.1/53.3 ⇒ 差在散布内；图拓扑逐节点相同）。**口径诚实**：这是**读音正确率**版本，**不是"更好听"版本**——预注册的可听性判据（8 句里 ≥6 判更好）实测 **2–3/8 未达到**，耳朵 3 包 24 句**0 句更差**；见 [v12-release](reference/research/v12-release.md)。<br>**v1.1.1**（2026-11-16 15:10，权重同 v1.1）：读音前端 B1，**默认关**（`PARADEE_ZH_READING_REV=1 PARADEE_B1=1`）→ 表面读音 76.89 % → **95.15 %**，见 [v111-release](reference/research/v111-release.md)。<br>**v1.1 本体**：主音色换 zf_023（人耳判定更清晰自然，en 不可分），CER 全线更好（cs 混读 −2.46 pp）、DTW 1.075→1.020、CAM++ 0.9493；**已知 trade-off：UTMOS zh −0.132**（无可测声学成因，见 [v11-g3-result](reference/research/v11-g3-result.md)）。 |
+| 音色 | 2 行 style：`af_heart`（en，行 0）/ `zf_023`（zh，行 1）；`voice=` 也收逻辑标签 `zh`/`cs`/`en` |
 | 词表 | 沿用 `Kokoro-82M-v1.1-zh` 的 178 槽位（中英共用，无并集） |
 | 上游 | [sahilmahendrakar/paradee](https://github.com/sahilmahendrakar/paradee) v1.3 + [hexgrad/Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)（均 Apache-2.0） |
 
@@ -19,7 +19,7 @@
 ## 产物在哪
 
 - `models/paradee_zh_en/`：交付 ONNX（int8 + fp32）与 `config.json`；`checkpoints/`：文本端 + 解码器 stage1/2（stage 3 已否证）。
-- `checkpoints/baseline_v1.{0,1}/` + `baseline/`：只读基准（权重 + 产物 + 报告 + 哈希 + 替换规则；**v1.0 与 v1.1 都在，禁止原地覆盖**）；`out/eval/*/`：各门评测集与 `report.{md,json}`。
+- `checkpoints/baseline_v1.{0,1,1.1,1.2}/` + `baseline/`：只读基准（权重 + 产物 + 报告 + 哈希 + 替换规则；**v1.0 / v1.1 / v1.1.1 / v1.2 都在，禁止原地覆盖**）；`out/eval/*/`：各门评测集与 `report.{md,json}`。
 - `out/listen/`、`out/voice_screen*/`：试听包与音色选型证据。
 ## 怎么跑一次
 
@@ -35,17 +35,17 @@ bash scripts/run_m6_export.sh                 # 5) 导出 + 四道门（交付�
 
 ## 端侧用法
 
-> **读音前端（v1.1.1，默认关）**：下面这段代码**不设环境变量时，v1.1.1 与 v1.1 的行为完全相同**。
+> **读音前端（v1.1.1 起，默认关）**：下面这段代码**不设环境变量时，v1.2 与 v1.1 的行为完全相同**（v1.2 只换文本端权重，前端代码一字未动）。
 > 要启用 B1 读音层（+ 配套的 R8 层），在**进程环境**里同时设置两个变量——缺一个会让 G4 G2P 门按设计 FAIL（训练侧与部署侧必须同源）：
 > ```bash
 > PARADEE_ZH_READING_REV=1 PARADEE_B1=1 python your_app.py    # 两个一起开
-> # 不设这两个变量 ⇒ 与 v1.1 逐位相同（同一份 ONNX + 同一套默认前端）
+> # 不设这两个变量 ⇒ 前端行为与 v1.1 完全相同（模型权重是 v1.2 的）
 > ```
 
 ```python
 import sys; sys.path.insert(0, "scripts")
 from paradee_zh import ParadeeZhEn
-tts = ParadeeZhEn("models/paradee_zh_en_v1.1/paradee_int8.onnx", "models/paradee_zh_en_v1.1/config.json")
+tts = ParadeeZhEn("models/paradee_zh_en_v1.2/paradee_int8.onnx", "models/paradee_zh_en_v1.2/config.json")
 tts("今天天气很好，我们一起去公园散步吧。", voice="zh")
 tts("这个 PR 我下午再 review 一下。", voice="zh")                        # 句内混读
 wav, words = tts.with_timestamps("hello there", voice="en")            # 词级时间戳
@@ -59,7 +59,7 @@ wav, words = tts.with_timestamps("hello there", voice="en")            # 词级�
 |---|---|---|
 | [ROADMAP.md](ROADMAP.md) | 目标/阶段/**验收门**/当前进度/待决策/下一步 | 每次开工 |
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（硬约束/环境/脚本/坑/纪律/最近 3 段状态） | 每次动手前 |
-| [CHANGELOG.md](CHANGELOG.md) | **按版本**发生了什么（`0.0.1 → 0.1.0 → 0.2.0 → 0.3.0 → 0.4.0 → 1.0.0 交付 → Unreleased`，只追加） | 接手 / 复盘 |
+| [CHANGELOG.md](CHANGELOG.md) | **按版本**发生了什么（`0.0.1 → 0.1.0 → 0.2.0 → 0.3.0 → 0.4.0 → 1.0.0 → 1.1.0 → 1.1.1 → 1.2.0`，只追加） | 接手 / 复盘 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查） | 加文件 / 提交前 |
 | [reference/research/README.md](reference/research/README.md) | **证据索引**：每个数字的出处与复现命令 | 质疑某结论时 |
 | [reference/paradee_zh_en_feasibility_v2.md](reference/paradee_zh_en_feasibility_v2.md) | 为什么这么做（方案主文档，细节都在这里） | 设计 / 遇阻 |
