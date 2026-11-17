@@ -87,8 +87,12 @@
   契约 12000 行、总帧增长**恰好 0**、字每秒与源**逐位相同**；`raw absolute pooled 1.286` 降为报告项（tone-mix 伪影，root 独立复算确认）。
   **第一轮失败的真因是重采样吃掉 1 个发声帧（240/1065 音节），不是取整** —— 我最初的诊断是错的，已改正。K0b：teacher-forced 末音节浊音段 **+30.3 %**、20/20 变长、总时长不变。
   覆盖 **87.7 %**（25918/29556）边界音节。K1 臂脚本已就绪，等 v7 之后排队。证据 [duration-survey §7](reference/research/duration-survey.md)。
-- **v7 叠加臂在飞**（v4 语料 + onset 加权，2000 步，08:46 起跑）：四条预注册判据写在 `.tmp/bench/night/v7_probe.sh` 文件头，判决由 `.tmp/bench/night/v7_verdict.sh` 自动产出（三口径 + 音频侧 + 四门）。
-  **判决未出，页面/文档一律按"进行中"写。**
+- **v7 叠加臂 = 四门 WIN（2026-11-17 10:43）**：zh 配对 UTMOS **+0.0207 [+0.0006,+0.0406]**、曲线侧 T4 zh **5.94 %** / cs 9.78 %、
+  **音频侧 T4 zh 2.28 → 1.12 %**（cs 2.82 → 1.83 %）、zh CER +0.291 pp（配对 CI 含 0）；zh 三口径三档全降、**cs 在 span −1 反向 +0.80 pp ⇒ cs 声调记 AMBIGUOUS**。
+  判决串 `WIN_BUT_TONE_CONVENTION_AMBIGUOUS`。候选 **C = `out/candidates/v1.2_v7/`（int8 8,462,409 B，6/6 ACCEPTANCE PASS，RTF 35.0×/51.6×，CAM++ zh 0.9438，金句 CER 6.92 %）**。
+  证据 [v12-candidate §9](reference/research/v12-candidate.md)。
+  **首判 NOT_WIN 是判决脚本的工具错误**（"没测"被当成"失败"）——已修并写进 AGENTS §6.4。
+- **B1 的 K1 臂在跑**（11:08 起，2000 步，≈13:00 训完 / ≈13:10 判决；判决器 `.tmp/bench/night/v7b_verdict.sh` 干跑 10 场景全过）。
 - **deck 第十八轮**（8 页离线讲解站）：按问题重构（`experiments.html` 1184 → 810 行，时间流水降级为附录、原锚点保留）、26 词术语表、新增 5 张数据图；
   F1 森林图改为**生成式**（`tools/build_figures.py`），并更正"v4 无 CI"的错（v4 zh 配对 UTMOS **+0.0226 [+0.0037,+0.0419] 显著为正**，但它自己的声调门没过）。
 - **判决速查与复现命令** → [运行状态交接 2026-11-17](reference/research/run-state-2026-11-17.md)（compact / 新会话先读）。
