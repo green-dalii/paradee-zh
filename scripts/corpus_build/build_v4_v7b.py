@@ -23,12 +23,15 @@ ap.add_argument("--limit-shards", type=int, default=0)
 ap.add_argument("--force", action="store_true")
 a, _unknown = ap.parse_known_args()
 
-src = os.path.join(ROOT, "data/teacher_tonerep_v4")
+BASE = os.environ.get("B1_BASE", "teacher_tonerep_v4")
+if BASE not in ("teacher_tonerep_v4", "teacher_tonerep_v3"):
+    raise SystemExit(f"ABORT: B1_BASE must be teacher_tonerep_v4 or _v3, got {BASE}")
+src = os.path.join(ROOT, "data", BASE)
 dst = os.environ.get("CORPUS_DST")
 if not dst:
     raise SystemExit("ABORT: set CORPUS_DST (this wrapper refuses to write the real corpus tree)")
 dst = os.path.abspath(dst)
-for forbidden in ("data/teacher", "data/teacher_tonerep_v4", "data/teacher_tonerep_v7b"):
+for forbidden in ("data/teacher", "data/teacher_tonerep_v3", "data/teacher_tonerep_v4", "data/teacher_tonerep_v7b"):
     if dst.rstrip("/").endswith(forbidden):
         raise SystemExit(f"ABORT: refusing to write {dst}")
 if not os.path.isdir(src):
@@ -36,7 +39,7 @@ if not os.path.isdir(src):
 
 B.ORIG = src
 B.DST = dst
-print(f"STACK base(v4)={src}")
+print(f"STACK base({BASE})={src}")
 print(f"STACK dst={dst}")
 sys.argv = [sys.argv[0]] + ([f"--limit-shards={a.limit_shards}"] if a.limit_shards else []) + (["--force"] if a.force else [])
 # ---------------------------------------------------------------------------------------------
