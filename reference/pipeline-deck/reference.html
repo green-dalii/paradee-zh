@@ -130,10 +130,12 @@
       <div class="say">"改动多大才刚好能被人耳听出来"的门槛；小于门槛的改善，仪器上动了、耳朵大概率为平。</div>
       <div class="tech">按声学轴分别给：语流里"音高移动幅度"相当多受试分辨不出 <b>&lt;400 音分</b>；音节时长差别阈 <b>≈20 ms</b>（Weber 15 %）；语速 JND <b>≈5 %</b>。
         本项目的做法是把"声学改动量 ÷ 对应阈值"算成倍数，<b>≥1× 才值得送耳测</b>。证据 <a href="reference.html#sources">audibility-thresholds</a>；可视化见 <a href="experiments.html#audibility">实验 · 改动量 ÷ 门槛</a>。</div></div>
-    <div class="g" id="g-ear"><h4>耳朵分辨率（本栈 ≈0.021）</h4>
-      <div class="say">在这套系统上，"多小的质量差就已经听不出来"——实测约 0.021 分，不是常被引用的 0.05。</div>
-      <div class="tech">由候选 C 测得：自动打分高 <b>+0.0207</b>（区间 [+0.0006,+0.0406]），用户听完 8 句为 <b>1 好 / 6 平 / 1 差</b> ⇒ 0.021 量级<b>已被测出"分不出"</b>。
-        ⚠️ 这是<b>纠正</b>：0.05 从未被耳测过（v6 +0.0517、边界层 +0.0596、D +0.0365 都没有听音记录），"没测"不是"听不出"。</div></div>
+    <div class="g" id="g-ear"><h4>0.02 分档 / 不稳定可辨</h4>
+      <div class="say">候选 C 高 0.0207 分，8 句听下来是"1 好 / 6 平 / 1 差"的混合结果——它<b>给不出一个"分辨率"数值</b>。</div>
+      <div class="tech">按精确二项（Clopper-Pearson）：判"更好"1/8 的 95 % CI 是 <b>[0.3 %, 52.7 %]</b>，判"更差"同样
+        ⇒ 8 句<b>既排除不了"五成更好"也排除不了"五成更差"</b>，只能读成"<b>0.02 分档不是稳定可辨的</b>"。
+        ⚠️ 两处纠正：① 曾把它当成"耳朵分辨率"的具体数值，是<b>过度声称</b>（<span class="mono">audibility-thresholds.md §2.1</span>）；
+        ② "0.05 听不出来"也<b>从未被耳测过</b>（v6/边界层/D 都没有听音记录），"没测"不是"听不出"。</div></div>
     <div class="g" id="g-swap"><h4>替换判据（五条）</h4>
       <div class="say">"下一个候选什么情况下才配替换现在发布的主体"——在它判决之前先写死。</div>
       <div class="tech">预注册五条：① 三桶不劣化；② 两个口径的三声判读都不差于现役；③ 至少一处<b>真的更好</b>（≥+0.011 且区间下界 &gt;0，或三声两口径都严格更优）；④ 交付面不变（≤8.5 MB、验收 6/6、图拓扑相同）；⑤ 过一张<b>否决式</b>耳朵包。
@@ -235,7 +237,7 @@
       <tr><td><span class="mono">retrain-variance.md</span> · <span class="mono">repcheck_shas.json</span></td><td><span class="mono">reference/research/retrain-variance.md</span> · <span class="mono">.tmp/bench/lever2/{REPLICATE_VARIANCE_PLAN.md,seeded_train.py,repcheck_shas.json}</span> · <span class="mono">.tmp/logs/repcheck_{u1,u2,s1,s2}.log</span></td>
         <td>训练脚本无种子（<span class="mono">train_text.py:580</span> 的 <span class="mono">random.sample</span>、vendor dropout）；未种子两次 20 步分叉 max|Δw| <b>5.7e-5</b>、种上后 sha 逐位相同；<b>评测侧噪声 = 0</b>（600/600 全等）⇒ ±0.02 级一律"未分辨"</td></tr>
       <tr><td><span class="mono">audibility-thresholds.md</span></td><td><span class="mono">reference/research/audibility-thresholds.md</span> · <span class="mono">.tmp/bench/lever2/AUDIBILITY_THRESHOLDS.md</span> · <span class="mono">audibility_power.py</span></td>
-        <td><b>可听性阈值与本栈耳朵分辨率</b>：语流音高移动分辨 <b>&lt;400¢</b>、音节时长 DL <b>≈20 ms</b>、语速 JND <b>≈5 %</b>；本栈分辨率 <b>≈0.021</b>（候选 C +0.0207 → 1 好/6 平/1 差）；
+        <td><b>可听性阈值与 0.02 分档</b>：语流音高移动分辨 <b>&lt;400¢</b>、音节时长 DL <b>≈20 ms</b>、语速 JND <b>≈5 %</b>；候选 C +0.0207 在 8 句里是<b>混合结果</b>（1 好/6 平/1 差，CI [0.3 %, 52.7 %]）⇒ <b>0.02 分档不稳定可辨</b>（§2.1 更正）；
           否决式上界表（0/24 ⇒ <b>11.7 %</b>、0/60 ⇒ <b>4.9 %</b>）与证明式样本量（n≥60 且更好 ≥15、更差 ≤1；80 % 功效需 n≈100）；剩余杠杆剂量÷阈值 <b>0–2.4×</b></td></tr>
     </tbody>
   </table>
