@@ -346,3 +346,115 @@ $PY .tmp/bench/lever2/product_probe6.py   # A/B/C 三形态 + 首包地板
   与音质线的 n≥60 增益判据**不是同一把尺子**，别混用。
 - **纪律不变**：任何一项开工前先写预注册判据（期待值 / 门 / 停止规则），跑完写 `reference/research/` 并在 ROADMAP §5 留痕；
   一个 commit 只做一件事（§4.3 的修复就是这么拆的：改脚本 + 改一行文档）。
+
+---
+
+## 14. 运行时瘦身：为什么"蚂蚁心脏拖恐龙身躯"是准确诊断，以及三条路线（2026-11-17 20:50）
+
+> 用户原话：「运行时也太大了吧，把轻量化优势全吃完了……像蚂蚁小心脏驱动恐龙身躯」。
+> **这个诊断是对的**：我们已经把**模型**从 82M/fp32 做到 8M/int8（磁盘 330 MB → 8.46 MB，**39 倍**），但**前端一行没动**，
+> 而前端占进程内存的 **99 %**。本节给上游事实、我们的实测、三条可选路线，以及每条的代价与未核实项。
+
+### 14.1 上游（母模型）自己更重，不是更轻
+
+**Kokoro 官方 Python 包的依赖（本地 venv 实测 `kokoro-0.9.4.dist-info/METADATA`）**：
+
+```
+Requires-Dist: huggingface-hub
+Requires-Dist: loguru
+Requires-Dist: misaki[en]>=0.9.4
+Requires-Dist: numpy
+Requires-Dist: torch
+Requires-Dist: transformers
+```
+
+⇒ 官方 Kokoro 的运行栈 = **torch + transformers + 82M fp32 权重（约 330 MB）+ 同一套 misaki 前端**。
+我们比它轻的地方只有模型（8.46 MB vs 330 MB）与省掉 transformers；**前端是同一套、甚至更全**（我们额外挂了读音修订层 B1）。
+所以「母模型也要这么大吗」——**要，而且更大**；我们不是把上游变重了，是**没把上游的前端换掉**。
+
+### 14.2 那 600 MB 到底是谁：import 链（本地实测）
+
+| 事实 | 证据 |
+|---|---|
+| `misaki.en` 在**模块顶层** `import spacy` | `site-packages/misaki/en.py:10` |
+| `misaki[en]` 的额外依赖含 **`spacy-curated-transformers`** | `misaki-0.9.4.dist-info/METADATA` |
+| `import spacy` 时**真的会把 torch 拉进来**（不是我们主动 import） | 实测 `python -c "import sys,spacy; 'torch' in sys.modules"` → **True**；机制：spacy 加载 entry point 时导入 `spacy_curated_transformers`，后者 import torch |
+| 中文侧的大头不是代码是**词典** | `misaki.zh` 单独 import 82 MB；构造 `ZHG2P` 后 **357 MB**（pypinyin 41 万条短语 + jieba 词典 + `pypinyin_dict.large_pinyin`） |
+
+⇒ **英文栈（spacy + torch + en.G2P）≈330 MB、中文字典 ≈270 MB**，两者合计就是那 600 MB。
+**它们都不是"推理"需要的**：推理只需要音素串。
+
+### 14.3 零风险的 5 行（已实测，未合并）
+
+把 `scripts/paradee_zh.py:206-213` 的 `from misaki import en, espeak` 与 `en.G2P(...)` 构造一起挪进惰性 callable：
+纯中文 **6392 ms → 2433 ms**、峰值 **953 MB → 589 MB**、**torch 不再被导入**，且音素串**逐字相同**（[§2.3](#) 已实测）。
+这是唯一"改 5 行、零风险、用户第一秒就能感觉到"的一项；**但它只吃掉英文那 364 MB，中文字典 270 MB 仍在**。
+
+### 14.4 真正换身躯的三条路线
+
+| 路线 | 做法 | 预期峰值 | 代价 | 风险 | 状态 |
+|---|---|---|---|---|---|
+| **A** 惰性前端 | 5 行，`en_callable` 用到才建 | **589 MB**（纯中文） | 0 机时、0 字节 | 无（音素逐字不变） | **已实测**，未合并 |
+| **B** 借 sherpa-onnx 前端 + 运行时 | 用 `lexicon-zh.txt`（2.12 MB）+ jieba `dict/` + `number-zh.fst` 替掉 pypinyin/jieba，用 sherpa-onnx C++/ORT 跑图 | **估 100–250 MB** | 中（重新导出 + 接 G2P + 重跑读音门） | **读音等价性**（见 §14.6） | **未做**，本节只做可行性判断 |
+| **C** 自研薄 runner + 自带 lexicon | 保留我们的图，自己写 C++/Rust 或在 Python 里只留 ORT + 一个紧凑词典 | 估 150–300 MB | 大（自己维护前端） | 同 B | 未做 |
+
+### 14.5 sherpa-onnx 到底行不行：**前端可以借，模型接口不兼容**
+
+**它支持 Kokoro，而且是官方支持的模型类型**（[模型页](https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kokoro.html)、[代码](https://github.com/k2-fsa/sherpa-onnx/blob/master/sherpa-onnx/csrc/offline-tts-kokoro-model.cc)）。模型仓里有
+`kokoro-multi-lang-v1_0`（53 音色）、`kokoro-multi-lang-v1_1`、**`kokoro-int8-multi-lang-v1_1.tar.bz2`**。
+
+它的文件组成（[HF 列表](https://huggingface.co/csukuangfj/kokoro-multi-lang-v1_1/tree/main)）：`model.onnx`（**326 MB**，fp32 82M）、`voices.bin`（**26 MB**，53 音色的 style 向量）、`tokens.txt`（687 B）、
+`lexicon-us-en.txt`（5.96 MB）、`lexicon-zh.txt`（**2.12 MB**）、`number-zh.fst`（64.5 kB）、`dict/`、`espeak-ng-data/`。
+
+**关键不兼容点（读源码确认，不是猜）**：sherpa-onnx 的 Kokoro 推理**按位置喂三个输入**：
+
+```cpp
+Ort::Value inputs[3] = { std::move(x) /*input_ids*/, std::move(style_embedding), std::move(speed_tensor) };
+```
+
+其中 `style_embedding` 是从 `voices.bin` 里按说话人 id 与 token 数**切片**出来的 1×256 向量；它还要求模型元数据里有
+`style_dim`（3 维，`style_dim[0]` = 最大 token 数）、`n_speakers`、`sample_rate`、`voice`。
+**我们的图签名是**（本地实测）：
+
+```
+inputs : input_ids int64[1,tokens] · speed float32[1] · voice int64[1] · noise float32[1,noise_len]
+outputs: waveform float32 · durations int64[1,tokens]
+```
+
+⇒ 我们的模型是「**voice 索引 + 图内选行**」，sherpa-onnx 期望的是「**外部 style 向量**」⇒ **当前这份 ONNX 不能直接喂给 sherpa-onnx**。
+两个小发现（都对我们有利）：
+- sherpa-onnx 只取 `out[0]`（波形），**多出来的 `durations` 第二输出不碍事**；
+- **v2.0.0 起 sherpa-onnx 不再使用 espeak-ng**（源码注释：`Ignored since v2.0.0: espeak-ng is no longer used`）⇒ 走这条路**能把 GPL 的 espeak 链整条去掉**。
+
+**要让它跑起来，需要一次"只导出、不重训"的改造**：把图重新导出成 Kokoro 的输入契约（`input_ids` / `style` / `speed` + 上面那几个 metadata），
+权重一个字节不动。这是**中等工程量的活**，不是"拷过去就能跑"。
+
+### 14.6 走 B 路线必须先过的三道门（最大的风险不是工程，是读音）
+
+sherpa-onnx 的中文 G2P 是**词典驱动**（jieba 分词 → `lexicon-zh.txt` 查音素 → `number-zh.fst` 处理数字），
+而我们现在的读音**不是**标准 pypinyin 默认：v1.1.1 的 **B1 层**做了 `tone_sandhi` 过度中和修正、4 个 A 级单字 POS 默认、18 条短语补丁（表面读音 76.89 % → **95.15 %**）。
+换前端 ⇒ **读音会整体变**，所以必须：
+
+1. **符号表逐字对齐**：我们的 171 符号/178 槽位 vs sherpa 的 `tokens.txt`（687 B，疑似同一套 Kokoro 表，但**必须逐符号核对**，尤其 9 个被声调复用的 id 与「月/十/压/言/阳/要/阴/应/用/又/中/外/万/王/为/文/瓮/我/元/云」这些特殊槽）。
+2. **读音金标回归**：`g2p_consistency.py` + 34 句金句 + 515 条读音金标（B1 的双口径 95.15 % / 94.59 %）必须在新前端上**重跑并达到同等水平**，否则等于用内存换读音。
+3. **声调侧对照**：v1.2 的立项理由是"三声读法更准"（17.90 → 5.79 %），换前端后这条**必须重测**，因为它依赖音素串。
+
+⇒ **结论**：B 路线能把恐龙身躯换成蚂蚁身躯（预期 589 → 100–250 MB），但代价是**读音与声调的全部回归**，而且要先做一次导出改造。
+它**不是**"换个 import"的活，是"换一整条前端 + 重跑三套门"的活。
+
+### 14.7 本节的未核实项（别当结论用）
+
+1. sherpa-onnx 用**我们的** 8.46 MB 模型跑起来之后的**真实峰值内存**——没有任何实测，100–250 MB 是**按组件大小推的量级**。
+2. sherpa 的 `tokens.txt` 与我们 171 符号是否**逐字相同**（687 B 的体量符合，但未比对）。
+3. `lexicon-zh.txt` 覆盖我们语料/金句的**覆盖率与读音准确率**——完全没测。
+4. `voices.bin` 的 style 向量与 Paradee 内部 style 表**是否同源**（若不同源，重导出时要把我们的 style 表导成 `voices.bin`，格式要现查）。
+5. sherpa-onnx 的 Python 包（`pip install sherpa-onnx`）**未安装、未测**（本地 `import sherpa_onnx` → ModuleNotFoundError）。
+6. 中文 `number-zh.fst` 与我们 `normalize_text()` 的数字规则（货币/千分位/ISO 日期/区间/时刻）**是否等价**——未比对；不等价就会出现 v1.0 时代那类数字误读。
+7. Kokoro 官方栈的**真实 RSS** 未测；"比我们更重"是从依赖清单推的（torch + transformers + 82M fp32 权重）。
+
+### 14.8 建议顺序（若用户批准开工）
+
+1. **先合并 A**（5 行、零风险、立竿见影 −364 MB）——**今天就能做**，不涉及任何重训与读音风险。
+2. **再拿 B 做一次"离线可行性实验"**（不接产品）：装 `sherpa-onnx`，用**官方** Kokoro int8 模型跑通中文，量真实峰值内存与启动时间；
+   同时比对 `tokens.txt` 与我们的 vocab。**这一实验只花半天，不动机器**，能在投入工程前否掉/确认 100–250 MB 这个预期。
+3. **最后才决定要不要做导出改造 + 三道读音门**（那是 2–3 天量级，且要重跑声调对照）。
