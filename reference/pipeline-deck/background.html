@@ -11,13 +11,21 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html" class="on">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 09:00（第十七轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 09:30（第十八轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第一章 · 背景</div>
     <h1>背景：两个模型、一篇论文、我们改了什么</h1>
     <p class="lead">先给第一次接触这个项目的人一张地图：教师和学生分别是什么、原论文怎么做、我们在这条线上改了什么。读完这一页，后面所有数字才有落点。</p>
+    <div class="leadconc" style="margin-top:14px"><span class="lab">这一页只说背景</span>
+      <p>先知道"两个模型是什么、原版做到哪、我们动了什么"就够了；<b>本页不讲方法细节、不列交付数字</b>——
+        方法与管线归 <a href="pipeline.html">链路</a>，数字归 <a href="results.html">结果与门禁</a>，决策归 <a href="directions.html#lanes">方向</a>。
+        读不懂的词查 <a href="reference.html#glossary">术语表</a>（<a class="term-l" href="reference.html#g-hot">热启动</a>、
+        <a class="term-l" href="reference.html#g-int8">int8</a>、<a class="term-l" href="reference.html#g-oov">OOV</a>、
+        <a class="term-l" href="reference.html#g-cer">CER</a>、<a class="term-l" href="reference.html#g-utmos">UTMOS</a> 都在）。</p>
+    </div>
+
     <div class="toc"><span class="lab">本页</span><a href="#problem">为什么不能直接上大模型</a><a href="#models">两个模型：82M 教师 → 8M 学生</a><a href="#paper">原论文怎么做的：两段式蒸馏 + 一次 int8 导出</a><a href="#ours">我们这次改了什么：三个层面</a></div>
   </div>
 
@@ -242,7 +250,7 @@
   <div class="pager"><a href="index.html">← 上一页 · <b>首页</b></a><span class="sp"></span><a href="pipeline.html">下一页 · <b>链路</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 09:00（第十七轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 09:30（第十八轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

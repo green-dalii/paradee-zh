@@ -11,113 +11,83 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html" class="on">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 09:00（第十七轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 09:30（第十八轮同步）</span>
 </header>
 <div class="wrap">
 
 <section class="sec hero reveal" id="top">
   <div class="kicker">项目讲解 · 约 20 分钟 · 面向没有语音背景的读者</div>
   <h1>把 82M 教师蒸馏成<br><span style="color:var(--blue)">8M 中英双语</span> TTS</h1>
-  <p class="lead">Paradee-zh：在本机（Apple M1 Pro / 32 GB）用 Paradee 的「两半解耦」蒸馏，把 Kokoro 系教师蒸馏成
-    <b>8M 参数、int8 单文件 8.46 MB、中英双语（含句内混读）</b>的端侧 TTS。站点按「背景 → 链路 → 看板 → 结果 → 实验 → 方向」组织，
-    每页顶部有本页目录，底部有上一页/下一页。</p>
+  <p class="lead">在本机（Apple M1 Pro / 32 GB）用 Paradee 的「两半解耦」蒸馏，把 Kokoro 系教师蒸馏成
+    <b>8M 参数、int8 单文件 8.46 MB、中英双语（含句内混读）</b>的端侧 TTS。
+    这一页只做两件事：<b>一屏导航</b> + <b>现在在飞什么</b>；数字、决策、证据各归其页（见下方地图）。</p>
+
+  <div class="leadconc"><span class="lab">30 秒版</span>
+    <p><b>交付是真的</b>：三版冻结交付（8.46 MB / 7.885M 参数 / 验收 6-of-6），现役 <b>v1.1.1</b>。数字见 <a href="results.html#ship">结果 · 交付物</a>。</p>
+    <p><b>剩下的差距很窄</b>：学生保留教师 en 96.6% / cs 96.8% / zh 94.5%；"零体积"的招已全部实测为 null 或负收益。<b>两条真实正向</b>：声调（三声判错率 17.90% → 5.79%）与自然度（配对 UTMOS +0.0517）。决策见 <a href="directions.html#lanes">方向 · 判决泳道</a>。</p>
+    <p><b>现在在飞一件事</b>：v7 叠加实验。<b>等用户两件</b>：耳朵、cs 的 CER 取舍。</p>
+  </div>
 
   <div class="nums">
     <div class="num cy"><div class="v">8,462,409 <small>B</small></div>
-      <div class="l">交付 ONNX（v1.1.1；v1.0 / v1.1 / v1.1.1 同一体积档）</div>
-      <div class="s">baseline/v1.1.1_manifest.json（--verify PASS 8 文件）</div></div>
+      <div class="l">交付 ONNX（v1.1 / v1.1.1 同一体积档；v1.0 8,462,135 B）</div>
+      <div class="s">基准与验收 → <a href="results.html#ship">结果 · 交付物</a></div></div>
     <div class="num"><div class="v">7.885 <small>M</small></div>
-      <div class="l">参数（文本端 4.232M + 解码器 3.653M）</div>
-      <div class="s">ROADMAP §8</div></div>
-    <div class="num ok"><div class="v">8.67<small>%</small> / 7.60<small>%</small></div>
-      <div class="l">v1.1 的中文 / 混读 CER（教师 8.84% / 9.22%）</div>
-      <div class="s">baseline/v1.1_manifest.json · 英文 14.17%（教师 14.60%）</div></div>
-    <div class="num am"><div class="v">34.6× / 52.5×</div>
-      <div class="l">实时倍率（1 线程 / 2 线程，空载）</div>
-      <div class="s">baseline/v1.1_manifest.json · rtf.json</div></div>
+      <div class="l">参数：文本端 4.232M + 解码器 3.653M</div>
+      <div class="s">怎么分、体积怎么来 → <a href="results.html#budget">结果 · 预算构成图</a></div></div>
+    <div class="num ok"><div class="v">34.6× / 52.5×</div>
+      <div class="l">实时倍率（1 线程 / 2 线程，空载；门 25× / 40×）</div>
+      <div class="s">门禁体系 → <a href="results.html#gates">结果 · 门禁</a></div></div>
+    <div class="num am"><div class="v">±0.011</div>
+      <div class="l">自然度（UTMOS）的测量地板：比这更小的差等于没动</div>
+      <div class="s">术语与口径 → <a href="reference.html#g-floor">参考 · 术语</a></div></div>
   </div>
+</section>
 
-  <div class="cards c3" style="margin-top:16px">
-    <div class="card"><h3><span class="dot cy"></span>是什么</h3>
-      <p>一个 int8 ONNX 出中英双语语音，端侧实时；句内中英混读不丢英文词；可懂度与教师同级、混读好于教师。
-         <b>两版交付物都冻结</b>：v1.0（zf_002）与 v1.1（zf_023），v1.1.1 只换读音前端、权重逐字节不变。</p></div>
-    <div class="card"><h3><span class="dot vi"></span>怎么做</h3>
-      <p>教师 82M 不当"被压缩对象"，而当<b>出题人</b>：学生两半各自回归教师暴露的 5 个中间量；语料 24,022 句 / 45.46 h 全部由教师离线合成；
-         两半都从 Paradee v1.3 热启动，整条链 ≈8 h。</p></div>
-    <div class="card"><h3><span class="dot am"></span>现在到哪</h3>
-      <p><b>v1.1.1 已发布</b>（读音前端 B1，默认关）；<b>量化线全线关闭</b>（int4 悬崖 / fp16 混精双 FAIL）；
-         <b>两个候选都过验收 6/6</b>：普通 2000 步（备选）与 <b>2000 步 + onset 帧加权</b>（更强：zh T4 <b>5.79%</b>、配对 UTMOS −0.0150 CI 含 0）；
-         <b>v6 纯时长已 WIN</b>（zh 配对 UTMOS <b>+0.0517</b>，第一次真实自然度提升，零体积零 RTF）；
-         <b>满臂 8k 判 NOT_WIN</b>（配对 UTMOS −0.0363 ❌）⇒ 2000 步是拐点、不再加预算。
-         现在等 <b>v7 叠加判决（≈10:25）+ 耳朵</b>。</p></div>
+<section class="sec reveal" id="now">
+  <div class="kicker">在飞与未决</div>
+  <h2>现在只有一件事在跑，两件事等拍板</h2>
+  <div class="cards c3">
+    <div class="card" style="border-color:var(--plum);background:var(--plum-soft)">
+      <h3><span class="dot vi"></span>在飞：v7 叠加实验<span class="badge wait">训练中</span></h3>
+      <p><b>v7 = v4 语料（F0 修复 + 时长）+ 起音帧加权</b>，2000 步。09:27 在 step <b>850/2000</b>（≈2.75 s/步）⇒
+        预计 <b>≈10:20 训完、判决 ≈10:50–11:00</b>（线性外推，<b>不是结论</b>）。<br>
+        四条预注册判据：zh 配对 UTMOS ≥+0.011 且 CI 下界 &gt;0；T4 ≤7.36%（zh）/ ≤10.25%（cs）；音频侧 T4 劣化 ≤2 pp；zh CER ≤+0.30 pp。
+        实时曲线见 <a href="dashboard.html">训练看板</a>（v7 那条 run）。</p></div>
+    <div class="card"><h3><span class="dot am"></span>等用户 ①：耳朵<span class="badge wait">无结论</span></h3>
+      <p>请听 <span class="mono">out/listen/a1p_onsetw/</span>（A = v1.1、B = 加权 2k，8 句判别句）：
+        <b>≥6/8 判 B 更好 ⇒ 用 B 发 v1.2</b>；<b>≤3/8 ⇒ 退回候选 A（普通 2k）</b>；中间按仪器差推荐 B。
+        <b>全站不写"人耳已通过"</b>——现在只有"方向对、幅度不够、少数更好"的旧结论。
+        背景见 <a href="experiments.html#q-tone">实验 · 声调线</a>。</p></div>
+    <div class="card"><h3><span class="dot cy"></span>等用户 ②：cs 的 CER 取舍</h3>
+      <p>候选 B 的混读桶 CER 比现役 <b>+0.49 pp</b>，但配对信区间 <b>[−0.18,+1.14] 含 0</b> ⇒ 统计上不成立。
+        若不想承担这个不显著的风险，就停在研究结论、不发版。读数见 <a href="results.html#eval">结果 · 四臂表</a>。</p></div>
   </div>
+  <p class="hintline">候选 A（普通 2k，<span class="mono">out/candidates/v1.2/</span>）与候选 B（加权 2k，<span class="mono">out/candidates/v1.2_onsetw/</span>）
+    <b>都在册、都过验收 6/6、都还没进 <span class="mono">models/</span></b>；v7 判决前<b>一个都不删</b>。</p>
 </section>
 
 <section class="sec reveal" id="map">
   <div class="kicker">站点地图</div>
-  <h2>八页，按"读者的问题"分</h2>
-  <p class="lead">不想按顺序读也没关系：每页都能独立成立，页内目录直接跳到小节。</p>
+  <h2>八页，每页只管一类事实</h2>
+  <p class="lead">不想按顺序读也没关系：每页都能独立成立，页内目录直接跳到小节。<b>同一个事实只在一页写全</b>，其他地方给一行结论 + 链接。</p>
   <div class="sitemap">
-    <a class="sm" href="background.html"><div class="n">第一章</div><h4>背景</h4>
-      <p>两个模型（82M 教师 / 8M 学生）、原论文配方与原版指标、我们改了什么；以及"为什么不能直接上大模型"。</p></a>
-    <a class="sm" href="pipeline.html"><div class="n">第二章</div><h4>链路</h4>
+    <a class="sm" href="background.html"><div class="n">第一章 · 为什么</div><h4>背景</h4>
+      <p>两个模型（82M 教师 / 8M 学生）、原论文配方与原版指标、我们改了什么；"为什么不能直接上大模型"。</p></a>
+    <a class="sm" href="pipeline.html"><div class="n">第二章 · 怎么做</div><h4>链路</h4>
       <p>为什么切成两半、三档帧率（25 ms / 12.5 ms / 24 kHz）、语料怎么造、一次训练要多久。</p></a>
-    <a class="sm" href="dashboard.html"><div class="n">第三章</div><h4>训练看板</h4>
-      <p>六张联动小图 + 指标字典：悬停任意一张，所有图在同一 step 对齐；附四条典型曲线的读法。</p></a>
-    <a class="sm" href="results.html"><div class="n">第四章</div><h4>结果与门禁</h4>
-      <p>三版交付物、五道阶段门 + 四道优化门、五把评测尺子及其盲区、学生离教师还差多少。</p></a>
-    <a class="sm" href="experiments.html"><div class="n">第五章</div><h4>实验与判决</h4>
-      <p>本轮同步、21 条「不要重做」清单、P-R0、夜链时间线，以及 E2/P2/谐波/F0/TiTL 的终判。</p></a>
-    <a class="sm" href="directions.html"><div class="n">第六章</div><h4>方向</h4>
-      <p>现在在哪、下一步押什么：唯一有外部证据的方向、机会地图、浏览器/WebGPU 线的评估状态。</p></a>
-    <a class="sm" href="reference.html"><div class="n">第七章</div><h4>参考</h4>
-      <p>术语表、每个数字指向的文件索引、站点结构与刷新方法。</p></a>
-    <a class="sm" href="experiments.html#round16"><div class="n">附录</div><h4>本轮同步</h4>
-      <p>第二候选（onset 帧加权 2k）过验收、cs 重夹语料 v5 过 K0、下一个目标侧缺陷普查（10 条里 9 条判不做）、v4/v5 在飞、等耳朵——一页看完最新状态。</p></a>
-  </div>
-</section>
-
-<section class="sec reveal" id="status">
-  <div class="kicker">当前状态</div>
-  <h2>三版交付物 + 两个候选在册 + v6 已 WIN（自然度）、v7 在飞 + 等耳朵</h2>
-  <table class="tbl">
-    <thead><tr><th style="width:12%">版本</th><th>交付内容</th><th style="width:30%">关键读数</th><th style="width:14%">基准</th></tr></thead>
-    <tbody>
-      <tr><td><b>v1.0</b><span class="badge ok">冻结</span></td><td>主音色 zf_002；int8 单文件 8,462,135 B</td>
-        <td class="n">zh CER 8.83% / UTMOS 3.72；en 4.37；RTF 35.7× / 53.4×</td><td class="n">v1.0_manifest.json</td></tr>
-      <tr><td><b>v1.1</b><span class="badge ok">冻结</span></td><td>主音色换成 zf_023（人耳判定更清晰自然）</td>
-        <td class="n">zh CER <b>8.67%</b> / cs <b>7.60%</b> / en 14.17%；CAM++ 0.9493；RTF 34.6× / 52.5×；
-          <b>已知 trade-off：UTMOS zh −0.132</b></td><td class="n">v1.1_manifest.json</td></tr>
-      <tr><td><b>v1.1.1</b><span class="badge ok">已发布</span></td><td>权重与 v1.1 <b>逐字节相同</b>（8,462,409 B + config 2,502 B）；新增<b>读音前端 B1</b>（默认关）</td>
-        <td class="n">表面读音准确率 <b>76.89% → 95.15%</b>（490/515 可归属；全量 94.59% = 490/518），<span class="mono">tone_sandhi</span> 31 → 1；
-          <b>不含声调修正</b></td><td class="n">v1.1.1_manifest.json</td></tr>
-    </tbody>
-  </table>
-  <div class="statusrow">
-    <div class="card"><h3><span class="dot ok"></span>v6 已 WIN（自然度），v7 在飞<span class="badge wait">等 v7 + 人耳</span></h3>
-      <p><b>两个候选 A / B（都暂存、未进 <span class="mono">models/</span>）</b>，共同点：v3 语料 + <b>2000 步文本端</b> + 复用 v1.1 解码器 ⇒ 体积/RTF 不变，int8 都是 <b>8,462,409 B</b>，
-         <span class="mono">verify_artifact.sh</span> 都是 <b>ACCEPTANCE PASS（6/6）</b>。<br>
-         <b>A = 普通 2k</b>（<span class="mono">out/candidates/v1.2/</span>，<b>备选，不删</b>）：zh T4 7.36%、paired UTMOS −0.0142（CI 含 0）、金句 CER 6.83%；
-         <b>B = 2k + onset 帧加权</b>（<span class="mono">out/candidates/v1.2_onsetw/</span>，<b>实测更强</b>，<span class="mono">--f0-onset-weight 2 --f0-onset-frames 2</span>）：
-         zh T4 <b>5.79%</b> / cs T4 <b>8.31%</b>、paired UTMOS <b>−0.0150（CI 含 0）</b>、CER zh <b>8.44%</b> / cs <b>7.92%</b>、金句 CER <b>6.32%</b>、RTF <b>1T 34.3× / 2T 49.8×</b>。
-         ⚠️ B 的<b>预注册主判据（<span class="mono">low_rate</span> +≥0.08）没过</b>（只 +0.038）⇒ 它只是"实测更强的候选"，不是"机理被证实"。<br>
-         <b>在飞</b>：① <b>v4 时长层探针</b>（02:03 在 step 750/2000 → ≈<b>03:00 训完 / 03:15 判决</b>）；② <b>v5 单臂</b>（cs 重夹语料已过 K0，排队中；必须自测<b>渲染端</b>台阶）；
-         ③ <b>人耳</b>：等用户听 <span class="mono">out/listen/a1p_onsetw/</span>（B vs v1.1，8 句，判 ≥6/8；≤3/8 回普通 2k）。<br>
-         <b>新增第三条：v6（纯时长）= WIN</b> —— v6 语料 = <span class="mono">data/teacher</span> 原样（<b>无 F0 重规划</b>）+ 只把 zh 三声时长 ×1.43，2000 步 ⇒
-         <b>zh 配对 UTMOS +0.0517 [+0.0336, +0.0699]（≈ 地板 4.7 倍）</b>、<b>cs +0.0226 [+0.0076, +0.0375]</b>（cs 语料逐字节未变 ⇒ 共享时长头外溢）、en +0.001；
-         CER zh +0.12 / en +0.02 / cs +0.30 pp <b>全含 0</b>；曲线侧 T4 与 v1.1 同档（不动 F0）。<b>零体积、零 RTF、零参数</b>。
-         同轮对照证明<b>推理期做不了</b>（已渲染音频上拉伸三声 ×1.43 ⇒ ΔUTMOS <b>−0.369</b>）⇒ 必须训练。<br>
-         <b>v7 叠加在飞</b>：08:46 起跑（v4 语料 + onset 加权）→ ≈<b>09:53 训完 / 10:25 判决</b>；判据 zh UTMOS ≥+0.011 且 CI_lo&gt;0、T4 ≤7.36%/≤10.25%、音频侧 T4 劣化 ≤2 pp、zh CER ≤+0.30 pp。<br>
-         <b>v1.2 等 v7 + 人耳</b>：三个可交付形态（A 普通 2k / B 加权 2k / 可能的 v7）先都留着，v7 判决后再用最终候选重建试听包与交付单；
-         <b>人耳尚无结论</b>（<span class="mono">a1p_onsetw</span> 判 ≥6/8），不写"已通过"。
-         <b>满臂 8000 步已判 NOT_WIN</b>（paired UTMOS −0.0363 显著 ❌）⇒ 2000 步是拐点、不再加预算。
-         <b>v5（cs 重夹）NOT_WIN ⇒ cs 目标侧关线</b>（语料 clamp 不约束渲染）。
-         <sup class="s">v12-candidate.md §8 · a1p-probe-2k §16/§17 · .tmp/bench/night/{V5,V6}_VERDICT.json · stretch_stats.log</sup></p></div>
-    <div class="card"><h3><span class="dot cy"></span>这一轮关掉的线</h3>
-      <p><b>int4</b>：全量 zh −0.2467，head 单点占 ~90%，4-bit 文件 4.95 MB 但 ORT 无 int4 Conv → NO-GO；
-         <b>int8</b>：−0.0126，分布式损伤、已在地板；<b>fp16 混精</b>：−0.0115 且 9.431 MB &gt; 9 MB 门 → 双 FAIL；
-         <b>D1 感受野</b>：zh −0.1306，三轴指纹定位 <b>dilation 是主嫌</b>（envAC 全负；对照只 +0.23 dB、−0.011）；
-         <b>C1 F0 小改动</b>：Δcorr −0.0016（移动量只有需求的 1/20）。</p></div>
+    <a class="sm" href="dashboard.html"><div class="n">第三章 · 过程</div><h4>训练看板</h4>
+      <p>六张联动小图 + 指标字典：悬停任意一张，所有图在同一 step 对齐；含在飞的 v7。</p></a>
+    <a class="sm" href="results.html"><div class="n">第四章 · 数字</div><h4>结果与门禁</h4>
+      <p>三版交付物、体积/参数构成图、五道阶段门 + 四道优化门、五把尺子与三口径图、四臂表、上界。</p></a>
+    <a class="sm" href="experiments.html"><div class="n">第五章 · 证据</div><h4>实验与判决</h4>
+      <p>按问题分节的判决：一张森林图看谁真的赢了、声调 / 自然度 / 预算 / 目标 / 容量 / 其它四条线、负结果总表、附录时间流水。</p></a>
+    <a class="sm" href="directions.html"><div class="n">第六章 · 决策</div><h4>方向</h4>
+      <p>14 条研究线的判决泳道（谁赢、谁关线、谁没跑）、现在在哪、未决项、机会地图。</p></a>
+    <a class="sm" href="reference.html"><div class="n">第七章 · 对照</div><h4>参考</h4>
+      <p>26 个术语（先人话再技术名）、每个数字指向哪个文件、站点维护约定。</p></a>
+    <a class="sm" href="experiments.html#log"><div class="n">附录</div><h4>实验日志</h4>
+      <p>按轮次的时间流水（第 13→17 轮 + 夜链时间线），保留原锚点，供追溯"当时怎么判的"。</p></a>
   </div>
 </section>
 
@@ -125,18 +95,18 @@
   <div class="kicker">快捷入口</div>
   <h2>常被问到的六个点，直接跳过去</h2>
   <div class="quick">
+    <a class="qlink" href="experiments.html#forest"><b>森林图</b>：所有实验臂的 Δ UTMOS 与 CI，一眼看谁赢了</a>
+    <a class="qlink" href="directions.html#lanes"><b>判决泳道</b>：14 条线，红绿灰一眼看完</a>
+    <a class="qlink" href="results.html#caliber3"><b>三口径图</b>：为什么"判错率降了多少"要写口径</a>
     <a class="qlink" href="pipeline.html#ladder"><b>帧阶梯</b>：600 / 300 采样、S = 600·F、F0 = 2·Σdur</a>
-    <a class="qlink" href="results.html#gates"><b>门禁</b>：G0b–G4 与 G-A~G-D 各管什么</a>
-    <a class="qlink" href="experiments.html#dead"><b>已封死的路</b>：21 条，引用前先看状态标记</a>
-    <a class="qlink" href="results.html#eval"><b>五把尺子</b>：每个仪器的盲区（en CER 是 artifact）</a>
-    <a class="qlink" href="dashboard.html"><b>训练看板</b>：六张联动小图的交互曲线</a>
-    <a class="qlink" href="directions.html#map"><b>机会地图</b>：体积代价 × 可能增益，已证否的灰掉</a>
+    <a class="qlink" href="experiments.html#dead"><b>已封死的路</b>：21 条「不要重做」+ 4 条明确不做</a>
+    <a class="qlink" href="reference.html#glossary"><b>术语表</b>：T4 率 / low_rate / TEI / 口径 / 地板……</a>
   </div>
 </section>
 
-<div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
-数字出处：页内关键数字都带上标（<span class="mono">ROADMAP §4</span> = 仓库根 <span class="mono">ROADMAP.md</span> 的章节；commit 号 = 该事实的落地提交）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-数据快照 2026-11-17 09:00（第十七轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
+  数字出处：页内关键数字都带上标（<span class="mono">ROADMAP §4</span> = 仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。<br>
+  数据快照 2026-11-17 09:30（第十八轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

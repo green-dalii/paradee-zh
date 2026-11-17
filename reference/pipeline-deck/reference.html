@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>参考：术语、数字出处与维护说明 · Paradee-zh 项目讲解</title>
+<title>参考：术语表、数字出处与维护说明 · Paradee-zh 项目讲解</title>
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body data-page="reference.html">
@@ -11,150 +11,203 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html" class="on">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 09:00（第十七轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 09:30（第十八轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第七章 · 参考</div>
-    <h1>参考：术语、数字出处与维护说明</h1>
-    <p class="lead">术语表放在最前面（正文里带虚线的词都能跳到这里）；后面是「每个数字指向哪个文件」的完整索引，以及这个站点自己的结构与维护说明。</p>
-    <div class="toc"><span class="lab">本页</span><a href="#terms">术语表（10 个词）</a><a href="#takeaway">如果只能记住三件事</a></div>
+    <h1>参考：先把词说清楚，再把数字指回文件</h1>
+    <div class="leadconc" style="margin-top:16px"><span class="lab">这一页说人话</span>
+      <p>全站的术语都在<b>下面第一节</b>：每个词先给一句人话，括号里给技术名，精确定义折叠在下面。
+        正文里凡是带虚线下划线的词，都能点到这里。</p>
+      <p class="own">另两节：<a href="#sources">数字出处</a>（每个数字指向仓库里哪个文件）· <a href="#maintain">站点怎么维护</a>。</p>
+    </div>
+    <div class="toc"><span class="lab">本页</span><a href="#glossary">术语表（26 个词，按"你会先撞到哪个"排）</a><a href="#sources">数字出处（按主题分组）</a><a href="#takeaway">如果只能记住三件事</a><a href="#maintain">站点维护</a></div>
   </div>
 
-<section class="sec reveal" id="terms">
-  <div class="kicker">参考</div>
-  <h2>术语表（10 个词）</h2>
-  <p class="lead">正文里所有带虚线的词都能跳到这里。</p>
+<section class="sec reveal" id="glossary">
+  <span id="terms"></span>
+  <div class="kicker">术语表</div>
+  <h2>26 个词：先人话，再技术名</h2>
+  <p class="lead">排序不是字母序，是<b>读页面时会先撞到哪个</b>：先"我们怎么判"，再"用什么量判"，最后"模型与工程"。<br>
+    正文里的虚线下划线词（如 <a class="term-l" href="#g-t4">T4 率</a>）第一次出现时都会带一句解释 + 链到这里。</p>
 
-  <div class="cards c2" style="margin-top:20px">
-    <div class="card" id="term-utmos"><h3>UTMOS</h3><p>一个用英文数据训练的"自然度"打分模型；本项目只用它的<b>相对均值</b>（100 句成对，均值地板 ±0.011）。<sup class="s">caveats §8</sup></p></div>
-    <div class="card" id="term-cer"><h3>CER</h3><p>字错率 = 编辑距离 / 参考字数，中文可懂度的主尺子；教师是 8.66%。<sup class="s">ROADMAP §4</sup></p></div>
-    <div class="card" id="term-dtw"><h3>DTW</h3><p>两条对数梅尔谱的最优对齐距离；<b>只在本栈内可比</b>，跨实现/跨写盘格式不可比。<sup class="s">caveats §3</sup></p></div>
-    <div class="card" id="term-gan"><h3>GAN</h3><p>生成器 vs 判别器的对抗训练；stage2 用它把谱损失"磨"得更像真人（1k→3k：zh +0.0677）。<sup class="s">adversarial-budget §3</sup></p></div>
-    <div class="card" id="term-ladder"><h3>帧阶梯</h3><p>同一条链上的三档时间分辨率：25 ms 时长单位 / 12.5 ms 声码器帧 / 24 kHz 采样。<sup class="s">pipeline-anatomy §2</sup></p></div>
-    <div class="card" id="term-int8"><h3>int8</h3><p>把权重压成 8 位整数，体积约 fp32 的 1/4；交付 8,462,135 B，量化损失已在噪声地板下。<sup class="s">quantization-audit</sup></p></div>
-    <div class="card" id="term-row"><h3>音色行（Row）</h3><p>style 表的一行 = 一个音色；row0 = af_heart(en)、row1 = zf_002(zh)，<b>顺序即契约</b>（写死就串语种）。<sup class="s">AGENTS §2 #7</sup></p></div>
-    <div class="card" id="term-ten"><h3>t_en</h3><p>教师文本端输出的 512 维逐帧特征，也是<b>两半之间唯一的握手接口</b>。<sup class="s">pipeline-anatomy §4</sup></p></div>
-    <div class="card" id="term-rtf"><h3>RTF / 实时倍率</h3><p>合成 1 秒音频要多少秒；门 1T ≥25×（论文锚点）/ 2T ≥40×，实测 33.2× / 53.2×。<sup class="s">ROADMAP §4</sup></p></div>
-    <div class="card" id="term-oov"><h3>OOV</h3><p>词表外符号；混读英文词若 OOV 会被<b>静默丢弃</b>（无声、无警告），所以每个 shard 都要断言 OOV=0。<sup class="s">AGENTS §2 #2</sup></p></div>
+  <div class="gl">
+    <div class="g" id="g-arm"><h4>实验臂（arm）</h4>
+      <div class="say">一次"只改一个变量"的完整对照。</div>
+      <div class="tech">技术名 <b>arm / run</b>。例：同一语料、同样 2000 步，只把三声时长 ×1.43 = 一臂。一臂 = 一次训练 + 一次评测。看板里的"run"同义。</div></div>
+    <div class="g" id="g-prereg"><h4>预注册判据</h4>
+      <div class="say">开跑之前先写死"什么算赢"，跑完不许改。</div>
+      <div class="tech">技术名 <b>preregistration</b>。判据写进脚本文件头（本仓库惯例），判决卡上注明"先写"。改口径必须给原门实测值 + 理由。</div></div>
+    <div class="g" id="g-verdict"><h4>WIN / NOT_WIN / 关线</h4>
+      <div class="say">WIN = 判据全过、可以进交付；NOT_WIN = 至少一条不过、不进交付；关线 = 这条方向不再投预算。</div>
+      <div class="tech"><b>NOT_WIN ≠ 方法错了</b>，只等于"按事先说好的标准没赢"。关线通常是因为"可动空间低于地板/耳朵阈"，而不是"跑砸了"。</div></div>
+    <div class="g" id="g-gate"><h4>四道优化门 G-A～G-D</h4>
+      <div class="say">决定"这个改动值不值得留"的四条尺子。</div>
+      <div class="tech"><b>G-A 体积</b>（交付 ONNX ≤10 MB 硬门 / ≤9 MB 目标）、<b>G-B 不劣</b>（三桶 CER 与 UTMOS 不实质劣化）、<b>G-C 有意义</b>（UTMOS ≥+0.05 或 CER −≥0.3 pp，配对显著）、<b>G-D 性能</b>（实时倍率 1 线程 ≥30× / 2 线程 ≥48×，必须空载测）。另有五道阶段门 G0b / G1 / G2 / G3 / G4，见 <a href="results.html#gates">结果 · 门禁</a>。</div></div>
+    <div class="g" id="g-caliber"><h4>口径</h4>
+      <div class="say">同一条读数"按哪条约定算"。换口径 = 换答案。</div>
+      <div class="tech">技术名 <b>caliber / convention</b>。本项目里口径至少有三个维度：仪器（哪把尺子）、规模（多少句）、约定（窗口从哪帧开始 / 分母是谁）。有争议的数字必须写全这三项。</div></div>
+    <div class="g" id="g-ruler"><h4>尺子</h4>
+      <div class="say">量质量用的仪器本身（含它自己的盲区）。</div>
+      <div class="tech">五把主尺子 = Paraformer 中文 CER / UTMOS22 / CAM++ 说话人相似度 / Whisper 混读 / 声调 F0 判定器；另有 DTW 相对距离。每把都有盲区，引用前先读 <a href="results.html#eval">结果 · 五把尺子</a>。</div></div>
+    <div class="g" id="g-floor"><h4>测量地板</h4>
+      <div class="say">"什么都没改"也能测出来的差。比它小的改善等于没动。</div>
+      <div class="tech">UTMOS 均值 <b>±0.011</b>、单句 σ≈0.036、DTW 底噪 <b>0.12</b>、CER ±0.3 pp / 100 句。地板由"同一模型换一条随机噪声"造出。</div></div>
+    <div class="g" id="g-boot"><h4>配对自举（bootstrap）CI</h4>
+      <div class="say">同一批句子逐句相减，再把差值重抽样一万次，看均值差落在哪个区间。</div>
+      <div class="tech">技术名 <b>paired bootstrap confidence interval</b>。本仓库用 n_boot=10000、seed=0，n=200 句/桶。<b>CI 下界 &gt; 0 才算真的变好</b>；CI 含 0 = 分不出。</div></div>
+    <div class="g" id="g-t4"><h4>T4 率</h4>
+      <div class="say">本该读三声的音节里，有多少被听成了四声。</div>
+      <div class="tech">技术名 <span class="mono">tone3_judged_T4_rate</span>。分母 = 被判为三声的音节数（n≈700/桶），分子 = 其中"起音位置 + 形状"两段式判定落入四声类的个数。现役 v1.1 zh <b>17.90%</b>。它有 <b>band 指标</b>的天生脆弱性，见 <a href="#g-span">span</a>。</div></div>
+    <div class="g" id="g-lowrate"><h4>low_rate</h4>
+      <div class="say">三声的起音掉进"够低"那一档的比例，越高越好。</div>
+      <div class="tech">技术名 <span class="mono">low_rate</span> / 低位率。带门值 0.55。它与 T4 率同源但方向相反：<b>加权 2k 臂的 T4 很好而 low_rate 只 +0.038（门 0.08）</b> —— 这就是"实测更强 ≠ 机理被证实"的来源。</div></div>
+    <div class="g" id="g-tei"><h4>TEI / TEI∞</h4>
+      <div class="say">不看音节边界、只量"跨边界往下沉了多深"的替代尺子。</div>
+      <div class="tech">技术名 <b>trough-extremum index</b>。唯一锚 = 上一音节的 F0 峰点（极值，±2 帧几乎不漂），谷点在其后 14 帧内搜，<span class="mono">TEI = level(谷) − level(峰)</span>，越负 = 沉得越深。<b>TEI∞</b> = 同一指数的半音版、下界打开。它存在的理由：T4 率对边界约定太敏感。</div></div>
+    <div class="g" id="g-span"><h4>span ±1 帧</h4>
+      <div class="say">判定时"这个音节从哪一帧到哪一帧"整体前后挪一帧，看答案会不会变。</div>
+      <div class="tech">技术名 <b>span sensitivity / 边界约定敏感性</b>。40 fps 下 1 帧 = 25 ms。实测 T4 率摆 <b>~30 pp（3 倍门宽）</b>，因为 87% 的汉字边界浊音相连、起音窗起点本身就是约定 ⇒ 判决必须同时报 −1 / 0 / +1 三口径，不一致写 <b>AMBIGUOUS</b>。图见 <a href="results.html#eval">结果 · 三口径区间图</a>。</div></div>
+    <div class="g" id="g-band"><h4>band 指标</h4>
+      <div class="say">把连续量切成"低/中/高"档再数比例的指标。</div>
+      <div class="tech">如 T4 率、low_rate、台阶占比。它们对"窗口/阈值"敏感，且容易被"改时长、改对齐"这类变量污染 ⇒ 任何 band 指标的变化都必须并列<b>音频侧</b>读数（从渲染波形反推 F0 再判一次）才允许说"变差/变好"。</div></div>
+    <div class="g" id="g-theta"><h4>θ*（耳朵阈）</h4>
+      <div class="say">"多小的差别人才听得出来"的那条线。</div>
+      <div class="tech">音高类取 <b>1.22 半音</b>（= 让 8/12 句可听所需的落差，三声实测 p75）；谐波类取 <b>1 dB</b>；时长类取 <b>1 帧</b>。低于阈值的缺陷<b>判不做</b>（花 GPU 学不到因果）。</div></div>
+    <div class="g" id="g-lrtail"><h4>学习率余弦尾巴</h4>
+      <div class="say">学习率在训练末尾已经衰减到 0 的那一段——在这段上"多训练"等于没训。</div>
+      <div class="tech">技术名 <b>cosine schedule tail</b>。全局余弦按"绝对步 / 绝对预算"归一化，<span class="mono">step == --steps</span> 时 lr <b>恰好 0</b>。所以 resume 一个已跑完的 run 再给 <span class="mono">--lr 1e-3</span>，实际只得到 3.4e-5 并继续衰减到 0。修法：<span class="mono">--lr-restart</span> 锚定 resume 步；判点只比"同样退火到 0 的端点"。<b>"平台是调度造成的"这个假说已被 P-R0 否证</b>（真在峰值 lr 上训也只值 +0.0218）。</div></div>
+    <div class="g" id="g-utmos"><h4>UTMOS</h4>
+      <div class="say">一个用英文数据训练的"像不像真人说话"打分器。</div>
+      <div class="tech">本项目只用它的<b>相对均值</b>（200 句配对），且已降级为<b>诊断读数</b>而非门：v1.1 人耳判定更好，而它的 zh 分反而低 −0.1318；前端 16 kHz，听不见 8–11 kHz。</div></div>
+    <div class="g" id="g-cer"><h4>CER</h4>
+      <div class="say">字错率 = 编辑距离 ÷ 参考字数，中文"读得对不对"的主尺子。</div>
+      <div class="tech">必须逐句（整段解码会给出 20.5% 的假 CER）；必须先把参考文本过 <span class="mono">cn2an</span>（否则"2024"给所有系统凭空加 14.3%）；教师 zh 8.66%。<b>它看不见声调</b>（"为4"与"为2"同字），所以不能用来判读音。</div></div>
+    <div class="g" id="g-dtw"><h4>DTW</h4>
+      <div class="say">两条频谱曲线的"最优对齐距离"，越小学得越像教师。</div>
+      <div class="tech">对数梅尔谱动态时间规整。典型量级 1.0 左右，<b>底噪 0.12</b>；mel clamp 与 16-bit 写盘都会改变底噪 ⇒ <b>只在本栈内可比</b>，跨论文/跨实现不可比。</div></div>
+    <div class="g" id="g-stage"><h4>stage1 / GAN（训练两段）</h4>
+      <div class="say">解码器先学"画得像"（谱损失），再学"磨得真"（对抗）。</div>
+      <div class="tech">stage1 = 20,000 步谱损失（mel 0.70→0.57）；stage2/GAN = 3,000 步对抗（dtw_l1 0.5778）。这就是"把两半解耦"里的下半身。见 <a href="pipeline.html">链路</a>。</div></div>
+    <div class="g" id="g-vhead"><h4>vhead / 解码器</h4>
+      <div class="say">把"音素 + 特征"变成 24 kHz 波形的那个头。</div>
+      <div class="tech">学生解码器 3.653M（source-filter 结构），从 Paradee v1.3 的 <span class="mono">decoder.pt</span> <b>热启动</b>（不从零训）。</div></div>
+    <div class="g" id="g-ten"><h4>t_en</h4>
+      <div class="say">两半之间唯一的"交接棒"：教师文本端的 512 维逐帧特征。</div>
+      <div class="tech">文本端输出 → 解码器输入。两半各自对齐教师暴露的 5 个中间量，就是为了把这条交接棒做对。见 <a href="pipeline.html#halves">链路 · 两半</a>。</div></div>
+    <div class="g" id="g-int8"><h4>int8 / fp16 / int4</h4>
+      <div class="say">把权重从浮点压成整数，文件变小但音质可能掉。</div>
+      <div class="tech">交付件 = <b>只量化权重的 int8</b>（8,462,409 B = fp32 的 1/4.11；Snake 参数保 fp32、用 ConvSTFT、保留内部张量名）。int4 全量 zh −0.2467 且运行时无 int4 Conv ⇒ 关；fp16 混精双 FAIL。</div></div>
+    <div class="g" id="g-oov"><h4>OOV</h4>
+      <div class="say">词表里没有的符号。</div>
+      <div class="tech">技术名 <b>out-of-vocabulary</b>。混读中的英文词若 OOV 会被<b>静默丢弃</b>（无声、无警告）⇒ 每个分片都要断言 OOV=0；学生词表锁死 178 槽位（171 符号）。</div></div>
+    <div class="g" id="g-golden"><h4>金句回归</h4>
+      <div class="say">一组固定的刁钻句子，每次导出都跑一遍，防止默默坏掉。</div>
+      <div class="tech">技术名 <b>golden check</b>。<b>34 句</b>（中/英/混读/数字/多音字/儿化/小数·货币·ISO 日期/英文符号）→ G2P 一致性 + 空音频/电平/时长 + 逐音色必须是不同音频。每次导出必跑。</div></div>
+    <div class="g" id="g-hot"><h4>热启动</h4>
+      <div class="say">不从零训，从同架构的上游权重出发继续训。</div>
+      <div class="tech">技术名 <b>warm start</b>。两半分别从 <span class="mono">text_side.pt</span> / <span class="mono">decoder.pt</span> 载入；必须停在"加载后自检通过"这一步（打印 hotstart report）。</div></div>
+    <div class="g" id="g-freeze"><h4>冻结基准</h4>
+      <div class="say">交付物入库时同时落一份"哈希 + 指标快照"，以后不许原地覆盖。</div>
+      <div class="tech"><span class="mono">freeze_baseline.py --freeze --version vX</span>：拒绝覆盖、逐文件 sha256、抽指标快照；<span class="mono">--verify</span> 重算哈希。v1.0 / v1.1 / v1.1.1 各自独立。</div></div>
   </div>
-</section><section class="sec reveal" id="takeaway">
-  <div class="kicker">结尾</div>
-  <h2>如果只能记住三件事</h2>
 
-  <div class="cards c3" style="margin-top:26px">
-    <div class="card">
-      <h3><span class="dot cy"></span>1 · 交付是真的</h3>
-      <div class="big" style="font-size:20px">8.46 MB / 7.885M / 6-of-6</div>
-      <p>v1.0 已交付并冻结：<span class="mono">paradee_int8.onnx</span> 8,462,135 B、7.885M 参数、验收 6/6 PASS、基准哈希已冻结。
-        任何新候选都必须过<b>同一套门、同一批 600 句</b>，不许原地覆盖。<sup class="s">ROADMAP §4/§5</sup></p>
+  <details class="def">
+    <summary>四个量化指标的精确定义（抄自实现，供复核）</summary>
+    <div class="body">
+      <p><b>T4 率</b>：分母 = 判定器认下的三声音节数（v1.1 zh n=704，2k 臂 n=707，满臂 n=706）；分子 = "起音位置 + 形状"两段式判定同时落入四声类的音节数。
+        起音位置用 level（0–4 档），形状用降幅方向；<b>唯一判定口径 = span shift 0</b>，但必须同时报 ±1 帧。</p>
+      <p><b>low_rate</b>：三声音节里起音 level &lt; 2.25（"够低"带）的比例。加权臂 zh 0.4096（2k 臂 0.372、v1.1 未知口径不引用），门 = 每桶 +≥0.08。</p>
+      <p><b>TEI</b>：<span class="mono">TEI = level(谷) − level(峰)</span>，峰 = 上一音节 F0 峰点（唯一锚），谷 = 峰后 14 帧内最小值；判据用<b>两臂差</b>的 CI（绝对值只作趋势）。<b>TEI∞</b> 换算成半音并把下界打开，用于按 v1.1 分层看增益落在哪一档。</p>
+      <p><b>配对 Δ UTMOS</b>：<span class="mono">mean(utmos_b[i] − utmos_a[i])</span>，i 为同一批 200 句/桶；CI 由 10000 次配对自举（seed 0）取 2.5% / 97.5% 分位。</p>
     </div>
-    <div class="card">
-      <h3><span class="dot am"></span>2 · 剩下的差距很窄</h3>
-      <div class="big" style="font-size:20px">zh 差 0.22 · 空间 ≈0.02</div>
-      <p>唯一的可测差距是解码器音色（zh 3.72 vs 教师 3.94）；"零体积"的招（量化 / 读音 / 平坦度 / 静音整形）已全部实测为 null 或负收益；
-        今晚再关三条：E2 判别器改动 <span class="pill close">CLOSE</span>、P2 静音整形 <span class="pill nogo">NO-GO</span>、谐波轴 <span class="pill close">CLOSE</span>（≤1 dB 无可买头寸）；
-        可动空间 <b>≈0.02 &lt; G-C 的 0.05</b>。F0 轮廓线已判 <b>GAP</b>：精确 F0 下 corr 0.74–0.86、RMSE 235–351 音分（chance 只有 0.04–0.17），后处理 10 种变换全不达标 → 只剩"改 F0 目标/掩码重训"（v1.2 量级，v1.1 不做）。<sup class="s">ROADMAP §7.2 / plateau §9 / §16–§19</sup></p>
-    </div>
-    <div class="card">
-      <h3><span class="dot vi"></span>3 · 下一注押"预算"，不是"配方"</h3>
-      <div class="big" style="font-size:20px">+0.001 / +0.043 / +0.053</div>
-      <p>TiTL 的 +0.096 拆开是「配方 +0.001 + stage-1 谱步 +0.043 + GAN3 延长 +0.053」——<b>配方几乎为零</b>。
-        所以下一注是补预算：<b>S1b 谱损失 warm restart 20k（1.85 h）</b>；<b>v1.1（zf_023）已交付</b>（人耳终判更清晰自然；UTMOS zh −0.13 是已知 trade-off），v1.0 同时保留；下一条线是<b>读音 / 声调</b>。<sup class="s">§18</sup></p>
-    </div>
-  </div>
+  </details>
+</section>
 
-  <p class="lead" style="margin-top:30px">讨论优化方向时，建议只问三个问题：<b>① 它动的是目标、容量，还是测量？② 它过不过 G-C 的 0.05（或 −0.3 pp）？
-    ③ 它的依据是同一 600 句的成对实测，还是单句/8 句读数？</b></p>
-
-  <p style="color:var(--ink3);font-size:12.5px;margin-top:40px;line-height:1.7">
-    本页所有数字的出处都在页内标注（<span class="mono">ROADMAP §x</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节；<span class="mono">caveats §x</span> 指
-    <span class="mono">reference/research/measurement-caveats.md</span>；其余同理）。单文件、离线、零外链。<br>
-    数据快照：<span id="footstamp">—</span> · 训练曲线来自训练器 stdout 与 <span class="mono">log.jsonl</span>，已解析内嵌。
-  </p>
-</section><section class="sec reveal" id="sources">
+<section class="sec reveal" id="sources">
   <div class="kicker">数字出处</div>
   <h2>每个数字都能指回一个文件</h2>
-  <p class="lead">页内上标是「文件 §小节」的缩写。下面是文件级索引；<b>质疑任何结论时从这张表往回查</b>。</p>
+  <p class="lead">页内上标是「文件 §小节」的缩写。下表按<b>主题</b>分组（第十八轮重排，原来按时间混排）；<b>质疑任何结论时从这张表往回查</b>。</p>
+
   <table class="tbl">
-    <thead><tr><th style="width:22%">页内标注</th><th style="width:36%">仓库内文件</th><th>用到的内容</th></tr></thead>
+    <thead><tr><th style="width:22%">页内标注</th><th style="width:38%">仓库内文件</th><th>用到的内容</th></tr></thead>
     <tbody>
-      <tr><td><span class="mono">README 首段</span></td><td><span class="mono">README.md</span></td><td>一句话定位、8.46 MB / 7.885M / 端侧实时</td></tr>
-      <tr><td><span class="mono">ROADMAP §0–§8</span></td><td><span class="mono">ROADMAP.md</span></td><td>验收门实测值、决策 D1–D7、四道优化门、第二波估价、实测常数</td></tr>
-      <tr><td><span class="mono">AGENTS §2/§5/§6</span></td><td><span class="mono">AGENTS.md</span></td><td>13 条硬约束、脚本清单、已知坑、门禁工程原则、语速门口径</td></tr>
-      <tr><td><span class="mono">kokoro-zh</span> / <span class="mono">levers p1</span></td><td><span class="mono">reference/research/kokoro-zh.md</span> · <span class="mono">.tmp/bench/levers/README.md</span></td><td>教师架构：81,810,022 参数、plbert 768/12 层/12 头、解码器 53.31M、24 kHz / 80 mel、178 槽位</td></tr>
-      <tr><td><span class="mono">teacher-in-the-loop §1–§2</span></td><td><span class="mono">reference/research/teacher-in-the-loop.md</span></td><td>论文配方与指标：int8 9.17 MB、单线程 24–26×、en 4.37（教师 4.52）、从零重跑 1.94/2.89</td></tr>
-      <tr><td><span class="mono">pipeline-anatomy §1–§10</span></td><td><span class="mono">reference/research/pipeline-anatomy.md</span></td><td>6 段数据流、三档帧率常数、参数预算、接缝、杠杆清单与象限图</td></tr>
-      <tr><td><span class="mono">stage1-plan</span> / <span class="mono">titl-stage1-rerender</span></td><td><span class="mono">reference/research/stage1-target-rerender-plan.md</span> · <span class="mono">…/titl-stage1-rerender.md</span></td><td>目标不可达性（教师自己差 1.24）、片段级口径被否证、整句重渲染池</td></tr>
-      <tr><td><span class="mono">plateau §8/§9</span></td><td><span class="mono">reference/research/plateau-vs-local-minimum.md</span></td><td>lr 调度审计、P-R0 读数（+0.0218 / 400 步饱和）、保留率 96–97%</td></tr>
-      <tr><td><span class="mono">adversarial-budget</span></td><td><span class="mono">reference/research/adversarial-budget.md</span></td><td>GAN 1k→3k 的 +0.0677 / +0.0450、教师 zh 3.9337 / en 4.5233</td></tr>
-      <tr><td><span class="mono">quantization-audit</span></td><td><span class="mono">reference/research/quantization-audit.md</span></td><td>int8 Δ −0.013/+0.002、噪声地板 ±0.011、246/400 时长漂移</td></tr>
-      <tr><td><span class="mono">high-band-deficit</span></td><td><span class="mono">reference/research/high-band-deficit.md</span></td><td>0.3109/0.3107/0.3107、<span class="mono">--flat-weight 8</span> 的 0.1940</td></tr>
-      <tr><td><span class="mono">caveats §1–§9</span></td><td><span class="mono">reference/research/measurement-caveats.md</span></td><td>声调三套口径、DTW 可比性、en CER 仪器 artifact、单句 σ 0.036 / 极差 0.379</td></tr>
-      <tr><td><span class="mono">voice-expansion</span> / <span class="mono">v11-zf023-plan</span></td><td><span class="mono">reference/research/voice-expansion.md</span> · <span class="mono">…/v11-zf023-plan.md</span></td><td>音色 2→3 最小验证（G-B FAIL）、v1.1 换主音色 zf_023 的计划与判据</td></tr>
-      <tr><td><span class="mono">f0-contour-fidelity</span> / <span class="mono">harmonic-band-profile</span></td><td><span class="mono">reference/research/f0-contour-fidelity.md</span> · <span class="mono">…/harmonic-band-profile.md</span></td><td>F0 轮廓缺口与倍频仪器错误、谐波轴终裁</td></tr>
-      <tr><td><span class="mono">v11-run-state</span> / <span class="mono">runtime-contract-audit</span></td><td><span class="mono">reference/research/v11-run-state.md</span> · <span class="mono">…/runtime-contract-audit.md</span></td><td>v1.1 运行状态、运行时六类缺陷与修复</td></tr>
-      <tr><td><span class="mono">baseline/*.json</span></td><td><span class="mono">baseline/v1.0_manifest.json</span> · <span class="mono">baseline/v1.1_manifest.json</span></td><td>两版交付指标（8,462,135 B、7,885,000 参数、G1/G2/G3 读数、RTF）</td></tr>
-      <tr><td><span class="mono">.tmp/logs/*</span>、<span class="mono">log.jsonl</span></td><td><span class="mono">.tmp/logs/m3_train.log</span> 等</td><td>训练看板的曲线（每 50 步一行）与 EVAL 行</td></tr>
-      <tr><td><span class="mono">.tmp/bench/harm/v11m2/</span></td><td><span class="mono">.tmp/bench/harm/v11m2/</span>（<span class="mono">REPAIR_V2_OK</span>）</td><td>A1′ 语料 v2 的起音分数 / low_rate / T4 判错率 / 改动面</td></tr>
-      <tr><td><span class="mono">a1p-probe-2k §1–§10</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span></td><td>探针 2k 全读数：T4 17.90→7.36% / 15.18→9.25%、护栏、音频侧核验、逐上下文、副作用、人耳、边界敏感性、TEI</td></tr>
-      <tr><td><span class="mono">PROBE_VERDICT</span></td><td><span class="mono">.tmp/bench/night/PROBE_VERDICT.json</span></td><td>探针判决 <span class="mono">PROMISING</span>（rel_drop、同尺子基线 zh 0.1790 / cs 0.1518、onset_level p50）</td></tr>
-      <tr><td><span class="mono">judge_sensitivity</span></td><td><span class="mono">.tmp/bench/v2/judge_sensitivity.json</span></td><td>span ±1 帧的 T4 绝对值与起音 level（三口径 = AMBIGUOUS）</td></tr>
-      <tr><td><span class="mono">ear_explain</span> / <span class="mono">tei_inf</span></td><td><span class="mono">.tmp/bench/harm/v11m2/ear_explain.json</span> · <span class="mono">tei_inf.json</span> · <span class="mono">EAR_EXPLAIN.md</span></td><td>句子级 TEI 分层、<span class="mono">TARGETED</span> 判读、可听性预算 1.22 半音、<span class="mono">TEI∞</span> 四分位</td></tr>
-      <tr><td><span class="mono">H1_NO_RERENDER</span></td><td><span class="mono">.tmp/bench/harm/v11m2/H1_NO_RERENDER.md</span></td><td>起音窗 1–2 kHz 对比度 Δ −0.231 / +0.070 dB（判据 ≤1 dB）⇒ 不重渲教师音频</td></tr>
-      <tr><td><span class="mono">REPAIR_V4_OK</span></td><td><span class="mono">.tmp/bench/harm/v11m2/REPAIR_V4_OK</span></td><td>v4 语料五门（薄点 <span class="mono">low_rate</span> 0.5749）、时长自洽版 −16.5% vs 只拉 span −40.7%</td></tr>
-      <tr><td><span class="mono">a1p_focus/PACK.md</span></td><td><span class="mono">out/listen/a1p_focus/</span>（<span class="mono">PACK.md</span> + <span class="mono">expectations.json</span>）</td><td>8 判别句（v1.1 有 2–3 个 T4 类 / B 有 0–1）+ 1 对照 + 2 混读；新预注册判据 ≥6/8</td></tr>
-      <tr><td><span class="mono">night_full_train.log</span></td><td><span class="mono">.tmp/logs/night_full_train.log</span> · <span class="mono">.tmp/bench/night/</span>（<span class="mono">full_arm_v3.sh</span> / <span class="mono">onset_w_probe.sh</span> / <span class="mono">v4_probe.sh</span> / <span class="mono">export_v12_candidate.sh</span>）</td><td>满臂进度（22:25 在 step 6300/8000）与三条排队的预注册判据</td></tr>
-      <tr><td><span class="mono">a1p-probe-2k §13</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span></td><td>满臂 8000 步 <span class="mono">NOT_WIN</span>（T4 5.81% / CER 8.61% / 配对 UTMOS −0.0363）、「2k 是拐点」、三口径与三条限制</td></tr>
-      <tr><td><span class="mono">FULL_ARM_VERDICT</span> / <span class="mono">READOUT</span></td><td><span class="mono">.tmp/bench/night/FULL_ARM_VERDICT.json</span> · <span class="mono">FULL_ARM_READOUT.json</span></td><td>满臂门表、三口径 sensitivity（zh 29.87/5.81/0.73%、cs 27.03/9.36/4.27%）、<span class="mono">low_rate</span> 0.4646/0.5172、起音 p50 2.31</td></tr>
-      <tr><td><span class="mono">full_audio</span></td><td><span class="mono">.tmp/bench/night/full_audio.json</span></td><td>音频侧 T4 与 <span class="mono">low_rate</span>（8k 1.30%/0.901 vs 2k 1.29%/0.904、v1.1 2.28%/0.816）</td></tr>
-      <tr><td><span class="mono">v12-candidate</span></td><td><span class="mono">reference/research/v12-candidate.md</span></td><td>v1.2 形态（v3 语料 + 2k 文本端 + 复用 v1.1 解码器）、产物与 sha256、验收明细、四条限制、基准冻结条件</td></tr>
-      <tr><td><span class="mono">verify_v12b.log</span></td><td><span class="mono">.tmp/logs/verify_v12b.log</span></td><td><span class="mono">ACCEPTANCE: PASS (6/6)</span>、G2P 113/110/109 identical、金句 CER 6.83%、RTF 1T 30.3× / 2T 43.5×</td></tr>
-      <tr><td><span class="mono">hard-case-targeting</span></td><td><span class="mono">reference/research/hard-case-targeting.md</span></td><td>6 条难例定向机制排序、A-θ、<span class="mono">--f0-onset-weight</span> 1.61× 上限（62.3% 帧落窗）、明确不做（推理期/D 1.11×/C 89.2%/B-self）、3 h A-θ vs placebo 组合</td></tr>
-      <tr><td><span class="mono">a1p_budget/PACK.md</span></td><td><span class="mono">out/listen/a1p_budget/</span>（<span class="mono">PACK.md</span> + <span class="mono">index.json</span>）</td><td>2k vs 8k 的 8 句判别包与判据（≥5/8 判 8k ⇒ 按耳朵选 8k；≥5/8 判 2k ⇒ 权衡为真；听不出 ⇒ 选 2k）</td></tr>
-      <tr><td><span class="mono">g3_v12</span></td><td><span class="mono">out/eval/g3_v12/</span> · <span class="mono">.tmp/logs/g3_v12.log</span></td><td>v1.2 候选的 G3 600 句全指标（<b>已出数</b>：CER zh 8.49 / en 14.15 / cs 8.09%、CAM++、DTW 1.0271、配对 UTMOS；见 <span class="mono">v12-candidate.md §6–§7</span>）</td></tr>
-      <tr><td><span class="mono">v12-candidate §8</span></td><td><span class="mono">reference/research/v12-candidate.md</span></td><td>第二候选（<span class="mono">--f0-onset-weight 2 --f0-onset-frames 2</span>，每音节前 25 ms）：四臂对照表、CER/UTMOS 配对 CI、"自己的门没过"的诚实限定、产物路径</td></tr>
-      <tr><td><span class="mono">ONSETW_VERDICT</span></td><td><span class="mono">.tmp/bench/night/ONSETW_VERDICT.json</span></td><td>加权 2k 臂判决：zh/cs T4 0.0579/0.0831、<span class="mono">low_rate</span> 0.4096/0.5110（<b>+0.0376 &lt; 门 0.08 ⇒ NOT_PROMISING</b>）、起音 p50 2.41/2.21、UTMOS −0.015 [−0.033,+0.004]、产物 8,462,409 B</td></tr>
-      <tr><td><span class="mono">verify_onsetw.log</span></td><td><span class="mono">.tmp/logs/verify_onsetw.log</span></td><td><span class="mono">ACCEPTANCE: PASS</span>（6/6）、金句中文 CER <b>6.32%</b>、G2P 113/110/109 identical、RTF 1T 34.3× / 2T 49.8×</td></tr>
-      <tr><td><span class="mono">a1p_onsetw/PACK.md</span></td><td><span class="mono">out/listen/a1p_onsetw/</span>（<span class="mono">PACK.md</span> + <span class="mono">expectations</span>）</td><td>A = v1.1、B = 加权 2k 的 8 句判别包与判据（≥6/8 用 B；≤3/8 回普通 2k；中间按仪器差推荐 B）</td></tr>
-      <tr><td><span class="mono">REPAIR_V5_OK</span> / <span class="mono">k0_v5</span></td><td><span class="mono">.tmp/bench/harm/v11m2/REPAIR_V5_OK</span> · <span class="mono">k0_v5.json</span> · <span class="mono">k0_v5_frontier.json</span></td><td>cs 自然 p90 <b>252.5¢</b>（zh 327.3 / cs p50 126.4）、v5 = zh/en 逐字节同 v3 + 仅 cs 重夹、<span class="mono">low_rate</span> 0.6889 / T4 0.0444、G1 无符号 284.2 超线与"下行 = 252.5"的拒收口径、frontier 全区间最低 280.0¢</td></tr>
-      <tr><td><span class="mono">next-defect-survey</span></td><td><span class="mono">reference/research/next-defect-survey.md</span></td><td>10 条目标侧候选的量级 / 可听性上界 / 成本 / 裁决、耳朵阈 θ* = 1.22 半音、判不做 9 条、推荐 cs 重夹、K1 必须用 TEI∞</td></tr>
-      <tr><td><span class="mono">a1p-probe-2k §15</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span></td><td>v4（三声时长层）NOT_WIN：曲线侧 T4 0.0764 / cs 0.1098 未过门，但<b>音频侧与 2k 打平（1.28% vs 1.29%）、UTMOS +0.0226</b> ⇒ 时长是<b>自然度维度</b>不是声调维度</td></tr>
-      <tr><td><span class="mono">a1p-probe-2k §16</span> / <span class="mono">V5_VERDICT</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span> · <span class="mono">.tmp/bench/night/V5_VERDICT.json</span></td><td>v5（cs 按自然 p90 252.5¢ 重夹）NOT_WIN：cs T4 0.1022、<span class="mono">low_rate</span> 0.4939、起音 2.28、UTMOS −0.0232 [−0.039,−0.008]、TEI 仍不显著；<b>语料侧 clamp 不约束渲染 ⇒ cs 目标侧线关闭</b></td></tr>
-      <tr><td><span class="mono">a1p-probe-2k §17</span> / <span class="mono">V6_VERDICT</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span> · <span class="mono">.tmp/bench/night/V6_VERDICT.json</span> · <span class="mono">.tmp/bench/v2/tonerep_v6_{pair,tone_l0v2,audio}.json</span></td><td>v6（纯时长 ×1.43）<b>WIN</b>：zh 配对 UTMOS <b>+0.0517 [0.0336,0.0699]</b>、cs +0.0226、en +0.001、CER 三桶 CI 全含 0；T4 中性（0.2025）；四门 R1/R2/R3 全过</td></tr>
-      <tr><td><span class="mono">stretch_probe</span> / <span class="mono">stretch_stats</span></td><td><span class="mono">.tmp/bench/harm/stretch_probe.py</span> · <span class="mono">stretch_stats.log</span> · <span class="mono">out/eval/stretch_probe/stretch_summary.json</span></td><td>推理期拉伸不可行：已渲染音频上拉三声 ×1.43 ⇒ ΔUTMOS <b>−0.369</b>；安慰剂 −0.986、等长均匀 −0.097、整句一次拉 −0.284、手法地板 −0.027/−0.042</td></tr>
-      <tr><td><span class="mono">measurement-caveats §9</span></td><td><span class="mono">reference/research/measurement-caveats.md</span></td><td>band 型判据的三种系统性脆弱（±1 帧摆 ~30 pp、台阶必须带符号、改时长必须并列音频侧读数）+ 新规则「先量渲染端，再决定要不要动目标」</td></tr>
-      <tr><td><span class="mono">build_data.py</span> / <span class="mono">data.js</span></td><td><span class="mono">reference/pipeline-deck/tools/build_data.py</span> · <span class="mono">assets/data.js</span></td><td>看板数据的唯一生成器（15 个 run / 1591 点）：日志 → 每 50 步一行解析 → 下采样 ≤1200 点 → 写 <span class="mono">window.DECK_DATA</span>；页脚「数据快照 2026-11-17 09:05」= 生成时刻</td></tr>
-      <tr><td><span class="mono">v7_probe.sh</span> / <span class="mono">v7_train.log</span></td><td><span class="mono">.tmp/bench/night/v7_probe.sh</span> · <span class="mono">.tmp/logs/v7_train.log</span></td><td>v7（v4 语料 + onset 加权）的文件头预注册判据与进度（08:46 起跑、2000 步、≈1.96 s/步 → ≈09:53 训完 / ≈10:25 判决）</td></tr>
-      <tr><td><span class="mono">v4_train.log</span> / <span class="mono">v5_probe.log</span></td><td><span class="mono">.tmp/logs/v4_train.log</span> · <span class="mono">.tmp/logs/v5_probe.log</span></td><td>v4 探针进度（02:03 在 step 750/2000、≈2.5 s/步）与 v5 单臂的排队/K0 前置检查</td></tr>
+      <tr><td colspan="3" style="background:var(--wash);font-weight:700">A · 交付与基准</td></tr>
+      <tr><td><span class="mono">baseline/*_manifest.json</span></td><td><span class="mono">baseline/v1.0_manifest.json</span> · <span class="mono">v1.1_manifest.json</span> · <span class="mono">v1.1.1_manifest.json</span></td><td>三版交付指标：8,462,135 / 8,462,409 B、7,885,000 参数、G1/G2/G3 读数、RTF、<span class="mono">--verify</span> 哈希</td></tr>
+      <tr><td><span class="mono">v12-candidate</span></td><td><span class="mono">reference/research/v12-candidate.md §5–§8</span></td><td>候选形态（v3 语料 + 2k 文本端 + 复用 v1.1 解码器）、fp32 <b>34,779,522 B</b> / int8 8,462,409 B / config 2,502 B、sha256 前 16、验收明细、四条限制、基准冻结条件</td></tr>
+      <tr><td><span class="mono">verify_v12b.log</span> / <span class="mono">verify_onsetw.log</span></td><td><span class="mono">.tmp/logs/verify_{v12b,onsetw}.log</span></td><td><span class="mono">ACCEPTANCE: PASS (6/6)</span>、G2P 113/110/109 identical、金句 CER 6.83% / <b>6.32%</b>、RTF 30.3–31.3× &amp; 34.3× / 43.5–47.2× &amp; 49.8×</td></tr>
+      <tr><td><span class="mono">run-state §0–§4</span></td><td><span class="mono">reference/research/run-state-2026-11-17.md</span></td><td>09:20 全局状态：今晚两条研究线结论、在飞（v7）、等用户两件事（耳朵 / cs CER 取舍）、v1.2 三形态表</td></tr>
+      <tr><td colspan="3" style="background:var(--wash);font-weight:700">B · 实验结果（按研究线）</td></tr>
+      <tr><td><span class="mono">a1p-probe-2k §1–§17</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span></td><td>三声线主记录：探针 2k（T4 17.90→7.36% / cs 15.18→9.25%）、护栏、音频侧核验、逐上下文、副作用、人耳、边界敏感性、TEI、满臂 8k（§13）、加权 2k（§14）、v4（§15）、v5（§16）、v6（§17）</td></tr>
+      <tr><td><span class="mono">{PROBE,ONSETW,FULL_ARM,V4,V5,V6}_VERDICT.json</span></td><td><span class="mono">.tmp/bench/night/</span></td><td>各臂判决与原始读数；V5/V6 带配对 CI、ONSETW 只有 zh CI；<b>v4 的配对 CI 不在 V4_VERDICT.json 里，另存 <span class="mono">.tmp/bench/v2/tonerep_v4_pair.json</span></b>（zh <b>+0.0226 [+0.0037,+0.0419]</b> = 显著为正）⇒ 引用 v4 的自然度必须用这个文件</td></tr>
+      <tr><td><span class="mono">paired_2k.json</span> / <span class="mono">v12_pair.json</span></td><td><span class="mono">.tmp/bench/night/</span></td><td>候选 A 相对 v1.1 的配对 Δ UTMOS 与 CI（zh −0.0142 [−0.0335,+0.0047]、cs −0.0171 [−0.0335,−0.0004]）、CER 配对 CI、逐句 better/worse</td></tr>
+      <tr><td><span class="mono">judge_sensitivity / full_sensitivity</span></td><td><span class="mono">.tmp/bench/v2/judge_sensitivity.json</span> · <span class="mono">.tmp/bench/night/full_sensitivity.json</span></td><td>span −1/0/+1 三口径的 T4 率：v1.1 zh 34.83/17.90/5.39、cs 26.14/15.18/7.84；2k zh 31.32/7.36/0.44、cs 27.05/9.25/4.47；8k zh 29.87/5.81/0.73、cs 27.03/9.36/4.27</td></tr>
+      <tr><td><span class="mono">full_audio / onsetw_audio.json</span></td><td><span class="mono">.tmp/bench/night/</span></td><td>音频侧 T4 与 low_rate：v1.1 2.28%/0.816、8k 1.30%/0.9007、加权 2k <b>0.97%/0.9172</b>、v6 2.24%/0.8291</td></tr>
+      <tr><td><span class="mono">duration-survey</span></td><td><span class="mono">reference/research/duration-survey.md</span>（09:15）</td><td><b>v6 归因更正</b>（pred_dur 差 0.030 帧、T3 发声 7.0→7.0、|ΔF0| 61 音分 ⇒ 不是时长）；边界音节死帧 14.5–19 帧、zh 训练行 19.7% 帧是数字静音；B1 方案与 K0/K0b/K1 判据；9 条 A 类判不做</td></tr>
+      <tr><td><span class="mono">next-defect-survey</span></td><td><span class="mono">reference/research/next-defect-survey.md §1–§3</span></td><td>10 条目标侧候选的量级 / 可听性上界 / 成本 / 裁决、θ* = 1.22 半音、判不做 9 条</td></tr>
+      <tr><td><span class="mono">hard-case-targeting</span></td><td><span class="mono">reference/research/hard-case-targeting.md §1–§4</span></td><td>6 条难例定向机制排序、A-θ（2.85× / 上限 37×）、<span class="mono">--f0-onset-weight</span> 1.61× 上限（62.3% 帧落窗）、明确不做四条</td></tr>
+      <tr><td><span class="mono">REPAIR_V4_OK / REPAIR_V5_OK / k0_v5.json / k0_v5_frontier.json</span></td><td><span class="mono">.tmp/bench/harm/v11m2/</span></td><td>v4 五门（薄点 low_rate 0.5749）、时长线索（span −40.7% vs 自洽 −16.5%）；v5 = zh/en 逐字节同 v3 + 仅 cs 重夹、cs 自然 p90 252.5（zh 327.3 / cs p50 126.4）、low_rate 0.6889 / T4 0.0444、G1 无符号 284.2 超线 vs 下行 252.5、frontier 最低 280.0</td></tr>
+      <tr><td><span class="mono">ear_explain / tei_inf / H1_NO_RERENDER</span></td><td><span class="mono">.tmp/bench/harm/v11m2/</span></td><td>句子级 TEI 分层与 TARGETED 判读、可听性预算 1.22 半音、TEI∞ 四分位（−0.924 / −0.235 / +0.593）；起音窗 1–2 kHz 对比度 Δ −0.231 / +0.070 dB（判据 ≤1 dB）</td></tr>
+      <tr><td><span class="mono">stretch_probe / stretch_stats</span></td><td><span class="mono">.tmp/bench/harm/stretch_probe.py</span> · <span class="mono">stretch_stats.log</span> · <span class="mono">out/eval/stretch_probe/</span></td><td>推理期拉伸：−0.369；安慰剂 −0.986、等长均匀 −0.097、整句一次 −0.284、手法地板 −0.027/−0.042；phase_vocoder 坏 / WSOLA 跳距</td></tr>
+      <tr><td><span class="mono">plateau §8/§9</span></td><td><span class="mono">reference/research/plateau-vs-local-minimum.md</span></td><td>lr 调度审计、P-R0 读数（+0.0218 / 400 步饱和 / 两端 lr=0）、保留率 96–97%</td></tr>
+      <tr><td><span class="mono">int4-capacity-assessment §6–§8</span> · <span class="mono">quantization-audit</span> · <span class="mono">dilation-rf-experiment</span> · <span class="mono">f0-contour-fidelity §8</span></td><td>同名 md（<span class="mono">reference/research/</span>）</td><td>量化精度梯（fp16 +0.0009 → int8 −0.0126 → int4 −0.2467、19× 悬崖、head 占 90%）；D1 zh −0.1306 与三轴指纹；C1 Δcorr −0.0016</td></tr>
+      <tr><td colspan="3" style="background:var(--wash);font-weight:700">C · 仪器与口径</td></tr>
+      <tr><td><span class="mono">caveats §1–§9</span></td><td><span class="mono">reference/research/measurement-caveats.md</span></td><td>声调三套口径、DTW 可比性、en CER 是仪器 artifact、单句 σ 0.036 / 极差 0.379；<b>§9</b> band 判据三种系统性脆弱 + 新规则「先量渲染端」</td></tr>
+      <tr><td><span class="mono">a1p_focus / a1p_onsetw / a1p_budget · PACK.md</span></td><td><span class="mono">out/listen/</span></td><td>试听包与判据：a1p_focus = 8 判别 + 1 对照 + 2 混读（<b>以 expectations.json 为准</b>，PACK 头部"2 句对照"是笔误）；a1p_onsetw = A v1.1 / B 加权 2k，≥6/8；a1p_budget = 2k vs 8k，≥5/8</td></tr>
+      <tr><td><span class="mono">ROADMAP §4/§7.1/§8</span> · <span class="mono">AGENTS §2/§6.2</span></td><td><span class="mono">ROADMAP.md</span> · <span class="mono">AGENTS.md</span></td><td>验收门实测值、四道优化门阈值、实测常数（24,022 行 / 45.46 h / 10.4 GB / s 每步）、13 条硬约束、门禁工程原则</td></tr>
+      <tr><td colspan="3" style="background:var(--wash);font-weight:700">D · 背景与 deck 自身</td></tr>
+      <tr><td><span class="mono">kokoro-zh</span> · <span class="mono">pipeline-anatomy</span> · <span class="mono">teacher-in-the-loop</span></td><td>同名 md</td><td>教师 81,810,022 参数、解码器 53.31M、24 kHz / 80 mel、178 槽位；学生参数预算 4.232 + 3.653M、三档帧率；论文 int8 9.17 MB / en 4.37（教师 4.52）</td></tr>
+      <tr><td><span class="mono">build_data.py / data.js</span></td><td><span class="mono">reference/pipeline-deck/tools/build_data.py</span> · <span class="mono">assets/data.js</span></td><td>看板数据唯一生成器（15 个 run / 1591 点 / 快照 2026-11-17 09:05）：日志 → 每 50 步一行 → 下采样 ≤1200 点 → <span class="mono">window.DECK_DATA</span></td></tr>
+      <tr><td><span class="mono">v7_probe.sh / v7_train.log</span></td><td><span class="mono">.tmp/bench/night/v7_probe.sh</span> · <span class="mono">.tmp/logs/v7_train.log</span> · <span class="mono">.tmp/bench/night/V7_STATUS.txt</span></td><td>v7 预注册四条判据与进度（08:46 起跑、2000 步；18 轮同步时 09:27 在 step 850、≈2.75 s/步 ⇒ 预计 ≈10:20 训完、判决 ≈10:50–11:00）</td></tr>
     </tbody>
   </table>
+  <p class="hintline">口径提醒（全站通用）：<b>UTMOS 单句不可比</b>（均值地板 ±0.011）；<b>DTW 只在本栈内可比</b>；<b>en CER 是仪器 artifact</b>；<b>声调三套数必须一起报</b>；<b>8 句读数只能当体检</b>。</p>
+</section>
+
+<section class="sec reveal" id="takeaway">
+  <div class="kicker">结尾</div>
+  <h2>如果只能记住三件事</h2>
+  <div class="cards c3" style="margin-top:20px">
+    <div class="card"><h3><span class="dot cy"></span>1 · 交付是真的</h3>
+      <div class="big" style="font-size:20px">8.46 MB / 7.885M / 6-of-6</div>
+      <p>三版冻结交付（v1.0 / v1.1 / v1.1.1），v1.1.1 只换读音前端、权重逐字节不变。任何新候选都必须过<b>同一套门、同一批 600 句</b>，不许原地覆盖。
+        数字与验收明细的唯一归属：<a href="results.html#ship">结果 · 交付物</a>。</p></div>
+    <div class="card"><h3><span class="dot am"></span>2 · 剩下的差距很窄，而且已经量完了</h3>
+      <div class="big" style="font-size:20px">zh 差 0.22 · 空间 ≈0.02</div>
+      <p>教师就是天花板：en / cs 保留率 96.6% / 96.8%，zh 94.5%（还剩 +0.22）。"零体积"的招（量化 / 读音 / 平坦度 / 静音整形）已全部实测为 null 或负收益；
+        加预算的可动空间 ≈0.02 &lt; G-C 的 0.05。<b>两条真实正向</b>：三声（T4 17.90→5.79%）与自然度（v6 +0.0517，机制待拆）。
+        决策面只看 <a href="directions.html#lanes">方向 · 判决泳道</a>。</p></div>
+    <div class="card"><h3><span class="dot vi"></span>3 · 结论的硬度取决于记账方式</h3>
+      <div class="big" style="font-size:20px">判据先写 · 口径一起报 · 负结果留档</div>
+      <p>大部分"发现的缺陷"最后都被证明是仪器问题（谐波 / F0 / DTW 三条旧结论都建在坏仪器上）；<b>负结果一条都没删</b>（都在 <a href="experiments.html#dead">实验 · 负结果表</a>）。
+        讨论任何方向时只问三个问题：① 它动的是目标、容量，还是测量？② 它过不过 G-C 的 0.05（或 −0.3 pp）？③ 它的依据是同一批句子的成对实测，还是单句/8 句读数？</p></div>
+  </div>
 </section>
 
 <section class="sec reveal" id="maintain">
   <div class="kicker">维护</div>
   <h2>这个站点怎么维护</h2>
   <div class="cards c2">
-    <div class="card">
-      <h3><span class="dot cy"></span>结构</h3>
-      <p><span class="mono">index.html</span>（总览）+ 7 个主题页 + <span class="mono">assets/</span>（<span class="mono">site.css</span> / <span class="mono">site.js</span> / <span class="mono">data.js</span>）+ <span class="mono">tools/build_data.py</span>（看板数据生成器）。
-         每页顶部是固定导航与「本页目录」，底部是上一页/下一页。<b>全部相对路径</b>，直接 <span class="mono">open index.html</span> 就能用，不需要服务器。</p>
-    </div>
-    <div class="card">
-      <h3><span class="dot am"></span>刷新训练曲线</h3>
-      <p>曲线数据在 <span class="mono">assets/data.js</span>（<span class="mono">window.DECK_DATA</span>）。刷新方法见
-         <span class="mono">README.md</span> 的「刷新看板数据」：解析 <span class="mono">.tmp/logs/*</span> 与 <span class="mono">log.jsonl</span> 后重写该文件。
-         ⚠️ 训练器用 <span class="mono">--tag</span> 写同名日志，页面数据是<b>解析时刻的快照</b>，可能与磁盘上的当前内容不一致。
-         一键重生成：<span class="mono">python3 reference/pipeline-deck/tools/build_data.py</span>（只重写 <span class="mono">data.js</span>；「训练中」只应出现在真正在跑的那个 run 上）。</p>
-    </div>
+    <div class="card"><h3><span class="dot cy"></span>结构（8 页 + 资产）</h3>
+      <p><span class="mono">index</span>（一屏导航 + 在飞）+ 7 个主题页 + <span class="mono">assets/</span>（<span class="mono">site.css</span> / <span class="mono">site.js</span> / <span class="mono">data.js</span>）+ <span class="mono">tools/build_data.py</span>（看板数据生成器）。
+        每页顶部固定导航 + 本页目录，底部上一页/下一页；<b>全部相对路径</b>，<span class="mono">open index.html</span> 就能用，零外链、无需服务器。</p></div>
+    <div class="card"><h3><span class="dot am"></span>每类事实只有一个归属</h3>
+      <p><b>交付数字</b>→<span class="mono">results</span>；<b>决策与未决项</b>→<span class="mono">directions</span>；<b>怎么证明的 + 时间流水</b>→<span class="mono">experiments</span>（流水折叠在文末附录，原锚点保留）；
+        <b>方法与管线</b>→<span class="mono">pipeline</span>；<b>背景与对标</b>→<span class="mono">background</span>；<b>术语与出处</b>→本页。<b>重复写第二遍就是 bug</b>，改成一行结论 + 链接。</p></div>
+    <div class="card"><h3><span class="dot vi"></span>刷新训练曲线</h3>
+      <p>曲线在 <span class="mono">assets/data.js</span>（<span class="mono">window.DECK_DATA</span>）：<span class="mono">python3 reference/pipeline-deck/tools/build_data.py</span>。
+        ⚠️ 训练器用 <span class="mono">--tag</span> 写同名日志，页面数据是<b>解析时刻的快照</b>；「训练中」只应出现在真正在跑的那个 run 上（今天是 v7），一轮结束就把它改成 <span class="mono">done</span>。</p></div>
+    <div class="card"><h3><span class="dot dd"></span>三条写作约定</h3>
+      <p>① 每个关键数字带上标出处；② 有争议的数字必须写口径（仪器 / 规模 / 日期）；③ 未跑完的实验写「进行中 + ETA + 判据」，<b>不写估值</b>；
+        <b>人耳没结论就写没有结论</b>。自检脚本见 <span class="mono">reference/pipeline-deck/HANDOFF.md §4</span>。</p></div>
   </div>
-  <p class="hintline">约定：① 每个关键数字带上标出处；② 有争议的数字必须写口径（仪器 / 规模 / 日期）；③ 未跑完的实验写「进行中 + ETA + 判据」，不写估值。</p>
 </section>
 
   <div class="pager"><a href="directions.html">← 上一页 · <b>方向</b></a><span class="sp"></span></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 09:00（第十七轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 09:30（第十八轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

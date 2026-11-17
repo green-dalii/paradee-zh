@@ -97,6 +97,19 @@ $$('#navstamp,#footstamp').forEach(function(el){ el.textContent=META.built||'—
   el.innerHTML = live
     ? '训练看板里可以看这条 run 的实时曲线：<b>'+(live.short||live.label)+'</b> 已解析到 <b>step '+live.last_step+'</b>（日志最后写入 '+live.updated+'，状态：'+(live.status==='running'?'训练中':'已完成')+'）。'
     : '训练看板里可以看这条 run 的实时曲线。';
+
+/* ---------------- R18：折叠附录里的锚点自动展开 ----------------
+   时间流水搬进 <details> 后，外部链接 #round14 之类要能落到内容上。 */
+(function(){
+  function openHash(){
+    var h=location.hash.slice(1); if(!h) return;
+    var el=document.getElementById(h); if(!el) return;
+    var d=el.closest?el.closest('details'):null;
+    if(d){ d.open=true; setTimeout(function(){ el.scrollIntoView({block:'start'}); },30); }
+  }
+  addEventListener('hashchange',openHash);
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',openHash); else openHash();
+})();
 })();
 
 /* ---------------- dashboard（六张联动小图 · 每指标一行独立缩放） ---------------- */
@@ -455,4 +468,17 @@ addEventListener('resize',function(){
 });
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot);
 else boot();
+
+/* ---------------- R18：折叠附录里的锚点自动展开 ----------------
+   时间流水搬进 <details> 后，外部链接 #round14 之类要能落到内容上。 */
+(function(){
+  function openHash(){
+    var h=location.hash.slice(1); if(!h) return;
+    var el=document.getElementById(h); if(!el) return;
+    var d=el.closest?el.closest('details'):null;
+    if(d){ d.open=true; setTimeout(function(){ el.scrollIntoView({block:'start'}); },30); }
+  }
+  addEventListener('hashchange',openHash);
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',openHash); else openHash();
+})();
 })();

@@ -11,15 +11,21 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html" class="on">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 09:00（第十七轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 09:30（第十八轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第四章 · 结果与门禁</div>
     <h1>结果与门禁：交付了什么、怎么验的</h1>
-    <p class="lead">两版交付物（v1.0 / v1.1）、五道阶段门、四道优化门、五把评测尺子，以及「学生距离教师还差多少」的上界换算。这一页是讨论「要不要投某个方向」的事实底座。</p>
-    <div class="toc"><span class="lab">本页</span><a href="#ship">交付物快照：v1.1 已交付，v1.0 原样保留（两版都冻结）</a><a href="#v11">v1.1 已交付：R5 人耳终判通过（v1.0 原样保留）</a>
-      <a href="#v111">v1.1.1：权重不变、读音前端</a><a href="#gates">门禁体系：五道阶段门 + 四道优化门</a><a href="#eval">五把尺子，五个盲区</a><a href="#ceiling">已知上界：学生已经贴住教师</a></div>
+    <div class="leadconc" style="margin-top:16px"><span class="lab">结论先行 · 这一页只放数字</span>
+      <p><b>三版交付都冻结</b>：v1.0 8,462,135 B / v1.1 8,462,409 B（换主音色）/ v1.1.1 同字节 + 读音前端（默认关）。
+        现役 v1.1 的已知 trade-off 是 <b>UTMOS zh −0.1318</b>（CI [−0.161,−0.103]），交付依据是<b>人耳终判</b>而不是它。
+        学生已贴住教师：保留率 en 96.6% / cs 96.8% / zh 94.5%，zh 还剩 <b>+0.22</b> 天花板。</p>
+      <p class="own">这一页是<b>数字的唯一归属</b>：门禁阈值、四臂表、尺子盲区、上界换算都在这里；
+        「哪条线赢了」看 <a href="directions.html#lanes">方向 · 判决泳道</a>，「怎么证明的」看 <a href="experiments.html">实验与判决</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。</p>
+    </div>
+    <div class="toc"><span class="lab">本页</span><a href="#ship">交付物快照 + 体积/参数怎么分（三版都冻结）</a><a href="#v11">v1.1 的客观面与 R1–R5</a>
+      <a href="#v111">v1.1.1：权重不变、只换读音</a><a href="#gates">门禁：五道阶段门 + 四道优化门</a><a href="#eval">五把尺子、三口径、四臂表</a><a href="#ceiling">已知上界：学生已经贴住教师</a></div>
   </div>
 
 <section class="sec reveal" id="ship">
@@ -50,6 +56,48 @@
       zh 这一支最松，也正是"还有 +0.22 空间"的那一支。<sup class="s">plateau §2 / ROADMAP §7.1</sup></div>
   </div>
 
+
+  <div class="fig" id="budget">
+    <div class="ttl">预算构成：7.885M 参数怎么分、8.46 MB 是怎么来的、离门还有多少</div>
+    <svg viewBox="0 0 1000 268" role="img" aria-label="参数构成与文件体积构成">
+      <g font-size="12">
+        <text x="0" y="22" fill="#1c1b17" font-size="12.5" font-weight="700">① 参数怎么分（7.885M）</text>
+        <text x="430" y="22" fill="#1c1b17" font-size="12.5" font-weight="700">② 文件多大（MB）与两道体积门</text>
+
+        <g class="hot" data-tip="<b>文本端 4.232M</b>（4,232,000）<br>即"上半身"：把文字变成逐帧特征 t_en。<br><span class='k'>pipeline-anatomy §1 · ROADMAP §8</span>">
+          <rect x="0" y="46" width="171.8" height="30" fill="#2f5d80" rx="3"/>
+          <text x="86" y="66" text-anchor="middle" fill="#fffefb" font-size="11.5" font-weight="700">4.232M</text></g>
+        <g class="hot" data-tip="<b>解码器 3.653M</b>（vhead）<br>即"下半身"：把特征变成 24 kHz 波形。<br><span class='k'>pipeline-anatomy §1 · ROADMAP §8</span>">
+          <rect x="171.8" y="46" width="148.3" height="30" fill="#a2742c" rx="3"/>
+          <text x="246" y="66" text-anchor="middle" fill="#fffefb" font-size="11.5" font-weight="700">3.653M</text></g>
+        <g fill="#55524a" font-size="11">
+          <text x="0" y="94">文本端 4.232M（53.7%）</text><text x="171.8" y="94">解码器 3.653M（46.3%）</text>
+          <text x="0" y="112" fill="#8c877b">合计 7.885M ≤ 8M 目标；参数再分配（文本↓解码↑）不改变总量，但那条线没走（见 which）</text>
+        </g>
+
+        <g stroke="#e6e0d2"><line x1="430" y1="60" x2="430" y2="200"/></g>
+        <g class="hot" data-tip="<b>fp32 未量化 34.78 MB</b>（34,779,522 B）<br>这是导出前的大小，交付不用它。<br><span class='k'>v12-candidate.md §5</span>">
+          <rect x="430" y="46" width="520" height="20" fill="#cfc8b8" rx="3"/>
+          <text x="960" y="61" fill="#55524a" font-size="11">fp32 34.78 MB</text></g>
+        <g class="hot" data-tip="<b>硬门 10,000,000 B</b>（= 10 MB，需求上限）；<b>目标档 9,000,000 B</b>。<br>交付 8,462,409 B 用掉硬门的 84.6%、目标档的 94.0%，余量约 1.5 MB。<br><span class='k'>ROADMAP §7.1 G-A</span>">
+          <rect x="430" y="88" width="149.5" height="14" fill="none" stroke="#a34a3a" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <text x="586" y="99" fill="#8f3c2e" font-size="10.5">10 MB 硬门</text></g>
+        <g>
+          <rect x="430" y="112" width="134.6" height="14" fill="none" stroke="#a2742c" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <text x="571" y="123" fill="#7a5a26" font-size="10.5">9 MB 目标档</text></g>
+        <g class="hot" data-tip="<b>int8 交付件 8,462,409 B = 8.46 MB</b>（只量化权重；Snake 参数保 fp32、用 ConvSTFT）<br>比 fp32 小 4.11 倍；量化损失已在地板（Δ UTMOS zh −0.0126 vs 地板 ±0.011）。<br><span class='k'>baseline/v1.1_manifest.json · quantization-audit</span>">
+          <rect x="430" y="136" width="126.5" height="22" fill="#2f5d80" rx="3"/>
+          <text x="562" y="151" fill="#2f5d80" font-size="11.5" font-weight="700">int8 8.46 MB（交付）</text></g>
+        <text x="430" y="188" fill="#8c877b" font-size="11">体积单位 MB = 10⁶ B；条形长度按 B 数等比（fp32 那条超出本图右边界，取同一比例尺）</text>
+        <text x="0" y="240" fill="#8c877b" font-size="11">这张图说人话：<tspan fill="#1c1b17">参数几乎对半分</tspan>（上面变文字、下面变波形），<tspan fill="#1c1b17">体积的 3/4 是被 int8 压缩省掉的</tspan>，</text>
+        <text x="0" y="258" fill="#8c877b" font-size="11">而交付件离 9 MB 目标档只剩 0.54 MB ⇒ <tspan fill="#a34a3a">任何"加宽网络"的提案都先撞在体积门上，不是撞在质量门上</tspan>。</text>
+      </g>
+    </svg>
+    <div class="figcap"><b>为什么这张图值得单独画</b>：它同时回答三件常被混谈的事——① 参数量（7.885M）不是体积（8.46 MB），中间隔着量化；
+      ② "加容量"的代价是<b>体积与 RTF</b>，而实测加宽换不到可测增益（G 80→160：+21.5% FLOP、无收益）；
+      ③ 余量只有 <b>≈0.54 MB</b>（目标档）/<b>≈1.5 MB</b>（硬门）⇒ 容量不是这个项目的约束。
+      <sup class="s">pipeline-anatomy §1 · ROADMAP §7.1/§8 · v12-candidate.md §5 · baseline/v1.1_manifest.json</sup></div>
+  </div>
   <div class="cards c3">
     <div class="card"><h3><span class="dot ok"></span>基准冻结：v1.0 与 v1.1 各自独立</h3>
       <p>禁止原地覆盖；新候选必须在<b>同一批 600 句</b>上对比；换基准要新建版本（<span class="mono">freeze_baseline.py</span> 逐文件 sha256）。
@@ -162,58 +210,12 @@
         而 UTMOS 前端是 <b>16 kHz</b>，听不见 zf_023 差异最大的 <b>8–11 kHz</b>。</p></div>
   </div>
 
-  <h3 style="font-size:17px;margin:36px 0 2px">下一条线：读音与声调（用户听测发现，两类问题别混）</h3>
-  <p class="hintline" style="margin:6px 0 0">用户点名两句，要"以点带面"。核查后是<b>两条不同的线</b>——一条在前端，一条在声学实现。</p>
-  <div class="cards c2" style="margin-top:12px">
-    <div class="card" style="border-color:var(--blue)">
-      <h3><span class="dot cy"></span>①「为」= 前端 G2P 错（多音字消歧）</h3>
-      <p><span class="mono">zh_001</span>「…偶有<b>为</b>译为《圣荷西水星报》」：两版都读成<b>四声</b>（应 wéi / 二声）。
-        运行时音素串实测是 <span class="mono">ㄨ4ㄧ4/为4</span>（wei4）——pypinyin 在「译为」这个构词上选错。
-        <b>改前端即可，不需要重训</b>（模型在别的上下文见过 wei2）。</p></div>
-    <div class="card" style="border-color:var(--plum);background:var(--plum-soft)">
-      <h3><span class="dot vi"></span>②「感」= 声学实现错（声调实现）</h3>
-      <p><span class="mono">zh_002</span>「<b>感</b>情表达丰富…」：两版都读成<b>四声</b>（应 gǎn / 三声）。G2P 给的符号<b>是对的</b>
-        （<span class="mono">ㄍㄢ3</span> = gan3），问题在<b>三声的实现</b>（三声在非三声前应实现为<b>半三声 21</b>，降成 <b>51</b> 就被听成四声）。
-        <b>新证据</b>：三方一致判为 <span class="mono">T1_high_flat</span>（高起下行），<b>教师也这样</b> → 属<b>继承</b>，
-        归到 §26 的 <b>A 声调实现线</b>（与 F0 轮廓 GAP 同源）。</p></div>
-  </div>
+  <p class="hintline" style="margin-top:30px">另外两条线只在这里留一行（细节归各自唯一归属）：<b>读音</b>——前端 B1 已随 v1.1.1 发布，
+    表面读音准确率 <b>76.89% → 95.15%</b>，权重逐字节不变，<b>不含声调修正</b>（→ <a href="experiments.html#q-side">实验 · 读音</a>）；
+    <b>声调</b>——三声判错率 T4 从 17.90% 降到 5.79%（音频侧 2.28% → 0.97%），人耳仍无结论（→ <a href="experiments.html#q-tone">实验 · 声调线</a>、<a href="directions.html#defects">方向 · 改目标</a>）。</p>
 
-  <div class="cards" style="grid-template-columns:1fr;margin-top:14px">
-    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
-      <h3><span class="dot rd"></span>KPI 缺口：我们<b>没有声调级的尺子</b></h3>
-      <p>现有主尺子是 <b>CER</b>——它只比汉字，<b>结构上看不见错调</b>（「为4」和「为2」在 CER 眼里是一个字）。
-        这正是<b>过往 R8 被误关</b>的原因：用 CER 判读音，判的其实是"字对不对"，不是"调对不对"。
-        新线必须换 KPI：<b>声调 / 词级准确率</b>，否则再跑一遍还是会得出"没有收益"。</p></div>
-  </div>
-
-  <div class="cards c2" style="margin-top:14px">
-    <div class="card"><h3><span class="dot ok"></span>路线 A · 前端（零体积）</h3>
-      <p>pypinyin <b>用户词组词典 + 规则</b>，修多音字（<span class="mono">为</span> / <span class="mono">了</span> / <span class="mono">着</span> 一类构词歧义）。
-        <b>KPI 必须是声调 / 词级准确率</b>（不是 CER）；零体积、零 RTF、零重训。路线与判据见 §26-B。</p></div>
-    <div class="card"><h3><span class="dot ok"></span>路线 B · 声学（零体积零重训）</h3>
-      <p>用 G2P 的<b>声调标签</b>做<b>推理期声调感知 F0 修正</b>：模板从语料统计（三声在非三声前 → 半三声 21），推理时按标签整形。
-        判据 = <span class="mono">tone_check</span> <b>decisive</b> + <b>20 对 ABX</b>。★ 已排进 §26-A（最高优先）。</p></div>
-  </div>
-
-  <h3 style="font-size:17px;margin:36px 0 2px">链路、产物与工具修正（本轮全部实证）</h3>
-  <div class="cards c2" style="margin-top:10px">
-    <div class="card" style="border-color:var(--olive);background:#f3f7f2">
-      <h3><span class="dot ok"></span>交付已上位（v1.1）</h3>
-      <p>int8 <b>8,462,409 B</b> → <span class="mono">models/paradee_zh_en_v1.1/</span>；<span class="mono">freeze_baseline.py --freeze</span> 生成
-        <span class="mono">baseline/v1.1_manifest.json</span>（<span class="mono">--verify</span> PASS，8 文件哈希一致）；v1.0 目录与基准<b>原样保留</b>。</p></div>
-    <div class="card"><h3><span class="dot am"></span><span class="mono">--f0-loss</span> 的 bug 已修</h3>
-      <p>它曾"<b>只解析、不接线</b>"（传了也不生效）。现在启动打印 <span class="mono">F0_OBJECTIVE</span>，并用<b>探针 grep 断言</b>锁死参数真的生效。</p></div>
-    <div class="card" style="border-color:var(--ochre);background:var(--ochre-soft)">
-      <h3><span class="dot am"></span>守卫生效：G0b 抓到「静默训错行」</h3>
-      <p>01:46 <span class="mono">G0b(zh) FAIL: voice row mismatch</span>：<span class="mono">data/teacher/zh_zf_023</span> 残留 6 个 <span class="mono">voice=2</span> 旧分片，
-        而归并是追加式（30 片里 6 片 row=2）。修：旧目录改名移开 → 按行内 voice 重拆 <b>24 / 8 片</b> → 三桶全过。
-        代价 1 分钟，避免"拿 2 号音色语料训 1 号音色行"。<sup class="s">§15 操作教训</sup></p></div>
-    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
-      <h3><span class="dot rd"></span>主链已死 → 阶段 5–6 手工接管</h3>
-      <p><span class="mono">run_v11_chain.sh</span> 在 GAN 阶段 <b>ABORT</b>（证据语料放在 <span class="mono">data/teacher/</span> 下被训练数据 glob 命中 → <span class="mono">must be named &lt;bucket&gt;_&lt;voice&gt;</span>）。
-        接管脚本 <span class="mono">.tmp/bench/v2/run_g3_v11.sh</span> 已跑完：审计 → <span class="mono">make_eval_set</span> 200/桶（P-F0-a）→ <b>600 npz</b> → <span class="mono">eval_report --gate G3</span>。
-        离线预检 <b>PASS 11 / RISK 8 / FAIL 5</b>，已修 5 处"把崩溃 / 半成品读成成功"的缺陷。</p></div>
-  </div>
+  <p class="hintline" style="margin-top:30px">交付链上的四件事（v1.1 上位、<span class="mono">--f0-loss</span> 接线 bug 已修、G0b 抓到"静默训错行"、主链 ABORT 后 G3 手工接管）
+    属于"怎么走到这里"的叙事，读数与时间线统一归 <a href="experiments.html#log">实验 · 附录日志</a>，本页不再重写。</p>
 
   <p class="hintline">⚠️ 两个交付版本都冻结：v1.0 与 v1.1 都不许原地覆盖；下一个候选必须<b>新起 v1.2 基准</b>，并与两版在同一批 600 句上对比。</p>
 
@@ -388,12 +390,58 @@
       <p>换尺子必须<b>先写后测</b>：预注册判据写在跑之前，判据不得事后修改。门还必须能区分"通过"和"没测"（缺数据判 FAIL，不能 skipped）。<sup class="s">AGENTS §6.2</sup></p></div>
   </div>
 
+
+  <div class="fig" id="caliber3">
+    <div class="ttl">同一把尺子、同一批句子：把判定窗口整体挪 ±1 帧，三声判错率就换个答案</div>
+    <svg viewBox="0 0 1000 360" role="img" aria-label="三口径下的 T4 率区间条">
+      <g font-size="12">
+        <text x="180" y="24" fill="#1c1b17" font-size="12.5" font-weight="700">横轴 = 三声判错率 T4 率（%）；条 = 从 +1 帧约定到 −1 帧约定的区间；圆点 = 判决口径（0 帧）</text>
+        <g fill="#1c1b17" font-size="11.5">
+          <text x="172" y="104" text-anchor="end">v1.1 · zh</text>
+          <text x="172" y="140" text-anchor="end">候选 A 普通 2k · zh</text>
+          <text x="172" y="176" text-anchor="end">满臂 8k · zh</text>
+          <text x="172" y="212" text-anchor="end">v1.1 · cs</text>
+          <text x="172" y="248" text-anchor="end">候选 A 普通 2k · cs</text>
+          <text x="172" y="284" text-anchor="end">满臂 8k · cs</text>
+        </g>
+        <g class="hot" data-tip="<b>v1.1 · zh</b><br>−1 帧 <b>34.83%</b> / 0 帧 <b>17.90%</b> / +1 帧 <b>5.39%</b><br>摆幅 <b>29.4 pp</b>。<span class='k'>judge_sensitivity.json</span>">
+          <line x1="279.7" y1="100" x2="824.4" y2="100" stroke="#9db4c6" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="511.2" cy="100" r="6" fill="#2f5d80"/></g>
+        <g class="hot" data-tip="<b>候选 A（普通 2k）· zh</b><br>−1 帧 31.32% / 0 帧 <b>7.36%</b> / +1 帧 0.44%<br>摆幅 <b>30.9 pp</b>（= 3 倍门宽）<span class='k'>judge_sensitivity.json</span>">
+          <line x1="188.1" y1="136" x2="759.4" y2="136" stroke="#9db4c6" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="316.2" cy="136" r="6" fill="#2f5d80"/></g>
+        <g class="hot" data-tip="<b>满臂 8k · zh</b><br>−1 帧 29.87% / 0 帧 <b>5.81%</b> / +1 帧 0.73%<br>摆幅 29.1 pp<span class='k'>full_sensitivity.json</span>">
+          <line x1="193.5" y1="172" x2="732.6" y2="172" stroke="#9db4c6" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="287.5" cy="172" r="6" fill="#2f5d80"/></g>
+        <g class="hot" data-tip="<b>v1.1 · cs</b><br>−1 帧 26.14% / 0 帧 <b>15.18%</b> / +1 帧 7.84%<br>摆幅 18.3 pp<span class='k'>judge_sensitivity.json</span>">
+          <line x1="325.1" y1="208" x2="663.6" y2="208" stroke="#e0c6c0" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="460.8" cy="208" r="6" fill="#a34a3a"/></g>
+        <g class="hot" data-tip="<b>候选 A（普通 2k）· cs</b><br>−1 帧 27.05% / 0 帧 <b>9.25%</b> / +1 帧 4.47%<br>⚠️ −1 帧约定下 <b>27.05% &gt; v1.1 的 26.14%</b> ⇒ cs 的收益不跨口径稳健。<span class='k'>judge_sensitivity.json</span>">
+          <line x1="262.7" y1="244" x2="680.4" y2="244" stroke="#e0c6c0" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="351.1" cy="244" r="6" fill="#a34a3a"/></g>
+        <g class="hot" data-tip="<b>满臂 8k · cs</b><br>−1 帧 27.03% / 0 帧 <b>9.36%</b> / +1 帧 4.27%<br>同样在 −1 帧约定下反向。<span class='k'>full_sensitivity.json</span>">
+          <line x1="259.0" y1="280" x2="680.1" y2="280" stroke="#e0c6c0" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="353.2" cy="280" r="6" fill="#a34a3a"/></g>
+        <line x1="180" y1="308" x2="920" y2="308" stroke="#cfc8b8"/>
+        <g fill="#8c877b" font-size="10.5">
+          <text x="180" y="326" text-anchor="middle">0</text><text x="365" y="326" text-anchor="middle">10</text><text x="550" y="326" text-anchor="middle">20</text>
+          <text x="735" y="326" text-anchor="middle">30</text><text x="920" y="326" text-anchor="middle">40</text>
+        </g>
+        <text x="180" y="348" fill="#8c877b" font-size="11">圆点 = 判决使用的 0 帧约定；条的两端 = 把判定窗口整体挪 −1 / +1 帧后的读数（40 fps 下 1 帧 = 25 ms）。</text>
+      </g>
+    </svg>
+    <div class="figcap"><b>这张图说人话</b>：同一个模型、同一批句子、同一套代码，只是"音节从哪一帧开始算"往前或往后挪 25 毫秒，
+      <b>判错率就能差 30 个百分点</b>——比任何一次改进的幅度都大。所以：① 任何"T4 降了多少"都必须写明口径；
+      ② 判决必须同时报三口径，不一致写 <b>AMBIGUOUS</b>；③ 不能拿不同口径的数互相比较（<b>cs 在两臂上都出现"−1 帧时反向"</b>，
+      说明 cs 的收益不跨口径稳健）。技术上不是尺子坏了，而是<b>语言事实</b>：87% 的汉字边界浊音相连，修复的落差恰好落在边界上。
+      <sup class="s">.tmp/bench/v2/judge_sensitivity.json · .tmp/bench/night/full_sensitivity.json · caveats §9</sup></div>
+  </div>
   <div class="fig">
     <div class="ttl">同一批 600 句、同一个判决器上的四臂：候选 A（普通 2k）与候选 B（onset 加权 2k）都在 v1.1 之上</div>
     <table class="tbl" style="margin:4px 0 0">
       <thead><tr><th style="width:20%">指标</th><th>v1.1（现役）</th><th>候选 A：普通 2k</th><th>8000 步满臂（已否）</th><th>候选 B：加权 2k</th></tr></thead>
       <tbody>
-        <tr><td><b>zh T4 率</b></td><td>17.90%</td><td>7.36%</td><td>5.81%</td><td><b>5.79%</b></td></tr>
+        <tr><td><b>zh <a class="term-l" href="reference.html#g-t4">T4 率</a></b></td><td>17.90%</td><td>7.36%</td><td>5.81%</td><td><b>5.79%</b></td></tr>
         <tr><td><b>cs T4 率</b></td><td>15.18%</td><td>9.25%</td><td>9.36%</td><td><b>8.31%</b></td></tr>
         <tr><td><b>zh 配对 UTMOS</b></td><td>0（基准）</td><td>−0.0142（CI 含 0）</td><td><b>−0.0363（显著 ❌）</b></td><td><b>−0.0150（CI 含 0）</b></td></tr>
         <tr><td>CER zh / cs / en</td><td>8.67 / 7.60 / 14.17%</td><td>8.49 / 8.09 / 14.15%</td><td>8.61 / 8.26 / 13.90%</td><td><b>8.44 / 7.92</b> / 14.58%</td></tr>
@@ -452,7 +500,7 @@
   <div class="pager"><a href="dashboard.html">← 上一页 · <b>训练看板</b></a><span class="sp"></span><a href="experiments.html">下一页 · <b>实验与判决</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 09:00（第十七轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 09:30（第十八轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
