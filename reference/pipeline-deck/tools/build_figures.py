@@ -52,6 +52,7 @@ v4 = load(os.path.join(B, "v2/tonerep_v4_pair.json"), {}).get("buckets", {})
 ons = load(os.path.join(B, "night/ONSETW_VERDICT.json"), {}).get("measured", {}).get("utmos_paired_vs_v11", {})
 p2k = load(os.path.join(B, "night/paired_2k.json"), {}).get("buckets", {})
 v5 = load(os.path.join(B, "night/V5_VERDICT.json"), {}).get("utmos_paired_vs_v11", {})
+v7 = load(os.path.join(B, "night/V7_VERDICT.json"), {}).get("utmos_paired_vs_v11", {})
 fa = load(os.path.join(B, "night/FULL_ARM_VERDICT.json"), {}).get("utmos_delta", {})
 
 # 8k arm: no CI in the json; both CIs are the paired-bootstrap read-out recorded in
@@ -67,6 +68,8 @@ def with_doc_ci(d, bucket):
 
 
 ARMS = [
+    ("v7 叠加 2k", {"zh": pair("zh", v7), "cs": pair("cs", v7)},
+     "V7_VERDICT.json · utmos_paired_vs_v11"),
     ("v6 纯时长", {"zh": pair("zh", v6r), "cs": pair("cs", v6r)},
      "V6_VERDICT.json · rulers.UTMOS_paired_vs_v11"),
     ("v4 F0+时长", {"zh": pair("zh", v4), "cs": pair("cs", v4)},
