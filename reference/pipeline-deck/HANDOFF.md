@@ -1,4 +1,4 @@
-# HANDOFF — pipeline-deck 同步（第十四 / 十五 / 十六 / 十七轮）
+# HANDOFF — pipeline-deck 同步（第十四 ~ 十七轮 + 看板数据重生成）
 
 > 给接手 agent：本文件只记「deck 同步」这件事的已交付状态、口径与下一步。**只改 `reference/pipeline-deck/`，不 commit。**
 
@@ -8,6 +8,7 @@
 - **第十五轮（快照 2026-11-17 00:45）**：`experiments.html` 新增 `#round15`（5 卡：满臂 NOT_WIN / 2k 是拐点不再加预算 / v1.2 候选过验收 6/6 / G3+两条探针在飞 / 难例定向 A-θ）；`#round14` 的在飞卡改为「当时的在飞 · 已判决」并指向 §15；`index.html` 在飞卡、`directions.html` ③ 卡、`reference.html` +9 行出处；8 页页脚统一 00:45（第十五轮）。
 - **第十六轮（快照 2026-11-17 02:10）**：`experiments.html` 新增 `#round16`（**7 卡**：第二候选 onset 加权 2k 过验收 6/6 + 四臂表 / 诚实限定（主判据 `low_rate` +0.038 未过 ⇒「实测更强不是机理被证实」，并写取法）/ v5 cs 重夹语料过 K0 / G1 口径改判（原门 284.2 超线、下行 252.5、上行结构性不可消除）/ 真门在渲染端 / 在飞（v4 750/2000、v5 排队、等耳朵）/ 这一轮的账）；`#round15` 的在飞卡改为「当时的在飞 · 已回填 §16」；`results.html#eval` 新增「四臂同口径」fig（v1.1 / 普通 2k / 8000 / 加权 2k）；`index.html` 在飞卡 → **「两个候选都过验收 + v4/v5 在飞 + 等耳朵」**、现在到哪卡、sitemap 附录 → `#round16`；`directions.html` 新增 `#defects`（10 条候选表 + 判不做 9 条 + 下一个 = cs 重夹，耳机阈 θ*=1.22 半音）+ ③ 卡改写；`reference.html` +8 行出处并把 `g3_v12` 改为已出数；8 页页脚统一 02:10（第十六轮）。
 - **第十七轮（快照 2026-11-17 09:00）**：`experiments.html` 新增 `#round17`（**6 卡**：v6 纯时长 WIN（zh UTMOS **+0.0517 [0.0336,0.0699]**、cs +0.0226、CER 全含 0、T4 中性 0.2025 vs 0.1959 / v5 NOT_WIN + cs 目标侧关线（T4 0.1022、`low_rate` 0.4939、UTMOS −0.0232）+ 方法论「先量渲染端」 / 推理期拉伸不可行（−0.369，安慰剂 −0.986、整句一次拉 −0.284、地板 −0.027~−0.042 + WSOLA/phase_vocoder 坑）/ 两条正交轴 + v7 在飞（08:46 起跑 → ≈09:53 训完 / ≈10:25 判决，四条预注册）/ 候选策略（三个形态先都留着，人耳未判）/ 这一轮的账）；`#round16` 在飞卡 →「已回填 §17」；`results.html#eval` 新增「两条正交的轴」fig；`index.html` 在飞卡 → **「v6 已 WIN（自然度），v7 在飞；v1.2 等 v7 + 人耳」** + 现在到哪 + sitemap → `#round17`；`directions.html` ③ 卡改写、`#defects` 的 cs 卡改判 NOT_WIN/关线并追加「自然度轴 v6 WIN」与「等 v7 + 耳朵」两卡、标题/lead/表②裁决同步；`reference.html` +6 行出处；8 页页脚统一 09:00（第十七轮）。
+- **第二轮补（2026-11-17 09:05，看板数据重生成）**：`assets/data.js` 从 **2026-11-15 14:06 的旧快照（7 个 run，含一条永远显示"训练中"的 `v3` 音色试水）** 重生成为 **2026-11-17 09:05 / 15 个 run / 1591 点**：v1.0 链、v1.1 链（文本端 8k + stage1 20k + GAN 3k）、夜链各臂（满臂 8k、A′ 2k、加权 2k、v4、v5、v6）与**唯一在飞的 v7**。新增 **`tools/build_data.py`**（唯一生成器，RUNS 表在文件头，保留 `m3/stage1/stage2/pr0` 四个 id 给页面底部小图）；`assets/site.js` 默认选中**仍是 stage2（v1.1 GAN）**——它是唯一把六张图都填满的 run；在飞的 v7 只通过 runbar chip「v7 叠加（训练中）」打开（首屏若默认 v7，4 张图会显示"无此指标"），`#v3note` 改成通用在飞提示；`assets/site.css` 给 `#runbar` 加 flex-wrap（15 个 chip 不再溢出）；`dashboard.html` 页首/页脚快照、状态提醒、mini② 的 adv/d 区间同步；`README.md` 的「训练看板 / 刷新看板数据」两节重写（旧 heredoc 写的还是 `index.html` 的内联 `<script id="runs-data">`，早就失效）。
 - 顺带修一处既有坏锚点：`dashboard.html` 的 `#v11` → `results.html#v11`（round13 起就断）。
 
 ## 2. 口径与纪律（照抄，别自行改）
@@ -55,7 +56,7 @@ grep -n "http" *.html   # 必须为空
 
 ## 5. 已知风险
 
-- `dashboard.html` 的曲线数据 `assets/data.js` 快照仍是 2026-11-15 14:06（**未重生成**），页首/页脚已注明，别把它当当前状态。
+- `dashboard.html` 的曲线数据 `assets/data.js` 现在是 **2026-11-17 09:05**（`tools/build_data.py` 生成，15 个 run / 1591 点），但它是**快照**：v7 在跑，重跑生成器才会前进。改臂时**只改 `tools/build_data.py` 的 RUNS 表**，别手改 data.js。
 - ETA 只能当"预计"：满臂 8k 的 ETA 曾是线性外推、实际判 NOT_WIN；v4 的 03:00/03:15 同样是线性外推（02:03 在 750/2000、≈2.5 s/步）。
 - 判决仪器对 span ±1 帧敏感 ~30 pp：任何"T4 降了多少"都要同尺子同口径配对，别跨口径引用。
 - `a1p_focus` 包内实测 11 句（8 判别 + 1 对照 + 2 混读），PACK.md 头部文字写"2 句对照"是笔误；以 `expectations.json` 为准。

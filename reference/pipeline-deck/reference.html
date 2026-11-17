@@ -124,6 +124,7 @@
       <tr><td><span class="mono">a1p-probe-2k §17</span> / <span class="mono">V6_VERDICT</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span> · <span class="mono">.tmp/bench/night/V6_VERDICT.json</span> · <span class="mono">.tmp/bench/v2/tonerep_v6_{pair,tone_l0v2,audio}.json</span></td><td>v6（纯时长 ×1.43）<b>WIN</b>：zh 配对 UTMOS <b>+0.0517 [0.0336,0.0699]</b>、cs +0.0226、en +0.001、CER 三桶 CI 全含 0；T4 中性（0.2025）；四门 R1/R2/R3 全过</td></tr>
       <tr><td><span class="mono">stretch_probe</span> / <span class="mono">stretch_stats</span></td><td><span class="mono">.tmp/bench/harm/stretch_probe.py</span> · <span class="mono">stretch_stats.log</span> · <span class="mono">out/eval/stretch_probe/stretch_summary.json</span></td><td>推理期拉伸不可行：已渲染音频上拉三声 ×1.43 ⇒ ΔUTMOS <b>−0.369</b>；安慰剂 −0.986、等长均匀 −0.097、整句一次拉 −0.284、手法地板 −0.027/−0.042</td></tr>
       <tr><td><span class="mono">measurement-caveats §9</span></td><td><span class="mono">reference/research/measurement-caveats.md</span></td><td>band 型判据的三种系统性脆弱（±1 帧摆 ~30 pp、台阶必须带符号、改时长必须并列音频侧读数）+ 新规则「先量渲染端，再决定要不要动目标」</td></tr>
+      <tr><td><span class="mono">build_data.py</span> / <span class="mono">data.js</span></td><td><span class="mono">reference/pipeline-deck/tools/build_data.py</span> · <span class="mono">assets/data.js</span></td><td>看板数据的唯一生成器（15 个 run / 1591 点）：日志 → 每 50 步一行解析 → 下采样 ≤1200 点 → 写 <span class="mono">window.DECK_DATA</span>；页脚「数据快照 2026-11-17 09:05」= 生成时刻</td></tr>
       <tr><td><span class="mono">v7_probe.sh</span> / <span class="mono">v7_train.log</span></td><td><span class="mono">.tmp/bench/night/v7_probe.sh</span> · <span class="mono">.tmp/logs/v7_train.log</span></td><td>v7（v4 语料 + onset 加权）的文件头预注册判据与进度（08:46 起跑、2000 步、≈1.96 s/步 → ≈09:53 训完 / ≈10:25 判决）</td></tr>
       <tr><td><span class="mono">v4_train.log</span> / <span class="mono">v5_probe.log</span></td><td><span class="mono">.tmp/logs/v4_train.log</span> · <span class="mono">.tmp/logs/v5_probe.log</span></td><td>v4 探针进度（02:03 在 step 750/2000、≈2.5 s/步）与 v5 单臂的排队/K0 前置检查</td></tr>
     </tbody>
@@ -136,14 +137,15 @@
   <div class="cards c2">
     <div class="card">
       <h3><span class="dot cy"></span>结构</h3>
-      <p><span class="mono">index.html</span>（总览）+ 7 个主题页 + <span class="mono">assets/</span>（<span class="mono">site.css</span> / <span class="mono">site.js</span> / <span class="mono">data.js</span>）。
+      <p><span class="mono">index.html</span>（总览）+ 7 个主题页 + <span class="mono">assets/</span>（<span class="mono">site.css</span> / <span class="mono">site.js</span> / <span class="mono">data.js</span>）+ <span class="mono">tools/build_data.py</span>（看板数据生成器）。
          每页顶部是固定导航与「本页目录」，底部是上一页/下一页。<b>全部相对路径</b>，直接 <span class="mono">open index.html</span> 就能用，不需要服务器。</p>
     </div>
     <div class="card">
       <h3><span class="dot am"></span>刷新训练曲线</h3>
       <p>曲线数据在 <span class="mono">assets/data.js</span>（<span class="mono">window.DECK_DATA</span>）。刷新方法见
          <span class="mono">README.md</span> 的「刷新看板数据」：解析 <span class="mono">.tmp/logs/*</span> 与 <span class="mono">log.jsonl</span> 后重写该文件。
-         ⚠️ 训练器用 <span class="mono">--tag</span> 写同名日志，页面数据是<b>解析时刻的快照</b>，可能与磁盘上的当前内容不一致。</p>
+         ⚠️ 训练器用 <span class="mono">--tag</span> 写同名日志，页面数据是<b>解析时刻的快照</b>，可能与磁盘上的当前内容不一致。
+         一键重生成：<span class="mono">python3 reference/pipeline-deck/tools/build_data.py</span>（只重写 <span class="mono">data.js</span>；「训练中」只应出现在真正在跑的那个 run 上）。</p>
     </div>
   </div>
   <p class="hintline">约定：① 每个关键数字带上标出处；② 有争议的数字必须写口径（仪器 / 规模 / 日期）；③ 未跑完的实验写「进行中 + ETA + 判据」，不写估值。</p>

@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html" class="on">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">训练看板数据快照 2026-11-15 14:06（assets/data.js，第十七轮未重生成）· 站点快照 2026-11-17 09:00（第十七轮同步）；判决/状态见首页与「实验与判决」</span>
+  <span class="snap">训练看板数据快照 2026-11-17 09:05（assets/data.js，第十七轮重生成 · 15 个 run）· 站点快照 2026-11-17 09:00（第十七轮同步）；判决/状态见首页与「实验与判决」</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -25,7 +25,7 @@
   <div class="kicker">训练看板</div>
   <h2>训练看板：六张联动小图，一张回答一个问题</h2>
   <p class="lead">把十来个指标塞进一张图必然读不清。这里拆成六张<b>联动</b>小图：<b>鼠标停在任意一张图上，所有图会在同一个 step 对齐</b>，
-    并在提示框里给出该 step 的读数。数据来自训练器 stdout（每 50 步一行）与 <span class="mono">log.jsonl</span> 的 EVAL 记录，已解析进本文件——
+    并在提示框里给出该 step 的读数。数据来自训练器 stdout（每 50 步一行）与 <span class="mono">log.jsonl</span> 的 EVAL 记录，已解析进 <span class="mono">assets/data.js</span>（由 <span class="mono">tools/build_data.py</span> 生成）——
     不需要后端、不需要联网。</p>
 
   <div class="dash">
@@ -108,9 +108,12 @@
     </tbody>
   </table>
 
-  <p class="hintline">状态提醒（2026-11-16 14:20）：看板是<b>训练曲线</b>（含 v1.0 链与夜间探针），v1.1 的文本端/stage1 已完成、GAN 在跑，
-    它们的曲线还没有解析进来；v1.1 的进度请看 <a href="results.html#v11">§18 v1.1 进度看板</a>。标着「训练中」的 v3 是早前 +1 音色的文本端试水，
-    快照停在 11-15 14:06，读数不要当成当前状态。</p>
+  <p class="hintline">状态提醒（2026-11-17 09:05 重生成）：看板现在覆盖<b>三条链</b>——v1.0 交付链（M3 / stage1 / stage2）、
+    v1.1 交付链（文本端 8k / stage1 20k / GAN 3k）、以及 2026-11-16→17 的<b>夜链各臂</b>（满臂 8k、A′ 2k、加权 2k、v4、v5、v6，和<b>在飞的 v7</b>）。
+    标「训练中」的<b>只有 v7 叠加实验</b>（≈1.9–2.9 s/步，2000 步，≈10:25 判决），点 runbar 里的「v7 叠加（训练中）」即可看它的实时曲线；
+    首屏默认选中的是 <b>v1.1 GAN</b>——它是唯一把六张图都填满的 run。其余 run 全部完成。
+    快照是<b>生成时刻</b>的解析结果，不会自动刷新——重跑 <span class="mono">python3 tools/build_data.py</span> 即可推进。
+    判决读数不要从曲线读，去 <a href="experiments.html#round17">实验与判决 §17</a>。</p>
 </section><section class="sec reveal" id="read">
   <div class="kicker">读数</div>
   <h2>读数怎么看：四条曲线各自在讲一件事</h2>
@@ -128,7 +131,7 @@
       <h4>② GAN 阶段：adv / d 已经进入平衡</h4>
       <canvas id="mini2" class="mchart"></canvas>
       <div class="mnum" id="m2num"></div>
-      <div class="cap">adv 稳定在 <b>2.0–2.2</b>、d 稳定在 <b>3.86–3.96</b>，loss 不再下降——这正是"对抗阶段已经饱和"的<b>训练侧</b>证据。
+      <div class="cap">adv 稳定在 <b>1.9–2.2</b>、d 稳定在 <b>3.93–4.02</b>，loss 不再下降——这正是"对抗阶段已经饱和"的<b>训练侧</b>证据。
         而 1k→3k 的 zh +0.0677 说明前 2k 步还在真涨。<sup class="s">adversarial-budget §3/§10</sup></div>
     </div>
     <div class="mini">
@@ -152,7 +155,7 @@
   <div class="pager"><a href="pipeline.html">← 上一页 · <b>链路</b></a><span class="sp"></span><a href="results.html">下一页 · <b>结果与门禁</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  训练看板数据快照 2026-11-15 14:06（assets/data.js 未重生成，页面数字以首页/实验页为准） · 站点快照 2026-11-17 09:00（第十七轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  训练看板数据快照 2026-11-17 09:05（<span class="mono">tools/build_data.py</span> 重生成；唯一「训练中」= v7 叠加实验） · 站点快照 2026-11-17 09:00（第十七轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/data.js"></script>

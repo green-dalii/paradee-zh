@@ -89,12 +89,15 @@ addEventListener('beforeprint',function(){
 
 /* ---------------- stamps ---------------- */
 $$('#navstamp,#footstamp').forEach(function(el){ el.textContent=META.built||'—'; });
-if($('#v3note')){
-  var v3=RUNS.filter(function(r){return r.id==='v3';})[0];
-  $('#v3note').innerHTML = v3
-    ? '训练看板里可以看这条 run 的实时曲线：已解析到 <b>step '+v3.last_step+'</b>（日志最后写入 '+v3.updated+'，状态：训练中）。'
+/* 在飞 run 的实时提示：优先 status==="running" 的 run（今天 = v7），
+   没有在飞的就提示最近完成的那个。元素可以是 #livenote 或历史的 #v3note。 */
+(function(){
+  var el=$('#livenote')||$('#v3note'); if(!el)return;
+  var live=RUNS.filter(function(r){return r.status==='running';})[0]||RUNS[RUNS.length-1];
+  el.innerHTML = live
+    ? '训练看板里可以看这条 run 的实时曲线：<b>'+(live.short||live.label)+'</b> 已解析到 <b>step '+live.last_step+'</b>（日志最后写入 '+live.updated+'，状态：'+(live.status==='running'?'训练中':'已完成')+'）。'
     : '训练看板里可以看这条 run 的实时曲线。';
-}
+})();
 
 /* ---------------- dashboard（六张联动小图 · 每指标一行独立缩放） ---------------- */
 var METRICS=[
@@ -116,12 +119,12 @@ var METRICS=[
 var MCOL={}; METRICS.forEach(function(m){ MCOL[m.k]=m; });
 var DASHES=[[],[6,4],[2,3],[10,4]];
 var PANELS=[
-  {id:'spec',rows:['loss','mel','stft'],log:true,hint:'换一个解码器 run 试试（stage1 / stage2 / G1）'},
-  {id:'adv', rows:['adv','fm','d'],hint:'只有 GAN 阶段的 run 有 adv / fm / d（stage2 / G1 / P-R0）'},
+  {id:'spec',rows:['loss','mel','stft'],log:true,hint:'换一个解码器 run 试试（v1.0 stage1 / v1.1 GAN / G1 延长）'},
+  {id:'adv', rows:['adv','fm','d'],hint:'只有 GAN 阶段的 run 有 adv / fm / d（v1.1 GAN / G1 延长 / P-R0）'},
   {id:'reg', rows:['harm','mod','flat'],hint:'harm/mod 在 stage1 与 GAN 阶段都有；flat 只在 flat 探针 run 里'},
-  {id:'lr',  rows:['lr'],expo:true,hint:'只有 P-R0 那条 run 记录了 lr —— 点上面的「P-R0 峰值 lr」'},
-  {id:'text',rows:['dur','f0','n','asr'],hint:'只有文本端 run 有这四项 —— 点上面的「文本端 M3」'},
-  {id:'eval',rows:[],eval:true,hint:'当前 run 没写 EVAL 行'}
+  {id:'lr',  rows:['lr'],expo:true,hint:'lr 只在 v1.1 stage1 / v1.1 GAN / P-R0 里——点上面的「P-R0」看余弦尾巴'},
+  {id:'text',rows:['dur','f0','n','asr'],hint:'只有文本端 run 有这四项 —— 点上面的「v7 叠加（训练中）」或「v1.1 文本端」'},
+  {id:'eval',rows:[],eval:true,hint:'当前 run 没写 EVAL 行（v7 还在跑，2000 步结束才有）'}
 ];
 var D={runs:{},log:false,ev:true};
 var HOV=null;
@@ -330,6 +333,8 @@ if($('#btnOne'))$('#btnOne').addEventListener('click',function(){
 if($('#btnLog'))$('#btnLog').addEventListener('click',function(){ D.log=!D.log; syncChips(); drawAll(); });
 if($('#btnEval'))$('#btnEval').addEventListener('click',function(){ D.ev=!D.ev; syncChips(); drawAll(); });
 (function(){
+  /* 默认选中 stage2（v1.1 GAN）：它是唯一把六张图都填满的 run，首屏不会出现半屏"无此指标"。
+     在飞的 run（如今天的 v7，文本端）只在 runbar 里点开——它的 chip 名字里就写着「训练中」。 */
   var def=RUNS.filter(function(r){return r.id==='stage2';})[0]||RUNS[0];
   if(def) D.runs[def.id]=true;
 })();

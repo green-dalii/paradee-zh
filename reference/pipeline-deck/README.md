@@ -73,7 +73,7 @@ v1.1 换音色链推进到 **阶段 4/5**：语料 ✅（G0b 三门全过）、�
 | 06 | 帧阶梯（全项目的钥匙） | 25 ms 时长单位 / 12.5 ms 声码器帧 / 24 kHz 采样；`S=600·F`、`F0=2·Σdur` | 三档时间尺（SVG） |
 | 07 | 数据流水线 | 句源 → CPU 一遍合成 → 分片 → 归并 → G0b → 训练；24,022 行 / 45.46 h / 10.4 GB | 六段管道图（SVG） |
 | 08 | 训练链时间轴 | 四段训练 + 一次导出 ≈8 h；每段都有实测 s/步 | 时间轴（悬停看实测） |
-| 09 | 训练看板（交互） | **六张联动小图**（每指标一行、各自缩放，悬停共享同一 step）+ 汇总表 + 11 行指标字典；7 个 run / 710 点（v1.1 尚无曲线） | 6 × Canvas 多行小图 |
+| 09 | 训练看板（交互） | **六张联动小图**（每指标一行、各自缩放，悬停共享同一 step）+ 汇总表 + 11 行指标字典；**15 个 run / 1591 点**（v1.0 链 + v1.1 链 + 夜链各臂，含在飞的 v7） | 6 × Canvas 多行小图 |
 | 10 | 读数怎么看 | 四条曲线各自讲一件事（含 lr→0 尾巴的发现） | 4 张 sparkline |
 | 11 | 交付物快照（两版） | **v1.1 已交付** 8,462,409 B / CAM++ 0.9493 / RTF 34.6×·52.5× / UTMOS −0.1318（trade-off）；**v1.0 原样保留** 8,462,135 B / 7.885M / 6-of-6 / 基准冻结（两版各自独立） | v1.0 三桶条形图 + v1.1 四张数字卡 |
 | 12 | 门禁体系 | 五道阶段门 + 四道优化门；G-C 的最小可察觉差是 0.05 | 四个仪表环（悬停看阈值） |
@@ -159,27 +159,37 @@ v1.1 换音色链推进到 **阶段 4/5**：语料 ✅（G0b 三门全过）、�
 
 ## 训练看板：每张图来自哪个日志
 
+看板数据 = `assets/data.js`（`window.DECK_DATA`），由 **`tools/build_data.py`** 从只读日志解析生成。
+当前快照 **2026-11-17 09:05**，15 个 run / 1591 个 step 点（每 run 下采样到 ≤1200 点）。
+
 | run（页面上的名字） | 日志 / 数据源 | 解析到 | 点数 | 键 |
 |---|---|---|---|---|
-| 文本端 M3 | `.tmp/logs/m3_train.log` | step 2050 → 8000 | 120 | loss / dur / f0 / n / asr |
-| stage1 谱损失 | `.tmp/logs/m4_stage1.log` | 50 → 20000 | 400 | loss / mel / stft / harm / mod |
-| stage2 GAN | `.tmp/logs/m4_stage2.log` | 50 → 3000 | 60 | + adv / fm / d |
+| v1.0 文本端 | `.tmp/logs/m3_train.log` | 2050 → 8000 | 120 | loss / dur / f0 / n / asr |
+| v1.0 stage1 | `.tmp/logs/m4_stage1.log` | 50 → 20000 | 400 | loss / mel / stft / harm / mod |
+| v1.1 GAN（stage2） | `.tmp/logs/m4_stage2.log`（**已被 v1.1 的 GAN 覆盖**，行内 `zh_zf_023`） | 50 → 3000 | 60 | + adv / fm / d / lr |
 | G1 延长 3k→6k | `.tmp/logs/g1_gan3.log` + `.tmp/logs/g1_gan3b.log` | 3050 → 6000 | 60 | 同 GAN |
 | flat 探针 | `.tmp/logs/g1_flatb.log` | 3050 → 3400 | 8 | + flat |
 | P-R0 峰值 lr | `.tmp/bench/pr/pr0_train.log` | 6050 → 6800 | 16 | 同 GAN + **lr** |
-| 音色 v3（快照停在 11-15 14:06；已被 v1.1 主线取代） | `.tmp/bench/voice3/train_v3_stdout.log` | 50 → 2300 | 46 | loss / dur / f0 / n / asr |
+| v1.1 文本端 | `.tmp/logs/v11_m3_train.log` | 50 → 8000 | 160 | loss / dur / f0 / n / asr |
+| v1.1 stage1 | `.tmp/logs/v11_m4_stage1.log` | 50 → 20000 | 400 | loss / mel / stft / harm / mod / lr |
+| 满臂 8k（NOT_WIN） | `.tmp/logs/night_full_train.log` | 50 → 8000 | 160 | 文本端五项 |
+| A′ 2k 探针 | `.tmp/logs/tonerep_train.log` | 50 → 2000 | 40 | 文本端五项 |
+| 加权 2k（候选 B） | `.tmp/logs/onset_w_train.log` | 50 → 2000 | 40 | 文本端五项 |
+| v4 时长层（NOT_WIN） | `.tmp/logs/v4_train.log` | 50 → 2000 | 40 | 文本端五项 |
+| v5 cs 重夹（NOT_WIN） | `.tmp/logs/v5_train.log` | 50 → 2000 | 40 | 文本端五项 |
+| v6 纯时长（WIN） | `.tmp/logs/v6_train.log` | 50 → 2000 | 40 | 文本端五项 |
+| **v7 叠加（训练中）** | `.tmp/logs/v7_train.log` | 50 → 进行中 | 随解析时刻 | 文本端五项 |
 
-⚠️ 本页**没有** v1.1 文本端的曲线：快照仍是 11-15 14:06，未重新解析日志（避免占 CPU）；v1.1 的 step/步时/ETA 见 §15 看板。
+⚠️ **训练器用 `--tag` 写同名日志**：`m4_stage2.log` 这条路径已被 v1.1 的 GAN 覆盖（v1.0 那一次只剩页面里的历史读数）。
+每次重生成都会读到"现在的日志"，所以表格里的「解析到」是**快照值**，不是常量。
 
-⚠️ **日志可能已被 v1.1 链覆盖**：训练器用 `--tag` 写同名日志（如 `m4_stage2.log`），
-v1.1 的 GAN 跑起来后同一路径已被新 run 覆盖。页面里的曲线是 **2026-11-15 14:06 的解析快照**（对应 v1.0 交付链与夜间探针），
-和当前磁盘上的日志内容**不一定一致**；重跑下面的刷新脚本会读到"现在的日志"（v1.1 数据会顶进来，标签仍是旧名字）。
-刷新前先确认要的是哪一版。
+⚠️ 页面底部四张小图按 **run id** 取数：`m3`（文本端 loss/dur）、`stage1`（mel/stft）、`stage2`（adv/d）、`pr0`（lr）。
+**改 `tools/build_data.py` 的 RUNS 时不要改这四个 id**，否则小图会空。
 
 EVAL 散点来自同一批日志里的 `EVAL {...}` 行（`step` + `dtw_l1`），以及 `checkpoints/*/log.jsonl`
 （后者是同一批数字的持久化副本）。**EVAL 只有 8 句**，页面上明确写着它只能当"没崩"的体检。
 
-解析规则（与生成脚本一致）：
+解析规则（与 `tools/build_data.py` 一致）：
 
 1. 只认两类行：`step ` 开头（每 50 步一行）与 `EVAL ` 开头。
 2. `step` 行按 token 对解析：白名单键 `loss mel stft adv fm d harm mod flat dur f0 n asr`，特例 `step`（整数）、`lr`（科学计数），`3.18s/step` 这类尾缀丢弃。
@@ -190,81 +200,17 @@ EVAL 散点来自同一批日志里的 `EVAL {...}` 行（`step` + `dtw_l1`）�
 
 ## 刷新看板数据（重新生成）
 
-日志是**只读**的；下面这段只重写 `index.html` 里 `<script id="runs-data">` 的内容，不动其它文件。
+日志**只读**；这条命令只重写 `assets/data.js`，不动任何 HTML：
 
 ```bash
 cd /Users/greener/project/paradee-zh
-python3 - <<'PY'
-import re,json,os,time
-os.chdir('/Users/greener/project/paradee-zh')
-KEYS=('loss','mel','stft','adv','fm','d','harm','mod','flat','dur','f0','n','asr')
-def fnum(t):
-    try: return float(t)
-    except: return None
-def parse(paths):
-    rows=[];evals=[]
-    for p in paths:
-        if not (os.path.exists(p) and os.path.getsize(p)): continue
-        for line in open(p,encoding='utf-8',errors='replace'):
-            if line.startswith('step '):
-                d={};parts=line.split();i=0
-                while i<len(parts):
-                    t=parts[i]
-                    if t=='step' and i+1<len(parts):
-                        try: d['step']=int(parts[i+1])
-                        except: pass
-                        i+=2
-                    elif t=='lr' and i+1<len(parts):
-                        v=fnum(parts[i+1]);  i+=2
-                        if v is not None: d['lr']=v
-                    elif t in KEYS and i+1<len(parts):
-                        v=fnum(parts[i+1]); i+=2
-                        if v is not None: d[t]=v
-                    else: i+=1
-                if 'step' in d: rows.append(d)
-            elif line.startswith('EVAL '):
-                try: e=json.loads(line[5:])
-                except: continue
-                if 'step' in e and 'dtw_l1' in e: evals.append({'s':e['step'],'d':e['dtw_l1']})
-    seen={}
-    for d in rows: seen[d['step']]=d
-    rows=sorted(seen.values(),key=lambda d:d['step'])
-    if len(rows)>1200:
-        k=max(1,len(rows)//1200); rows=sorted({d['step']:d for d in rows[::k]+[rows[-1]]}.values(),key=lambda d:d['step'])
-    steps=[d['step'] for d in rows]
-    series={}
-    for key in sorted({k for d in rows for k in d if k!='step'}):
-        series[key]=[None if d.get(key) is None else float(f"{d[key]:.4g}" if key=='lr' else f"{d[key]:.5g}") for d in rows]
-    ev={};[ev.setdefault(e['s'],e) for e in evals]
-    return steps,series,[ev[k] for k in sorted(ev)]
-
-RUNS=[('m3','文本端 M3（8,000 步）','文本端 M3',['.tmp/logs/m3_train.log'],'done'),
-      ('stage1','解码器 stage1 谱损失（20k 步）','stage1 谱损失',['.tmp/logs/m4_stage1.log'],'done'),
-      ('stage2','解码器 stage2 GAN（3,000 步）','stage2 GAN',['.tmp/logs/m4_stage2.log'],'done'),
-      ('g1','G1 对抗延长（3k→6k）','G1 延长 3k→6k',['.tmp/logs/g1_gan3.log','.tmp/logs/g1_gan3b.log'],'done'),
-      ('flat','高带 flat 探针（--flat-weight 8）','flat 探针',['.tmp/logs/g1_flatb.log'],'done'),
-      ('pr0','P-R0 峰值 lr 重加热（6k→6.8k）','P-R0 峰值 lr',['.tmp/bench/pr/pr0_train.log'],'done'),
-      ('v3','音色 v3（3 音色，2,500 步）','音色 v3（训练中）',['.tmp/bench/voice3/train_v3_stdout.log'],'running')]
-out=[];total=0
-for rid,label,short,paths,status in RUNS:
-    steps,series,ev=parse(paths)
-    mt=max([os.path.getmtime(p) for p in paths if os.path.exists(p)] or [time.time()])
-    total+=len(steps)
-    out.append({'id':rid,'label':label,'short':short,'log':' + '.join(paths),'status':status if steps else 'nodata',
-                'steps':steps,'series':series,'eval':ev,'has_lr':'lr' in series,
-                'updated':time.strftime('%m-%d %H:%M',time.localtime(mt)),'last_step':steps[-1] if steps else 0})
-payload=json.dumps({'meta':{'built':time.strftime('%Y-%m-%d %H:%M'),'points':total},'runs':out},
-                   ensure_ascii=False,separators=(',',':'))
-p='reference/pipeline-deck/index.html'
-s=open(p,encoding='utf-8').read()
-s=re.sub(r'(<script type="application/json" id="runs-data">)[\s\S]*?(</script>)',
-         lambda m: m.group(1)+payload+m.group(2), s, count=1)
-open(p,'w',encoding='utf-8').write(s)
-print('runs=%d points=%d json=%d bytes' % (len(out),total,len(payload.encode())))
-PY
+python3 reference/pipeline-deck/tools/build_data.py
+# 输出示例：runs=15 points=1591 bytes=74866 / nodata: none
 ```
 
-跑完刷新浏览器即可；`训练中` 的 run 会前进到新解析到的 step。
+跑完刷新浏览器即可。要新增/改臂：编辑 `tools/build_data.py` 顶部的 `RUNS`
+（`(id, label, short, [日志路径...], 状态)`，状态 ∈ `done | running | nodata`），再跑一次。
+**「训练中」只应有当前真正在跑的那一个 run**——一轮结束后把它改成 `done`，否则看板会一直显示"训练中"（2026-11-17 之前就踩过这个坑：`v3` 那次快照停在 step 2300 却一直显示"训练中"）。
 
 ## 自检
 
