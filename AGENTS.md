@@ -211,6 +211,8 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **`--eval-only` 忘了 `--tag _zh_en`** | 加载未训练 hotstart，读出 200+ Hz、`dur_delta` 54 s | 永远带 `--tag _zh_en` |
 | **语料 F0 是 40 fps、npz F0 是 80 fps** | 语料 shard 里 `f0_curve(row)` 是**每 mel 帧 1 个样本**（40 fps）；`make_eval_set --f0-only` 落盘的 `f0_student` 是**每 mel 帧 2 个样本**（80 fps）。把两者混用会取到**错位一半**的片段：实测同一晚踩了三次（`k0_t4` 把 80fps 曲线喂给 40fps 的 span ⇒ 选错音节；T4 语料剂量被读成 212 c 虚高 12×；把语料当 80fps 用 ⇒ 误判"52 % 音节没有 F0 监督"） | 从语料读：`seg = f0[s:e]`；从 npz 读：`seg = f0[2*s:2*e]`。**写任何 F0 对齐代码时先打印 `len(f0)` 与 `sum(pred_dur)` 的关系并断言**（1:1 还是 2:1） |
 | **`eval_report.py` 忘了 `--text-ckpt`** | tone 分支**只在传了 `--text-ckpt` 时才会跑**，没传就**不出声地跳过**（`tone_zh: None`），G3 门把它记成 `MISSING → FAIL` —— 不是静默通过，但白跑一遍 ASR/UTMOS（25 min）。实测 2026-11-17 v1.2 发版时踩到 | 跑 G3 一律带 `--text-ckpt checkpoints/text_s+mlp<TAG>/last.pt`；补跑用 **`--reuse --text-ckpt ...`**（只重算 tone/DTW，≈4 min） |
+| **`--skip` 省时间会留下空白列** | 空臂链为省 18 min 带 `--skip whisper,tone,dtw`，而 L0-v2 判官只判**曲线侧**（`--f0-dir`）⇒ **音频侧**声调读数直接没有数，事后容易被当成「没差异」。实测 2026-11-17 18:10（空臂 rep1 的音频侧 `t_noise` 因此是空白） | 任何 skip 都要在实验卡里写清「这让哪一列变成空白」；要那一列就单独补跑 **`--reuse --skip whisper,spk,utmos,cer,dtw`**（只跑 tone） |
+| **`git commit -m "..."` 里写反引号或 Markdown** | bash 先做**命令替换**：串里的 `` `--skip` ``、`` `foo` `` 会被当命令执行，提交信息**凭空少词**，而 commit 仍然成功（退出码 0）。实测 2026-11-17 18:40（`9e74418` 首版消息里「--skip 省时间」变成「 省时间」），靠 `git log -1 --format=%B` 才发现；同类：中文串里的 ASCII `"` 会让 python 补丁直接 `SyntaxError` | 长 message 一律**写文件再 `git commit -F file`**；提交后**回读** `git log -1 --format=%B`。body 里要示例代码就用「」或全角引号 |
 | **改正在运行的 shell 脚本** | bash 按**字节偏移**增量读取脚本：运行中在文件前部插入/删除行，偏移会错位 ⇒ 脚本**从错误位置继续执行**。实测 2026-11-17：给正在跑的 `export_v7_candidate.sh` 补 7 行断言，第 3–4 步被**重跑一遍**，且新一轮里变量是空的 ⇒ `verify_artifact.sh` 的 `ONNX` 空值退回默认 `models/paradee_zh_en/`（把 v1.0 又验了一遍），并 `rm -rf` 重渲了 G3 评测集，白跑半小时 | **改脚本前先 `pgrep -f <脚本名>`**；要改就停掉→改→重启。长流程拆成"生成"与"校验"两个脚本，只改校验那个 |
 
 ### 6.2 门禁工程原则（"静默通过"防御，已修，务必保持）
@@ -283,6 +285,8 @@ G0b 判 **p5/p95 是否落在分桶带内**：zh 实测 p5/p50/p95 = 3.87/4.32/4
 基准 `baseline/v1.2_manifest.json`（supersedes v1.1.1），**v1.0 / v1.1 / v1.1.1 全部原样保留、禁止原地覆盖**。
 另两条口径结论已生效：**UTMOS 在臂间不可排序**（±0.05 是全局平移）、**重训方差未测**（训练脚本无种子）⇒ 选型只按「声调 + CER + 耳朵」。
 **音质改进线已于 2026-11-17 17:20 用户批准关闭**：**0.02 分档被测成混合结果**（1 好/6 平/1 差，n=8 不给信息），剩余办法的预期幅度 **≤0.05 分**、与这个量级同档；再打一发拿到「可交付的更好听」概率中位 **≈5 %**。重开此线必须先给「预期可听幅度 ≥1.5 倍阈值」的改动 + n=60 的否决式听测（[audibility-thresholds](reference/research/audibility-thresholds.md)）。
+**下一阶段 = 工程 / 产品面**：调研底稿 [product-levers](reference/research/product-levers.md) 已交（**未开工，待拍板**）——模型已不是瓶颈（合成 0.03× 音频、同句两次逐字节相同），瓶颈全在模型外面：首次出声**约 6 s**（5.2 s 是中文前端白建 spacy/torch）、长句接缝 **870 ms 静音**、句间 **0.76–0.94 s 死气（19.8 %）**、URL/emoji/生僻字**直接 OOV 崩**；首选改动是**惰性 `en_callable`（5 行：6.4 s→2.4 s、953→589 MB、音素串逐字不变）**。
+另新增两条**读数下限**（比数字耐久）：① `t_noise` = **0.64 pp**（空臂 rep1）⇒ 声调侧「单重复分辨率约 0.6 pp，不是 0」；② **`t_noise` ≠ `d`**，`d` 要等 rep2。交接快照见 [run-state §17](reference/research/run-state-2026-11-17.md)。
 门的实测值一律看 [ROADMAP §4](ROADMAP.md#gates)，本文件不重复。
 
 <a id="state-opt"></a>
