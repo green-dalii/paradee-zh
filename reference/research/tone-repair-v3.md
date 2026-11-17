@@ -57,3 +57,66 @@ zh 12,000 行 / 30,811 音节 / 改 **8.14 %** 帧；cs 4,000 / 4,636 / **6.44 %
 - 2000 步探针（用 v1.1 解码器渲染，判**渲染音频**的 T4 率，同尺子基线 17.90 %/15.18 %）。
 - 满臂 8000 步 → 若 WIN 再谈教师音频重渲（`rerender_repaired.py`，16000 行 / 5.97 GiB / 0.4 h）与解码器重训。
 - 18 句试听包（T4+T3 / T1+T3 / T3+轻声 各 6 句）已选好，跟着满臂一起做。
+
+## 6. 语料版本谱系与重建记录（2026-11-17 09:40）
+
+同一台 replan-v3 机器派生出 5 份语料，全部落在 `data/`（**不入库**）。为避免"哪份是真"的问题，这张表是唯一口径：
+
+| 目录 | 内容（相对上一版只差一处） | 构建脚本（`.tmp/`，未入库） | 现状 |
+|---|---|---|---|
+| `data/teacher` | **源语料**：zh 12000 / cs 4000 / en 8000（24 / 8 / 17 shard） | `gen_teacher_multi.py` + `merge_teacher_shards.py` | **保留（唯一真源）** |
+| `_v3` | F0 replan-v3：左边界台阶 clamp 到 zh 自然 p90 = 327¢ | `harm/v11m2/build_v3.py` | 保留（A1′ 基准 + v5 的 zh 源） |
+| `_v4` | v3 + zh 三声**时长 ×1.43** | `harm/v11m2/build_v4.py` | 保留（**v7 正在用**） |
+| `_v5` | v3 的 zh/en **hardlink** + cs 用同一机器重夹到 **cs 自身** p90 252.5¢ | `harm/v11m2/build_v5.py` | **已删（2026-11-17；线已关：v5 臂 NOT_WIN）** |
+| `_v6` | `data/teacher` 原样 + **只加 v4 时长层**（无 F0 重规划） | `harm/v11m2/build_v6.py` | **已删（2026-11-17；臂已判 WIN，归因已更正为 F0 时间基）** |
+| `_v7b` | `data/teacher` 原样 + **边界音节浊音核 ×1.40**（死帧同量让出，只动 F0/N） | `harm/v11m2/build_v7b.py` | 保留（B1 在飞） |
+
+### 6.1 删除前的可复现性验证（这是删除的前提，不是事后声明）
+
+用 `--limit-shards 1` 把 v5/v6 重建到**临时目录**，与落盘语料**逐字节比对**：
+
+| 语料 | 重建的 shard | sha256 | 结果 |
+|---|---|---|---|
+| `_v6` | `zh_zf_023/shard_0000.pt`（212,268,695 B） | `84396a666bec95b8e445495e01cb82fd1c15e15fd6e59c2ce5e0c7f47732b13f` | **与落盘相同** |
+| `_v5` | `cs_zf_023/shard_0000.pt`（159,596,311 B） | `5b8850e913d9d8a1d40ea5446f4a284060c84715fc2faf26b6f3e33fced53555` | **与落盘相同** |
+
+两份构建脚本**不含任何随机性**（`random`/`rng`/`shuffle` 全无），是 `data/teacher` 上的纯 numpy 变换 ⇒ 确定性可复现。
+v5 的 zh 与 `_v3` 是**同一 inode**（link count 3）、en 与 `data/teacher` 同一 inode ⇒ 删目录条目不动数据本体。
+
+**删除后校验**（保留语料逐字节未变）：
+
+```
+data/teacher/zh_zf_023/shard_0000.pt          fc041a704cffe6abf5fbc766f6ddd3296027043638be52296b90c1c7bc92f8a6
+data/teacher/cs_zf_023/shard_0000.pt          36b6b9e2da11a14368809708d208bd1cd810208d4f22b69d2e22a9062bfd5671
+data/teacher/en_af_heart/shard_0000.pt        e3fd7f04364bce67ae29c1ddcf9ad8410ba20a89f47104c76809beb1f29dacaf
+data/teacher_tonerep_v3/zh_zf_023/shard_0000.pt 5f5c8c99b8f93fa72f380d3daf04d383bbca68c4889090211945e31af5a187d6
+data/teacher_tonerep_v4/zh_zf_023/shard_0000.pt cb8b73a7a3713ed6364d1e7ee033b6868bbbfcae9799079874a49335578a26fc
+```
+
+回收 **23 GiB**（空闲 32 → 55 GiB）。
+
+### 6.2 重建命令（真要用时照抄）
+
+```bash
+# 脚本 ROOT = 上溯 4 级 => 临时副本必须放在深度 >=4 的目录（.tmp/bench/repro/x/），否则 ROOT 会算到仓库外
+mkdir -p .tmp/bench/repro/x
+cp .tmp/bench/harm/v11m2/build_v6.py .tmp/bench/repro/x/build_v6_copy.py
+# 把 DST 那行的 "data/teacher_tonerep_v6" 改成 ".tmp/bench/repro/v6_out"
+PYTHONPATH=.tmp/bench/harm/v11m2:.tmp/bench/tone-diag/v11/L0:.tmp/bench/tone-diag/v11/L0v2 \
+  vendor/paradee/training/.venv/bin/python .tmp/bench/repro/x/build_v6_copy.py   # 全量 zh 约 2 min（CPU）
+# 建完跑各自的 K0：k0_v5.py / k0_v6.py（判据写在各自文件头）
+```
+
+脚本指纹（若 `.tmp` 被改动，用这 6 个 sha256 判是否还是当初那份）：
+
+| 脚本 | sha256 |
+|---|---|
+| `build_v4.py` | `30cae4d2baf8d5157cfa5d375d8d6e824593ff8e02fbaece4dfb2284e67c0bf1` |
+| `build_v5.py` | `04ea1afdfaf2f977031651951131ef5f5a380d5da6184360e75e67a07535069f` |
+| `build_v6.py` | `a595306c3904c64b46bd4ab2f75d7d9f5746731c146ec71c30ea21d185622837` |
+| `k0_v5.py` | `dbd161bec2c2c7acf0cb51e0f2901aa27662761dd040e0eea1aaddb5d6000679` |
+| `k0_v6.py` | `9927e828b4ed48f33d0c121503e89669200147c006d75668489c2a88479b5a43` |
+| `build_repaired_corpus.py` | `f6d43d530dd8b7545c3f76cecc596a0920ef1ad783de6db9525eb2c4febca8bf` |
+
+⚠️ **已知的可复现性缺口**：这些构建脚本、`v3_gates.py`、`_tone_common.py`、`judge_v2.py` 都在 **`.tmp/`（`.gitignore` 内，不入库）**。
+所以"可复现"成立于**本机 `.tmp` 还在**这个前提上；若要把可复现性变成仓库属性，需要把依赖闭包（约 476 KB .py）入库 —— 待定，未做。
