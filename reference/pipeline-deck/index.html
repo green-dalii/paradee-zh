@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html" class="on">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 13:00（第二十轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 14:40（第二十一轮同步）</span>
 </header>
 <div class="wrap">
 
@@ -23,58 +23,69 @@
     这一页只做两件事：<b>一屏导航</b> + <b>现在在飞 / 刚判完什么</b>；数字、决策、证据各归其页（见下方地图）。</p>
 
   <div class="leadconc"><span class="lab">30 秒版</span>
-    <p><b>交付是真的</b>：三版冻结交付（8.46 MB / 7.885M 参数 / 验收 6-of-6），现役 <b>v1.1.1</b>。数字见 <a href="results.html#ship">结果 · 交付物</a>。</p>
-    <p><b>剩下的差距很窄</b>：学生保留教师 en 96.6% / cs 96.7% / zh 94.3%（v1.0 三桶：学生/教师均值）；"零体积"的招已全部实测为 null 或负收益。<b>两条真实正向</b>：声调（三声判错率 17.90% → 5.79%）与自然度（配对 UTMOS +0.0517）。决策见 <a href="directions.html#lanes">方向 · 判决泳道</a>。</p>
-    <p><b>v7 叠加判了 WIN</b>（zh 配对 UTMOS +0.0207、音频侧三声判错率 2.28%→1.12%），<b>19 轮快照（10:50）时无在飞训练</b>；之后 <b>B1 的 K1 臂（v7b）</b>于 11:08 起跑 2000 步（预注册 K1a–K1c，<b>未出结论</b>）。<b>等用户两件</b>：人耳（A/B/C 三形态）、cs 的取法。</p>
+    <p><b>交付是真的，而且现在有第四版</b>：<b>v1.2 已发布</b>（2026-11-17）——体积和 v1.1 一样 <b>8,462,409 B</b>，
+      只换文本端权重，<b>三声被判成四声的比例 17.90 % → 5.79 %</b>（音频侧 2.28 % → 0.97 %）。v1.0 / v1.1 / v1.1.1 三版<b>原样保留</b>。
+      数字见 <a href="results.html#v12">结果 · v1.2 的读数</a>。</p>
+    <p><b>但这一版只敢说"更准"，不敢说"更好听"</b>：耳朵听了三包共 24 句、<b>没有一句更差</b>，可是预注册的"8 句里 ≥6 句判更好"没达到（2–3 好 / 5–6 平 / 0 差）。<br>
+      同时这一轮把三个判断口径钉死了：<b>自然度的臂间差不可排序</b>（±0.05 是全局平移）、<b>重训方差从未测过</b>（±0.02 级一律"未分辨"）、
+      <b>"赢了"不等于"机制成立"</b>（边界时长层 WIN 真的，但"收益来自拉长"被同一晚的归因推翻）。</p>
+    <p><b>下一个候选也判了</b>：<b>v1.3 候选（研究代号 D）判 WIN，但按预注册五条不替换 v1.2</b>——它在<b>每一条声调轴上都比 v1.2 差</b>
+      （曲线侧 zh 7.55 % vs 5.79 %、音频侧 1.66 % vs 0.97 %），只有自然度更高（+0.0365 vs −0.0150）。
+      而它比 v1.2 高的自然度差 <b>0.0515</b> 正好落在"±0.05 不可排序"带内 ⇒ <b>不能仅凭它再发一版</b>；D 转 <b>v1.3 候选留档</b>。<b>等用户</b>：cs 取舍两项。
+      判决与五条判据见 <a href="directions.html#lanes">方向 · 判决泳道</a>。</p>
   </div>
 
   <div class="nums">
     <div class="num cy"><div class="v">8,462,409 <small>B</small></div>
-      <div class="l">交付 ONNX（v1.1 / v1.1.1 同一体积档；v1.0 8,462,135 B）</div>
+      <div class="l">v1.2 交付 ONNX（与 v1.1 同体积；v1.0 8,462,135 B）</div>
       <div class="s">基准与验收 → <a href="results.html#ship">结果 · 交付物</a></div></div>
-    <div class="num"><div class="v">7.885 <small>M</small></div>
-      <div class="l">参数：文本端 4.232M + 解码器 3.653M</div>
-      <div class="s">怎么分、体积怎么来 → <a href="results.html#budget">结果 · 预算构成图</a></div></div>
-    <div class="num ok"><div class="v">34.6× / 52.5×</div>
-      <div class="l">实时倍率（1 线程 / 2 线程，空载；门 25× / 40×）</div>
+    <div class="num ok"><div class="v">17.90 → 5.79 <small>%</small></div>
+      <div class="l">三声被判成四声的比例（zh，曲线侧；这是 v1.2 唯一的主声称）</div>
+      <div class="s">读数与口径 → <a href="results.html#v12">结果 · v1.2 的读数</a></div></div>
+    <div class="num"><div class="v">35.3× / 53.2×</div>
+      <div class="l">实时倍率（1 线程 / 2 线程，空载；4 线程 71.8×；门 25× / 40×）</div>
       <div class="s">门禁体系 → <a href="results.html#gates">结果 · 门禁</a></div></div>
-    <div class="num am"><div class="v">±0.011</div>
-      <div class="l">自然度（UTMOS）的测量地板：比这更小的差等于没动</div>
-      <div class="s">术语与口径 → <a href="reference.html#g-floor">参考 · 术语</a></div></div>
+    <div class="num am"><div class="v">±0.05</div>
+      <div class="l">自然度的臂间差是"全局平移"，不能给候选排序（地板仍是 ±0.011）</div>
+      <div class="s">两条判断证据 → <a href="experiments.html#method">实验 · 记账法 ④</a></div></div>
   </div>
 </section>
 
 <section class="sec reveal" id="now">
   <div class="kicker">在飞 / 已判 / 未决</div>
-  <h2>耳朵把 C 否了：v7 仪器 WIN 但未过耳朵；主线换 B，等耳朵；B1 的 K1 在跑</h2>
+  <h2>v1.2 已发布（三声正确率版）；耳朵"没有更差"但没到"更好"；边界层 WIN 但机制不成立；下一个候选 D 判 WIN 却不替换</h2>
   <div class="cards c2">
-    <div class="card" style="border-color:var(--brick);background:#fbf1ee">
-      <h3><span class="dot rd"></span>耳朵判决：C 未过<span class="badge no">1 好 / 6 平 / 1 差</span></h3>
-      <p>用户 2026-11-17 12:35 听完 <span class="mono">out/listen/a1p_v7/</span>（8 句）：<b>1 句明确更好（zh_002）、6 句区别不大、1 句明确更差（zh_094）</b>
-        ⇒ 达不到预注册的 ≥6/8 ⇒ <b>C（v7）不作 v1.2 交付</b>（规则在生效，不是临时改主意）。<br>
-        那句缺陷已定位：<span class="mono">zh_094</span>「128 声道」的"<b>二</b>"，G2P 给的是<b>去声 ㄦ4（对的）</b>，是模型把它实现成了升调
-        （该音节 F0 delta <b>+11.5 音分</b>，渲染音频 <b>+128 音分</b>）。归因 = <b>v4 语料（F0 重规划 + 时长）的组合</b>，<b>不是 onset 加权</b>。
-        细节见 <a href="experiments.html#v7">实验 · v7 卡「耳朵复核」</a>。</p></div>
     <div class="card" style="border-color:var(--olive);background:#f3f7f2">
-      <h3><span class="dot ok"></span>主线换成 B：等耳朵<span class="badge wait">待用户听</span></h3>
-      <p><b>B = 2k + onset 加权</b>（<span class="mono">out/candidates/v1.2_onsetw/</span>）：仪器三门略强（zh T4 5.79%、音频侧 0.97%、金句 CER 6.32%），
-        而且<b>在 <span class="mono">zh_094</span> 那个"二"上是正确下降（−101 音分）</b>。<b>但它的耳朵包还没被听过</b>——
-        请听 <span class="mono">out/listen/a1p_onsetw/</span>（同样这 8 句，重点仍是 <span class="mono">zh_094</span> 的"二"与 <span class="mono">zh_002</span>）。
-        <b>全站不写"人耳已通过"。</b></p></div>
+      <h3><span class="dot ok"></span><span class="h3t">已发布：v1.2</span><span class="badge ok">三声正确率版</span></h3>
+      <p><b>候选 B（2000 步文本端重训 + 起音帧加权）</b>就是现在的 v1.2：只换文本端权重，解码器 / 音色 / 体积 / 前端开关全不变。
+        三声判错率 zh <b>17.90 % → 5.79 %</b>、音频侧 <b>2.28 % → 0.97 %</b>；中文 CER <b>8.44 %</b>（−0.23 pp，区间含 0）；
+        自然度 zh −0.0150（区间含 0，劣化门内）；音色 0.9445；<b>验收 6/6 PASS</b>。<br>
+        <b>它不声称"更好听"</b>，只声称"三声读法更准"。三形态最终去向：B = 发布（<span class="mono">v1.2_onsetw/</span>）、
+        A = 留档（<span class="mono">v1.2/</span>）、C = 留档且被耳朵否决（<span class="mono">v1.2_v7/</span>）——见 <a href="results.html#candidates">结果 · 三种形态去向</a>。</p></div>
+    <div class="card" style="border-color:var(--olive);background:#f3f7f2">
+      <h3><span class="dot ok"></span><span class="h3t">耳朵记录：<b>24 句 0 句更差</b></span><span class="badge wait">未达"更好"</span></h3>
+      <p>候选 B 累计听了 <b>三包 24 句</b>（互不重叠）：<b>没有一句被判更差</b>。最近一包（B 修三声最多的 8 句）：
+        <b>好 2–3 / 平 5–6 / 差 0</b> ⇒ 预注册的 <b>≥6/8 可听性判据没有达到</b>。<br>
+        ⇒ 全站只能写"<b>三声读法更准；可听性未达判据</b>"，<b>不许写"v1.2 听起来更好"</b>。判据与留痕见 <a href="experiments.html#q-tone">实验 · 人耳卡</a>。</p></div>
   </div>
   <div class="cards c2" style="margin-top:14px">
+    <div class="card" style="border-color:var(--ochre);background:var(--ochre-soft)">
+      <h3><span class="dot am"></span><span class="h3t">判决更正：边界时长层 <b>WIN 是真的，机制不成立</b></span></h3>
+      <p>「把边界音节停放的静音换成发声」这一臂拿到本项目最大的自然度读数（zh 配对 <b>+0.0596</b>），三道门全过，<b>且没有增加任何帧</b>。<br>
+        但<b>"收益来自边界被拉长"这个解释被同一晚的归因推翻</b>：剂量与收益的秩相关 <b>+0.0515（区间含 0、分桶不单调）</b>、
+        <b>没被拉长的 8 句同样 +0.0667</b>、真正相关的是"<b>句子原来多差</b>"（ρ=−0.2617）。<br>
+        ⇒ 页面上凡是说"边界层有效是因为拉长"的地方都已改成"<b>WIN 是真的，机制不成立</b>"。见 <a href="experiments.html#b1">实验 · 边界时长层</a>。</p></div>
     <div class="card" style="border-color:var(--plum);background:var(--plum-soft)">
-      <h3><span class="dot vi"></span>在飞：B1 的 K1 臂<span class="badge wait">训练中</span></h3>
-      <p><b>B1 = 边界音节 final lengthening</b>：只把停在边界音节上的死帧让给发声核（×1.4），<b>不动 pred_dur / 总帧 / 音频长度</b>。<br>
-        <b>K0 已过</b>（逐调边界/句中 1.429 / 1.429 / 1.429 / 1.333 / 1.75，tone-matched pooled <b>1.429</b>；12000 行动了 11997、0 违例）、
-        <b>K0b 已过</b>（teacher-forced 渲 20 句：末音节浊音段 <b>+30.3%</b>、<b>20/20</b> 变长、总时长不变）。<br>
-        K1 臂 11:08 起跑 2000 步，<b>判决未出</b>（≈13:10，线性外推、不是结论）。判据见 <a href="experiments.html#b1">实验 · B1</a>。</p></div>
-    <div class="card"><h3><span class="dot cy"></span>未决：cs 的取舍（两项）</h3>
-      <p>① B 的混读桶 CER 比现役 <b>+0.49 pp</b>（配对 CI [−0.16,+1.14] 含 0）；② v7 的 cs 声调在 −1 帧口径反向 <b>+0.80 pp</b>（AMBIGUOUS）。
-        要不要为 zh 的明确收益接受这两条 cs 的不确定性，需要拍板。读数见 <a href="results.html#eval">结果 · 四臂表</a>。</p></div>
+      <h3><span class="dot am"></span><span class="h3t">已判：v1.3 候选（D）<b>WIN 但不替换</b></span><span class="badge no">不替换</span></h3>
+      <p>形态 = v3 语料 <b>+ 边界时长层</b>，2000 步，其余配方与 v1.2 完全相同。判决（15:24，自判 + 独立判官一致）：<b>WIN</b>——<br>
+        自然度 zh 配对 <b>+0.0365 [+0.0157,+0.0574]</b>、可懂度 zh CER <b>−0.107 pp</b>、语速比 <b>0.9905</b>、机制读数 渲染端末音节浊音段 <b>1.34×</b> 全过。<br>
+        <b>但预注册第 2 条（两口径都不差于 B）直接失败</b>：曲线侧 T4 zh <b>7.55 % vs B 5.79 %</b>、cs <b>10.14 % vs 8.31 %</b>（且 D 的 cs 在 span −1 <b>反向 +1.68 pp</b>）、
+        音频侧 <b>1.66 % vs 0.97 %</b>；cs CER <b>+0.63 pp vs +0.32 pp</b>。<br>
+        ⇒ <b>v1.2 保持不动，D 转 v1.3 候选留档</b>。它比 v1.2 高的自然度差 <b>0.0515</b> 正好在"±0.05 不可排序"带内 ⇒ <b>不能仅凭 UTMOS 为它再发一版</b>。
+        ⚠️ 口径：机制读数成立（渲染端确实变长）≠ 机制解释成立（剂量-收益已被证否）。见 <a href="results.html#v12">结果 · 下一版候选</a>。</p></div>
   </div>
-  <p class="hintline">三形态都在册、都过验收、都还没进 <span class="mono">models/</span>，<b>一个都不删</b>（<b>B 首选</b> / C 耳朵未过 / A 备选）——见 <a href="results.html#candidates">结果 · 三个候选</a>。
-    <b>v4 语料（F0 重规划 + 时长）由此降级</b>：修掉音节级缺陷前不作交付形态。</p>
+  <p class="hintline">仍未决：<b>cs 的两项取舍</b>（① v1.2 的混读桶 CER 比 v1.1 <b>+0.32 pp</b>、配对区间含 0；② cs 的三声在不同口径下符号会变）需要用户拍板。
+    读数见 <a href="results.html#eval">结果 · 四臂表</a>。</p>
 </section>
 
 <section class="sec reveal" id="map">
@@ -87,13 +98,13 @@
     <a class="sm" href="pipeline.html"><div class="n">第二章 · 怎么做</div><h4>链路</h4>
       <p>为什么切成两半、三档帧率（25 ms / 12.5 ms / 24 kHz）、语料怎么造、一次训练要多久。</p></a>
     <a class="sm" href="dashboard.html"><div class="n">第三章 · 过程</div><h4>训练看板</h4>
-      <p>六张联动小图 + 指标字典：悬停任意一张，所有图在同一 step 对齐；含 v7 与在跑的 v7b。</p></a>
+      <p>六张联动小图 + 指标字典：悬停任意一张，所有图在同一 step 对齐；17 个 run，含<b>在跑的 v1.3 候选</b>。</p></a>
     <a class="sm" href="results.html"><div class="n">第四章 · 数字</div><h4>结果与门禁</h4>
-      <p>三版交付物、体积/参数构成图、五道阶段门 + 四道优化门、五把尺子与三口径图、四臂表、上界。</p></a>
+      <p>四版交付物（现役 v1.2）+ 三种形态去向、体积/参数构成图、五道阶段门 + 四道优化门、五把尺子与三口径图、四臂表、上界。</p></a>
     <a class="sm" href="experiments.html"><div class="n">第五章 · 证据</div><h4>实验与判决</h4>
       <p>按问题分节的判决：一张森林图看谁真的赢了、声调 / 自然度 / 预算 / 目标 / 容量 / 其它四条线、负结果总表、附录时间流水。</p></a>
     <a class="sm" href="directions.html"><div class="n">第六章 · 决策</div><h4>方向</h4>
-      <p>14 条研究线的判决泳道（谁赢、谁关线、谁没跑）、现在在哪、未决项、机会地图。</p></a>
+      <p>15 条研究线的判决泳道（谁赢、谁关线、谁在飞）、现在在哪、未决项、机会地图。</p></a>
     <a class="sm" href="reference.html"><div class="n">第七章 · 对照</div><h4>参考</h4>
       <p>26 个术语（先人话再技术名）、每个数字指向哪个文件、站点维护约定。</p></a>
     <a class="sm" href="experiments.html#log"><div class="n">附录</div><h4>实验日志</h4>
@@ -106,7 +117,7 @@
   <h2>常被问到的六个点，直接跳过去</h2>
   <div class="quick">
     <a class="qlink" href="experiments.html#forest"><b>森林图</b>：所有实验臂的 Δ UTMOS 与 CI，一眼看谁赢了</a>
-    <a class="qlink" href="directions.html#lanes"><b>判决泳道</b>：14 条线，红绿灰一眼看完</a>
+    <a class="qlink" href="directions.html#lanes"><b>判决泳道</b>：15 条线，红绿灰一眼看完</a>
     <a class="qlink" href="results.html#caliber3"><b>三口径图</b>：为什么"判错率降了多少"要写口径</a>
     <a class="qlink" href="pipeline.html#ladder"><b>帧阶梯</b>：600 / 300 采样、S = 600·F、F0 = 2·Σdur</a>
     <a class="qlink" href="experiments.html#dead"><b>已封死的路</b>：21 条「不要重做」+ 4 条明确不做</a>
@@ -116,7 +127,7 @@
 
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（<span class="mono">ROADMAP §4</span> = 仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。<br>
-  数据快照 2026-11-17 13:00（第二十轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 14:40（第二十一轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

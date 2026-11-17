@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
-"""Generate the forest plot (F1) on `experiments.html` from the verdict JSONs on disk.
+"""Generate the two generated figures on `experiments.html` from the evidence on disk.
 
 WHY this exists: F1 was hand-written SVG and it drifted from the data — v4 was drawn as a bare
 diamond with the note "no CI on disk" while its CI **does** exist in
 `.tmp/bench/v2/tonerep_v4_pair.json`, several arms had no whiskers, and two buckets were missing
 markers entirely. A figure whose whole job is "who actually won" must be generated, not typed.
+The same lesson bit twice: the prose next to the figure carried hand-typed numbers that stopped
+matching the picture. So the readout paragraph is generated here too (inside the same BEGIN/END
+markers) and the hand-written prose is not allowed to carry arm-level numbers.
 
-WHAT it does: reads the paired-UTMOS verdicts, emits ONE inline SVG (12 rows = 6 arms x zh/cs) into
-`experiments.html` between the `<!-- BEGIN/END fig:forest -->` markers, and the same SVG to
-`assets/fig_forest.svg` for reference. Never invents a number: a row is drawn ONLY from a source that
-exists, and a CI that is not on disk becomes a diamond (◆) with no whisker.
+WHAT it does:
+  1. F1 forest plot — reads the paired-UTMOS verdicts, emits ONE inline SVG (8 arms x zh/cs) into
+     `experiments.html` between `<!-- BEGIN/END fig:forest -->`, plus a generated readout line, and
+     the same SVG to `assets/fig_forest.svg`. Never invents a number: a row is drawn ONLY from a
+     source that exists, and a CI that is not on disk becomes a diamond (◆) with no whisker.
+  2. F6 shift plot — the "worst-quarter vs best-quarter" bars for the six 2000-step arms, from the
+     table in `reference/research/utmos-is-a-global-shift.md` (that table is the evidence; the md
+     is the only place the per-arm rho / quartile deltas were written down). Emitted into
+     `<!-- BEGIN/END fig:shift -->` and `assets/fig_shift.svg`.
 
 Run: python3 tools/build_figures.py            (from reference/pipeline-deck/)
 """
@@ -45,14 +53,16 @@ def pair(bucket, f, key_ci=("ci", "ci_lo", "ci_hi")):
     return (d, lo, hi) if lo is not None and hi is not None else (d, None, None)
 
 
-# ---------------------------------------------------------------- the six arms
+# ---------------------------------------------------------------- the eight arms
+v7 = load(os.path.join(B, "night/V7_VERDICT.json"), {}).get("utmos_paired_vs_v11", {})
+v7b = load(os.path.join(B, "night/V7B_VERDICT.json"), {}).get("utmos_paired_vs_v11", {})
+v3b1 = load(os.path.join(B, "night/V3B1_VERDICT.json"), {}).get("utmos_paired_vs_v11", {})
 v6 = load(os.path.join(B, "night/V6_VERDICT.json"), {})
 v6r = v6.get("rulers", {}).get("UTMOS_paired_vs_v11", {}) or v6.get("utmos_pair", {})
 v4 = load(os.path.join(B, "v2/tonerep_v4_pair.json"), {}).get("buckets", {})
 ons = load(os.path.join(B, "night/ONSETW_VERDICT.json"), {}).get("measured", {}).get("utmos_paired_vs_v11", {})
 p2k = load(os.path.join(B, "night/paired_2k.json"), {}).get("buckets", {})
 v5 = load(os.path.join(B, "night/V5_VERDICT.json"), {}).get("utmos_paired_vs_v11", {})
-v7 = load(os.path.join(B, "night/V7_VERDICT.json"), {}).get("utmos_paired_vs_v11", {})
 fa = load(os.path.join(B, "night/FULL_ARM_VERDICT.json"), {}).get("utmos_delta", {})
 
 # 8k arm: no CI in the json; both CIs are the paired-bootstrap read-out recorded in
@@ -68,14 +78,18 @@ def with_doc_ci(d, bucket):
 
 
 ARMS = [
+    ("D v3+边界层", {"zh": pair("zh", v3b1), "cs": pair("cs", v3b1)},
+     "V3B1_VERDICT.json · utmos_paired_vs_v11"),
+    ("B1 边界层", {"zh": pair("zh", v7b), "cs": pair("cs", v7b)},
+     "V7B_VERDICT.json · utmos_paired_vs_v11"),
     ("v7 叠加 2k", {"zh": pair("zh", v7), "cs": pair("cs", v7)},
      "V7_VERDICT.json · utmos_paired_vs_v11"),
     ("v6 纯时长", {"zh": pair("zh", v6r), "cs": pair("cs", v6r)},
      "V6_VERDICT.json · rulers.UTMOS_paired_vs_v11"),
     ("v4 F0+时长", {"zh": pair("zh", v4), "cs": pair("cs", v4)},
      "tonerep_v4_pair.json · buckets"),
-    ("B 加权 2k", {"zh": (ons.get("zh"), *(ons.get("zh_ci") or [None, None])),
-                   "cs": (ons.get("cs"), None, None)},
+    ("B 加权 2k（=v1.2）", {"zh": (ons.get("zh"), *(ons.get("zh_ci") or [None, None])),
+                            "cs": (ons.get("cs"), None, None)},
      "ONSETW_VERDICT.json · measured.utmos_paired_vs_v11（cs 无落盘 CI）"),
     ("A 普通 2k", {"zh": pair("zh", p2k), "cs": pair("cs", p2k)},
      "paired_2k.json · buckets"),
@@ -87,10 +101,11 @@ ARMS = [
 ]
 
 FLOOR = 0.011
-XMIN, XMAX = -0.075, 0.085
-X0, X1 = 232.0, 968.0
-ROW0, DY = 62.0, 27.0
+XMIN, XMAX = -0.075, 0.090
+X0, X1 = 260.0, 940.0
+ROW0, DY = 62.0, 25.0
 ZERO = X0 + (0.0 - XMIN) / (XMAX - XMIN) * (X1 - X0)
+FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
 
 
 def X(v):
@@ -109,11 +124,11 @@ def color(d, lo, hi):
 
 def row(y, label, tup, bucket):
     if tup is None or tup[0] is None:
-        return (f'<text x="222" y="{y:.1f}" text-anchor="end" fill="#9a958a" font-size="11.5">{label} · {bucket}'
+        return (f'<text x="250" y="{y:.1f}" text-anchor="end" fill="#9a958a" font-size="11.5">{label} · {bucket}'
                 f'</text><text x="{X0:.1f}" y="{y:.1f}" fill="#9a958a" font-size="11">（无落盘读数）</text>')
     d, lo, hi = tup
     c = color(d, lo, hi)
-    out = [f'<text x="222" y="{y:.1f}" text-anchor="end" fill="#1c1b17" font-size="11.5">{label} · {bucket}</text>']
+    out = [f'<text x="250" y="{y:.1f}" text-anchor="end" fill="#1c1b17" font-size="11.5">{label} · {bucket}</text>']
     if lo is not None and hi is not None:
         out.append(f'<line x1="{X(lo):.1f}" y1="{y:.1f}" x2="{X(hi):.1f}" y2="{y:.1f}" stroke="{c}" '
                    f'stroke-width="2.4" stroke-linecap="round" opacity=".55"/>')
@@ -128,14 +143,14 @@ def row(y, label, tup, bucket):
     return "".join(out)
 
 
-def build():
+def build_forest():
     rows, y = [], ROW0
     for i, (label, tups, _src) in enumerate(ARMS):
         for bucket in ("zh", "cs"):
             rows.append(row(y, label, tups[bucket], bucket))
             y += DY if bucket == "zh" else DY + (4 if i < len(ARMS) - 1 else 0)
     y_end = y - DY + 4
-    ticks = [-0.06, -0.02, 0.0, 0.04, 0.07]
+    ticks = [-0.06, -0.02, 0.0, 0.04, 0.08]
 
     def tick(t):
         if t == 0:
@@ -156,7 +171,7 @@ def build():
     svg = (f'<svg viewBox="0 0 1000 {y_end+34:.0f}" role="img" '
            f'aria-label="相对 v1.1 的配对 Δ UTMOS（{len(ARMS)} 条实验臂 × zh/cs）：'
            f'点 = 均值，横线 = 95% 配对自举区间，灰带 = 测量地板">'
-           f'<g font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',sans-serif">'
+           f'<g font-family="{FONT}">'
            f'{band}{tick_svg}'
            f'<line x1="{ZERO:.1f}" y1="40" x2="{ZERO:.1f}" y2="{y_end:.1f}" stroke="#8a857a" stroke-dasharray="3 4"/>'
            f'{"".join(rows)}'
@@ -166,21 +181,135 @@ def build():
     return svg
 
 
-def main():
-    svg = build()
-    open(os.path.join(DECK, "assets/fig_forest.svg"), "w", encoding="utf-8").write(svg + "\n")
-    page = os.path.join(DECK, "experiments.html")
+def forest_readout():
+    """Prose readout computed from the SAME tuples that draw the picture (no hand-typed numbers)."""
+    better, worse, flat = [], [], []
+    for label, tups, _src in ARMS:
+        for bucket in ("zh", "cs"):
+            t = tups[bucket]
+            if not t or t[0] is None:
+                continue
+            d, lo, hi = t
+            tag = f"{label.replace('（=v1.2）', '')} {bucket}"
+            if lo is not None and lo > 0:
+                better.append((d, tag))
+            elif hi is not None and hi < 0:
+                worse.append((d, tag))
+            else:
+                flat.append((d, tag))
+    better.sort(reverse=True)
+    worse.sort()
+    fmt = lambda items: "、".join(f"<b>{t} {d:+.3f}</b>" for d, t in items)
+    return ('<p class="figcap" id="forest-readout"><b>读数摘要（生成物，随图更新，别手改）</b>：'
+            f'区间下界在零线右侧（显著变好）{len(better)} 行 —— {fmt(better)}；'
+            f'区间上界在零线左侧（显著变差）{len(worse)} 行 —— {fmt(worse)}；'
+            f'其余 {len(flat)} 行的区间都跨 0 ⇒ 只能算"没动"，对这些臂只能拿别的指标（三声判错率、可懂度、耳朵）说事。</p>')
+
+
+# ---------------------------------------------------------------- F6: global shift
+# Evidence: reference/research/utmos-is-a-global-shift.md（结论表，六臂 × 同一批 200 句 zh）.
+# 每项 = (臂名, 平均 ΔUTMOS, ρ(逐句Δ, v1.1 逐句分), Δ(最差25%), Δ(最好25%))
+SHIFT = [
+    ("A 普通 2k", -0.0142, -0.156, 0.0117, -0.0446),
+    ("B 加权 2k（=v1.2）", -0.0150, -0.277, 0.0221, -0.0739),
+    ("v4 F0+时长", 0.0226, -0.244, 0.0736, -0.0187),
+    ("v6 纯时长", 0.0517, -0.292, 0.1034, 0.0026),
+    ("C = v7 叠加", 0.0207, -0.234, 0.0685, -0.0231),
+    ("B1 边界层", 0.0596, -0.262, 0.0939, -0.0085),
+]
+
+
+def build_shift():
+    xmin, xmax = -0.10, 0.12
+    x0, x1 = 250.0, 790.0
+    row0, dy = 58.0, 44.0
+
+    def sx(v):
+        return x0 + (v - xmin) / (xmax - xmin) * (x1 - x0)
+
+    h = row0 + dy * len(SHIFT) + 70
+    out = [f'<svg viewBox="0 0 1000 {h:.0f}" role="img" '
+           f'aria-label="六个 2000 步臂：最差 25% 句与最好 25% 句的逐句 ΔUTMOS">'
+           f'<g font-family="{FONT}">']
+    for t in (-0.10, -0.05, 0.0, 0.05, 0.10):
+        c = "#8a857a" if t == 0 else "#e8e3d8"
+        dash = ' stroke-dasharray="3 4"' if t == 0 else ""
+        out.append(f'<line x1="{sx(t):.1f}" y1="40" x2="{sx(t):.1f}" y2="{row0+dy*len(SHIFT)-10:.0f}" '
+                   f'stroke="{c}"{dash}/>')
+        out.append(f'<text x="{sx(t):.1f}" y="{row0+dy*len(SHIFT)+8:.0f}" text-anchor="middle" '
+                   f'fill="#7d786e" font-size="11">{("%+.2f" % t).replace("-", "−")}</text>')
+    out.append(f'<text x="{sx(0.11):.1f}" y="28" text-anchor="end" fill="#9a958a" font-size="10.5">'
+               f'逐句 ΔUTMOS（相对 v1.1，n=200 句/臂）</text>')
+    for i, (label, mean, rho, q1, q4) in enumerate(SHIFT):
+        y = row0 + dy * i
+        out.append(f'<text x="240" y="{y+4:.1f}" text-anchor="end" fill="#1c1b17" font-size="11.5">{label}</text>')
+        # mean marker
+        out.append(f'<line x1="{sx(mean):.1f}" y1="{y-11:.1f}" x2="{sx(mean):.1f}" y2="{y+11:.1f}" '
+                   f'stroke="#1c1b17" stroke-width="2"/>')
+        for v, yy, fill, lab in ((q1, y - 8, "#3f6b4a", "最差 25%"), (q4, y + 8, "#a2742c", "最好 25%")):
+            xa, xb = sorted((sx(0.0), sx(v)))
+            out.append(f'<rect x="{xa:.1f}" y="{yy-4:.1f}" width="{max(xb-xa, 1.2):.1f}" height="8" rx="2" fill="{fill}"/>')
+            tx = sx(v) + (7 if v >= 0 else -7)
+            anchor = "start" if v >= 0 else "end"
+            out.append(f'<text x="{tx:.1f}" y="{yy+4:.1f}" text-anchor="{anchor}" fill="{fill}" font-size="10.5">'
+                       f'{v:+.3f}</text>')
+        out.append(f'<text x="835" y="{y+4:.1f}" fill="#55524a" font-size="11">ρ = {rho:+.3f}</text>')
+        out.append(f'<text x="995" y="{y+4:.1f}" text-anchor="end" fill="#55524a" font-size="11">{mean:+.4f}</text>')
+    out.append(f'<text x="835" y="28" fill="#9a958a" font-size="10.5">ρ(Δ, v1.1 分数)</text>')
+    out.append(f'<text x="995" y="28" text-anchor="end" fill="#9a958a" font-size="10.5">平均 Δ</text>')
+    ly = row0 + dy * len(SHIFT) + 30
+    out.append(f'<rect x="250" y="{ly-8:.0f}" width="14" height="8" rx="2" fill="#3f6b4a"/>'
+               f'<text x="272" y="{ly:.0f}" fill="#55524a" font-size="11">Δ(最差 25% 句)</text>')
+    out.append(f'<rect x="420" y="{ly-8:.0f}" width="14" height="8" rx="2" fill="#a2742c"/>'
+               f'<text x="442" y="{ly:.0f}" fill="#55524a" font-size="11">Δ(最好 25% 句)</text>')
+    out.append(f'<line x1="600" y1="{ly-11:.0f}" x2="600" y2="{ly+3:.0f}" stroke="#1c1b17" stroke-width="2"/>'
+               f'<text x="610" y="{ly:.0f}" fill="#55524a" font-size="11">该臂平均 Δ</text>')
+    out.append('</g></svg>')
+    return "".join(out)
+
+
+def shift_readout():
+    """Prose readout for F6, computed from SHIFT (no hand-typed numbers)."""
+    q1lo = min(s[3] for s in SHIFT)
+    q1hi = max(s[3] for s in SHIFT)
+    rhos = [s[2] for s in SHIFT]
+    q4neg = sum(1 for s in SHIFT if s[4] < 0)
+    return ('<p class="figcap" id="shift-readout"><b>读数摘要（生成物，随图更新，别手改）</b>：'
+            f'六个臂的"最差四分位"收益从 {q1lo:+.4f} 到 {q1hi:+.4f}，形状一致；'
+            f'"最好四分位"里有 {q4neg} 个臂反而是负的；'
+            f'秩相关 ρ 全部落在 {min(rhos):+.3f} … {max(rhos):+.3f}（都在负侧、量级接近）⇒ '
+            '收益集中在最差句是"2000 步重训"的通用性质，不是任何一条机制的签名；'
+            '臂与臂的差别几乎只在最右列"平均 Δ"上。</p>')
+
+
+def write_svg(name, svg):
+    open(os.path.join(DECK, "assets", name), "w", encoding="utf-8").write(svg + "\n")
+
+
+def inline(page, name, payload):
     s = open(page, encoding="utf-8").read()
-    pat = re.compile(r"(<!-- BEGIN fig:forest.*?-->\n).*?(\n\s*<!-- END fig:forest -->)", re.S)
+    pat = re.compile(r"(<!-- BEGIN fig:%s.*?-->)(.*?)(<!-- END fig:%s -->)" % (name, name), re.S)
     if not pat.search(s):
-        raise SystemExit("markers <!-- BEGIN/END fig:forest --> not found in experiments.html")
-    s = pat.sub(lambda m: m.group(1) + "  " + svg + m.group(2), s, count=1)
+        raise SystemExit(f"markers <!-- BEGIN/END fig:{name} --> not found in experiments.html")
+    s = pat.sub(lambda m: m.group(1) + payload + m.group(3), s, count=1)
     open(page, "w", encoding="utf-8").write(s)
-    print("wrote assets/fig_forest.svg and inlined it into experiments.html")
+
+
+def main():
+    page = os.path.join(DECK, "experiments.html")
+    forest = build_forest()
+    write_svg("fig_forest.svg", forest)
+    inline(page, "forest", "  " + forest + "\n  " + forest_readout() + "\n")
+
+    shift = build_shift()
+    write_svg("fig_shift.svg", shift)
+    inline(page, "shift", "\n      " + shift + "\n      " + shift_readout() + "\n    ")
+
+    print("wrote assets/fig_forest.svg + assets/fig_shift.svg and inlined both into experiments.html")
     for label, tups, src in ARMS:
         for b in ("zh", "cs"):
             t = tups[b]
-            print(f"  {label:<10} {b}  " + (f"{t[0]:+.4f} [{t[1]:+.4f},{t[2]:+.4f}]" if t and t[1] is not None
+            print(f"  {label:<14} {b}  " + (f"{t[0]:+.4f} [{t[1]:+.4f},{t[2]:+.4f}]" if t and t[1] is not None
                                              else f"{t[0]:+.4f} (no CI)" if t else "MISSING"))
 
 

@@ -11,48 +11,52 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html" class="on">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 13:00（第二十轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 14:40（第二十一轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第四章 · 结果与门禁</div>
     <h1>结果与门禁：交付了什么、怎么验的</h1>
     <div class="leadconc" style="margin-top:16px"><span class="lab">结论先行 · 这一页只放数字</span>
-      <p><b>三版交付都冻结</b>：v1.0 8,462,135 B / v1.1 8,462,409 B（换主音色）/ v1.1.1 同字节 + 读音前端（默认关）。
-        现役 v1.1 的已知 trade-off 是 <b>UTMOS zh −0.1318</b>（CI [−0.161,−0.103]），交付依据是<b>人耳终判</b>而不是它。
+      <p><b>现役 = v1.2</b>（<b>2026-11-17 发布并冻结</b>）：体积和 v1.1 完全一样（<b>8,462,409 B</b>），
+        只换了文本端权重——<b>三声被判成四声的比例 zh 17.90 % → 5.79 %</b>（音频侧 2.28 % → 0.97 %），中文 CER <b>8.67 % → 8.44 %</b>，音色 CAM++ 0.9445。
+        它的立项理由是「<b>三声读法更准</b>」，<b>不是「更好听」</b>：预注册的可听性判据没有达到（详见下方去向表与 <a href="experiments.html#q-tone">实验 · 人耳卡</a>）。</p>
+      <p><b>三版旧交付全部原样保留、都冻结</b>：v1.0 8,462,135 B / v1.1 8,462,409 B（换主音色）/ v1.1.1 同字节 + 读音前端（默认关）。
+        v1.1 的已知 trade-off 是 <b>自然度 zh −0.1318</b>（CI [−0.161,−0.103]），交付依据是<b>人耳终判</b>而不是它。
         学生已贴住教师：保留率 en 96.6% / cs 96.7% / zh 94.3%（v1.0 三桶），zh 还剩 <b>+0.22</b> 天花板。</p>
       <p class="own">这一页是<b>数字的唯一归属</b>：门禁阈值、四臂表、尺子盲区、上界换算都在这里；
         「哪条线赢了」看 <a href="directions.html#lanes">方向 · 判决泳道</a>，「怎么证明的」看 <a href="experiments.html">实验与判决</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。</p>
     </div>
-    <div class="toc"><span class="lab">本页</span><a href="#ship">交付物快照 + 体积/参数怎么分 + <b>三个候选（主线 B）</b></a><a href="#v11">v1.1 的客观面与 R1–R5</a>
+    <div class="toc"><span class="lab">本页</span><a href="#ship">交付物快照 + 体积/参数怎么分 + <b>三种形态的最终去向</b></a><a href="#v12">v1.2 的读数</a><a href="#v11">v1.1 的客观面与 R1–R5</a>
       <a href="#v111">v1.1.1：权重不变、只换读音</a><a href="#gates">门禁：五道阶段门 + 四道优化门</a><a href="#eval">五把尺子、三口径、四臂表</a><a href="#ceiling">已知上界：学生已经贴住教师</a></div>
   </div>
 
 <section class="sec reveal" id="ship">
   <div class="kicker">交付物</div>
-  <h2>交付物快照：v1.1 已交付，v1.0 原样保留（两版都冻结）</h2>
-  <p class="lead">一个 int8 ONNX 出一段音频，端侧实时；中英混读不丢英文词。现在有<b>两个交付版本</b>：
-    <b>v1.1（zf_023，2026-11-16 交付，人耳终判更清晰自然）</b> 与 <b>v1.0（zf_002，原样保留）</b>；
-    两者各自冻结、各自有基准，任何新候选都要在同一批 600 句上与它们对比，<b>不许原地覆盖</b>。</p>
+  <h2>交付物快照：v1.2 已发布（三声正确率版），v1.1.1 / v1.1 / v1.0 原样保留</h2>
+  <p class="lead">一个 int8 ONNX 出一段音频，端侧实时；中英混读不丢英文词。现在有<b>四个交付版本，每一版都各自冻结、各自有基准</b>：
+    <b>v1.2（2026-11-17 发布，三声读法修复）</b>、<b>v1.1.1（同 v1.1 权重 + 读音前端，默认关）</b>、
+    <b>v1.1（zf_023，人耳终判更清晰自然）</b>、<b>v1.0（zf_002，原样保留）</b>。
+    任何新候选都要在同一批 600 句上与它们对比，<b>不许原地覆盖</b>。</p>
 
   <div class="nums">
-    <div class="num cy"><div class="v">8,462,409 <small>B</small></div><div class="l">v1.1 · <span class="mono">paradee_zh_en_v1.1/paradee_int8.onnx</span></div><div class="s">baseline/v1.1_manifest.json（--verify PASS）</div></div>
-    <div class="num ok"><div class="v">0.9493</div><div class="l">v1.1 CAM++（门 0.90；v1.0 = 0.9495）</div><div class="s">音色克隆没走样</div></div>
-    <div class="num am"><div class="v">34.6× / 52.5×</div><div class="l">v1.1 RTF（空载 1T / 2T；门 25× / 40×）</div><div class="s">端侧实时</div></div>
-    <div class="num vi"><div class="v">−0.1318</div><div class="l">v1.1 UTMOS zh 的已知 trade-off（降为诊断读数）</div><div class="s">人耳终判通过后交付</div></div>
+    <div class="num cy"><div class="v">8,462,409 <small>B</small></div><div class="l">v1.2 · <span class="mono">paradee_zh_en_v1.2/paradee_int8.onnx</span>（与 v1.1 同体积）</div><div class="s">sha256 <span class="mono">1edd554d…c9a3</span> · fp32 34,779,522 B</div></div>
+    <div class="num ok"><div class="v">17.90 → 5.79 <small>%</small></div><div class="l">三声被判成四声的比例（zh，曲线侧；音频侧 2.28 → 0.97 %）</div><div class="s">这是 v1.2 唯一的主声称</div></div>
+    <div class="num ok"><div class="v">0.9445</div><div class="l">v1.2 CAM++（门 0.90；en 0.9340 / cs 0.9429）</div><div class="s">音色克隆没走样</div></div>
+    <div class="num am"><div class="v">35.3× / 53.2×</div><div class="l">v1.2 RTF 门径口径（空载 1T / 2T / 4T = 35.3 / 53.2 / 71.8×；门 25× / 40×）</div><div class="s">口径 = <span class="mono">baseline/v1.2_manifest.json</span> 的 <span class="mono">metrics.rtf</span>；不同时点的读数不混用</div></div>
   </div>
 
   <div class="nums">
     <div class="num cy"><div class="v">8,462,135 <small>B</small></div><div class="l">v1.0 · paradee_int8.onnx（原样保留）</div><div class="s">baseline/v1.0_manifest.json</div></div>
-    <div class="num"><div class="v">7.885 <small>M</small></div><div class="l">参数（text 4.232M + vhead 3.653M）</div><div class="s">≤8M 达标 · ROADMAP §8</div></div>
-    <div class="num ok"><div class="v">6 / 6</div><div class="l">verify_artifact 验收 PASS（2026-11-14 14:22）</div><div class="s">ROADMAP §4 G4</div></div>
-    <div class="num am"><div class="v">1.018–1.021</div><div class="l">说话人相似度比值（CAM++，含教师自相似基线）</div><div class="s">ROADMAP §4 G2</div></div>
+    <div class="num"><div class="v">8,462,409 <small>B</small></div><div class="l">v1.1 / v1.1.1（同字节；v1.1.1 只多一个读音前端）</div><div class="s">baseline/v1.1_manifest.json · v1.1.1_manifest.json</div></div>
+    <div class="num ok"><div class="v">6 / 6</div><div class="l">v1.2 的 verify_artifact 验收 PASS（对候选目录跑；装入后逐字节相同）</div><div class="s">.tmp/logs/verify_onsetw.log · ROADMAP §4 G4</div></div>
+    <div class="num am"><div class="v">1.018–1.021</div><div class="l">说话人相似度比值（CAM++，含教师自相似基线；v1.2 = 0.9445 绝对值口径）</div><div class="s">ROADMAP §4 G2</div></div>
   </div>
 
   <div class="fig">
     <div class="ttl">三桶锚点：v1.0 学生 vs 教师（v1.1 的对照见 §18）</div>
     <svg viewBox="0 0 1000 330" role="img" aria-label="三桶 UTMOS 与 CER 对比"><g font-size="12"><text x="30" y="24" fill="#55524a" font-size="12.5" font-weight="700">UTMOS（自然度，越高越好）</text><line x1="30" y1="256" x2="470" y2="256" stroke="#cfc8b8"/><g stroke="#e6e0d2"><line x1="30" y1="200" x2="470" y2="200"/><line x1="30" y1="144" x2="470" y2="144"/><line x1="30" y1="88" x2="470" y2="88"/></g><g fill="#9a958a" font-size="10.5"><text x="8" y="260">3.4</text><text x="8" y="204">3.8</text><text x="8" y="148">4.2</text><text x="8" y="92">4.6</text></g><g class="hot" data-tip="<b>中文</b>：学生 3.72 / 教师 3.94（−0.22）。<br>这是三桶里最弱的一支，也是唯一还有 +0.22 天花板的桶。<br><span class='k'>ROADMAP §4 G2/G3</span>"><rect x="60" y="211.2" width="34" height="44.8" fill="#2f5d80"/><rect x="98" y="180.4" width="34" height="75.6" fill="#9db4c6"/><text x="77" y="204.2" text-anchor="middle" fill="#2f5d80" font-size="11">3.72</text><text x="115" y="173.4" text-anchor="middle" fill="#8c877b" font-size="11">3.94</text><text x="96" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">zh</text></g><g class="hot" data-tip="<b>英文</b>：学生 4.37 / 教师 4.52（−0.15）。<br>学生已等于 Paradee 发布值 4.37，英文这支已饱和。<br><span class='k'>adversarial-budget §3</span>"><rect x="190" y="120.2" width="34" height="135.8" fill="#2f5d80"/><rect x="228" y="99.2" width="34" height="156.8" fill="#9db4c6"/><text x="207" y="113.2" text-anchor="middle" fill="#2f5d80" font-size="11">4.37</text><text x="245" y="92.2" text-anchor="middle" fill="#8c877b" font-size="11">4.52</text><text x="226" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">en</text></g><g class="hot" data-tip="<b>混读（cs）</b>：学生 4.05 / 教师 4.19（−0.14）。<br>混读走中文音色，跟着中文一起涨。<br><span class='k'>ROADMAP §4 G2</span>"><rect x="320" y="165.0" width="34" height="91.0" fill="#2f5d80"/><rect x="358" y="145.4" width="34" height="110.6" fill="#9db4c6"/><text x="337" y="158.0" text-anchor="middle" fill="#2f5d80" font-size="11">4.05</text><text x="375" y="138.4" text-anchor="middle" fill="#8c877b" font-size="11">4.19</text><text x="356" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">cs</text></g><g><rect x="404" y="292" width="12" height="10" fill="#2f5d80"/><text x="421" y="301" fill="#55524a" font-size="11">学生</text><rect x="460" y="292" width="12" height="10" fill="#9db4c6"/><text x="477" y="301" fill="#55524a" font-size="11">教师</text></g><text x="540" y="24" fill="#55524a" font-size="12.5" font-weight="700">CER（字错率 %，越低越好）</text><line x1="540" y1="256" x2="980" y2="256" stroke="#cfc8b8"/><g stroke="#e6e0d2"><line x1="540" y1="200" x2="980" y2="200"/><line x1="540" y1="144" x2="980" y2="144"/><line x1="540" y1="88" x2="980" y2="88"/></g><g fill="#9a958a" font-size="10.5"><text x="518" y="260">0</text><text x="518" y="204">5</text><text x="518" y="148">10</text><text x="518" y="92">15</text></g><g class="hot" data-tip="<b>中文 CER</b>：学生 8.83% / 教师 8.66%（+0.17 pp）<br>配对检验显示这 0.167 pp <b>在统计上不存在</b>（p=1.00）→ 「追教师」这个目标已达成。<br><span class='k'>pipeline-anatomy §6 / training-headroom</span>"><rect x="570" y="157.1" width="34" height="98.9" fill="#2f5d80"/><rect x="608" y="159.0" width="34" height="97.0" fill="#9db4c6"/><text x="587" y="150.1" text-anchor="middle" fill="#2f5d80" font-size="11">8.83</text><text x="625" y="152.0" text-anchor="middle" fill="#8c877b" font-size="11">8.66</text><text x="606" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">zh</text></g><g class="hot" data-tip="<b>混读 CER</b>：学生 10.06% / 教师 12.71%（<b>好于教师</b>）<br>三套口径都真实：Paraformer 逐句 10.06% / 字级 9.91% / Whisper 通道 5.41%（教师 7.04%）——引用时必须写明仪器。<br><span class='k'>ROADMAP §4 口径警告③</span>"><rect x="700" y="143.3" width="34" height="112.7" fill="#2f5d80"/><rect x="738" y="113.6" width="34" height="142.4" fill="#9db4c6"/><text x="717" y="136.3" text-anchor="middle" fill="#2f5d80" font-size="11">10.06</text><text x="755" y="106.6" text-anchor="middle" fill="#8c877b" font-size="11">12.71</text><text x="736" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">cs</text></g><g class="hot" data-tip="<b>英文 CER 是个仪器 artifact</b>：14.38%（教师 14.60%）是 Paraformer-zh 在评英文——它会把英文翻成中文再比对。同一批音频用 Whisper large-v3 只有 CER 0.54% / WER 2.53%。<br>所以这个数不能当质量引用，但学生 vs 教师的相对比较仍成立。<br><span class='k'>caveats §7</span>"><rect x="830" y="94.9" width="34" height="161.1" fill="#cdc7b9" stroke="#a34a3a" stroke-dasharray="3 3"/><rect x="868" y="92.5" width="34" height="163.5" fill="#e0dacd" stroke="#a34a3a" stroke-dasharray="3 3"/><text x="847" y="87.9" text-anchor="middle" fill="#a34a3a" font-size="11">14.38</text><text x="885" y="85.5" text-anchor="middle" fill="#8c877b" font-size="11">14.60</text><text x="866" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">en ⚠</text></g><text x="830" y="300" fill="#a34a3a" font-size="10.5">虚线 = 仪器失真</text></g></svg>
-    <div class="figcap">学生已经贴住教师：<b>en 96.6% / cs 96.7% / zh 94.3%</b> 的教师保留率（v1.0 学生/教师均值，按 G2 三桶实测折算；现役 v1.1 的 zh 保留率是 90.7%）。
+    <div class="figcap">学生已经贴住教师：<b>en 96.6% / cs 96.7% / zh 94.3%</b> 的教师保留率（v1.0 学生/教师均值，按 G2 三桶实测折算；v1.1 的 zh 保留率是 90.7%（历史锚点））。
       zh 这一支最松，也正是"还有 +0.22 空间"的那一支。<sup class="s">out/eval/g3/report.json（utmos_student / utmos_teacher）· plateau §2 / ROADMAP §7.1</sup></div>
   </div>
 
@@ -64,10 +68,10 @@
         <text x="0" y="22" fill="#1c1b17" font-size="12.5" font-weight="700">① 参数怎么分（7.885M）</text>
         <text x="430" y="22" fill="#1c1b17" font-size="12.5" font-weight="700">② 文件多大（MB）与两道体积门</text>
 
-        <g class="hot" data-tip="<b>文本端 4.232M</b>（4,232,000）<br>即"上半身"：把文字变成逐帧特征 t_en。<br><span class='k'>pipeline-anatomy §1 · ROADMAP §8</span>">
+        <g class="hot" data-tip="<b>文本端 4.232M</b>（4,232,000）<br>即&quot;上半身&quot;：把文字变成逐帧特征 t_en。<br><span class='k'>pipeline-anatomy §1 · ROADMAP §8</span>">
           <rect x="0" y="46" width="171.8" height="30" fill="#2f5d80" rx="3"/>
           <text x="86" y="66" text-anchor="middle" fill="#fffefb" font-size="11.5" font-weight="700">4.232M</text></g>
-        <g class="hot" data-tip="<b>解码器 3.653M</b>（vhead）<br>即"下半身"：把特征变成 24 kHz 波形。<br><span class='k'>pipeline-anatomy §1 · ROADMAP §8</span>">
+        <g class="hot" data-tip="<b>解码器 3.653M</b>（vhead）<br>即&quot;下半身&quot;：把特征变成 24 kHz 波形。<br><span class='k'>pipeline-anatomy §1 · ROADMAP §8</span>">
           <rect x="171.8" y="46" width="148.3" height="30" fill="#a2742c" rx="3"/>
           <text x="246" y="66" text-anchor="middle" fill="#fffefb" font-size="11.5" font-weight="700">3.653M</text></g>
         <g fill="#55524a" font-size="11">
@@ -100,50 +104,134 @@
   </div>
 
     <div class="fig" id="candidates">
-    <div class="ttl">三个候选形态（都未进 <span class="mono">models/</span>；一个都不删）· 主线 = B，C 已被耳朵否决</div>
+    <div class="ttl">三种形态的最终去向：<b>B = 发布（现在的 v1.2）</b> · <b>A = 留档</b> · <b>C = 留档且被耳朵否决</b>（"2k" = 2000 步文本端重训）</div>
     <table class="tbl" style="margin:4px 0 0">
-      <thead><tr><th style="width:15%">形态</th><th style="width:24%">做法</th><th>关键读数（n=200 配对 / 曲线侧 T4）</th><th style="width:19%">产物 · 验收 · 耳朵</th></tr></thead>
+      <thead><tr><th style="width:13%">形态</th><th style="width:24%">做法</th><th>关键读数（n=200 句/桶，对 v1.1 配对）</th><th style="width:22%">最终去向</th></tr></thead>
       <tbody>
-        <tr style="background:#f3f7f2"><td><b>B 加权 2k</b><br><span class="tag ok">首选 · 等耳朵</span></td><td>v3 语料 + 2000 步文本端 + 每音节前 25 ms 的 F0 帧加权，复用 v1.1 解码器</td>
-          <td>zh T4 <b>5.79%</b>、音频侧 T4 <b>0.97%</b>、配对 UTMOS −0.0150（CI 含 0）、金句中文 CER <b>6.32%</b>、zh CER 8.44%；<br>
-            ✅ 在缺陷句 <span class="mono">zh_094</span> 上那个"二"是<b>正确下降（−101 音分）</b>；<br>
-            ⚠️ 自己的主判据 <span class="mono">low_rate</span> +0.038 &lt; 0.08 ⇒ "实测更强"不是"机理被证实"</td>
-          <td class="n"><span class="mono">out/candidates/v1.2_onsetw/</span><br>8,462,409 B · 验收 PASS<br>RTF 34.3× / 49.8×<br>
-            <b>耳朵包已生成、还没被听过</b>（<span class="mono">out/listen/a1p_onsetw/</span>，同 8 句）</td></tr>
-        <tr style="background:#fbf1ee"><td><b>C = v7 叠加</b><br><span class="badge no">耳朵未过</span></td><td>v4 语料（F0 重规划 + 时长）+ 起音帧加权</td>
-          <td><b>仪器面四门全过</b>：zh 配对 UTMOS <b>+0.0207 [+0.0006,+0.0406]</b>、曲线侧 T4 5.94%、音频侧 T4 1.12%、<span class="mono">low_rate</span> 0.923、金句 CER 6.92%；<br>
-            ❌ <b>耳朵复核（2026-11-17 12:35 用户听 8 句）：1 好 / 6 平 / 1 差</b>，达不到预注册 <b>≥6/8 ⇒ 不作 v1.2 交付</b>；<br>
-            具体缺陷：<span class="mono">zh_094</span>「128 声道」的"二"应是去声、被读成升调（该音节 delta <b>+11.5 音分</b>，渲染音频 <b>+128 音分</b>）；<br>
-            ⚠️ 另有 cs 声调三口径符号不一致 ⇒ AMBIGUOUS</td>
-          <td class="n"><span class="mono">out/candidates/v1.2_v7/</span><br>8,462,409 B · 仪器验收 PASS<br>RTF 35.0× / 51.6×<br>
-            <b>耳朵未过</b>（1 好 / 6 平 / 1 差）</td></tr>
-        <tr><td><b>A 普通 2k</b><br><span class="tag grey">备选（不删）</span></td><td>v3 语料 + 2000 步文本端，复用 v1.1 解码器</td>
-          <td>zh T4 <b>7.36%</b>、配对 UTMOS −0.0142（CI 含 0）、金句中文 CER 6.83%；<br>
-            在 <span class="mono">zh_094</span> 上是<b>弱降（−73 音分，边缘）</b>——不如 B 干净</td>
-          <td class="n"><span class="mono">out/candidates/v1.2/</span><br>8,462,409 B · 验收 PASS<br>RTF 30.3–31.3× / 43.5–47.2×<br>未单独送耳朵</td></tr>
+        <tr style="background:#f3f7f2"><td><b>B 加权 2k</b><br><span class="tag ok">已发布 = v1.2</span></td>
+          <td>v3 语料（只改三声的 F0 目标）+ 2000 步文本端 + 每音节前 25 ms 的 F0 帧加权，<b>复用 v1.1 解码器</b></td>
+          <td>三声判错率 zh <b>17.90 % → 5.79 %</b>（音频侧 2.28 % → 0.97 %）、cs 15.18 % → 8.31 %（音频侧 2.82 % → 1.85 %）；
+            中文 CER <b>8.44 %</b>（−0.23 pp，区间含 0）、en <b>14.58 %</b>（对 14.17 %，+0.41 pp，含 0）、cs <b>7.92 %</b>（对 7.60 %，+0.32 pp，含 0）；
+            自然度 zh <b>−0.0150</b>（区间含 0；劣化门 δ=0.030 ⇒ 通过）、en +0.0039、cs −0.0084；金句中文 CER <b>6.32 %</b>；<br>
+            ⚠️ 它自己那个旋钮的预注册主判据（<span class="mono">low_rate</span> 每桶 +≥0.08）<b>没过</b>（+0.0376）⇒ 记"更准"，不记"机理被证实"</td>
+          <td class="n"><b>发布：<span class="mono">models/paradee_zh_en_v1.2/</span></b><br>
+            装在 <span class="mono">out/candidates/v1.2_onsetw/</span> 的原件上<br>
+            8,462,409 B · 验收 <b>6/6 PASS</b><br>RTF <b>35.3× / 53.2×</b>（门径口径）<br>
+            <b>基准 <span class="mono">baseline/v1.2_manifest.json</span></b>（不覆盖 v1.1）</td></tr>
+        <tr><td><b>A 普通 2k</b><br><span class="tag grey">留档</span></td>
+          <td>同一份 v3 语料 + 2000 步文本端，<b>不加</b>起音帧加权</td>
+          <td>三声判错率 zh <b>7.36 %</b>、音频侧 1.29 %、自然度 −0.0142（区间含 0）、金句中文 CER 6.83 %；
+            在 <span class="mono">zh_094</span> 那句上是<b>弱降（−73 音分，边缘）</b>——不如 B 干净</td>
+          <td class="n"><b>留档</b>：<span class="mono">out/candidates/v1.2/</span><br>8,462,409 B · 验收 PASS 6/6<br>不进 <span class="mono">models/</span>，<b>一个都不删</b><sup class="s">v12-candidate §6</sup></td></tr>
+        <tr style="background:#fbf1ee"><td><b>C = v7 叠加</b><br><span class="badge no">耳朵否决</span></td>
+          <td>v4 语料（F0 重规划 + 三声时长层）+ 起音帧加权，2000 步</td>
+          <td><b>仪器面四门全过</b>：自然度 zh <b>+0.0207 [+0.0006,+0.0406]</b>、曲线侧 5.94 %、音频侧 1.12 %、金句中文 CER 6.92 %；<br>
+            ❌ <b>耳朵（2026-11-17 12:35，用户听 8 句）：1 好 / 6 平 / 1 差</b> ⇒ 达不到预注册 ≥6/8 ⇒ <b>不作 v1.2</b>；<br>
+            缺陷：<span class="mono">zh_094</span>「128 声道」的"二"应是去声、被读成升调（预测 +11.5 音分、渲染 +128 音分）；另有 cs 声调在口径间符号不一致</td>
+          <td class="n"><b>留档（且被耳朵否决）</b>：<span class="mono">out/candidates/v1.2_v7/</span><br>8,462,409 B · 仪器验收 PASS<br>RTF 35.0× / 51.6×<br>不进 <span class="mono">models/</span>，<b>不删</b></td></tr>
       </tbody>
     </table>
     <div class="figcap"><b>这张表说人话</b>：三个形态<b>体积完全一样</b>（都是 8,462,409 B，都复用 v1.1 同一份解码器），差别只在"文本端怎么训"；
-      RTF 是三次验收各测各的（同一台机器不同时刻，别读成"模型差异"）。<br>
-      <b>主线现在是 B</b>：仪器读数最好（T4 5.79%、音频侧 0.97%、金句 CER 6.32%），而且<b>在那句被听出问题的句子上是正确的</b>——但<b>它的耳朵包还没被听过</b>。<br>
-      <b>C 被双重否决</b>：预注册判据没到（1 好/6 平/1 差）＋ 一个可听的实现缺陷（<span class="mono">zh_094</span> 的"二"被读成升调）。
-      归因已经查清：缺陷来自 <b>v4 语料（F0 重规划 + 时长重采样）的组合</b>，<b>不是 onset 加权</b>（B 在同一份 v3 语料上加加权仍正确；v6 只加时长也没翻）。<br>
-      <b>A 是保险</b>（耳朵听不出时回退它）；<b>v4 这条语料线降级</b>：修掉这个音节级缺陷前不作交付形态。
-      顺序：<b>用户听 B 的包（<span class="mono">a1p_onsetw</span>，重点看 <span class="mono">zh_094</span> 的"二"与 <span class="mono">zh_002</span>）→ 过预注册判据才冻结 v1.2 基准</b>（不覆盖 v1.1）。<br>
-      ✅ C 的 <span class="mono">config.json</span> 已于 10:58 补入（2,502 B，与 A 那份逐字节相同）。
-      <sup class="s">v12-candidate.md §10 · .tmp/bench/night/EAR_VERDICT_v7.md · V7_VERDICT.json · ONSETW_VERDICT.json · paired_2k.json</sup></div>
+      RTF 一列是<b>各次验收时点的读数，不能混用</b>（同一台机器不同时刻；v1.1 与 v1.2 的 ONNX 图拓扑完全相同，只有 int8 权重值不同）——本页统一引用 v1.2 的<b>门径口径 35.3× / 53.2×</b>（`baseline/v1.2_manifest.json` 的 metrics.rtf）。<br>
+      <b>为什么发 B 而不是 C</b>：C 的仪器读数更漂亮（自然度显著为正），但耳朵在那 8 句里抓到<b>一句具体的可听缺陷</b>；B 在同一句上是正常的。
+      <b>为什么"发 B"不等于"B 听起来更好"</b>：预注册的可听性判据（8 句里 ≥6 句判更好）<b>没有达到</b>（2–3 好 / 5–6 平 / <b>0 差</b>），
+      所以对外只写"<b>三声读法更准</b>"，不写"更好听"——判据与记分见 <a href="experiments.html#q-tone">实验 · 人耳卡</a>。
+      <sup class="s">v12-candidate.md §8/§10 · .tmp/bench/night/{ONSETW,V7}_VERDICT.json · out/listen/{a1p_onsetw,a1p_b_v2,a1p_b_v3}/PACK.md · .tmp/logs/verify_onsetw.log · .tmp/logs/release_v12*.log</sup></div>
   </div>
 
   <div class="cards c3">
-    <div class="card"><h3><span class="dot ok"></span>基准冻结：v1.0 与 v1.1 各自独立</h3>
+    <div class="card"><h3><span class="dot ok"></span><span class="h3t">基准冻结：四个版本各自独立</span></h3>
       <p>禁止原地覆盖；新候选必须在<b>同一批 600 句</b>上对比；换基准要新建版本（<span class="mono">freeze_baseline.py</span> 逐文件 sha256）。
-        v1.1 的 <span class="mono">--verify</span> 已 PASS（8 文件哈希一致）。<sup class="s">baseline/README</sup></p></div>
-    <div class="card"><h3><span class="dot cy"></span>端侧一条命令</h3>
+        v1.2 的基准是 <span class="mono">baseline/v1.2_manifest.json</span>（<b>supersedes v1.1.1</b>），v1.0 / v1.1 / v1.1.1 三份基准<b>原样不动</b>。<sup class="s">baseline/README · AGENTS §8</sup></p></div>
+    <div class="card"><h3><span class="dot cy"></span><span class="h3t">端侧一条命令</span></h3>
       <p><span class="mono">bash scripts/run_m6_export.sh</span>：导出 → 体积门 → G4 金句 → G4 G2P → RTF，全过才 mv 上位。<sup class="s">AGENTS §5.0</sup></p></div>
-    <div class="card"><h3><span class="dot vi"></span>混读是相对优势</h3>
+    <div class="card"><h3><span class="dot vi"></span><span class="h3t">混读是相对优势</span></h3>
       <p>英文词召回 <b>0.8067</b> vs 教师 0.7667，cs CER 5.41% vs 7.04%——优势<b>100% 来自解码器</b>，不要动它。<sup class="s">why-cs-beats-teacher</sup></p></div>
   </div>
-</section><section class="sec reveal" id="v11">
+</section>
+<section class="sec reveal" id="v12">
+  <div class="kicker">最新交付</div>
+  <h2>v1.2 已发布：只换文本端权重，声称的是「三声读法更准」——<b>不是「更好听」</b></h2>
+  <p class="lead">v1.2 = 候选 B。与 v1.1 相比，<b>解码器、音色、体积、前端开关全都不变</b>，只有文本端权重不同（2000 步、v3 语料 + 起音帧加权）。
+    所以这一版的全部收益与全部风险都集中在"读音"这一件事上：三声被判成四声的比例大幅下降，可懂度不变差，自然度在劣化门内。</p>
+
+  <table class="tbl">
+    <thead><tr><th style="width:24%">指标</th><th style="width:30%">v1.1（旧现役）</th><th>v1.2</th><th style="width:20%">怎么读</th></tr></thead>
+    <tbody>
+      <tr><td><b>三声判错率</b>（曲线侧，zh）</td><td>17.90 %</td><td><b>5.79 %</b></td><td>主声称；三档口径同向</td></tr>
+      <tr><td>三声判错率（曲线侧，cs）</td><td>15.18 %</td><td><b>8.31 %</b></td><td>cs 的三声只作参考，不作卖点</td></tr>
+      <tr><td><b>三声判错率</b>（音频侧，渲染波形，zh）</td><td>2.28 %</td><td><b>0.97 %</b></td><td>⚠️ 与曲线侧<b>同名不同量</b>（约 5 倍），不许互换、不许相乘</td></tr>
+      <tr><td>三声判错率（音频侧，cs）</td><td>2.82 %</td><td>1.85 %</td><td>同上口径</td></tr>
+      <tr><td>起音位置 p50（越低越沉）</td><td>1.62</td><td>1.35</td><td>"够低带"占比 <span class="mono">low_rate</span> 0.372 → 0.4096</td></tr>
+      <tr><td><b>中文 CER</b>（200 句/桶配对）</td><td>8.67 %</td><td><b>8.44 %</b>（−0.23 pp，区间含 0）</td><td>写"无系统性变化"，不写"更好"</td></tr>
+      <tr><td>英文 CER</td><td>14.17 %</td><td>14.58 %（配对 +0.41 pp，区间含 0）</td><td>en CER 本身是仪器 artifact（见五把尺子）</td></tr>
+      <tr><td>混读 CER（cs）</td><td>7.60 %</td><td>7.92 %（配对 +0.32 pp，区间含 0）</td><td>统计上不可分辨</td></tr>
+      <tr><td><b>自然度</b>（配对 ΔUTMOS）</td><td>0（自己）</td><td>zh <b>−0.0150</b>（区间含 0）· en +0.0039 · cs −0.0084</td><td>劣化门 δ=0.030 ⇒ 通过；<b>不作改善声称</b></td></tr>
+      <tr><td>音色 CAM++（门 0.90）</td><td>0.9493</td><td><b>0.9445</b>（en 0.9340 / cs 0.9429）</td><td>没走样</td></tr>
+      <tr><td>金句中文 CER（34 句）</td><td>—</td><td><b>6.32 %</b></td><td>四形态里最好</td></tr>
+      <tr><td><b>体积 / 验收</b></td><td>8,462,409 B</td><td><b>8,462,409 B</b> · <span class="mono">verify_artifact</span> <b>6/6 PASS</b></td><td>fp32 34,779,522 B；<span class="mono">config.json</span> 2,502 B（与 v1.1 <b>逐字节相同</b>）</td></tr>
+      <tr><td><b>实时倍率</b>（空载，门径口径）</td><td>34.6× / 52.5×</td><td><b>35.3× / 53.2× / 71.8×</b>（1T / 2T / 4T；门 25× / 40×）</td><td>同会话 A/B/A/B 交替：v1.1 35.1×/53.3× vs v1.2 35.2×/52.8×（比 1.004 / 0.991，散布 1.1 % / 1.9 % ＞差）⇒ <b>无回退</b>；图拓扑与 v1.1 相同 ⇒ 不同时点的差是测量噪声</td></tr>
+    </tbody>
+  </table>
+  <p class="hintline">口径提醒：三声判错率有两个"<a class="term-l" href="reference.html#g-twin">同名不同量</a>"的键——<b>曲线侧</b>（对模型预测的 F0 曲线判定）与<b>音频侧</b>（从渲染出的波形反推 F0 再判定）。
+    同一臂上两者差约 5 倍，<b>不许互换、不许相乘</b>；引用时必须写"曲线侧/音频侧"。<br>
+    <b>RTF 口径</b>：只认<b>门径口径</b>（<span class="mono">baseline/v1.2_manifest.json</span> 的 <span class="mono">metrics.rtf</span>）＝ 1T <b>35.3×</b> / 2T <b>53.2×</b> / 4T <b>71.8×</b>。
+    <b>不同时点的 RTF 不混用</b>：<span class="mono">verify_artifact</span> 自身 15:04 读 34.7×/50.7×、02:00 读 34.3×/49.8×，只作历史记录；同会话 A/B/A/B 交替 v1.1 35.1×/53.3× vs v1.2 35.2×/52.8×（散布大于差）⇒ 无回退。
+    <sup class="s">v12-candidate.md §8/§10.6 · v12-release.md §3 · .tmp/logs/verify_onsetw.log · .tmp/bench/night/release_note_B.txt</sup></p>
+
+  <div class="cards c2" style="margin-top:16px">
+    <div class="card" style="border-color:var(--olive);background:#f3f7f2">
+      <h3><span class="dot ok"></span><span class="h3t">耳朵这一版怎么写的：<b>三包 24 句，0 句更差</b>，但"更好听"的判据没达到</span></h3>
+      <p>候选 B 一共听了三包（每包 8 句、互不重叠，共 24 句）：<b>没有任何一句被判更差</b>；正面项集中在 2–3 句。<br>
+        最近一包（B 修三声最多的 8 句）记分：<b>好 2–3 句 / 平 5–6 句 / 差 0 句</b>——
+        而<b>预注册的可听性判据是"8 句里 ≥6 句判更好"</b>，<b>没有达到</b>。<br>
+        ⇒ 所以全站<b>不许出现"v1.2 听起来更好"</b>；能写的是"<b>三声读法更准；可听性未达判据</b>"。</p>
+      <p class="s">判据与记分原文：<span class="mono">out/listen/{a1p_onsetw,a1p_b_v2,a1p_b_v3}/PACK.md</span> · <span class="mono">v12-candidate.md §10.6/§10.7</span></p></div>
+    <div class="card" style="border-color:var(--ochre);background:var(--ochre-soft)">
+      <h3><span class="dot am"></span><span class="h3t">为什么"判据没达到"仍然发：两条声称被拆开，且否决分支一次都没触发</span></h3>
+      <p>那条 8 句门测的是"<b>1–2 个音节的声调类别变化能不能被听成'这句更好'</b>"，对这么小的改动<b>没有分辨力</b>。
+        所以把两件事分开写（这一拆分是<b>事后写、留痕、接受被指为事后合理化</b>）：<br>
+        <b>A「更好听/质量更高」</b>——要求 8 句里 ≥6 句判更好 ⇒ <b>没达到（2–3/8）⇒ 对外不作这个声称</b>；<br>
+        <b>B「三声读法更准，其余不变」</b>——要求 ① 意图指标在两个口径上都大幅改善 ② 三桶 CER/自然度全在劣化门内 ③ 耳朵<a class="term-l" href="reference.html#g-veto"><b>否决式</b></a>通过（无一句判更差）⇒ <b>全部满足</b>。<br>
+        <b>防滑坡条款</b>：拆分不豁免否决分支——只要任一句判更差、或任一仪器门回归，仍然不发。</p>
+      <p class="s"><span class="mono">v12-candidate.md §10.7</span> · <span class="mono">D_VS_B_DOMINANCE.md</span></p></div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card"><h3><span class="dot am"></span><span class="h3t">下一版候选（研究代号 D）：<b>判 WIN，但不替换</b></span><span class="badge no">不替换</span></h3>
+      <p>形态 = v3 语料 <b>+ 边界时长层</b>，2000 步，其余配方与 v1.2 <b>完全相同</b>（同一解码器、同体积）。判决（15:24，自判 + 独立判官一致）：<b>WIN</b>——<br>
+        自然度 zh 配对 <b>+0.0365 [+0.0157,+0.0574]</b>、可懂度 zh CER <b>−0.107 pp</b>、语速比 <b>0.9905</b>、机制读数 渲染端末音节浊音段 <b>1.34×</b> 全过。<br>
+        <b>但预注册第 2 条（两个口径都不差于 B）直接失败</b>（见下表：D 在每一条声调轴上都更差）⇒ <b>v1.2 保持不动，D 转 v1.3 候选留档</b>。<br>
+        ⚠️ 它比 v1.2 高的自然度差 <b>0.0515</b> 正好落在"±0.05 不可排序"带内 ⇒ <b>不能仅凭 UTMOS 为它再发一版</b>；若要动它，先拿一张耳朵包、用同一把「声调 + CER + 耳朵」尺子。</p>
+      <p class="s"><span class="mono">v12-candidate.md §11</span> · <span class="mono">.tmp/bench/night/V3B1_VERDICT.{json,md}</span> · <span class="mono">D_VS_B_DOMINANCE.md</span></p></div>
+    <div class="card"><h3><span class="dot dd"></span><span class="h3t">v1.2 不声称的四件事</span></h3>
+      <p>① <b>不声称更好听</b>（可听性判据未达到）；② <b>不声称 cs 的声调变好</b>（cs 的符号在不同口径下会变，且 cs 语料在交付形态里只作参考）；
+        ③ <b>不声称机理被证实</b>（起音加权这个旋钮自己的主判据 <span class="mono">low_rate</span> 每桶 +≥0.08 只测到 +0.0376）；
+        ④ <b>不声称加预算有用</b>（8k 满臂自然度显著变差，2000 步是拐点）。</p></div>
+  </div>
+
+  <div class="fig" id="d-vs-b">
+    <div class="ttl">D 与 B（= 已发布的 v1.2）逐轴对照：<b>D 只在自然度上赢，声调每一条轴都输</b></div>
+    <table class="tbl" style="margin:4px 0 0">
+      <thead><tr><th style="width:26%">轴</th><th style="width:30%">B = v1.2（已发布）</th><th style="width:30%">D（v1.3 候选）</th><th>更好者</th></tr></thead>
+      <tbody>
+        <tr><td>三声判错率 · <b>曲线侧</b> zh（span −1 / 0 / +1）</td><td class="n"><b>27.77 / 5.79 / 0.58 %</b>（三档同向）</td><td class="n">32.08 / 7.55 / 0.56 %</td><td><b>B</b>（+1 档打平）</td></tr>
+        <tr><td>三声判错率 · <b>曲线侧</b> cs（span −1 / 0 / +1）</td><td class="n"><b>25.00 / 8.31 / 4.25 %</b>（三档同向）</td><td class="n">27.82 / 10.14 / 5.34 %（<b>−1 档反向 +1.68 pp</b>）</td><td><b>B</b></td></tr>
+        <tr><td>三声判错率 · <b>音频侧</b> zh / cs</td><td class="n"><b>0.97 % / 1.85 %</b></td><td class="n">1.66 % / 2.19 %</td><td><b>B</b></td></tr>
+        <tr><td>"够低带"占比 <span class="mono">low_rate</span>（zh）</td><td class="n"><b>0.4096</b></td><td class="n">0.3608</td><td><b>B</b></td></tr>
+        <tr style="background:#f3f7f2"><td>自然度 zh 配对 UTMOS</td><td class="n">−0.0150（区间含 0）</td><td class="n"><b>+0.0365 [+0.0157, +0.0574]</b></td><td><b>D</b></td></tr>
+        <tr><td>可懂度 zh CER / cs CER</td><td class="n"><b>−0.23 pp / +0.32 pp</b></td><td class="n">−0.11 pp / <b>+0.63 pp</b></td><td><b>B</b></td></tr>
+      </tbody>
+    </table>
+    <div class="figcap"><b>这张表说人话</b>：D 是把"边界层"叠进 v3 语料之后的形态，它<b>确实在自然度上更强</b>，但<b>把声调修回去的那部分退掉了</b>——
+      曲线侧与音频侧两条仪器、zh 与 cs 两个桶、`low_rate` 与 CER，全部朝同一个方向：<b>B 更好</b>。<br>
+      判决逻辑（预注册，先写）：<b>第 2 条要求"两个口径都不差于 B"，D 直接失败 ⇒ 不替换</b>；其余条件不再是决定项。
+      而且它高出的自然度差 <b>0.0515</b> 与"±0.05 全局平移"带重叠（见 <a href="experiments.html#method">实验 · 记账法 ④</a>）⇒ <b>不能只凭自然度为它再发版</b>。<br>
+      ⚠️ 口径：<b>机制读数成立（渲染端确实变长 1.34×）≠ 机制解释成立</b>（剂量-收益关系已被证否，见 <a href="experiments.html#b1">实验 · 边界层</a>）；
+      D 的 cs 在 span −1 档<b>反向</b> ⇒ 同样<b>不许单引 span 0</b>。<sup class="s">v12-candidate.md §11.1–§11.3 · V3B1_VERDICT.json · D_VS_B_DOMINANCE.md</sup></div>
+  </div>
+</section>
+<section class="sec reveal" id="v11">
   <div class="kicker">已交付</div>
   <h2>v1.1 已交付：R5 人耳终判通过（v1.0 原样保留）</h2>
   <p class="lead">交付物 <span class="mono">models/paradee_zh_en_v1.1/paradee_int8.onnx</span> = <b>8,462,409 B（8.46 MB）</b>，
@@ -233,27 +321,27 @@
   <h3 style="font-size:17px;margin:36px 0 2px">已知 trade-off：UTMOS zh −0.1318，照实写进交付</h3>
   <div class="cards c2" style="margin-top:10px">
     <div class="card" style="border-color:var(--ochre);background:var(--ochre-soft)">
-      <h3><span class="dot am"></span>UTMOS 从"门"降为"诊断读数"</h3>
+      <h3><span class="dot am"></span><span class="h3t">UTMOS 从"门"降为"诊断读数"</span></h3>
       <p>zh <b>3.7178 → 3.5860</b>（−0.1318，CI [−0.161,−0.103]）、cs −0.0509、en +0.0114。它不再<b>单独</b>当主音色质量门——
         因为它测不出人耳听到的东西，而且下面三条都指向"不是学生变差"。</p></div>
-    <div class="card"><h3><span class="dot cy"></span>机制探测：找不到"变差"的声学量</h3>
+    <div class="card"><h3><span class="dot cy"></span><span class="h3t">机制探测：找不到"变差"的声学量</span></h3>
       <p><b>57 项声学量 BLAMED = none</b>；5 折 CV ridge <b>R² = −0.26</b>（比用均值预测还差）→ 没有哪个量能解释 UTMOS 的下降。</p></div>
-    <div class="card"><h3><span class="dot cy"></span>剂量实验：最多解释 1/4–1/3</h3>
+    <div class="card"><h3><span class="dot cy"></span><span class="h3t">剂量实验：最多解释 1/4–1/3</span></h3>
       <p>4–8 kHz 电平：<b>+0.7 dB ⇒ −0.0235</b>、<b>−0.7 dB ⇒ +0.0084</b>（灵敏度 ≈<b>0.034 MOS/dB</b>）。
         即使按这个换算出全部落差，也最多解释 <b>1/4–1/3</b>。</p></div>
-    <div class="card"><h3><span class="dot cy"></span>保真度 1:1 跟随教师 / 前端听不见</h3>
+    <div class="card"><h3><span class="dot cy"></span><span class="h3t">保真度 1:1 跟随教师 / 前端听不见</span></h3>
       <p>保真度维度（0.1–11 kHz 每带 <b>≤0.04 dB</b>、HNR / 气声比 / 谐波对比度）<b>1:1 跟随教师</b>；
         而 UTMOS 前端是 <b>16 kHz</b>，听不见 zf_023 差异最大的 <b>8–11 kHz</b>。</p></div>
   </div>
 
   <p class="hintline" style="margin-top:30px">另外两条线只在这里留一行（细节归各自唯一归属）：<b>读音</b>——前端 B1 已随 v1.1.1 发布，
     表面读音准确率 <b>76.89% → 95.15%</b>，权重逐字节不变，<b>不含声调修正</b>（→ <a href="experiments.html#q-side">实验 · 读音</a>）；
-    <b>声调</b>——三声判错率 T4 从 17.90% 降到 5.79%（音频侧 2.28% → 0.97%），人耳仍无结论（→ <a href="experiments.html#q-tone">实验 · 声调线</a>、<a href="directions.html#defects">方向 · 改目标</a>）。</p>
+    <b>声调</b>——三声判错率 T4 从 17.90% 降到 5.79%（音频侧 2.28% → 0.97%），<b>已随 v1.2 发布</b>；耳朵记录是"<b>三包 24 句、0 句更差</b>"，但"更好听"的判据没达到（→ <a href="experiments.html#q-tone">实验 · 声调线</a>、<a href="directions.html#defects">方向 · 改目标</a>）。</p>
 
   <p class="hintline" style="margin-top:30px">交付链上的四件事（v1.1 上位、<span class="mono">--f0-loss</span> 接线 bug 已修、G0b 抓到"静默训错行"、主链 ABORT 后 G3 手工接管）
     属于"怎么走到这里"的叙事，读数与时间线统一归 <a href="experiments.html#log">实验 · 附录日志</a>，本页不再重写。</p>
 
-  <p class="hintline">⚠️ 两个交付版本都冻结：v1.0 与 v1.1 都不许原地覆盖；下一个候选必须<b>新起 v1.2 基准</b>，并与两版在同一批 600 句上对比。</p>
+  <p class="hintline">⚠️ 交付版本都冻结：<b>v1.0 / v1.1 / v1.1.1 / v1.2</b> 四份基准互不覆盖；任何新候选都要在同一批 600 句上与它们对比，换版必须新起基准（<span class="mono">freeze_baseline.py</span>）。</p>
 
   <div class="fig">
     <div class="ttl">证据附录：语料验收 / 文本端读数 / 训练健康检查</div>
@@ -273,10 +361,10 @@
   </div>
 
   <div class="cards c2" style="margin-top:16px">
-    <div class="card"><h3><span class="dot ok"></span>hot-start / <span class="mono">STYLE_GRAD</span></h3>
+    <div class="card"><h3><span class="dot ok"></span><span class="h3t">hot-start / <span class="mono">STYLE_GRAD</span></span></h3>
       <p><span class="mono">strict load, copied 202 tensors</span>；<span class="mono">VOICE_PROBE</span> 通过（cs→row1，<span class="mono">row0_vs_row1_prosody_maxdiff 24.04</span>）。
         <span class="mono">STYLE_GRAD</span> 两行都非零：<b>row0 0.0378 / row1 0.0536</b>（v1.0 0.047 / 0.113，同号同构）。<sup class="s">AGENTS §2 #7/#11</sup></p></div>
-    <div class="card"><h3><span class="dot am"></span>两个版本的边界</h3>
+    <div class="card"><h3><span class="dot am"></span><span class="h3t">两个版本的边界</span></h3>
       <p>v1.0（zf_002）与 v1.1（zf_023）<b>都在</b>，各自冻结、各自有基准；换音色是产品选择，不是替代。
         下一个实验（S1b / 读音-声调线）都要与<b>两版</b>在同一批 600 句上比。</p></div>
   </div>
@@ -291,12 +379,12 @@
     <div class="num ok"><div class="v">76.89 → 95.15<small>%</small></div><div class="l">表面读音准确率（可归属口径）</div><div class="s">全量 94.59% = 490/518</div></div>
   </div>
   <div class="cards c3">
-    <div class="card"><h3><span class="dot cy"></span>B1 是什么</h3>
+    <div class="card"><h3><span class="dot cy"></span><span class="h3t">B1 是什么</span></h3>
       <p><span class="mono">scripts/g2p_b1.py</span> + 18 条词表：修 <span class="mono">tone_sandhi</span> 过度中和与 4 个 A 级单字 POS 默认；
          <span class="mono">--selftest</span> 报双口径。<span class="mono">tone_sandhi</span> 错例 <b>31 → 1</b>，结构违例 0、OOV 0。</p></div>
-    <div class="card"><h3><span class="dot am"></span>怎么开</h3>
+    <div class="card"><h3><span class="dot am"></span><span class="h3t">怎么开</span></h3>
       <p>默认关，行为零变化；开启需要<b>两个开关同时</b>：<span class="mono">PARADEE_ZH_READING_REV=1 PARADEE_B1=1</span>（一个开关两侧同源）。</p></div>
-    <div class="card"><h3><span class="dot dd"></span>它不含什么</h3>
+    <div class="card"><h3><span class="dot dd"></span><span class="h3t">它不含什么</span></h3>
       <p><b>不含声调修正</b>（A 线 NO-GO）。读音层只改"发哪个音"，不改"这个音的音高曲线"——
          F0 那条线单独在 C1 里判过（NO-GO），两者不要混谈。</p></div>
   </div>
@@ -326,7 +414,7 @@
   </table>
   <p class="hintline">⚠️ 口径：本表是 <b>v1.0 交付链（2026-11-14）</b> 的时点读数——金句集当时是 <b>20 句</b>（现在是 34 句；27 句是 2026-11-15 02:15 才加的），
     RTF 取那次 <span class="mono">verify_artifact</span> 的 <b>33.2× / 53.2×</b>（<span class="mono">baseline/v1.0_manifest.json</span> 记录值；同一时点的 <span class="mono">rtf.json</span> 是 35.7× / 53.4×，两次都空载、差属测量波动，<b>不混用</b>）。
-    现役 v1.1 的当前读数见上方「v1.1 的客观面」表（RTF <b>34.6× / 52.5×</b>，冻结的 <span class="mono">rtf.json</span>）。</p>
+    v1.1（上一版）的冻结读数见上方「v1.1 的客观面」表（RTF <b>34.6× / 52.5×</b>，冻结的 <span class="mono">rtf.json</span>）。</p>
 
   <div class="fig">
     <div class="ttl">四道优化门（悬停看当前值与阈值）</div>
@@ -361,15 +449,15 @@
         </svg>
         <h4>G-C 有意义</h4><div class="gv">已达到 +0.0218</div><div class="gs">要 +0.05 · 未过</div>
       </div>
-      <div class="gate hot" data-tip="<b>G-D 性能</b><br>RTF 1T ≥30×（v1.0 空载 35.7× 的 84%）、2T ≥48×；<b>必须空载测</b>（机器不空闲时 rtf_bench 拒测）。<br>当前（v1.1 交付件，冻结的 rtf.json）：1T 34.6× / 2T 52.5×。<br><span class='k'>ROADMAP §7.1 / §4 · baseline/v1.1.1_manifest.json</span>">
+      <div class="gate hot" data-tip="<b>G-D 性能</b><br>RTF 1T ≥30×（v1.0 空载 35.7× 的 84%）、2T ≥48×；<b>必须空载测</b>（机器不空闲时 rtf_bench 拒测）。<br>当前（v1.2，门径口径 <span class='mono'>baseline/v1.2_manifest.json</span> 的 metrics.rtf）：1T 35.3× / 2T 53.2× / 4T 71.8×。<br><span class='k'>ROADMAP §7.1 / §4</span>">
         <svg class="ring" viewBox="0 0 120 120">
           <circle cx="60" cy="60" r="44" fill="none" stroke="#e4dfd3" stroke-width="10"/>
           <circle cx="60" cy="60" r="44" fill="none" stroke="#4a6b52" stroke-width="10" stroke-linecap="round"
             stroke-dasharray="276.5" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
-          <text x="60" y="57" text-anchor="middle" fill="#1c1b17" font-size="17" font-weight="700">115%</text>
-          <text x="60" y="76" text-anchor="middle" fill="#8c877b" font-size="10.5">34.6× / 30×</text>
+          <text x="60" y="57" text-anchor="middle" fill="#1c1b17" font-size="17" font-weight="700">118%</text>
+          <text x="60" y="76" text-anchor="middle" fill="#8c877b" font-size="10.5">35.3× / 30×</text>
         </svg>
-        <h4>G-D 性能</h4><div class="gv">1T 34.6× / 2T 52.5×</div><div class="gs">门槛 30× / 48× · PASS</div>
+        <h4>G-D 性能</h4><div class="gv">1T 35.3× / 2T 53.2×</div><div class="gs">门槛 30× / 48× · PASS</div>
       </div>
     </div>
     <div class="figcap">四道门的<b>顺序</b>也是结论：先榨干"零体积代价"的空间（选择 / 量化 / 蒸馏 / 损失），再用余量做架构——
@@ -416,16 +504,16 @@
   </div>
 
   <div class="cards c3">
-    <div class="card"><h3><span class="dot am"></span>T4 判决器：绝对值对「边界约定」敏感 ~30 pp（新，第十四轮）</h3>
+    <div class="card"><h3><span class="dot am"></span><span class="h3t">T4 判决器：绝对值对「边界约定」敏感 ~30 pp（新，第十四轮）</span></h3>
       <p>把音节 span 整体平移 <b>±1 帧</b>（40 fps 下 25 ms），同一个判决器重算：v1.1 zh <b>34.8 / 17.9 / 5.4%</b>、
         探针臂 zh <b>31.3 / 7.36 / 0.44%</b>（−1/0/+1），摆幅 <b>29.4 / 30.9 pp = 3 倍门宽</b>。
          配对差也随口径变：zh −3.5 / <b>−10.5</b> / −5.0 pp、cs <b>+1.0</b> / −6.0 / −3.4 pp ⇒ <b>三口径 = AMBIGUOUS</b>，判决必须同时报三口径。<br>
          原因不是仪器坏而是<b>语言事实</b>：87% 汉字边界浊音相连，"起音窗"从哪帧开始是约定，而修复恰恰把落差放在边界上；
          <span class="mono">ONSET_MODE="voicing"</span> 在浊音相连边界上无效 ⇒ 改用一个<b>不依赖边界</b>的指数（峰点锚定 TEI）。<sup class="s">.tmp/bench/v2/judge_sensitivity.json · a1p-probe-2k.md §8/§9</sup></p></div>
-    <div class="card"><h3><span class="dot rd"></span>被推翻的三个"缺陷"</h3>
+    <div class="card"><h3><span class="dot rd"></span><span class="h3t">被推翻的三个"缺陷"</span></h3>
       <p>声调 8.6% → decisive <b>1.36%</b>；<span class="mono">f0_rmse_hz</span> 51 Hz → 教师轴 <b>14.25 Hz</b>（94% 是帧轴错位）；
         解码器占 73% → Shapley <b>52%</b>。<sup class="s">caveats §4</sup></p></div>
-    <div class="card"><h3><span class="dot am"></span>一条铁律</h3>
+    <div class="card"><h3><span class="dot am"></span><span class="h3t">一条铁律</span></h3>
       <p>换尺子必须<b>先写后测</b>：预注册判据写在跑之前，判据不得事后修改。门还必须能区分"通过"和"没测"（缺数据判 FAIL，不能 skipped）。<sup class="s">AGENTS §6.2</sup></p></div>
   </div>
 
@@ -476,9 +564,9 @@
       <sup class="s">.tmp/bench/v2/judge_sensitivity.json · .tmp/bench/night/full_sensitivity.json · caveats §9</sup></div>
   </div>
   <div class="fig">
-    <div class="ttl">同一批 600 句、同一个判决器上的四臂：候选 A（普通 2k）与候选 B（onset 加权 2k）都在 v1.1 之上</div>
+    <div class="ttl">同一批 600 句、同一个判决器上的四臂：候选 A（普通 2k）与候选 B（<b>已发布 = v1.2</b>）都在 v1.1 之上</div>
     <table class="tbl" style="margin:4px 0 0">
-      <thead><tr><th style="width:20%">指标</th><th>v1.1（现役）</th><th>候选 A：普通 2k</th><th>8000 步满臂（已否）</th><th>候选 B：加权 2k</th></tr></thead>
+      <thead><tr><th style="width:20%">指标</th><th>v1.1（上一版）</th><th>候选 A：普通 2k（留档）</th><th>8000 步满臂（已否）</th><th>候选 B：加权 2k（= v1.2）</th></tr></thead>
       <tbody>
         <tr><td><b>zh <a class="term-l" href="reference.html#g-t4">T4 率</a></b></td><td>17.90%</td><td>7.36%</td><td>5.81%</td><td><b>5.79%</b></td></tr>
         <tr><td><b>cs T4 率</b></td><td>15.18%</td><td>9.25%</td><td>9.36%</td><td><b>8.31%</b></td></tr>
@@ -487,13 +575,14 @@
         <tr><td>CER 配对 CI（vs v1.1）</td><td>—</td><td>zh −0.17 / cs +0.48 pp（<b>含 0</b>）</td><td>—</td><td>zh <b>−0.23</b> / en +0.41 / cs +0.32 pp（<b>全含 0</b>）</td></tr>
         <tr><td>金句中文 CER</td><td>—</td><td>6.83%</td><td>—</td><td><b>6.32%</b></td></tr>
         <tr><td>体积 / 验收</td><td>8,462,409 B（冻结）</td><td>8,462,409 B · PASS 6/6</td><td>未导出为候选</td><td><b>8,462,409 B · PASS 6/6</b></td></tr>
-        <tr><td>RTF 1T / 2T</td><td>34.6× / 52.5×</td><td>30.3–31.3× / 43.5–47.2×</td><td>—</td><td><b>34.3× / 49.8×</b></td></tr>
+        <tr><td>RTF 1T / 2T</td><td>34.6× / 52.5×（各时点）</td><td>30.3–31.3× / 43.5–47.2×（各时点）</td><td>—</td><td><b>35.3× / 53.2×</b>（门径口径）</td></tr>
       </tbody>
     </table>
     <div class="figcap">读法：<b>两臂都是"v3 语料 + 2000 步文本端 + 复用同一个 v1.1 解码器"</b>，差别只在损失里给"每音节前 25 ms"的 F0 帧加权。
       加权把 8000 步才买到的 band 指标在 2000 步内买到，<b>且没有 8k 的自然度代价</b>（8k 的 UTMOS 显著为负）。
-      ⚠️ 但加权臂<b>自己的预注册主判据（<span class="mono">low_rate</span> +≥0.08）没过</b>（只 +0.038）⇒ 记作"实测更强的候选"，不是"机理被证实"。
-      <b>普通 2k 候选保留为备选</b>（耳朵选不出时回退）。<sup class="s">v12-candidate.md §6/§8 · .tmp/bench/night/ONSETW_VERDICT.json · .tmp/logs/verify_onsetw.log</sup></div>
+      ⚠️ 但加权臂<b>自己的预注册主判据（<span class="mono">low_rate</span> +≥0.08）没过</b>（只 +0.038）⇒ 它发布的是"<b>更准</b>"这个结果，不是"起音加权这个机理被证实"。
+      <b>普通 2k（A）留档</b>：它没有单独送耳朵，作为这条语料线的对照留在 <span class="mono">out/candidates/v1.2/</span>。
+      <sup class="s">v12-candidate.md §6/§8 · .tmp/bench/night/ONSETW_VERDICT.json · .tmp/logs/verify_onsetw.log</sup></div>
   </div>
 
   <div class="fig">
@@ -542,7 +631,7 @@
   <div class="pager"><a href="dashboard.html">← 上一页 · <b>训练看板</b></a><span class="sp"></span><a href="experiments.html">下一页 · <b>实验与判决</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 13:00（第二十轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 14:40（第二十一轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

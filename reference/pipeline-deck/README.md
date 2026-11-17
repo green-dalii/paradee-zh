@@ -4,7 +4,7 @@
 直接 `open reference/pipeline-deck/index.html` 就能读。
 
 > 这是**给接手的人看的地图**，不是第二个站点：每页只写"它管什么、看图去哪、改动碰哪里"。
-> 内容快照与口径以页面页脚为准（当前 **2026-11-17 09:30 · 第十八轮**）；数字出处见 `reference.html#sources`。
+> 内容快照与口径以页面页脚为准（当前 **2026-11-17 14:40 · 第二十一轮**）；数字出处见 `reference.html#sources`。
 
 ---
 
@@ -24,10 +24,11 @@ reference/pipeline-deck/
 │   ├── site.css       # 全部样式（浅色纸感，单主色墨蓝）
 │   ├── site.js        # 顶栏/进度条/reveal/看板绘图/折叠锚点展开
 │   ├── data.js        # 看板数据（window.DECK_DATA，"生成物"，见 §4）
-│   └── fig_forest.svg # F1 森林图的独立副本（生成物，页面里用的是同源 inline 版）
+│   ├── fig_forest.svg # F1 森林图的独立副本（生成物，页面里用的是同源 inline 版）
+│   └── fig_shift.svg  # F6 全局平移图的独立副本（生成物，同上）
 ├── tools/
 │   ├── build_data.py  # 日志 → assets/data.js（唯一生成器）
-│   └── build_figures.py # 判决 JSON → F1 森林图（唯一生成器）
+│   └── build_figures.py # 判决 JSON → F1 森林图 + F6 全局平移图（唯一生成器；图下的「读数摘要」也由它写）
 ├── HANDOFF.md         # 每轮交接：改了什么、口径纪律、自检脚本、风险
 ├── ROUND18-PLAN.md    # 第十八轮的结构性重构方案（逐页诊断 + 去重表 + 补图计划）
 └── README.md          # 本文件
@@ -48,13 +49,13 @@ reference/pipeline-deck/
 | `background.html` | **为什么**：两个模型 / 原论文 / 我们改了什么 | 方法细节、交付数字 |
 | `pipeline.html` | **怎么做**：两半解耦、帧阶梯、语料、训练链（含 4 张方法图） | 判决、质量数字 |
 | `results.html` | **数字**：三版交付物、体积/参数构成、五道阶段门 + 四道优化门、五把尺子、三口径、四臂表、上界 | 决策、时间流水 |
-| `experiments.html` | **怎么证明的**：结论先行（森林图）→ 路径图 → 按**问题**分节的判决 → 负结果总表 → **附录：轮次时间流水** | 交付数字全表（给链接） |
+| `experiments.html` | **怎么证明的**：结论先行（森林图）→ 路径图 → **记账法（含 ④ 全局平移 / ⑤ 重训方差 两条"怎么判断"的证据）** → 按**问题**分节的判决 → 负结果总表 → **附录：轮次时间流水** | 交付数字全表（给链接） |
 | `directions.html` | **决策**：14 条研究线的判决泳道、现在在哪、未决项、stage-1 重渲染、WebGPU、机会地图 | 实验设计细节 |
 | `reference.html` | **对照**：术语表（人话→技术名→精确口径）、数字出处索引、维护约定 | 叙事与结论 |
 
 主要锚点（外部链接常指这里，**改名前先全局 grep**）：
-`results.html#ship / #budget / #v11 / #v111 / #gates / #eval / #caliber3 / #ceiling`、
-`experiments.html#forest / #path / #method / #q-tone / #q-natural / #pr0 / #q-target / #q-capacity / #q-side / #dead / #s1b / #log`（附录内保留原 `#round13…#round17`、`#night`、`#e2`、`#p2`、`#harm`、`#f0`）、
+`results.html#ship / #budget / #candidates / #v12 / #v11 / #v111 / #gates / #eval / #caliber3 / #ceiling`、
+`experiments.html#forest / #path / #method / #shift / #q-tone / #q-natural / #b1 / #pr0 / #q-target / #q-capacity / #q-side / #dead / #s1b / #log`（附录内保留原 `#round13…#round17`、`#night`、`#e2`、`#p2`、`#harm`、`#f0`）、
 `directions.html#lanes / #nextsteps / #defects / #rerender / #webgpu / #map`、`reference.html#glossary / #sources / #maintain`。
 
 ---
@@ -68,6 +69,7 @@ reference/pipeline-deck/
 | F3 | **判决泳道**：14 条研究线 → 有收益/在飞/未跑/关线 | `directions.html#lanes` | 手写 HTML 网格（`.swim`） | `run-state-2026-11-17.md §1` + 各线证据文件 |
 | F4 | **三口径区间图**：T4 率在 span −1/0/+1 帧下的区间条 | `results.html#caliber3` | 手写 inline SVG | `v2/judge_sensitivity.json`、`night/full_sensitivity.json` |
 | F5 | **实验路径图**（git graph 式）：主干交付线 + 9 条支线的分叉/证否/推进 | `experiments.html#path` | 手写 inline SVG（坐标手工排） | 各问题节读数（V4/V5/V6/ONSETW/FULL_ARM/plateau §9/int4-capacity §6–§8） |
+| F6 | **全局平移图**（第二十一轮新增）：6 个 2000 步臂的"最差 25% / 最好 25%"逐句 ΔUTMOS + 秩相关 | `experiments.html#shift` | **生成物**：`tools/build_figures.py` | `reference/research/utmos-is-a-global-shift.md` 的结论表（六臂 × 200 句 zh） |
 
 另有既有图保留：`pipeline.html` 4 张方法图、`background.html` 2 张、`results.html` 三桶锚点 / 上界 / 四道门仪表、`experiments.html` TiTL 堆叠条与 P-R0 表、`directions.html` 机会地图、`dashboard.html` 6 张联动小图 + 4 张 sparkline。
 
@@ -77,16 +79,19 @@ reference/pipeline-deck/
 
 ## 4. 两个生成器（唯一允许的"改数据/改图"入口）
 
-### `tools/build_figures.py` → F1 森林图
+### `tools/build_figures.py` → F1 森林图 + F6 全局平移图
 ```bash
 cd /Users/greener/project/paradee-zh          # 仓库根
 python3 reference/pipeline-deck/tools/build_figures.py
 ```
-- 读上面那 6 类判决 JSON，现算点/CI/颜色，生成 **一个** inline SVG，写入 `experiments.html` 的
-  `<!-- BEGIN fig:forest … -->` 与 `<!-- END fig:forest -->` **之间**，同时落 `assets/fig_forest.svg`。
+- **F1**：读上面那 6 类判决 JSON（现含 `V7B_VERDICT.json` = 第八臂「边界层」、`V3B1_VERDICT.json` = 第九臂「D」），现算点/CI/颜色，生成 **一个** inline SVG + **图下的「读数摘要」段落**，
+  写入 `experiments.html` 的 `<!-- BEGIN fig:forest … -->` 与 `<!-- END fig:forest -->` **之间**，同时落 `assets/fig_forest.svg`。
+- **F6**：读 `utmos-is-a-global-shift.md` 里的六臂表（那六个 ρ / 四分位读数是唯一落盘处），生成"最差 25% vs 最好 25%"条形图 + 生成式读数摘要，
+  写入 `<!-- BEGIN/END fig:shift -->`（`experiments.html#method` 下方）并落 `assets/fig_shift.svg`。
 - 颜色语义由 CI 决定：下界 > 0 绿、上界 < 0 红、跨 0 墨蓝、无 CI 紫 ◆。
-- ⚠️ **不要手改这段 SVG**（也别改 `#forest` 附近的两段文案，它们和图注是配套的）——它上一版就是手写导致与证据脱节（v4 的 CI 明明在盘上却被画成"无 CI"）。
+- ⚠️ **不要手改这段 SVG，也不要手写图下的「读数摘要」**——它就是上一轮"prose 手写数字与图上不一致"的修法：**arm 级数字一律由生成器写**，手写文案只留定性判断。它最早一版是手写导致与证据脱节（v4 的 CI 明明在盘上却被画成"无 CI"）。
 - 加/换臂：改脚本顶部的 `ARMS` 与数据加载，**每臂必须能指回一个 JSON**；没有落盘就读不到，会画成"（无落盘读数）"。
+- F6 的数据源是**文档表**（不是 JSON）：换/加臂时改 `SHIFT` 列表并同步 `reference/research/utmos-is-a-global-shift.md`，两边必须一致。
 
 ### `tools/build_data.py` → `assets/data.js`（训练看板）
 ```bash
@@ -95,7 +100,7 @@ python3 reference/pipeline-deck/tools/build_data.py
 ```
 - 只解析 `RUNS` 表里的日志（每 50 步一行 + `EVAL` 行），每 run 下采样到 ≤1200 点，**只重写 `assets/data.js`**，不动 HTML。
 - 契约（与 `site.js` 绑定）：`run.id` 必须保留 `m3 / stage1 / stage2 / pr0`（底部四张小图按 id 取数）；`status ∈ done|running|nodata`；序列键必须是 `site.js` 的 `METRICS` 白名单。
-- 「训练中」只应出现在**真正在跑的那一个** run 上（今天是 v7）；一轮结束就把它改 `done`，否则看板会一直显示"训练中"。
+- 「训练中」只应出现在**真正在跑的那一个** run 上；本轮没有在跑的 run（v1.3 候选已训完、判决未出，状态写 `done` 但页面文案注明"判决未出"）。
 - ⚠️ `data.js` 是**解析时刻的快照**，不是实时数据；训练器用 `--tag` 写同名日志，旧 run 的曲线可能被覆盖。
 
 ---
@@ -104,14 +109,14 @@ python3 reference/pipeline-deck/tools/build_data.py
 
 **A. 有新的判决/回填在飞（最常见）**
 1. 数字只从证据文件抄（见 §6 第一条），改对应页：`experiments.html`（怎么证明）、`directions.html`（泳道/未决）、`results.html`（若有交付数字）、`index.html`（在飞/未决三行）；
-2. 若判决进了森林图的 6 条臂之一 → 跑 `tools/build_figures.py`；
+2. 若判决进了森林图 / 全局平移图的臂之一 → 跑 `tools/build_figures.py`（**图下的读数摘要也会一起重写**）；
 3. 跑 §7 自检；
 4. 在本轮结束前更新 `HANDOFF.md`（改了什么 + 未完成 + 风险），**不 commit**（root 统一提交）。
 
 **B. 训练又跑了新曲线**
 1. 改 `tools/build_data.py` 顶部 `RUNS`（只改状态/日志路径，别动四个保留 id）；
 2. `python3 reference/pipeline-deck/tools/build_data.py`；
-3. `dashboard.html` 的「数据快照」文案按 `meta.built` 同步。
+3. `dashboard.html` 的「数据快照」文案按 `meta.built` 同步（本轮是 17 run / 1704 点 / 15:03）。
 
 **C. 只改文案/术语**
 1. 新术语加进 `reference.html#glossary`（人话 → 括号技术名 → 精确口径可折叠），正文首次出现处 `class="term-l"` 链过去；
@@ -134,6 +139,9 @@ python3 reference/pipeline-deck/tools/build_data.py
 6. **单臂"自己的门没过"必须写出来**（例：加权 2k 的 `low_rate` +0.038 < 门 0.08 ⇒ 记"实测更强"，不记"机理被证实"）。
 7. **改口径必须留痕**：给原门实测值 + 改判理由 + marker 首行（例：G1 从"无符号台阶"改成"下行"，原门 284.2 超线）。
 8. **零外链**：不引 CDN / web font / 外链图片；新图表一律 inline SVG 或 CSS。
+9. **生成图旁边的数字由生成器写**（第二十一轮起）：森林图 / 全局平移图的 `读数摘要` 是生成物；手写文案里不许再出现 arm 级数字，只能写定性判断——
+   上一轮的缺陷就是"手写 prose 与图上数字对不上"。
+10. **全站禁写"人耳已通过"**；v1.2 的耳朵记录是"三包 24 句 0 句更差、可听性判据未达到"，只许写"三声读法更准"，不许写"听起来更好"。
 
 ---
 
@@ -163,6 +171,6 @@ python3 reference/pipeline-deck/tools/build_data.py
 
 ## 9. 历史与下一步
 
-- 本轮（第十八轮）改了什么：`HANDOFF.md §1` + `ROUND18-PLAN.md`（逐页诊断、去重表、补图数据出处）。
-- 下一轮要同步的开口（v7 判决回填四处、v6 归因更正、B1 边界时长、耳朵、v1.2 发版条件）：`HANDOFF.md §3`。
+- 第十八轮的结构性重构见 `HANDOFF.md §1` + `ROUND18-PLAN.md`；第二十一轮（v1.2 发布同步 + 两个生成图 + 判断口径）见 `HANDOFF.md` 顶部。
+- 下一轮要同步的开口（v1.3 候选判决、重训方差空臂、cs 取舍、看板刷新）：`HANDOFF.md §3`。
 - 本目录**不改动仓库任何其它文件**；不跑训练/评测；不写 `out/ data/ checkpoints/ models/`。

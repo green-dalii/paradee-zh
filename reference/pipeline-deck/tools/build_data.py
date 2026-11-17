@@ -60,6 +60,10 @@ RUNS = [
      [".tmp/logs/v6_train.log"], "done"),
     ("v7", "v7 叠加：v4 语料 + onset 加权（WIN）", "v7 叠加",
      [".tmp/logs/v7_train.log"], "done"),
+    ("v7b", "边界层 B1（WIN，但机制归因不成立）", "B1 边界层",
+     [".tmp/logs/v7b_train.log"], "done"),
+    ("v3b1", "v1.3 候选 D：v3 语料 + 边界层（训完，待判）", "候选 D",
+     [".tmp/logs/v3b1_train.log"], "done"),
 ]
 
 

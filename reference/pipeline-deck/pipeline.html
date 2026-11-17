@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html" class="on">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 13:00（第二十轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 14:40（第二十一轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -116,12 +116,12 @@
 
   <div class="cards c2">
     <div class="card">
-      <h3><span class="dot cy"></span>两半各自的职责</h3>
+      <h3><span class="dot cy"></span><span class="h3t">两半各自的职责</span></h3>
       <p><b>文本端</b>：音素 → 时长 / 音高 / 能量 / t_en，决定「说多快、什么调」。<br>
          <b>解码器</b>：特征 → 波形，用 source-filter 结构——<b>谐波激励 + 噪声激励</b> → STFT 域滤波 → iSTFT。<sup class="s">pipeline-anatomy §3</sup></p>
     </div>
     <div class="card">
-      <h3><span class="dot vi"></span>热启动是省时间的另一半</h3>
+      <h3><span class="dot vi"></span><span class="h3t">热启动是省时间的另一半</span></h3>
       <p>两半都从 Paradee v1.3 的同架构权重出发（<b>不从零训</b>）。省下解码器约 16 h，且中文仍是从零学。<sup class="s">ROADMAP §2 D2</sup>
          参数预算：文本端 4.232M + 解码器 3.653M = <b>7.885M</b>。<sup class="s">ROADMAP §8</sup></p>
     </div>
@@ -306,11 +306,11 @@
   </div>
 
   <div class="cards c3">
-    <div class="card"><h3><span class="dot rd"></span>暗礁 1：OOV 静默丢字</h3>
+    <div class="card"><h3><span class="dot rd"></span><span class="h3t">暗礁 1：OOV 静默丢字</span></h3>
       <p>混读句里的英文词若不在词表，会变成 <span class="mono">❓</span> 并被<b>静默丢弃</b>——无声、无警告。所以每 shard 必须打印 OOV 计数且为 0。<sup class="s">AGENTS §2 #2</sup></p></div>
-    <div class="card"><h3><span class="dot rd"></span>暗礁 2：长句静默截断</h3>
+    <div class="card"><h3><span class="dot rd"></span><span class="h3t">暗礁 2：长句静默截断</span></h3>
       <p>单段 &gt;510 音素被截断时中文 300 字≈980 音素、会丢 48%，长句还会"抢拍"。所以切句在<b>音素</b>层做（≤250），并在日志里打 len(ps) 分布。<sup class="s">AGENTS §2 #3</sup></p></div>
-    <div class="card"><h3><span class="dot rd"></span>暗礁 3：中文路径不传 en_callable</h3>
+    <div class="card"><h3><span class="dot rd"></span><span class="h3t">暗礁 3：中文路径不传 en_callable</span></h3>
       <p>句内英文会全部丢失，混读能力归零。金句回归：「帮我 check 一下 latency」。<sup class="s">AGENTS §2 #4</sup></p></div>
   </div>
 </section><section class="sec reveal" id="training">
@@ -387,18 +387,18 @@
   </div>
 
   <div class="cards c3">
-    <div class="card"><h3><span class="dot cy"></span>stage1 教会"画谱"</h3>
+    <div class="card"><h3><span class="dot cy"></span><span class="h3t">stage1 教会"画谱"</span></h3>
       <p>纯谱损失 20k 步：mel 从 <b>0.9840</b> 降到 <b>0.5922</b>（−40%）。此时声音还"闷"，但频谱结构已经对了。<sup class="s">.tmp/logs/m4_stage1.log</sup></p></div>
-    <div class="card"><h3><span class="dot am"></span>stage2 教会"像人"</h3>
+    <div class="card"><h3><span class="dot am"></span><span class="h3t">stage2 教会"像人"</span></h3>
       <p>GAN 3k 步：adv 稳定在 1.9–2.2、判别器 d 3.93–4.02（进入平衡）。这一步贡献了绝大部分可听改善（zh +0.0677）。<sup class="s">adversarial-budget §3 · .tmp/logs/m4_stage2.log</sup></p></div>
-    <div class="card"><h3><span class="dot dd"></span>stage3 已被证否</h3>
+    <div class="card"><h3><span class="dot dd"></span><span class="h3t">stage3 已被证否</span></h3>
       <p>让解码器吃<b>学生自己预测</b>的特征（修级联失配）→ 两次实验都崩：DTW +5.0%、UTMOS(en) 4.369→3.513。别再走。<sup class="s">ROADMAP §3</sup></p></div>
   </div>
 </section>
   <div class="pager"><a href="background.html">← 上一页 · <b>背景</b></a><span class="sp"></span><a href="dashboard.html">下一页 · <b>训练看板</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 13:00（第二十轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 14:40（第二十一轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

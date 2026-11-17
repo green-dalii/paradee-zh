@@ -11,26 +11,27 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html" class="on">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 13:00（第二十轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 14:40（第二十一轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第六章 · 方向</div>
     <h1>方向：现在在哪、下一步押什么</h1>
     <div class="leadconc" style="margin-top:16px"><span class="lab">结论先行 · 这一页只放决策</span>
-      <p>14 条研究线里<b>三条拿到真收益</b>：声调（三声判错率 17.90% → <b>5.79%</b>，音频侧 2.28% → 0.97%）、自然度（v6 配对 UTMOS <b>+0.0517</b>）、
-        <b>叠加（v7 配对 UTMOS +0.0207、音频侧 T4 2.28%→1.12%，四门全过）</b>；另有读音 <b>1 行已发版</b>、边界时长 <b>1 行在飞</b>、<b>2 行未跑</b>。
-        <b>七行关线</b>（量化 / 加预算 / 加容量 / cs 目标侧 / 谐波 / F0 后处理 / 静音整形 / 读数旧判据，按条目数 8 条）。
-        ⚠️ <b>在飞</b>：B1 的 K1 臂（v7b，11:08 起 2000 步，<b>未出结论</b>）——19 轮快照（10:50）时确无在飞，其后起跑。<b>未决两件事</b>：人耳（A/B/C 三形态）、cs 在 −1 帧口径下反向的取法。</p>
+      <p>15 条研究线里<b>三行已进交付</b>：<b>三声语料 + 起音加权 = 现在的 v1.2</b>（判错率 17.90 % → <b>5.79 %</b>，音频侧 2.28 % → 0.97 %）、
+        读音前端 B1（随 v1.1.1）、以及自然度线的 v6（配对 +0.0517，只作研究臂、未单独发布）。<b>裁决更正两处</b>：
+        叠加实验 v7 仪器全过但<b>耳朵否决 ⇒ 留档</b>；边界时长层 <b>判 WIN 但机制解释被推翻</b>（有收益、不成立）。
+        <b>已判 1 行</b>：<b>v1.3 候选（D）判 WIN 但不替换 v1.2</b>（声调每一条轴都更差；自然度高出的 0.0515 落在不可排序带内）⇒ 留档。<b>关线 7 行</b>（量化 / 加预算 / 加容量 / cs 目标侧 / 谐波 / F0 后处理 / 静音整形 / 读数旧判据，按条目数 8 条）。
+        <b>未决一件</b>：cs 的两项取舍（v1.2 的混读桶 CER +0.32 pp 区间含 0；cs 三声在不同口径下符号会变）需用户拍板。</p>
       <p class="own">数字的唯一归属是 <a href="results.html">结果与门禁</a>，证据与判据是 <a href="experiments.html">实验与判决</a>；这一页只回答"哪条线什么状态、下一步押什么"。</p>
     </div>
-    <div class="toc"><span class="lab">本页</span><a href="#lanes">判决泳道：14 条研究线一眼看完</a><a href="#nextsteps">现在在哪（三句话）</a>
+    <div class="toc"><span class="lab">本页</span><a href="#lanes">判决泳道：15 条研究线一眼看完</a><a href="#nextsteps">现在在哪（三句话）</a>
       <a href="#defects">改目标这条线：剩下什么</a><a href="#rerender">stage-1 目标重渲染 / S1b</a><a href="#webgpu">浏览器与 WebGPU（评估中）</a><a href="#map">机会地图</a></div>
   </div>
 
 <section class="sec reveal" id="lanes">
   <div class="kicker">判决泳道</div>
-  <h2>14 条研究线：谁赢了、谁关了、谁还没跑</h2>
+  <h2>15 条研究线：谁赢了、谁关了、谁还没跑</h2>
   <div class="leadconc"><span class="lab">这张图说人话</span>
     <p>每一行是一条研究线，右两列是<b>状态</b>与<b>一句话原因</b>。看三件事就够了：<b>绿 = 有收益</b>、<b>红 = 已关线（别再投预算）</b>、<b>灰/紫 = 还没跑或在飞</b>。</p>
     <p class="own">状态与读数出处：<span class="mono">reference/research/run-state-2026-11-17.md §1</span>（判决表）+ 各线证据文件（见 <a href="reference.html#sources">参考 · 数字出处</a>）；
@@ -41,8 +42,8 @@
 
     <div class="row"><div>声调 · 语料侧<div class="bar" style="background:#4a6b52;opacity:.85"></div></div>
       <div>把教师实现错的三声 F0 目标离线改成规范半三声（v3 语料）+ 2000 步；再叠"起音帧加权"</div>
-      <div><span class="st win">有收益</span></div>
-      <div>T4 <b>17.90% → 5.79%</b>（音频侧 2.28% → 0.97%），自然度不赔（CI 含 0）· <a href="experiments.html#q-tone">§①</a></div></div>
+      <div><span class="st win">已发布 = v1.2</span></div>
+      <div>三声判错率 <b>17.90% → 5.79%</b>（音频侧 2.28% → 0.97%），自然度不赔（区间含 0）；耳朵三包 24 句 <b>0 句更差</b>，但"更好"判据未达到 ⇒ 发布的是"<b>更准</b>"· <a href="experiments.html#q-tone">§①</a>、<a href="results.html#v12">读数</a></div></div>
 
     <div class="row"><div>自然度 · v6<div class="bar" style="background:#4a6b52;opacity:.85"></div></div>
       <div>语料原样 + 只把 zh 三声时长目标 ×1.43，2000 步、复用 v1.1 解码器</div>
@@ -56,9 +57,9 @@
 
     <div class="row"><div>叠加实验 v7<div class="bar" style="background:#a34a3a;opacity:.85"></div></div>
       <div>v4 语料（F0 重规划 + 时长）+ 起音帧加权，2000 步</div>
-      <div><span class="st no">耳朵否决</span></div>
-      <div><b>仪器四门全过</b>（zh UTMOS +0.0207、音频侧 T4 1.12%、曲线侧 5.94%）<b>但耳朵未过</b>：8 句 1 好/6 平/1 差 ⇒ C 不作 v1.2；
-        缺陷 = <span class="mono">zh_094</span> 的"二"被读成升调（+11.5 音分），归因在 v4 语料组合、不在加权。已导出候选 C（不删）· <a href="experiments.html#v7">实验 §② v7 卡</a></div></div>
+      <div><span class="st no">耳朵否决 · 留档</span></div>
+      <div><b>仪器四门全过</b>（zh UTMOS +0.0207、音频侧 T4 1.12%、曲线侧 5.94%）<b>但耳朵未过</b>：8 句 1 好/6 平/1 差 ⇒ C 不作 v1.2，原件留档在 <span class="mono">out/candidates/v1.2_v7/</span>；
+        缺陷 = <span class="mono">zh_094</span> 的"二"被读成升调（+11.5 音分），归因在 v4 语料组合、不在加权 · <a href="experiments.html#v7">实验 §② v7 卡</a></div></div>
 
 
     <div class="row"><div>难例定向 A-θ<div class="bar" style="background:#cfc8b8"></div></div>
@@ -66,10 +67,16 @@
       <div><span class="st idle">未开跑</span></div>
       <div>相对增益上限 37×（当前旋钮只有 1.61×）；34 min 可判死 · <span class="mono">hard-case-targeting.md</span></div></div>
 
-    <div class="row"><div>边界时长 · B1 语料<div class="bar" style="background:#6e4e63;opacity:.85"></div></div>
-      <div>只拉"边界音节发声核"×1.4、死帧等量让出（不动 pred_dur / 总帧 / 音频长度）</div>
-      <div><span class="st live">在飞（K1）</span></div>
-      <div>时长维度的真缺陷在韵律边界：边界音节把 14.5–19 帧纯静音记进自己预算、三声/四声比句中短 8–21%；K0 PASS（09:46）/K0b PASS，K1 臂 11:08 起跑 2000 步（K1a–K1c 已预注册，未出结论）· <span class="mono">duration-survey.md §3</span></div></div>
+    <div class="row"><div>边界时长层（研究代号 B1）<div class="bar" style="background:#4a6b52;opacity:.85"></div></div>
+      <div>只拉"边界音节发声核"×1.4、死帧等量让出（不动预测时长 / 总帧 / 音频长度）</div>
+      <div><span class="st win">有收益（机制不成立）</span></div>
+      <div>三道门全过、<b>不增加任何帧</b>：zh 配对自然度 <b>+0.0596</b>、可懂度 −0.193 pp、语速 −0.95%（门内）；
+        但<b>剂量×收益秩相关 +0.0515（区间含 0、桶不单调）、没被拉长的 8 句同样 +0.0667</b> ⇒ "收益来自拉长"不成立，这一层并进了已判的 v1.3 候选（D：WIN 但不替换） · <a href="experiments.html#b1">实验 §⑥</a></div></div>
+
+    <div class="row"><div>v1.3 候选（v3 语料 + 边界层）<div class="bar" style="background:#6e4e63;opacity:.85"></div></div>
+      <div>与 v1.2 只差"边界层"这一层语料，其余配方 / 解码器 / 体积完全相同</div>
+      <div><span class="st no">已判 WIN · 不替换</span></div>
+      <div>判决（15:24）= <b>WIN</b>（自然度 +0.0365、CER −0.107 pp、语速 0.9905、机制读数 1.34× 全过），但<b>预注册第 2 条失败</b>：两口径声调都更差（曲线侧 7.55 % vs <b>5.79 %</b>、音频侧 1.66 % vs <b>0.97 %</b>）⇒ <b>v1.2 保持，D 留档为 v1.3 候选</b>；自然度高出的 0.0515 在"±0.05 不可排序"带内 · <a href="experiments.html#b1">实验 §⑥</a></div></div>
 
     <div class="row"><div>stage-1 目标重渲染 / S1b<div class="bar" style="background:#cfc8b8"></div></div>
       <div>先补谱步预算（S1b：谱损失 warm restart 20k，1.85 h），再谈全链重渲染</div>
@@ -117,13 +124,15 @@
   <div class="kicker">现在在哪</div>
   <h2>三句话说完当前局面</h2>
   <table class="kv">
-    <tr><td>交付</td><td><b>三版都冻结</b>：v1.0（8,462,135 B）、v1.1（换主音色，8,462,409 B）、v1.1.1（同字节 + 读音前端，默认关）。
-      已发布的是 <b>v1.1.1</b>；v1.2 的两个候选（A 普通 2k / B 加权 2k）都过验收 6/6，<b>都还没进 <span class="mono">models/</span></b>。数字见 <a href="results.html#ship">结果 · 交付物</a>。</td></tr>
-    <tr><td>这一轮关掉了</td><td><b>加预算</b>（8k 配对 UTMOS −0.0363）、<b>cs 目标侧</b>（每个 cs 读数都反向）、<b>推理期改音频</b>（−0.369）。
-      加上更早的量化 / 容量 / 谐波 / F0 后处理 / 静音整形，共 <b>七行关线</b>（泳道图红行；「谐波 / F0 后处理 / 静音整形」三条合占一行，故按条目数是 8 条）。</td></tr>
-    <tr><td>还剩什么</td><td><b>在飞</b>：<b>B1 的 K1 臂（v7b）</b>——11:08 起 2000 步（≈3.7 s/步 ⇒ 预计 ≈13:15，线性外推、不是结论），K1a–K1c 已预注册、未出结论；19 轮快照（10:50）时曾无在飞。<b>未跑</b>：A-θ 定向加权（34 min 可判死）、S1b 谱步（1.85 h）。
-      <b>等用户</b>：① 耳朵听 <span class="mono">out/listen/a1p_onsetw/</span>（8 句，≥6/8 判 B 更好 ⇒ 可发 v1.2；≤3/8 ⇒ 退回候选 A）；
-      ② cs CER +0.49 pp 的取舍（8.09% vs 7.60%，均值差口径；配对 CI [−0.16,+1.14] 含 0），统计上不成立。<b>人耳仍无结论，全站不写"已通过"。</b></td></tr>
+    <tr><td>交付</td><td><b>四个版本都冻结、互不覆盖</b>：v1.0（8,462,135 B）、v1.1（换主音色）、v1.1.1（同字节 + 读音前端，默认关）、
+      <b>v1.2（2026-11-17 发布，三声正确率版）</b>。现役 = v1.2：只换文本端权重，三声判错率 <b>17.90 % → 5.79 %</b>（音频侧 2.28 % → 0.97 %）、
+      中文 CER 8.44 %、验收 <b>6/6</b>、体积不变。数字见 <a href="results.html#v12">结果 · v1.2 的读数</a>。</td></tr>
+    <tr><td>这一轮改判了什么</td><td><b>① 边界时长层：WIN 是真的、机制不成立</b>（剂量无关、没被拉长的句子也涨）；<b>② 自然度不能给臂排序</b>（±0.05 是全局平移）；
+      <b>③ 重训方差从未测过</b>（训练脚本无种子；评测侧噪声 = 0）⇒ 所有"±0.02 级更优"降级为"未分辨"。
+      叠加实验 v7 仪器全过但被耳朵否决 ⇒ <b>留档</b>；v4 语料仍降级。<a href="experiments.html#method">实验 · 记账法</a></td></tr>
+    <tr><td>还剩什么</td><td><b>已判、不替换</b>：<b>v1.3 候选</b>（v3 语料 + 边界层）判 <b>WIN</b>，但<b>预注册第 2 条（两口径都不差于 v1.2）失败</b>（声调每一条轴都更差）⇒ <b>留档</b>，不重发版本；自然度高出的 0.0515 落在"±0.05 不可排序"带内。<br>
+      <b>未跑</b>：A-θ 定向加权（34 min 可判死）、S1b 谱步（1.85 h）、<b>"空臂"对照</b>（同配方 2000 步、语料不动，≈3.7 h —— 它是"重训方差"唯一能给出读数的最小实验）。<br>
+      <b>等用户</b>：cs 的两项取舍（v1.2 的混读桶 CER +0.32 pp、配对区间含 0；cs 三声在不同口径下符号会变）。</td></tr>
   </table>
   <p class="hintline">浏览器 / WebGPU 那条部署线仍是"评估中"，见 <a href="#webgpu">本页 §WebGPU</a>（没有交付物、没有承诺）。</p>
 </section>
@@ -136,11 +145,11 @@
 
   <div class="cards c2" style="margin-top:16px">
     <div class="card" style="border-color:var(--ochre);background:var(--ochre-soft)">
-      <h3><span class="dot am"></span>2026-11-16 凌晨更新：这条线已被"拆账"改写</h3>
+      <h3><span class="dot am"></span><span class="h3t">2026-11-16 凌晨更新：这条线已被"拆账"改写</span></h3>
       <p>TiTL 复盘把它的 +0.096 拆成「配方 +0.001 / stage-1 谱步 +0.043 / GAN3 延长 +0.053」→ 收益属<b>预算</b>而非配方（§23）。
         所以本方向的第一步不再是全链 P-A，而是便宜的 <b>S1b：谱损失 warm restart 20k（1.85 h）</b>——先把 +0.043 那一段补上，再谈 P-A。</p></div>
     <div class="card">
-      <h3><span class="dot cy"></span>它仍然成立的核心理由</h3>
+      <h3><span class="dot cy"></span><span class="h3t">它仍然成立的核心理由</span></h3>
       <p>目标不可达性有独立证据：<b>教师自己重渲染同一片段也差 log-mel 1.24</b>。这不是"训练不够"，而是"目标本身不是学生能达到的函数"——
         换目标才有意义。<sup class="s">stage1-plan §1/§3</sup></p></div>
   </div>
@@ -153,14 +162,14 @@
 
   <div class="cards c2" style="margin-top:20px">
     <div class="card">
-      <h3><span class="dot rd"></span>为什么这个目标"不可达"</h3>
+      <h3><span class="dot rd"></span><span class="h3t">为什么这个目标"不可达"</span></h3>
       <p>stage-1 的谱损失把整句教师渲染<b>切成 1.6 s 片段</b>当目标，但 Kokoro 解码器有两件事让这个片段不是"片段本身的函数"：<br>
         ① <b>AdaIN 的实例归一化统计量按整句算</b>——片段里的归一化依赖整句；<br>
         ② <b>谐波激励是随机抽取的</b>——学生拿到的随机数与教师不同。<br>
         → 回归到这样的目标只能学到"平均值"，这正是 stage-1 的天花板来源。</p>
     </div>
     <div class="card">
-      <h3><span class="dot cy"></span>修法：让目标变成"片段 + 激励"的函数</h3>
+      <h3><span class="dot cy"></span><span class="h3t">修法：让目标变成"片段 + 激励"的函数</span></h3>
       <p>用<b>学生将收到的那份激励</b>去让教师重渲染，目标就变成确定的；再让解码器回归它（也可以顺带学教师的逆 STFT 头）。
         外部论文的最终配方 = 目标重渲染 + 学逆 STFT 头 + <b>对抗 30k 步</b>；但它的 4.37→4.47 <b>主因是改目标</b>，不是步数。<sup class="s">adversarial-budget §9/§10</sup></p>
     </div>
@@ -183,7 +192,7 @@
 
   <div class="cards c2">
     <div class="card">
-      <h3><span class="dot vi"></span>预注册判据（先写后测，不得事后改）</h3>
+      <h3><span class="dot vi"></span><span class="h3t">预注册判据（先写后测，不得事后改）</span></h3>
       <p><b>P-A 可行性</b>：2k 步 / 200 句子集 → ST 臂 DTW ≤ −0.03，否则换方案或停线。<br>
          <b>P-B 不劣</b>：三桶 UTMOS 与 CER 不劣于 v1.0（实质劣化 = CER ≥+0.3 pp 或 UTMOS ≤−0.05）。<br>
          <b>P-C 有意义</b>：UTMOS +≥0.05 或 CER −≥0.3 pp（配对 p&lt;0.05）且无其它桶劣化。<br>
@@ -191,7 +200,7 @@
          <b>P-E 回归</b>：G4 金句 27 句 + G2P 一致 + verify_artifact 6/6。<sup class="s">stage1-plan §3</sup></p>
     </div>
     <div class="card">
-      <h3><span class="dot am"></span>状态：已批准，尚未开跑</h3>
+      <h3><span class="dot am"></span><span class="h3t">状态：已批准，尚未开跑</span></h3>
       <p>用户 2026-11-15 10:30 已批准"走这条路"。第一步是写 <span class="mono">teacher_trunk()</span> + 噪声注入的最小版本，
          在 <b>20 句</b>上自检（带噪声注入后 L1 应显著变小），通过才上 200 句子集判 P-A。<sup class="s">ROADMAP §7.3 / stage1-plan §6</sup></p>
     </div>
@@ -231,7 +240,7 @@
 
   <div class="cards c2">
     <div class="card">
-      <h3><span class="dot dd"></span>cs 重夹 = NOT_WIN：<b>cs 目标侧线关闭</b><span class="badge no">每个 cs 读数都反向</span></h3>
+      <h3><span class="dot dd"></span><span class="h3t">cs 重夹 = NOT_WIN：<b>cs 目标侧线关闭</b></span><span class="badge no">每个 cs 读数都反向</span></h3>
       <p><b>错在哪（一行）</b>：v3 借 zh 的自然边界台阶（327 音分）去夹 cs，而 cs 自己的自然值只有 <b>252.5 音分</b> ⇒ 允许 cs 陡 29%。
         v5 只把这一步改对（zh/en 逐字节不动），语料端 K0 全过——<b>但一训练就全反了</b>：cs 三声判错率、低位率、配对自然度三项都朝坏的方向动。<br>
         <b>为什么（第一性）</b>：<b>语料侧的 clamp 根本不约束渲染</b>（v3 已证 327 音分 clamp 渲染出 411.3 音分）。残差在模型自己的 F0 头部，不在这条目标上。
@@ -239,7 +248,7 @@
         <b>读数、K0 明细、G1 口径改判（原门 284.2 超线 / 下行 252.5）全部归 <a href="experiments.html#q-target">实验 · §④ 目标侧</a></b>。</p>
     </div>
     <div class="card">
-      <h3><span class="dot vi"></span>为什么其余 9 条不做：<b>耳朵阈是硬约束</b></h3>
+      <h3><span class="dot vi"></span><span class="h3t">为什么其余 9 条不做：<b>耳朵阈是硬约束</b></span></h3>
       <p>判据不是"能不能测出来"，而是"<b>耳朵能不能听出来</b>"：音高类用 <b>θ* = 1.22 半音</b>（= 8/12 句可听所需的落差，T3 实测 P75），
          谐波用 <b>1 dB</b>，时长用 <b>1 帧</b>。9 条的系统性偏离全在 0.04–0.22 level（≤0.54 半音）或 ≤1 帧/≤0.3 dB 内
          ⇒ 按句级可听上界折算，可听句比例移动 <b>&lt;5 pp</b>，花 1.4 h GPU 学不到因果。<br>
@@ -252,7 +261,7 @@
 
   <div class="cards c2" style="margin-top:14px">
     <div class="card">
-      <h3><span class="dot ok"></span>这条线的新正向：<b>自然度轴</b><span class="badge ok">v6 WIN</span></h3>
+      <h3><span class="dot ok"></span><span class="h3t">这条线的新正向：<b>自然度轴</b></span><span class="badge ok">v6 WIN</span></h3>
       <p>v6 拿到本项目<b>第一个真实自然度提升</b>：zh 配对 <b>+0.0517</b>（地板 4.7 倍），cs 外溢 +0.0226，可懂度不赔；
         <b>零体积、零 RTF、零参数</b>，代价只有语料重建 + 2000 步（≈50 min）。<br>
         ⚠️ <b>归因已更正</b>：机制不是"时长"，是 <b>F0 曲线的时间基</b>（预测时长的实际差只 0.030 帧，跨跑噪声就有 0.023；三声平均 |ΔF0| 61 音分）
@@ -260,11 +269,12 @@
         <b>读数与更正细节归 <a href="experiments.html#q-natural">实验 · §② 自然度</a></b>；"v6 增益到底来自什么"记为<b>未决</b>。</p>
     </div>
     <div class="card">
-      <h3><span class="dot vi"></span>三形态都在册：<b>主线 B</b>，C 耳朵未过，一个都不删</h3>
-      <p><b>B 加权 2k</b>（<span class="mono">v1.2_onsetw</span>）= <b>当前首选</b>：T4 5.79%、音频侧 0.97%、金句 CER 6.32%，且<b>在 <span class="mono">zh_094</span> 的"二"上正确下降（−101 音分）</b>；<b>它的耳朵包还没被听过</b>。<br>
-         <b>C = v7</b>（<span class="mono">v1.2_v7</span>）= 仪器四门全过，但<b>耳朵 1 好/6 平/1 差 ⇒ 未过</b>；缺陷与归因见 <a href="experiments.html#v7">v7 卡</a>。<br>
-         <b>A 普通 2k</b> = 备选（耳朵听不出时回退）。三者都是 8,462,409 B、都过验收、都未进 <span class="mono">models/</span>。<br>
-         顺序：<b>听 B 的包 → 过预注册判据 → 才冻结 v1.2 基准</b>（<span class="mono">freeze_baseline --version v1.2</span>，不覆盖 v1.1）。<b>v4 语料降级</b>，修掉音节级缺陷前不作交付形态。<sup class="s">v12-candidate.md §10 · EAR_VERDICT_v7.md · V7_VERDICT.json · ONSETW_VERDICT.json</sup></p>
+      <h3><span class="dot ok"></span><span class="h3t">三形态去向已定：<b>B = 已发布 v1.2</b>，A = 留档，C = 留档且被耳朵否决</span></h3>
+      <p><b>B 加权 2k</b>（<span class="mono">out/candidates/v1.2_onsetw/</span>）⇒ <b>已发布 = v1.2</b>：三声判错率 5.79%（音频侧 0.97%）、中文 CER 8.44%、金句 CER 6.32%，且在 <span class="mono">zh_094</span> 的"二"上正确下降（−101 音分）。
+         耳朵累计三包 24 句 <b>0 句更差</b>，但"更好"判据未达 ⇒ 发布的是"<b>更准</b>"。<br>
+         <b>C = v7</b>（<span class="mono">v1.2_v7</span>）= 仪器四门全过，但<b>耳朵 1 好/6 平/1 差 ⇒ 未过</b>，原件<b>留档不删</b>；缺陷与归因见 <a href="experiments.html#v7">v7 卡</a>。<br>
+         <b>A 普通 2k</b>（<span class="mono">v1.2/</span>）= <b>留档</b>（这条语料线的对照，没有单独送耳朵）。三者都是 8,462,409 B、都过验收。<br>
+         <b>下一版主体</b>：目前仍是 v1.2。候选 D（v3 语料 + 边界层）已判 <b>WIN 但不替换</b>（两口径声调都更差），留档为 v1.3 候选（见 <a href="results.html#v12">结果 · 下一版候选</a>）。<b>v4 语料降级</b>，修掉音节级缺陷前不作交付形态。<sup class="s">v12-candidate.md §10 · V7_VERDICT.json · ONSETW_VERDICT.json · D_VS_B_DOMINANCE.md</sup></p>
     </div>
   </div>
 </section>
@@ -357,23 +367,23 @@
   <p class="lead">这一节只报<b>已核实的调研结论</b>，全部标"评估中"：没有发布物、没有承诺。三条线分别回答"数值对不对""快不快""首屏多大"。</p>
   <div class="cards c2">
     <div class="card">
-      <h3><span class="dot ok"></span>① 纯 wasm（SIMD + threads）= 默认路径</h3>
+      <h3><span class="dot ok"></span><span class="h3t">① 纯 wasm（SIMD + threads）= 默认路径</span></h3>
       <p><span class="mono">onnxruntime-web</span> 纯 wasm 后端：5 句的 <span class="mono">durations</span> 输出与 Python 侧<b>逐元素相同</b> ——
          说明同一张 int8 图在浏览器里行为一致，没有隐藏的数值坑。</p>
     </div>
     <div class="card dead">
-      <h3><span class="dot dd"></span>② WebGPU EP 目前不稳</h3>
+      <h3><span class="dot dd"></span><span class="h3t">② WebGPU EP 目前不稳</span></h3>
       <p><b>9/56 算子无核</b>；<b>LSTM 把图切成 27 个 CPU 岛 / 54 次跨 EP 边界</b>；而且 <b>int8-DQ 图在 WebGPU 上比 fp16 更慢</b>
          ⇒ 现在把 WebGPU 当默认后端是负收益。</p>
     </div>
     <div class="card">
-      <h3><span class="dot am"></span>③ 首屏体积与 25 MiB 坑</h3>
+      <h3><span class="dot am"></span><span class="h3t">③ 首屏体积与 25 MiB 坑</span></h3>
       <p>首屏（实测逐字节）：<b>档 A = wasm 运行时 11.28 MB + int8 8.46 MB = 19.74 MB</b>（CF 只压 wasm 后 <b>10.32 MB</b>）/
          <b>档 B = 22.27 + 17.62 = 39.89 MB</b>（20.75 MB）。单个 WASM 文件 25 MiB 的平台上限靠 <b>"wasm-only 入口"</b>绕开
          （默认入口会白拉 jsep 21.87 MB）。<sup class="s">browser-deployment.md §5 · asset_bench.json</sup></p>
     </div>
     <div class="card">
-      <h3><span class="dot vi"></span>④ 一个被纠正的前提</h3>
+      <h3><span class="dot vi"></span><span class="h3t">④ 一个被纠正的前提</span></h3>
       <p>HF Space 上的 TTS <b>90% 是 Gradio + 服务端 GPU</b>，不是浏览器内推理。
          所以"浏览器端 8M 模型"这件事目前<b>没有可直接抄的对照组</b>，要自己量。</p>
     </div>
@@ -384,7 +394,7 @@
   <div class="pager"><a href="experiments.html">← 上一页 · <b>实验与判决</b></a><span class="sp"></span><a href="reference.html">下一页 · <b>参考</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 13:00（第二十轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 14:40（第二十一轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
