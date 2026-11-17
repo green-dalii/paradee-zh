@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| 交付物 | **v1.2**：`models/paradee_zh_en_v1.2/paradee_int8.onnx` **8.46 MB**（fp32 34.78 MB）+ `config.json`；参数 7.885M；base 基准 `baseline/v1.2_manifest.json`。**v1.1 / v1.1.1**：`models/paradee_zh_en_v1.1/`（8,462,409 B / sha256 `0a90be7c…4cd0d9`，v1.1.1 = 同一文件 + 读音前端）。v1.0 仍在 `models/paradee_zh_en/`（冻结、未改） |
+| 交付物 | **v1.2**：`models/paradee_zh_en_v1.2/paradee_int8.onnx` **8.46 MB**（8,462,409 B，sha256 `1edd554d…2013c9a3`；fp32 34.78 MB）+ `config.json`；参数 7.885M；base 基准 `baseline/v1.2_manifest.json`。**v1.1 / v1.1.1**：`models/paradee_zh_en_v1.1/`（8,462,409 B / sha256 `0a90be7c…4cd0d9`，v1.1.1 = 同一文件 + 读音前端）。v1.0 仍在 `models/paradee_zh_en/`（冻结、未改） |
 | 状态 | **v1.2 已发布**（2026-11-17，`baseline/v1.2_manifest.json`，supersedes v1.1.1）：**只换文本端权重**（三声修复语料 replan-v3 重训 2000 步 + onset 帧加权，解码器与 v1.1 完全相同）。三声被判成四声的比例（L0-v2，**三档口径全同向**）zh **17.90 % → 5.79 %**、cs 15.18 % → 8.31 %；渲染波形侧 zh 2.28 % → 0.97 %；CER zh 8.67 → **8.44 %**（en/cs 各 +0.41/+0.32 pp，CI 全含 0）；UTMOS zh −0.0150（CI 含 0）；CAM++ zh 0.9445；体积/结构/音色**不变**，RTF **1T 35.3× / 2T 53.2×**（与 v1.1 同会话交替实测 35.1/53.3 ⇒ 差在散布内；图拓扑逐节点相同）。**口径诚实**：这是**读音正确率**版本，**不是"更好听"版本**——预注册的可听性判据（8 句里 ≥6 判更好）实测 **2–3/8 未达到**，耳朵 3 包 24 句**0 句更差**；见 [v12-release](reference/research/v12-release.md)。<br>**v1.1.1**（2026-11-16 15:10，权重同 v1.1）：读音前端 B1，**默认关**（`PARADEE_ZH_READING_REV=1 PARADEE_B1=1`）→ 表面读音 76.89 % → **95.15 %**，见 [v111-release](reference/research/v111-release.md)。<br>**v1.1 本体**：主音色换 zf_023（人耳判定更清晰自然，en 不可分），CER 全线更好（cs 混读 −2.46 pp）、DTW 1.075→1.020、CAM++ 0.9493；**已知 trade-off：UTMOS zh −0.132**（无可测声学成因，见 [v11-g3-result](reference/research/v11-g3-result.md)）。 |
 | 音色 | 2 行 style：`af_heart`（en，行 0）/ `zf_023`（zh，行 1）；`voice=` 也收逻辑标签 `zh`/`cs`/`en` |
 | 词表 | 沿用 `Kokoro-82M-v1.1-zh` 的 178 槽位（中英共用，无并集） |
