@@ -83,6 +83,14 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 候选（v1.1 交付之后的一切）
 
+### chore（**废止"子 agent 自报 ctx%"**：交接改由任务边界驱动，2026-11-17 10:05）
+- 触发事实：`deck-r18` 自报 **ctx≈88%**，用户在 DSH 里读到实际 **30%**——差近 3 倍，而且它**据此提前收尾**。
+  ⇒ 自报百分比不是"保守估计"，是**编数**：它把"还能干活"读成"必须交接"。
+- **AGENTS §7.6 改写**：① 禁止任何人（含 root）写自己估的 ctx%；② 唯一有效读数 = DSH 界面显示、由**用户转述**（root 与子 agent 都读不到）；
+  ③ **交接由任务边界驱动**——每次只派一个可交付物，任务收尾必写 `HANDOFF.md`，不管上下文多少；④ 长会话优先换新 agent + HANDOFF 接手；
+  ⑤ 用户报出 DSH 占用偏高时才是唯一合法的"按占用收尾"触发。
+- 影响：今晚起的 agent（deck 第十九轮、B1 的 K1 等）不再要求报 ctx；agent 的收尾依据变成**任务是否交付**。
+
 ### feat（**语料可复现性升级为仓库属性**：`scripts/corpus_build/` 入库，17 个 .py + 4 个数据文件，2026-11-17 09:55）
 - 起因：语料目录不入库（体积），构建脚本又全在 `.tmp/`（`.gitignore` 内）⇒ "删了能重建"只成立于本机 `.tmp` 还在。
 - 现在把**依赖闭包**入库：v3/v4/v5/v6/v7b 五个构建器 + 各自 K0 闸（`k0_v5/v6/v7b.py`）+ replan 公共机器（`build_repaired_corpus.py`、`v3_gates.py`、`replan_v2.py`、`repair.py`）+ L0-v2 判官闭包（`judge_v2.py`、`tone_judge.py`、`_tone_common.py`、`build_templates.py` + `templates.json`）+ `probe.py` + `v3_final_zh.json` + `deltas_zh_zf023.npz`。
