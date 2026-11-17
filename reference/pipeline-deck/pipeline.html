@@ -390,7 +390,7 @@
     <div class="card"><h3><span class="dot cy"></span>stage1 教会"画谱"</h3>
       <p>纯谱损失 20k 步：mel 从 <b>0.9840</b> 降到 <b>0.5922</b>（−40%）。此时声音还"闷"，但频谱结构已经对了。<sup class="s">.tmp/logs/m4_stage1.log</sup></p></div>
     <div class="card"><h3><span class="dot am"></span>stage2 教会"像人"</h3>
-      <p>GAN 3k 步：adv 稳定在 2.0–2.2、判别器 d 3.86–3.96（进入平衡）。这一步贡献了绝大部分可听改善（zh +0.0677）。<sup class="s">adversarial-budget §3</sup></p></div>
+      <p>GAN 3k 步：adv 稳定在 1.9–2.2、判别器 d 3.93–4.02（进入平衡）。这一步贡献了绝大部分可听改善（zh +0.0677）。<sup class="s">adversarial-budget §3 · .tmp/logs/m4_stage2.log</sup></p></div>
     <div class="card"><h3><span class="dot dd"></span>stage3 已被证否</h3>
       <p>让解码器吃<b>学生自己预测</b>的特征（修级联失配）→ 两次实验都崩：DTW +5.0%、UTMOS(en) 4.369→3.513。别再走。<sup class="s">ROADMAP §3</sup></p></div>
   </div>

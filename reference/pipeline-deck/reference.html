@@ -83,13 +83,13 @@
       <div class="tech">本项目只用它的<b>相对均值</b>（200 句配对），且已降级为<b>诊断读数</b>而非门：v1.1 人耳判定更好，而它的 zh 分反而低 −0.1318；前端 16 kHz，听不见 8–11 kHz。</div></div>
     <div class="g" id="g-cer"><h4>CER</h4>
       <div class="say">字错率 = 编辑距离 ÷ 参考字数，中文"读得对不对"的主尺子。</div>
-      <div class="tech">必须逐句（整段解码会给出 20.5% 的假 CER）；必须先把参考文本过 <span class="mono">cn2an</span>（否则"2024"给所有系统凭空加 14.3%）；教师 zh 8.66%。<b>它看不见声调</b>（"为4"与"为2"同字），所以不能用来判读音。</div></div>
+      <div class="tech">必须逐句（整段解码会给出 20.5% 的假 CER）；必须先把参考文本过 <span class="mono">cn2an</span>（否则"2024"给所有系统凭空加 14.3%）；教师 zh 也就在 8.7 % 上下（v1.0 8.66 % / v1.1 8.84 %，别把两代混着引）。<b>它看不见声调</b>（"为4"与"为2"同字），所以不能用来判读音。</div></div>
     <div class="g" id="g-dtw"><h4>DTW</h4>
       <div class="say">两条频谱曲线的"最优对齐距离"，越小学得越像教师。</div>
       <div class="tech">对数梅尔谱动态时间规整。典型量级 1.0 左右，<b>底噪 0.12</b>；mel clamp 与 16-bit 写盘都会改变底噪 ⇒ <b>只在本栈内可比</b>，跨论文/跨实现不可比。</div></div>
     <div class="g" id="g-stage"><h4>stage1 / GAN（训练两段）</h4>
       <div class="say">解码器先学"画得像"（谱损失），再学"磨得真"（对抗）。</div>
-      <div class="tech">stage1 = 20,000 步谱损失（mel 0.70→0.57）；stage2/GAN = 3,000 步对抗（dtw_l1 0.5778）。这就是"把两半解耦"里的下半身。见 <a href="pipeline.html">链路</a>。</div></div>
+      <div class="tech">stage1 = 20,000 步谱损失（mel 0.984→0.592，<span class="mono">.tmp/logs/m4_stage1.log</span>）；stage2/GAN = 3,000 步对抗（dtw_l1 0.5778）。这就是"把两半解耦"里的下半身。见 <a href="pipeline.html">链路</a>。</div></div>
     <div class="g" id="g-vhead"><h4>vhead / 解码器</h4>
       <div class="say">把"音素 + 特征"变成 24 kHz 波形的那个头。</div>
       <div class="tech">学生解码器 3.653M（source-filter 结构），从 Paradee v1.3 的 <span class="mono">decoder.pt</span> <b>热启动</b>（不从零训）。</div></div>
@@ -175,7 +175,7 @@
         数字与验收明细的唯一归属：<a href="results.html#ship">结果 · 交付物</a>。</p></div>
     <div class="card"><h3><span class="dot am"></span>2 · 剩下的差距很窄，而且已经量完了</h3>
       <div class="big" style="font-size:20px">zh 差 0.22 · 空间 ≈0.02</div>
-      <p>教师就是天花板：en / cs 保留率 96.6% / 96.8%，zh 94.5%（还剩 +0.22）。"零体积"的招（量化 / 读音 / 平坦度 / 静音整形）已全部实测为 null 或负收益；
+      <p>教师就是天花板：en / cs 保留率 96.6% / 96.7%，zh 94.3%（v1.0 三桶；还剩 +0.22）。"零体积"的招（量化 / 读音 / 平坦度 / 静音整形）已全部实测为 null 或负收益；
         加预算的可动空间 ≈0.02 &lt; G-C 的 0.05。<b>两条真实正向</b>：三声（T4 17.90→5.79%）与自然度（v6 +0.0517，机制待拆）。
         决策面只看 <a href="directions.html#lanes">方向 · 判决泳道</a>。</p></div>
     <div class="card"><h3><span class="dot vi"></span>3 · 结论的硬度取决于记账方式</h3>

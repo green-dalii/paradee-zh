@@ -20,7 +20,7 @@
     <div class="leadconc" style="margin-top:16px"><span class="lab">结论先行 · 这一页只放数字</span>
       <p><b>三版交付都冻结</b>：v1.0 8,462,135 B / v1.1 8,462,409 B（换主音色）/ v1.1.1 同字节 + 读音前端（默认关）。
         现役 v1.1 的已知 trade-off 是 <b>UTMOS zh −0.1318</b>（CI [−0.161,−0.103]），交付依据是<b>人耳终判</b>而不是它。
-        学生已贴住教师：保留率 en 96.6% / cs 96.8% / zh 94.5%，zh 还剩 <b>+0.22</b> 天花板。</p>
+        学生已贴住教师：保留率 en 96.6% / cs 96.7% / zh 94.3%（v1.0 三桶），zh 还剩 <b>+0.22</b> 天花板。</p>
       <p class="own">这一页是<b>数字的唯一归属</b>：门禁阈值、四臂表、尺子盲区、上界换算都在这里；
         「哪条线赢了」看 <a href="directions.html#lanes">方向 · 判决泳道</a>，「怎么证明的」看 <a href="experiments.html">实验与判决</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。</p>
     </div>
@@ -52,8 +52,8 @@
   <div class="fig">
     <div class="ttl">三桶锚点：v1.0 学生 vs 教师（v1.1 的对照见 §18）</div>
     <svg viewBox="0 0 1000 330" role="img" aria-label="三桶 UTMOS 与 CER 对比"><g font-size="12"><text x="30" y="24" fill="#55524a" font-size="12.5" font-weight="700">UTMOS（自然度，越高越好）</text><line x1="30" y1="256" x2="470" y2="256" stroke="#cfc8b8"/><g stroke="#e6e0d2"><line x1="30" y1="200" x2="470" y2="200"/><line x1="30" y1="144" x2="470" y2="144"/><line x1="30" y1="88" x2="470" y2="88"/></g><g fill="#9a958a" font-size="10.5"><text x="8" y="260">3.4</text><text x="8" y="204">3.8</text><text x="8" y="148">4.2</text><text x="8" y="92">4.6</text></g><g class="hot" data-tip="<b>中文</b>：学生 3.72 / 教师 3.94（−0.22）。<br>这是三桶里最弱的一支，也是唯一还有 +0.22 天花板的桶。<br><span class='k'>ROADMAP §4 G2/G3</span>"><rect x="60" y="211.2" width="34" height="44.8" fill="#2f5d80"/><rect x="98" y="180.4" width="34" height="75.6" fill="#9db4c6"/><text x="77" y="204.2" text-anchor="middle" fill="#2f5d80" font-size="11">3.72</text><text x="115" y="173.4" text-anchor="middle" fill="#8c877b" font-size="11">3.94</text><text x="96" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">zh</text></g><g class="hot" data-tip="<b>英文</b>：学生 4.37 / 教师 4.52（−0.15）。<br>学生已等于 Paradee 发布值 4.37，英文这支已饱和。<br><span class='k'>adversarial-budget §3</span>"><rect x="190" y="120.2" width="34" height="135.8" fill="#2f5d80"/><rect x="228" y="99.2" width="34" height="156.8" fill="#9db4c6"/><text x="207" y="113.2" text-anchor="middle" fill="#2f5d80" font-size="11">4.37</text><text x="245" y="92.2" text-anchor="middle" fill="#8c877b" font-size="11">4.52</text><text x="226" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">en</text></g><g class="hot" data-tip="<b>混读（cs）</b>：学生 4.05 / 教师 4.19（−0.14）。<br>混读走中文音色，跟着中文一起涨。<br><span class='k'>ROADMAP §4 G2</span>"><rect x="320" y="165.0" width="34" height="91.0" fill="#2f5d80"/><rect x="358" y="145.4" width="34" height="110.6" fill="#9db4c6"/><text x="337" y="158.0" text-anchor="middle" fill="#2f5d80" font-size="11">4.05</text><text x="375" y="138.4" text-anchor="middle" fill="#8c877b" font-size="11">4.19</text><text x="356" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">cs</text></g><g><rect x="404" y="292" width="12" height="10" fill="#2f5d80"/><text x="421" y="301" fill="#55524a" font-size="11">学生</text><rect x="460" y="292" width="12" height="10" fill="#9db4c6"/><text x="477" y="301" fill="#55524a" font-size="11">教师</text></g><text x="540" y="24" fill="#55524a" font-size="12.5" font-weight="700">CER（字错率 %，越低越好）</text><line x1="540" y1="256" x2="980" y2="256" stroke="#cfc8b8"/><g stroke="#e6e0d2"><line x1="540" y1="200" x2="980" y2="200"/><line x1="540" y1="144" x2="980" y2="144"/><line x1="540" y1="88" x2="980" y2="88"/></g><g fill="#9a958a" font-size="10.5"><text x="518" y="260">0</text><text x="518" y="204">5</text><text x="518" y="148">10</text><text x="518" y="92">15</text></g><g class="hot" data-tip="<b>中文 CER</b>：学生 8.83% / 教师 8.66%（+0.17 pp）<br>配对检验显示这 0.167 pp <b>在统计上不存在</b>（p=1.00）→ 「追教师」这个目标已达成。<br><span class='k'>pipeline-anatomy §6 / training-headroom</span>"><rect x="570" y="157.1" width="34" height="98.9" fill="#2f5d80"/><rect x="608" y="159.0" width="34" height="97.0" fill="#9db4c6"/><text x="587" y="150.1" text-anchor="middle" fill="#2f5d80" font-size="11">8.83</text><text x="625" y="152.0" text-anchor="middle" fill="#8c877b" font-size="11">8.66</text><text x="606" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">zh</text></g><g class="hot" data-tip="<b>混读 CER</b>：学生 10.06% / 教师 12.71%（<b>好于教师</b>）<br>三套口径都真实：Paraformer 逐句 10.06% / 字级 9.91% / Whisper 通道 5.41%（教师 7.04%）——引用时必须写明仪器。<br><span class='k'>ROADMAP §4 口径警告③</span>"><rect x="700" y="143.3" width="34" height="112.7" fill="#2f5d80"/><rect x="738" y="113.6" width="34" height="142.4" fill="#9db4c6"/><text x="717" y="136.3" text-anchor="middle" fill="#2f5d80" font-size="11">10.06</text><text x="755" y="106.6" text-anchor="middle" fill="#8c877b" font-size="11">12.71</text><text x="736" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">cs</text></g><g class="hot" data-tip="<b>英文 CER 是个仪器 artifact</b>：14.38%（教师 14.60%）是 Paraformer-zh 在评英文——它会把英文翻成中文再比对。同一批音频用 Whisper large-v3 只有 CER 0.54% / WER 2.53%。<br>所以这个数不能当质量引用，但学生 vs 教师的相对比较仍成立。<br><span class='k'>caveats §7</span>"><rect x="830" y="94.9" width="34" height="161.1" fill="#cdc7b9" stroke="#a34a3a" stroke-dasharray="3 3"/><rect x="868" y="92.5" width="34" height="163.5" fill="#e0dacd" stroke="#a34a3a" stroke-dasharray="3 3"/><text x="847" y="87.9" text-anchor="middle" fill="#a34a3a" font-size="11">14.38</text><text x="885" y="85.5" text-anchor="middle" fill="#8c877b" font-size="11">14.60</text><text x="866" y="274" text-anchor="middle" fill="#55524a" font-size="11.5">en ⚠</text></g><text x="830" y="300" fill="#a34a3a" font-size="10.5">虚线 = 仪器失真</text></g></svg>
-    <div class="figcap">学生已经贴住教师：<b>en 96.6% / cs 96.8% / zh 94.5%</b> 的教师保留率（按 G2 三桶实测折算）。
-      zh 这一支最松，也正是"还有 +0.22 空间"的那一支。<sup class="s">plateau §2 / ROADMAP §7.1</sup></div>
+    <div class="figcap">学生已经贴住教师：<b>en 96.6% / cs 96.7% / zh 94.3%</b> 的教师保留率（v1.0 学生/教师均值，按 G2 三桶实测折算；现役 v1.1 的 zh 保留率是 90.7%）。
+      zh 这一支最松，也正是"还有 +0.22 空间"的那一支。<sup class="s">out/eval/g3/report.json（utmos_student / utmos_teacher）· plateau §2 / ROADMAP §7.1</sup></div>
   </div>
 
 
@@ -129,7 +129,7 @@
     </div>
     <div class="prow">
       <div class="pl"><span>阶段 3/6 · 解码器 <b>stage1 谱损失 20k</b></span>
-        <span class="v">✅ 20,000 / 20,000 · mel 0.70→0.57</span></div>
+        <span class="v">✅ 20,000 / 20,000 · mel 0.982→0.605</span></div>
       <div class="prog"><i class="ok" style="width:100%"></i></div>
     </div>
     <div class="prow">
@@ -147,7 +147,7 @@
         <span class="v">R1 PASS · <b>R2 FAIL（仪器单方）</b> · R3 PASS · <b>R5 人耳 PASS → 交付</b></span></div>
       <div class="prog"><i class="ok" style="width:100%"></i></div>
     </div>
-    <p class="hintline" id="v11note">看板数据 = 2026-11-16 13:05 的快照。12:35 时判决是 <b>HOLD</b>（R2 客观 FAIL）；<b>R5 人耳终判</b>后交付。
+    <p class="hintline" id="v11note">看板数据 = 2026-11-16 13:05 的快照。12:13 时判决是 <b>HOLD</b>（R2 客观 FAIL）；<b>R5 人耳终判</b>后交付。
       绿色 = 完成 / 交付；灰色 = 跑完但仪器门 FAIL（v1.0 同项也 FAIL，只报不判）。</p>
   </div>
 
@@ -162,9 +162,9 @@
         <tr><td><b>CER cs</b></td><td class="n">10.06%</td><td class="n">7.60%</td><td class="n up"><b>−2.46 pp</b></td></tr>
         <tr><td><b>CAM++</b> zh</td><td class="n">0.9495</td><td class="n">0.9493</td><td class="n">门 0.90 <span class="tag ok">PASS</span></td></tr>
         <tr><td><b>声调</b> decisive</td><td class="n">1.36%</td><td class="n">1.19%</td><td class="n up">更低</td></tr>
-        <tr><td><b>混读 cs</b> 英文词召回</td><td class="n">0.7983（教师）</td><td class="n">0.8542</td><td class="n up">学生<b>赢教师</b></td></tr>
+        <tr><td><b>混读 cs</b> 英文词召回</td><td class="n">0.8067（教师 0.7667）</td><td class="n">0.8542（教师 0.7983）</td><td class="n up">学生<b>赢教师</b></td></tr>
         <tr><td><b>RTF</b>（空载）</td><td class="n">—</td><td class="n">1T <b>34.6×</b> / 2T <b>52.5×</b></td><td class="n">门 25× / 40× <span class="tag ok">PASS</span></td></tr>
-        <tr><td><b>G4</b> 金句 / G2P</td><td class="n">34 句 PASS</td><td class="n">34 句 <span class="tag ok">PASS</span> / G2P <span class="tag ok">PASS</span></td><td class="n">导出前必跑</td></tr>
+        <tr><td><b>G4</b> 金句 / G2P</td><td class="n">20 句 PASS（交付时）</td><td class="n">34 句 <span class="tag ok">PASS</span> / G2P <span class="tag ok">PASS</span></td><td class="n">导出前必跑</td></tr>
         <tr><td><b>UTMOS</b> 学生 zh</td><td class="n">3.7178</td><td class="n">3.5860</td><td class="n dn"><b>−0.1318</b>（CI [−0.161,−0.103]；<b>已知 trade-off</b>）</td></tr>
         <tr><td><b>UTMOS</b> 学生 cs / en</td><td class="n">4.0542 / 4.3686</td><td class="n">4.0033 / 4.3801</td><td class="n">cs −0.0509 / en +0.0114</td></tr>
       </tbody>
@@ -180,9 +180,9 @@
       <tbody>
         <tr><td><b>R1</b> CAM++</td><td>三桶 ≥ 0.90（HARD）</td>
           <td class="n">zh <b>0.9493</b> / en 0.9339 / cs 0.9459</td><td><span class="tag ok">PASS</span></td></tr>
-        <tr><td><b>R2</b> 配对 UTMOS</td><td>每桶 ≥ −0.010（HARD）</td>
+        <tr><td><b>R2</b> 配对 UTMOS</td><td>每桶 Δ ≥ −0.010 且 CI 下界 ≥ −0.020（HARD）</td>
           <td class="n">zh <b>−0.132</b> / cs −0.051 / en +0.011</td><td><span class="tag no">FAIL（仪器单方）</span></td></tr>
-        <tr><td><b>R3</b> 配对 CER</td><td>中文 CER ≤ +0.30 pp（HARD）</td>
+        <tr><td><b>R3</b> 配对 CER</td><td>中文 CER 点估计 ≤ +0.50 pp 且 CI 上界 ≤ +1.00 pp（HARD）</td>
           <td class="n">zh −0.165 pp / cs −2.463 pp</td><td><span class="tag ok">PASS</span></td></tr>
         <tr><td><b>R4</b> G3 门表</td><td>只报不判</td>
           <td class="n">cer_zh 8.67% / tone 8.34% FAIL（v1.0 也 FAIL）</td><td><span class="tag grey">不计</span></td></tr>
@@ -190,7 +190,7 @@
           <td class="n">用户：中文 / 混读 <b>v1.1 更清晰自然</b>；英文两版几乎无差</td><td><span class="tag ok">PASS</span></td></tr>
       </tbody>
     </table>
-    <div class="figcap">判定链：R1+R2+R3 全过才是 <span class="mono">DELIVER_CANDIDATE</span> → 12:35 客观面判 <b>HOLD</b>；
+    <div class="figcap">判定链：R1+R2+R3 全过才是 <span class="mono">DELIVER_CANDIDATE</span> → 12:13 客观面判 <b>HOLD</b>；
       但 <b>R5 人耳是预注册的最终判据</b>，它对 R2 的负分有否决权 → <b>交付</b>。R2 的负分是<b>仪器单方面</b>结论（见下）。</div>
   </div>
 
@@ -233,7 +233,7 @@
       </tbody>
     </table>
     <div class="figcap">文本端从 step50 的 1.4282 降到收尾 0.2977，八项损失同向下降，5.05 h（01:53→06:56）。
-      训练内 <span class="mono">EVAL</span>（8 句、<b>只作健康检查</b>）：step2000 0.7806 → 4000 0.7081 → 6000 0.6957 → 8000 <b>0.6852</b>（v1.0 同期 0.7884）。</div>
+      训练内 <span class="mono">EVAL</span>（8 句、<b>只作健康检查</b>）：step2000 0.7806 → 4000 0.7081 → 6000 0.6957 → 8000 <b>0.6809</b>（v1.0 同期 0.6852）。</div>
   </div>
 
   <div class="cards c2" style="margin-top:16px">
@@ -284,15 +284,18 @@
         <td class="n">UTMOS(en) 4.3686 · DTW 1.0748</td><td><span class="tag ok">utmos_en PASS</span></td></tr>
       <tr><td><b>G3</b> 交付解码器全指标</td><td>600 句：三桶 CER/UTMOS + 混读 + 声调</td>
         <td class="n">zh 8.83% · cs 5.41% · 声调 decisive 1.36%</td><td><span class="tag ok">3/5 PASS</span> <span class="tag grey">2 条 FAIL = 门的问题</span></td></tr>
-      <tr><td><b>G4</b> 交付产物</td><td>体积 / 金句 27 句 / G2P 一致 / RTF</td>
+      <tr><td><b>G4</b> 交付产物</td><td>体积 / 金句（v1.0 交付时 20 句，现 34 句）/ G2P 一致 / RTF</td>
         <td class="n">8.46 MB · 1T 33.2× / 2T 53.2×</td><td><span class="tag ok">6/6 PASS</span></td></tr>
     </tbody>
   </table>
+  <p class="hintline">⚠️ 口径：本表是 <b>v1.0 交付链（2026-11-14）</b> 的时点读数——金句集当时是 <b>20 句</b>（现在是 34 句；27 句是 2026-11-15 02:15 才加的），
+    RTF 取那次 <span class="mono">verify_artifact</span> 的 <b>33.2× / 53.2×</b>（<span class="mono">baseline/v1.0_manifest.json</span> 记录值；同一时点的 <span class="mono">rtf.json</span> 是 35.7× / 53.4×，两次都空载、差属测量波动，<b>不混用</b>）。
+    现役 v1.1 的当前读数见上方「v1.1 的客观面」表（RTF <b>34.6× / 52.5×</b>，冻结的 <span class="mono">rtf.json</span>）。</p>
 
   <div class="fig">
     <div class="ttl">四道优化门（悬停看当前值与阈值）</div>
     <div class="gates">
-      <div class="gate hot" data-tip="<b>G-A 体积</b><br>硬门：交付 ONNX ≤10,000,000 B；目标 ≤9,000,000 B。<br>当前：8,462,135 B（用掉硬门的 84.6%，目标档的 94.0%）→ 余量约 <b>1.5 MB</b>。<br><span class='k'>ROADMAP §7.1</span>">
+      <div class="gate hot" data-tip="<b>G-A 体积</b><br>硬门：交付 ONNX ≤10,000,000 B；目标 ≤9,000,000 B。<br>当前（v1.1.1 交付件）：8,462,409 B（用掉硬门的 84.6%，目标档的 94.0%）→ 余量约 <b>1.5 MB</b>。<br><span class='k'>ROADMAP §7.1 · baseline/v1.1.1_manifest.json</span>">
         <svg class="ring" viewBox="0 0 120 120">
           <circle cx="60" cy="60" r="44" fill="none" stroke="#e4dfd3" stroke-width="10"/>
           <circle cx="60" cy="60" r="44" fill="none" stroke="#a2742c" stroke-width="10" stroke-linecap="round"
@@ -322,15 +325,15 @@
         </svg>
         <h4>G-C 有意义</h4><div class="gv">已达到 +0.0218</div><div class="gs">要 +0.05 · 未过</div>
       </div>
-      <div class="gate hot" data-tip="<b>G-D 性能</b><br>RTF 1T ≥30×（v1.0 35.7× 的 84%）、2T ≥48×；<b>必须空载测</b>（机器不空闲时 rtf_bench 拒测）。<br>当前 1T 35.7× / 2T 53.4×（空载）。<br><span class='k'>ROADMAP §7.1 / §4</span>">
+      <div class="gate hot" data-tip="<b>G-D 性能</b><br>RTF 1T ≥30×（v1.0 空载 35.7× 的 84%）、2T ≥48×；<b>必须空载测</b>（机器不空闲时 rtf_bench 拒测）。<br>当前（v1.1 交付件，冻结的 rtf.json）：1T 34.6× / 2T 52.5×。<br><span class='k'>ROADMAP §7.1 / §4 · baseline/v1.1.1_manifest.json</span>">
         <svg class="ring" viewBox="0 0 120 120">
           <circle cx="60" cy="60" r="44" fill="none" stroke="#e4dfd3" stroke-width="10"/>
           <circle cx="60" cy="60" r="44" fill="none" stroke="#4a6b52" stroke-width="10" stroke-linecap="round"
             stroke-dasharray="276.5" stroke-dashoffset="0" transform="rotate(-90 60 60)"/>
-          <text x="60" y="57" text-anchor="middle" fill="#1c1b17" font-size="17" font-weight="700">119%</text>
-          <text x="60" y="76" text-anchor="middle" fill="#8c877b" font-size="10.5">35.7× / 30×</text>
+          <text x="60" y="57" text-anchor="middle" fill="#1c1b17" font-size="17" font-weight="700">115%</text>
+          <text x="60" y="76" text-anchor="middle" fill="#8c877b" font-size="10.5">34.6× / 30×</text>
         </svg>
-        <h4>G-D 性能</h4><div class="gv">1T 35.7× / 2T 53.4×</div><div class="gs">门槛 30× / 48× · PASS</div>
+        <h4>G-D 性能</h4><div class="gv">1T 34.6× / 2T 52.5×</div><div class="gs">门槛 30× / 48× · PASS</div>
       </div>
     </div>
     <div class="figcap">四道门的<b>顺序</b>也是结论：先榨干"零体积代价"的空间（选择 / 量化 / 蒸馏 / 损失），再用余量做架构——
@@ -484,7 +487,7 @@
   <p class="lead">教师就是天花板——学生不可能超过它。所以"还能提升多少"这个问题，可以先用减法算出来。</p>
 
   <div class="nums n3">
-    <div class="num cy"><div class="v">96–97<small>%</small></div><div class="l">教师保留率（en 96.6% / cs 96.8%）</div><div class="s">plateau §2</div></div>
+    <div class="num cy"><div class="v">96–97<small>%</small></div><div class="l">教师保留率（en 96.6% / cs 96.7%）</div><div class="s">out/eval/g3/report.json · plateau §2</div></div>
     <div class="num am"><div class="v">+0.22</div><div class="l">中文桶的绝对天花板（教师 3.94 − 学生 3.72）</div><div class="s">ROADMAP §7.1 上限提醒</div></div>
     <div class="num vi"><div class="v">+0.05 ~ +0.10</div><div class="l">"明显提升"的现实区间</div><div class="s">同上（G-C 就卡在 0.05）</div></div>
   </div>
