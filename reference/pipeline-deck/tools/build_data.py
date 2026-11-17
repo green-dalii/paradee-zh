@@ -62,8 +62,14 @@ RUNS = [
      [".tmp/logs/v7_train.log"], "done"),
     ("v7b", "边界层 B1（WIN，但机制归因不成立）", "B1 边界层",
      [".tmp/logs/v7b_train.log"], "done"),
-    ("v3b1", "v1.3 候选 D：v3 语料 + 边界层（训完，待判）", "候选 D",
+    ("v3b1", "v1.3 候选 D：v3 语料 + 边界层（已判 WIN，不替换）", "候选 D",
      [".tmp/logs/v3b1_train.log"], "done"),
+    ("null1", "空臂 rep1：data/teacher 原样再训 2000 步（测重训方差）", "空臂 rep1",
+     [".tmp/logs/null2000_rep1_train.log"], "running"),
+    ("null2", "空臂 rep2：同配方再训一次（排在 rep1 之后）", "空臂 rep2",
+     [".tmp/logs/null2000_rep2_train.log"], "queued"),
+    ("t4q", "T4 三声时长层（排在空臂链之后，未开跑）", "T4 排队",
+     [], "queued"),
 ]
 
 
@@ -143,7 +149,7 @@ def main():
         out.append({
             "id": rid, "label": label, "short": short,
             "log": " + ".join(paths),
-            "status": status if steps else "nodata",
+            "status": status if (steps or status in ("running", "queued")) else "nodata",
             "steps": steps, "series": series, "eval": ev,
             "has_lr": "lr" in series,
             "updated": time.strftime("%m-%d %H:%M",

@@ -31,6 +31,7 @@ reference/pipeline-deck/
 │   └── build_figures.py # 判决 JSON → F1 森林图 + F6 全局平移图（唯一生成器；图下的「读数摘要」也由它写）
 ├── HANDOFF.md         # 每轮交接：改了什么、口径纪律、自检脚本、风险
 ├── ROUND18-PLAN.md    # 第十八轮的结构性重构方案（逐页诊断 + 去重表 + 补图计划）
+├── NUMBERS-AUDIT.md   # round 21c 的逐数字对账表（945 条断言 → 证据；已修清单）
 └── README.md          # 本文件
 ```
 
@@ -100,7 +101,7 @@ python3 reference/pipeline-deck/tools/build_data.py
 ```
 - 只解析 `RUNS` 表里的日志（每 50 步一行 + `EVAL` 行），每 run 下采样到 ≤1200 点，**只重写 `assets/data.js`**，不动 HTML。
 - 契约（与 `site.js` 绑定）：`run.id` 必须保留 `m3 / stage1 / stage2 / pr0`（底部四张小图按 id 取数）；`status ∈ done|running|nodata`；序列键必须是 `site.js` 的 `METRICS` 白名单。
-- 「训练中」只应出现在**真正在跑的那一个** run 上；本轮没有在跑的 run（v1.3 候选已训完、判决未出，状态写 `done` 但页面文案注明"判决未出"）。
+- 「训练中」只应出现在**真正在跑的那一个** run 上；本轮唯一在跑的是**空臂 rep1**；`queued`（空臂 rep2 / T4）**只表示排队、不带任何读数**，状态渲染由 `site.js` 处理。
 - ⚠️ `data.js` 是**解析时刻的快照**，不是实时数据；训练器用 `--tag` 写同名日志，旧 run 的曲线可能被覆盖。
 
 ---
@@ -116,7 +117,7 @@ python3 reference/pipeline-deck/tools/build_data.py
 **B. 训练又跑了新曲线**
 1. 改 `tools/build_data.py` 顶部 `RUNS`（只改状态/日志路径，别动四个保留 id）；
 2. `python3 reference/pipeline-deck/tools/build_data.py`；
-3. `dashboard.html` 的「数据快照」文案按 `meta.built` 同步（本轮是 17 run / 1704 点 / 15:03）。
+3. `dashboard.html` 的「数据快照」文案按 `meta.built` 同步（本轮是 20 run / 1718 点 / 16:40）。
 
 **C. 只改文案/术语**
 1. 新术语加进 `reference.html#glossary`（人话 → 括号技术名 → 精确口径可折叠），正文首次出现处 `class="term-l"` 链过去；

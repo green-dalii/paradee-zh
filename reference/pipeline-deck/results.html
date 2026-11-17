@@ -50,7 +50,7 @@
     <div class="num cy"><div class="v">8,462,135 <small>B</small></div><div class="l">v1.0 · paradee_int8.onnx（原样保留）</div><div class="s">baseline/v1.0_manifest.json</div></div>
     <div class="num"><div class="v">8,462,409 <small>B</small></div><div class="l">v1.1 / v1.1.1（同字节；v1.1.1 只多一个读音前端）</div><div class="s">baseline/v1.1_manifest.json · v1.1.1_manifest.json</div></div>
     <div class="num ok"><div class="v">6 / 6</div><div class="l">v1.2 的 verify_artifact 验收 PASS（对候选目录跑；装入后逐字节相同）</div><div class="s">.tmp/logs/verify_onsetw.log · ROADMAP §4 G4</div></div>
-    <div class="num am"><div class="v">1.018–1.021</div><div class="l">说话人相似度比值（CAM++，含教师自相似基线；v1.2 = 0.9445 绝对值口径）</div><div class="s">ROADMAP §4 G2</div></div>
+    <div class="num am"><div class="v">1.019–1.022</div><div class="l">说话人相似度比值（CAM++，含教师自相似基线；v1.2 三桶 = 1.0188 / 1.0196 / 1.0224；v1.1 是 1.022–1.024）</div><div class="s">baseline/v1.2_manifest.json 的 g3.spk_ratio · ROADMAP §4 G2</div></div>
   </div>
 
   <div class="fig">
@@ -162,13 +162,14 @@
       <tr><td>三声判错率（曲线侧，cs）</td><td>15.18 %</td><td><b>8.31 %</b></td><td>cs 的三声只作参考，不作卖点</td></tr>
       <tr><td><b>三声判错率</b>（音频侧，渲染波形，zh）</td><td>2.28 %</td><td><b>0.97 %</b></td><td>⚠️ 与曲线侧<b>同名不同量</b>（约 5 倍），不许互换、不许相乘</td></tr>
       <tr><td>三声判错率（音频侧，cs）</td><td>2.82 %</td><td>1.85 %</td><td>同上口径</td></tr>
-      <tr><td>起音位置 p50（越低越沉）</td><td>1.62</td><td>1.35</td><td>"够低带"占比 <span class="mono">low_rate</span> 0.372 → 0.4096</td></tr>
+      <tr><td>起音位置 p50（<b>音频侧</b>，越低越沉）</td><td>1.62</td><td><b>1.29</b></td><td>曲线侧同量是 3.00 → 2.41（口径：<span class="mono">onsetw_sensitivity.json</span>）</td></tr>
+      <tr><td>"够低带"占比 <span class="mono">low_rate</span>（<b>曲线侧</b>）</td><td>—（同口径未落盘；0.372 是候选 A 的）</td><td><b>0.4096</b></td><td>该旋钮自己的预注册门是 +≥0.08，实测 +0.0376 ⇒ 未过</td></tr>
       <tr><td><b>中文 CER</b>（200 句/桶配对）</td><td>8.67 %</td><td><b>8.44 %</b>（−0.23 pp，区间含 0）</td><td>写"无系统性变化"，不写"更好"</td></tr>
       <tr><td>英文 CER</td><td>14.17 %</td><td>14.58 %（配对 +0.41 pp，区间含 0）</td><td>en CER 本身是仪器 artifact（见五把尺子）</td></tr>
       <tr><td>混读 CER（cs）</td><td>7.60 %</td><td>7.92 %（配对 +0.32 pp，区间含 0）</td><td>统计上不可分辨</td></tr>
       <tr><td><b>自然度</b>（配对 ΔUTMOS）</td><td>0（自己）</td><td>zh <b>−0.0150</b>（区间含 0）· en +0.0039 · cs −0.0084</td><td>劣化门 δ=0.030 ⇒ 通过；<b>不作改善声称</b></td></tr>
       <tr><td>音色 CAM++（门 0.90）</td><td>0.9493</td><td><b>0.9445</b>（en 0.9340 / cs 0.9429）</td><td>没走样</td></tr>
-      <tr><td>金句中文 CER（34 句）</td><td>—</td><td><b>6.32 %</b></td><td>四形态里最好</td></tr>
+      <tr><td>金句中文 CER（金句集 34 句中的 <b>6 句中文</b>）</td><td>—</td><td><b>6.32 %</b></td><td>四形态里最好；⚠️ 只有 6 句，一个字≈2 pp，只作旁证</td></tr>
       <tr><td><b>体积 / 验收</b></td><td>8,462,409 B</td><td><b>8,462,409 B</b> · <span class="mono">verify_artifact</span> <b>6/6 PASS</b></td><td>fp32 34,779,522 B；<span class="mono">config.json</span> 2,502 B（与 v1.1 <b>逐字节相同</b>）</td></tr>
       <tr><td><b>实时倍率</b>（空载，门径口径）</td><td>34.6× / 52.5×</td><td><b>35.3× / 53.2× / 71.8×</b>（1T / 2T / 4T；门 25× / 40×）</td><td>同会话 A/B/A/B 交替：v1.1 35.1×/53.3× vs v1.2 35.2×/52.8×（比 1.004 / 0.991，散布 1.1 % / 1.9 % ＞差）⇒ <b>无回退</b>；图拓扑与 v1.1 相同 ⇒ 不同时点的差是测量噪声</td></tr>
     </tbody>

@@ -33,6 +33,19 @@
 4. **口径纠错（写进页面）**：**机制读数成立（渲染端确实变长 1.34×）≠ 机制解释成立**——独立判官那行"收益可记在 final lengthening 名下"是脚本旧措辞，
    剂量-收益关系已被 `duration-survey §11.1` 证否；页面只写"机制读数成立、解释不成立"。D 的 cs 在 span −1 反向 ⇒ 同样**不许单引 span 0**。
 
+## 0c. round 21c 数值自审（2026-11-17 17:00）
+
+**唯一交付物 = `NUMBERS-AUDIT.md`**（同目录）：8 页共 **945 个去重数字型断言**，逐个追到证据；**无出处 0 条**；人工语义核对 **118 条**，发现并修掉 **12 处**：
+- **数值/口径 4 条**：v1.2 起音 p50 误用候选 C 的 1.35（→**音频侧 1.29**，并分出曲线侧 3.00→2.41）；`low_rate` 行误把候选 A 的 0.372 当成 v1.1（→**"—（未落盘）"**，v1.2 = 0.4096）；说话人比值 1.018–1.021 与 v1.2 manifest **1.0188/1.0196/1.0224** 不符（→**1.019–1.022**）；金句中文 CER 标签"（34 句）"会读成全集（→**"34 句中的 6 句中文"**，v12-release §3 明确"一个字≈2 pp"）。
+- **计数/口径 4 条**：`index` 快捷入口 21 条→**22 条**；`index` 站点地图 26 个术语→**32 个**；`directions` "三行已进交付"→**两行已交付 + 一行研究收益**（v6 未单独发布）；关线"7 行 / 8 条"→**7 行 / 9 条**（原文漏了"推理期时长拉伸"）。
+- **状态/快照 4 条**：看板 17 run/1704 点/15:03 → **20 run/1718 点/16:40**（新增空臂 rep1/rep2、T4 三个状态行后重生成）；`index` 地图"在跑的 v1.3 候选"→**已判不替换**；`dashboard`/`reference` 的"判决未出"→**已判（WIN 但不替换）**；RTF 复核确认全站只认门径口径 **35.3/53.2/71.8**（34.7/50.7、34.3/49.8 只作历史）。
+
+**顺手做的两件小事**：
+1. **`assets/data.js` 加 3 条状态**（只加状态、不编读数）：空臂 **rep1**（`.tmp/logs/null2000_rep1_train.log`，running）、空臂 **rep2**（`.tmp/logs/null2000_rep2_train.log`，queued）、**T4**（`.tmp/logs/t4_probe.log` 尚无新产物，queued）；`site.js` 新增 `queued → 「排队」` 渲染；`build_data.py` 的 status 白名单相应扩展（`queued` 不算 nodata）。
+2. **`NUMBERS-AUDIT.md`** 进 deck 目录（不是第 9 个页面、不加导航），只作接手指南里的对账底稿。
+
+**下一轮注意**：空臂 rep1 约 **17:39** 训完、rep2 约 **19:14**、链 DONE 后 T4 才起跑（`t4_watch.sh`）——**回填时先看 `null_arm.log` 的 `DONE` 行**，再看 `V*_VERDICT`；`data.js` 里 queued 的两个 run 在它们真正开跑前**不该有曲线**。
+
 ## 1. 这一轮改了什么（逐页一句话）
 
 | 页 | 改了什么 |
@@ -42,10 +55,10 @@
 | `experiments.html` | `#b1` **整节重写**：三门全过 = WIN + **机制被推翻**（剂量 ρ、未拉长 8 句、真正相关的是"原来多差"）+ 语料门/解码器门 + 去向（并进 v1.3 候选）+ "下一步做空臂"；`#method` 新增 **④ 全局平移 / ⑤ 重训方差** 两块证据 + **F6 生成图**；`#forest` 改成 **9 臂**（加边界层 + D）、prose 去掉手写数字改指生成读数；`#q-tone` 人耳卡换成三包记分；`#q-natural` 的 v6 卡加"不可当机制证据"；`#v7` 卡补"留档 + B 已发版"；`#path` 主机点改"v1.2 已发布"、⑤ 加权节点改"= v1.2"、⑥ 边界层改"✓（机制否）"、⑨ 队列新增"D（v1.3 候选）判 WIN 但不替换"（橙色 `!`，节点文案 `D WIN·不替换`）；`#log` 新增 **`#round21`**。 |
 | `directions.html` | leadconc 改 15 条线/三行已进交付；泳道：声调行→"已发布 = v1.2"、v7 行→"耳朵否决·留档"、边界层行→"有收益（机制不成立）"、**新增 v1.3 候选行（已判 WIN·不替换）**；`#nextsteps` 三句话重写（四版冻结 / 本轮三条改判 / 已判不替换+未跑+等用户）。 |
 | `reference.html` | 术语表 27→**32 词**（新增 `#g-global` 全局平移、`#g-var` 重训方差/种子、`#g-veto` 否决式耳测、`#g-swap` 替换判据五条、`#g-twin` 同名不同量）；出处表新增 **E 组（判断口径与发版）5 行**、更新 v12-candidate / 看板 / 试听包 / 边界层 4 行；takeaway 三张卡改 v1.2 + 全局平移 + "赢了也要问机制"；口径提醒补两条。 |
-| `dashboard.html` | 顶栏/正文/页脚快照改 **15:03 / 17 run / 1704 点**，并写清"看板里没有『训练中』：v1.3 候选已训完 2000/2000 且已判（WIN 但不替换）"、"已判边界层 2000/2000"。 |
+| `dashboard.html` | 顶栏/正文/页脚快照改 **20 run / 1718 点 / 16:40**；唯一「训练中」= **空臂 rep1**，空臂 rep2 与 T4 显示「排队」；v1.3 候选（D）已判 WIN 但不替换。 | |
 | `pipeline.html` / `background.html` | 只改时间戳（正文未动）。 |
 | `tools/build_figures.py` | 加**第八臂（边界层，读 `V7B_VERDICT.json`）**、生成**森林图读数摘要**（写进 BEGIN/END 之间，杜绝手写）、新增 **F6 全局平移图**（`SHIFT` 数据表 + 生成式读数摘要 + `assets/fig_shift.svg`）；`inline()` 的 marker 正则改成不要求换行的写法。 |
-| `tools/build_data.py` | RUNS 加两行：`v7b`（边界层，done）、`v3b1`（v1.3 候选，done 但判决未出）；重生成 `assets/data.js` = **17 run / 1704 点 / 15:03**。 |
+| `tools/build_data.py` | RUNS 加五行：`v7b`（done）、`v3b1`（done，已判）、`null1`（running）、`null2`/`t4q`（queued）；`site.js` 支持 `queued` 状态渲染；重生成 `assets/data.js` = **20 run / 1718 点 / 16:40**。 |
 | `README.md`（deck 自己的） | 快照/目录树/§3 图清单（+F6）/§4 两个生成器（含"读数摘要也是生成物"）/§5 刷新流程/§6 新增第 9、10 条纪律/§9 历史指针。 |
 
 **没碰**：`BEGIN/END fig:forest` 之外的森林图 SVG（由生成器写）、`ROUND18-PLAN.md`、任何 `reference/research/`、仓库其它目录。
@@ -145,7 +158,7 @@ node --check assets/site.js
 # 生成器幂等 + 非空
 cd /Users/greener/project/paradee-zh
 python3 reference/pipeline-deck/tools/build_figures.py   # 应输出 8 臂 16 行读数
-python3 reference/pipeline-deck/tools/build_data.py      # 应输出 runs=17 points=1704
+python3 reference/pipeline-deck/tools/build_data.py      # 应输出 runs=20 points=1718
 ls -la reference/pipeline-deck/assets/fig_{forest,shift}.svg reference/pipeline-deck/assets/data.js   # 三者都非空
 ```
 

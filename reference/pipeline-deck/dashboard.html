@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html" class="on">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">看板数据快照 2026-11-17 15:03（17 个 run / 1704 点；<b>v1.3 候选已训完并进 data.js</b>）· 站点快照 2026-11-17 14:40（第二十一轮同步）；判决/状态见首页与「实验与判决」</span>
+  <span class="snap">看板数据快照 2026-11-17 16:40（20 个 run / 1718 点；<b>空臂 rep1 训练中，rep2 与 T4 排队</b>）· 站点快照 2026-11-17 14:40（第二十一轮同步）；判决/状态见首页与「实验与判决」</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -20,7 +20,7 @@
     <p class="lead">训练曲线不该挤在一张图里。这里按「要回答的问题」拆成六张联动小图：悬停任意一张，其余五张会在同一个 step 对齐；下面还有指标字典与四条曲线的读法。</p>
     <div class="leadconc" style="margin-top:14px"><span class="lab">这一页只解读曲线</span>
       <p>曲线是"过程"，不是"结论"：<b>指标定义、地板与盲区</b>归 <a href="results.html#eval">结果 · 五把尺子</a>，
-        <b>判决</b>归 <a href="directions.html#lanes">方向</a>。<b>本快照（15:03）里没有「训练中」的 run</b>：<b>v1.3 候选</b>（v3 语料 + 边界层）已训完 2000/2000（14:59），它的<b>判决已落盘（15:24 起）：WIN 但按预注册不替换 v1.2</b>（两口径声调都更差）⇒ 留档为 v1.3 候选；看板上它显示 done 与"已判"一致。
+        <b>判决</b>归 <a href="directions.html#lanes">方向</a>。<b>本快照（16:40）里只有一条「训练中」</b>：<b>空臂 rep1</b>（data/teacher 原样再训 2000 步，测"重训方差"）；<b>空臂 rep2</b> 与 <b>T4 三声时长层</b>显示「排队」（T4 排在空臂链之后）。v1.3 候选（D）已判 <b>WIN 但不替换 v1.2</b>（两口径声调都更差）⇒ 留档。
         上一轮的边界层（v7b）已训完 2000/2000 并判 WIN（<b>但机制解释被推翻</b>，见 <a href="experiments.html#b1">实验 · 边界层</a>）。
         看板是<b>解析时刻的快照</b>，不会自动刷新；重生成见 <span class="mono">tools/build_data.py</span>。</p>
     </div>
@@ -117,7 +117,7 @@
 
   <p class="hintline">状态提醒（2026-11-17 14:25 重生成）：看板覆盖<b>三条链</b>——v1.0 交付链（M3 / stage1 / stage2）、
     v1.1 交付链（文本端 8k / stage1 20k / GAN 3k）、以及 2026-11-16→17 的<b>夜链各臂</b>（满臂 8k、A′ 2k、加权 2k = v1.2、v4、v5、v6、v7 叠加、边界层、v1.3 候选）。
-    本轮新增两个 run：<b>边界层（v7b，done，已判 WIN）</b>与<b>v1.3 候选（done，训完 2000/2000，判决未出）</b>；<b>看板里没有「训练中」的 run</b>。
+    本轮共 20 个 run：<b>边界层（v7b，done，已判 WIN）</b>、<b>v1.3 候选（done，已判 WIN 但不替换）</b>、<b>空臂 rep1（running）</b>、<b>空臂 rep2 / T4（queued，无读数）</b>；看板里只有 rep1 带「训练中」。
     ⚠️ 快照是<b>解析时刻</b>的，不会自己前进；看板的更新方式见下一节与 <span class="mono">tools/build_data.py</span>。
     首屏默认选中的仍是 <b>v1.1 GAN</b>——它是唯一把六张图都填满的 run。<br>
     ⚠️ <b>在跑的 B1 的 K1 臂（v7b）还不在看板里</b>：它的日志格式未被 <span class="mono">build_data.py</span> 的 RUNS 收录，下一次重生成时再决定要不要加一条 run（加之前先读 <span class="mono">tools/build_data.py</span> 的四个保留 id 契约）。
@@ -164,7 +164,7 @@
   <div class="pager"><a href="pipeline.html">← 上一页 · <b>链路</b></a><span class="sp"></span><a href="results.html">下一页 · <b>结果与门禁</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  训练看板数据快照 2026-11-17 15:03（<span class="mono">tools/build_data.py</span> 重生成；17 个 run / 1704 点；看板里<b>没有「训练中」的 run</b>——v1.3 候选已训完，判决未出） · 站点快照 2026-11-17 14:40（第二十一轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  训练看板数据快照 2026-11-17 16:40（<span class="mono">tools/build_data.py</span> 重生成；20 个 run / 1718 点；唯一「训练中」= 空臂 rep1，rep2 与 T4 显示「排队」） · 站点快照 2026-11-17 14:40（第二十一轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/data.js"></script>

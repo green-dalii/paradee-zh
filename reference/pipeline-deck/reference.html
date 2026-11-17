@@ -183,7 +183,7 @@
       <tr><td><span class="mono">ROADMAP §4/§7.1/§8</span> · <span class="mono">AGENTS §2/§6.2</span></td><td><span class="mono">ROADMAP.md</span> · <span class="mono">AGENTS.md</span></td><td>验收门实测值、四道优化门阈值、实测常数（24,022 行 / 45.46 h / 10.4 GB / s 每步）、13 条硬约束、门禁工程原则</td></tr>
       <tr><td colspan="3" style="background:var(--wash);font-weight:700">D · 背景与 deck 自身</td></tr>
       <tr><td><span class="mono">kokoro-zh</span> · <span class="mono">pipeline-anatomy</span> · <span class="mono">teacher-in-the-loop</span></td><td>同名 md</td><td>教师 81,810,022 参数、解码器 53.31M、24 kHz / 80 mel、178 槽位；学生参数预算 4.232 + 3.653M、三档帧率；论文 int8 9.17 MB / en 4.37（教师 4.52）</td></tr>
-      <tr><td><span class="mono">build_data.py / data.js</span></td><td><span class="mono">reference/pipeline-deck/tools/build_data.py</span> · <span class="mono">assets/data.js</span></td><td>看板数据唯一生成器（<b>17 个 run / 1704 点 / 快照 2026-11-17 15:03</b>，含已判的边界层与<b>已判（WIN 但不替换）</b>的 v1.3 候选 D）：日志 → 每 50 步一行 → 下采样 ≤1200 点 → <span class="mono">window.DECK_DATA</span></td></tr>
+      <tr><td><span class="mono">build_data.py / data.js</span></td><td><span class="mono">reference/pipeline-deck/tools/build_data.py</span> · <span class="mono">assets/data.js</span></td><td>看板数据唯一生成器（<b>20 个 run / 1718 点 / 快照 2026-11-17 16:40</b>，含已判的边界层、已判的 v1.3 候选 D、<b>训练中的空臂 rep1</b> 与 <b>排队的 rep2 / T4</b>）：日志 → 每 50 步一行 → 下采样 ≤1200 点 → <span class="mono">window.DECK_DATA</span></td></tr>
       <tr><td><span class="mono">v7_probe.sh / v7_train.log</span></td><td><span class="mono">.tmp/bench/night/v7_probe.sh</span> · <span class="mono">.tmp/logs/v7_train.log</span> · <span class="mono">.tmp/bench/night/V7_STATUS.txt</span></td><td>v7 预注册四条判据与进度（08:46 起跑、2000 步；18 轮同步时 09:27 在 step 850、≈2.75 s/步 ⇒ 预计 ≈10:20 训完、判决 ≈10:50–11:00）</td></tr>
       <tr><td><span class="mono">V7_VERDICT.json / .md</span> · <span class="mono">tonerep_v7_pair.json</span> · <span class="mono">v7_audio_paired.json</span></td>
         <td><span class="mono">.tmp/bench/night/</span> · <span class="mono">.tmp/bench/v2/</span></td>
@@ -264,7 +264,7 @@
     <div class="card"><h3><span class="dot vi"></span><span class="h3t">刷新训练曲线</span></h3>
       <p>曲线在 <span class="mono">assets/data.js</span>（<span class="mono">window.DECK_DATA</span>）：<span class="mono">python3 reference/pipeline-deck/tools/build_data.py</span>。
         ⚠️ 训练器用 <span class="mono">--tag</span> 写同名日志，页面数据是<b>解析时刻的快照</b>；「训练中」只应出现在真正在跑的那个 run 上。
-      本轮已给 RUNS 加上<b>边界层（v7b，done）</b>与<b>v1.3 候选（done，判决未出）</b>两行并重生成（<b>17 run / 1704 点 / 15:03</b>）。<b>加 run 的契约</b>：只改 RUNS 表、保留 <span class="mono">m3/stage1/stage2/pr0</span> 四个 id、状态只写 <span class="mono">done|running|nodata</span>。</p></div>
+      本轮已给 RUNS 加上<b>边界层（v7b，done）</b>、<b>v1.3 候选（done，已判不替换）</b>、<b>空臂 rep1（running）</b>与<b>空臂 rep2 / T4（queued）</b>并重生成（<b>20 run / 1718 点 / 16:40</b>）；`queued` 只是状态，不带任何读数。<b>加 run 的契约</b>：只改 RUNS 表、保留 <span class="mono">m3/stage1/stage2/pr0</span> 四个 id、状态只写 <span class="mono">done|running|nodata</span>。</p></div>
     <div class="card"><h3><span class="dot dd"></span><span class="h3t">三条写作约定</span></h3>
       <p>① 每个关键数字带上标出处；② 有争议的数字必须写口径（仪器 / 规模 / 日期）；③ 未跑完的实验写「进行中 + ETA + 判据」，<b>不写估值</b>；
         <b>人耳没结论就写没有结论</b>。自检脚本见 <span class="mono">reference/pipeline-deck/HANDOFF.md §4</span>。</p></div>

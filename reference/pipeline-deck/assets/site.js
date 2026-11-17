@@ -364,7 +364,8 @@ function buildSummary(){
     });
     if(!key.length&&r.series.dur){ var a2=r.series.dur; key.push('dur '+fmt(a2[a2.length-1])); }
     var status=r.status==='running' ? '<span class="tag run">训练中</span>'
-              : (r.status==='nodata' ? '<span class="tag grey">无数据</span>' : '<span class="tag ok">完成</span>');
+              : (r.status==='queued' ? '<span class="tag grey">排队</span>'
+              : (r.status==='nodata' ? '<span class="tag grey">无数据</span>' : '<span class="tag ok">完成</span>'));
     var logp=(r.log||'').split(' + ').map(function(x){ return x.replace(/^\.tmp\//,''); }).join(' + ');
     tr.innerHTML='<td><b>'+(r.short||r.label)+'</b></td><td class="n">'+r.steps[0]+' → '+last+'</td><td class="n">'+r.steps.length+'</td>'
       +'<td class="n">'+(key.join(' · ')||'—')+'</td><td class="n">'+(r.has_lr?'✓':'—')+'</td>'
