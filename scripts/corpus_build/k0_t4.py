@@ -256,6 +256,41 @@ def k0b_curve(dst, limit=0):
     return res
 
 
+HOP5, REL_DB = 120, -32.0          # 5 ms 帧；门限 = 全句 p90 − 32 dB（`.tmp/bench/dur/mech_check.py` 同口径）
+
+
+def _db_frames(wav, sr=24000, hop=HOP5):
+    """5 ms 帧的 dB 曲线（mech_check.db_curve 同口径）。"""
+    x = np.asarray(wav, float).reshape(-1)
+    n = len(x) // hop
+    if n < 4:
+        return np.zeros(0)
+    e = x[:n * hop].reshape(n, hop)
+    return 20 * np.log10(np.sqrt((e ** 2).mean(1)) + 1e-12)
+
+
+def _audible_metrics(db, fa, fb, sr=24000):
+    """一个音节窗口 [fa, fb)（**文本帧** = 25 ms）内的能量可听读数。
+
+    返回 dict(run_s=从窗口起点到最后一个可听帧的秒数, span_s=首→末可听帧跨度, budget_s=窗口长度)。
+    `run_s` 就是 B1 当年量到 **+30.3 %** 的那个量（`mech_check.audible_run`：预算起点 → 最后一个有声帧）。
+    """
+    if not len(db):
+        return None
+    thr = float(np.percentile(db, 90)) + REL_DB
+    lo, hi = int(fa * 5), int(fb * 5)                 # 25 ms / 5 ms = 5 帧
+    lo, hi = max(lo, 0), min(hi, len(db))
+    if hi - lo < 3:
+        return None
+    seg = db[lo:hi]
+    idx = np.where(seg > thr)[0]
+    if len(idx) < 2:
+        return None
+    hop_s = HOP5 / sr
+    return dict(run_s=(idx[-1] + 1) * hop_s, span_s=(idx[-1] - idx[0] + 1) * hop_s,
+                budget_s=(hi - lo) * hop_s)
+
+
 def _slope(voiced):
     """浊音帧序列的平均 |Δ音分|/帧。"""
     v = np.asarray(voiced, float)
@@ -309,7 +344,7 @@ def _f0_track(wav, sr=24000, hop=240, win=720, fmin=60.0, fmax=500.0, thresh=0.3
 
 
 def k0b_render(dst, n=20, dec=None, text_ckpt=None, workdir=None, device="cpu", ctrl=True,
-               selector="t4"):
+               selector="t4", metric="energy"):
     """B 档：真渲 n 句（teacher-forced），从**音频**逐帧反推 F0，再量 T4 音节的平均 |dF0|/帧 下降。
 
     只渲不训。缺任何输入 ⇒ INCOMPLETE（不静默通过）。
@@ -350,7 +385,7 @@ def k0b_render(dst, n=20, dec=None, text_ckpt=None, workdir=None, device="cpu", 
                     out[int(m["idx"])] = m["ps"]
         return out
     ps_a = ps_map("a")
-    drops, n_used = [], 0
+    drops, n_used, e_rows = [], 0, []
     for w in sorted(os.listdir(os.path.join(workdir, "a", "wavs"))):
         if not w.endswith("_student.wav"):
             continue
@@ -386,6 +421,8 @@ def k0b_render(dst, n=20, dec=None, text_ckpt=None, workdir=None, device="cpu", 
             continue
         wa, _ = sf.read(pa); wb, _ = sf.read(pb)
         fa_, oka = _f0_track(wa); fb_, okb = _f0_track(wb)
+        dba = _db_frames(wa) if metric == "energy" else None
+        dbb = _db_frames(wb) if metric == "energy" else None
         if not len(fa_) or not len(fb_):
             continue
         t0, t1 = syllable_table(ps, pd0), syllable_table(ps, pd1)
@@ -397,17 +434,42 @@ def k0b_render(dst, n=20, dec=None, text_ckpt=None, workdir=None, device="cpu", 
             s0 = fa_ [int(fa * 2.5):int(fb * 2.5)]; m0 = oka[int(fa * 2.5):int(fb * 2.5)]
             s1 = fb_ [int(fa2 * 2.5):int(fb2 * 2.5)]; m1 = okb[int(fa2 * 2.5):int(fb2 * 2.5)]
             v0, v1 = s0[m0], s1[m1]
+            if metric == "energy":
+                ea = _audible_metrics(dba, fa, fb); eb = _audible_metrics(dbb, fa2, fb2)
+                if ea and eb and ea["run_s"] > 1e-3:
+                    e_rows.append(dict(run_ratio=eb["run_s"] / ea["run_s"],
+                                       span_ratio=eb["span_s"] / max(ea["span_s"], 1e-9),
+                                       budget_ratio=eb["budget_s"] / max(ea["budget_s"], 1e-9),
+                                       frac_a=ea["span_s"] / max(ea["budget_s"], 1e-9),
+                                       frac_b=eb["span_s"] / max(eb["budget_s"], 1e-9)))
+                continue
             if len(v0) < 3 or len(v1) < 3:
                 continue
             sl0, sl1 = _slope(v0), _slope(v1)
             if sl0 > 1e-6:
                 drops.append(1.0 - sl1 / sl0)
         n_used += 1
-    if not drops:
-        res["status"], res["why"] = INC, "没有可量音节（渲染或跟踪失败，见 details.render）"
-        return res
-    res["details"].update(n_utt=n_used, n_syl=len(drops), drop_p50=float(np.median(drops)),
-                          drop_mean=float(np.mean(drops)), pass_thresh=0.08)
+    if metric == "energy":
+        if not e_rows:
+            res["status"], res["why"] = INC, "没有可量音节（能量读数为空，见 details.render）"
+            return res
+        rr = np.array([r["run_ratio"] for r in e_rows])
+        sr_ = np.array([r["span_ratio"] for r in e_rows])
+        br = np.array([r["budget_ratio"] for r in e_rows])
+        res["details"].update(metric="energy", n_utt=n_used, n_syl=len(e_rows),
+                              run_ratio_p50=float(np.median(rr)), span_ratio_p50=float(np.median(sr_)),
+                              budget_ratio_p50=float(np.median(br)),
+                              transfer=float(np.median(rr) / max(np.median(br), 1e-9)),
+                              pass_thresh=1.15, unit="run_s ratio (B1 的 +30.3 % 是同一个量)")
+        drops = list(rr)
+        ctrl_metric = "run_ratio"
+    else:
+        if not drops:
+            res["status"], res["why"] = INC, "没有可量音节（渲染或跟踪失败，见 details.render）"
+            return res
+        res["details"].update(n_utt=n_used, n_syl=len(drops), drop_p50=float(np.median(drops)),
+                              drop_mean=float(np.mean(drops)), pass_thresh=0.08)
+        ctrl_metric = "drop_p50"
     # ---- 仪器自校准（正对照）：v7b/B1 把边界音节发声核拉长 1.40×，如果本仪器在那份语料上也看不到
     #      下降，那说明**仪器没分辨力**，此时 T4 的读数只能记 INCOMPLETE（AGENTS §6.4：没测 ≠ 失败）。
     ctrl_dst = os.path.join(ROOT, "data/teacher_tonerep_v7b")
@@ -416,15 +478,30 @@ def k0b_render(dst, n=20, dec=None, text_ckpt=None, workdir=None, device="cpu", 
                        workdir=(workdir or "") + "_ctrl_v7b", device=device, ctrl=False,
                        selector="changed")
         res["details"]["positive_control_v7b"] = dict(
-            status=c["status"], drop_p50=c["details"].get("drop_p50"),
+            status=c["status"], metric=c["details"].get("metric"),
+            run_ratio_p50=c["details"].get("run_ratio_p50"),
+            span_ratio_p50=c["details"].get("span_ratio_p50"),
+            budget_ratio_p50=c["details"].get("budget_ratio_p50"),
             n_syl=c["details"].get("n_syl"), why=c.get("why"))
-        if c["details"].get("drop_p50") is None or c["details"]["drop_p50"] < 0.08:
-            res["status"] = INC
-            res["why"] = ("仪器无分辨力：正对照 v7b（发声核 ×1.40）也读到 drop_p50="
-                          f"{c['details'].get('drop_p50')} < 8% ⇒ 本读数不能当判据"
-                          "（改用 K0b-A 曲线侧，或把指标换成'轮廓 50% 时间点'的慢化比）")
+        cv = c["details"].get("run_ratio_p50")
+        # 判读写死（lead 2026-11-17）：v7b 复现 ≥+25 % ⇒ 仪器可信；< +10 % ⇒ 放弃 K0b-B
+        if cv is None:
+            res["status"], res["why"] = INC, "正对照没有能量读数 ⇒ 仪器不可用"
             return res
-    res["status"] = PASS if np.median(drops) >= 0.08 else FAIL
+        res["details"]["control_verdict"] = ("TRUSTED" if cv >= 1.25 else
+                                             ("ABANDON" if cv < 1.10 else "AMBIGUOUS"))
+        if cv < 1.10:
+            res["status"] = INC
+            res["why"] = (f"正对照 v7b 的能量读数只复现到 {cv:.3f}×（< 1.10）⇒ 放弃 K0b-B，"
+                          "只用 K0b-A；K1 里写'解码器认不认 未测'（AGENTS §6.4）")
+            return res
+        if cv < 1.25:
+            res["status"] = INC
+            res["why"] = (f"正对照 v7b 只复现到 {cv:.3f}×（1.10–1.25 之间 = AMBIGUOUS）⇒ 不用于判决；"
+                          "要么修仪器，要么只用 K0b-A")
+            return res
+    thr = 1.15 if metric == "energy" else 0.08
+    res["status"] = PASS if np.median(drops) >= thr else FAIL
     return res
 
 
