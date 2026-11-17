@@ -15,6 +15,7 @@
 | `build_v5.py` | v5 = v3 的 zh/en hardlink + cs 重夹到 **cs 自身** p90 252.5¢（**语料已删**，线已关） |
 | `build_v6.py` | v6 = `data/teacher` 原样 + **只加 v4 时长层**（无 F0 重规划）（**语料已删**） |
 | `build_v7b.py` | v7b = `data/teacher` 原样 + **边界音节浊音核 ×1.40**（死帧同量让出，只动 F0/N） |
+| `build_v4_v7b.py` | **叠加**：以 `data/teacher_tonerep_v4` 为 base 再套 B1 边界层（候选 D 的语料；**拒绝写真实语料树**，必须给 `CORPUS_DST`）|
 | `build_repaired_corpus.py` | replan 公共机器（`shards_of` / `expand_to_2f`），v2 的最小复现件 |
 | `v3_gates.py` | `replan_v3()` 实现 + v3 的六门判据 |
 | `replan_v2.py` / `repair.py` | 上一代（v2）重规划机器，仅作追溯 |
