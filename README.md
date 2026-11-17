@@ -51,7 +51,7 @@ tts("这个 PR 我下午再 review 一下。", voice="zh")                      
 wav, words = tts.with_timestamps("hello there", voice="en")            # 词级时间戳
 ```
 
-运行期依赖 `onnxruntime` + `misaki` + **`torch`**（misaki 英文 G2P 经 spacy 间接 import）+ `espeakng-loader`；**不需要 GPU**。重建环境（上游 clone、`uv sync`、评测权重）→ [AGENTS §4](AGENTS.md#env)。
+运行期依赖 `onnxruntime` + `misaki` + **`torch`**（misaki 英文 G2P 经 spacy 间接 import）+ `espeakng-loader`；**不需要 GPU**。**完整部署说明（依赖版本、接口表、内存分解、常见错误、自检、契约）→ [DEPLOY.md](DEPLOY.md)**。重建环境（上游 clone、`uv sync`、评测权重）→ [AGENTS §4](AGENTS.md#env)。
 
 ## 文档地图（每份只有一个职责；动手前必读 [硬约束](AGENTS.md#invariants) / [脚本清单](AGENTS.md#scripts-list) / [坑](AGENTS.md#pitfalls)）
 
@@ -59,6 +59,7 @@ wav, words = tts.with_timestamps("hello there", voice="en")            # 词级�
 |---|---|---|
 | [ROADMAP.md](ROADMAP.md) | 目标/阶段/**验收门**/当前进度/待决策/下一步 | 每次开工 |
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（硬约束/环境/脚本/坑/纪律/最近 3 段状态） | 每次动手前 |
+| [DEPLOY.md](DEPLOY.md) | **部署与运行**：交付哪三个文件、依赖版本、十行最小示例、接口表、**内存为什么是 950 MB 而不是 8.46 MB**（实测分解）、七类常见错误、自检四连、契约与限制 | 拿到模型要接进自己程序时 |
 | [CHANGELOG.md](CHANGELOG.md) | **按版本**发生了什么（`0.0.1 → 0.1.0 → 0.2.0 → 0.3.0 → 0.4.0 → 1.0.0 → 1.1.0 → 1.1.1 → 1.2.0`，只追加） | 接手 / 复盘 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查） | 加文件 / 提交前 |
 | [reference/research/README.md](reference/research/README.md) | **证据索引**：每个数字的出处与复现命令 | 质疑某结论时 |

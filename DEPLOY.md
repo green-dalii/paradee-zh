@@ -1,0 +1,148 @@
+# DEPLOY.md — 部署与运行说明
+
+> **只回答一件事：拿到交付文件后，怎么把它跑起来、它吃什么参数、它会占多少内存、出错时看哪里。**
+> 为什么这样做 / 训练怎么复现 → [README](README.md) 与 [AGENTS](AGENTS.md)；数字出处 → [research 索引](reference/research/README.md)。
+> 本文每个数字都有落盘出处；新增读数与复现命令见文末 [§8](#sec8)。
+
+<a id="sec1"></a>
+## 1. 交付物只有三个文件
+
+| 文件 | 大小 | 作用 | 备注 |
+|---|---|---|---|
+| `paradee_int8.onnx` | **8,462,409 B（8.46 MB）** | **推理用**（只量化权重，Snake 参数保 fp32） | sha256 `1edd554d…2013c9a3` |
+| `config.json` | **2,502 B** | 音色表 `["af_heart","zf_023"]` + 词表 171 符号 + `teacher` 字段 | sha256 `dc33abe5…3b88840f`（与 v1.1 **逐字节相同**） |
+| `paradee.onnx` | 34,779,522 B（34.78 MB） | fp32 版，**只为对照与复现**，部署不要用 | 体积超 9 MB 门 |
+
+交付目录：`models/paradee_zh_en_v1.2/`；基准与哈希清单：`baseline/v1.2_manifest.json`。
+⚠️ 该目录里还躺着 **16 个 `held_*.wav`（5.44 MB）与 fp32**，整个目录 48.68 MB。**对外只发上面这两/三个文件**（`paradee_int8.onnx` + `config.json`），不要整目录打包。
+
+**校验三个文件没被改过**（任选一条）：
+
+```bash
+shasum -a 256 models/paradee_zh_en_v1.2/paradee_int8.onnx   # 应为 1edd554d…2013c9a3
+vendor/paradee/training/.venv/bin/python scripts/freeze_baseline.py --verify v1.2   # 8/8 PASS（收版本号，不是路径）
+```
+
+<a id="sec2"></a>
+## 2. 运行环境
+
+| 组件 | 本机实测版本 | 是否必需 | 说明 |
+|---|---|---|---|
+| Python | **3.12.9** | 必需 | 3.10+ 应可（未测） |
+| `onnxruntime` | **1.30.0** | 必需 | **版本要锁**：图优化与算子实现会改数值与 RTF |
+| `numpy` | 2.5.3 | 必需 | |
+| `misaki` | **0.9.4** | 必需 | 中文 G2P（`misaki.zh`）与英文 G2P（`misaki.en`） |
+| `pypinyin` / `jieba` | 0.55.0 / 0.42.1 | 必需 | 中文前端；`jieba` 首次会建前缀词典（缓存到临时目录，≈0.4 s） |
+| `espeakng-loader` | — | **必需** | 英文 `en_callable` 的回退音素化；wheel 自带 `espeak-ng` 的 dylib |
+| `spacy` | 3.8.16 | **现状必需** | 见下面那条警告 |
+| `torch` | 2.14.0 | **现状必需（间接）** | ditto |
+| GPU | — | **不需要** | 纯 CPU；图里没有 CUDA kernel |
+
+> ⚠️ **为什么纯中文也要装 spacy + torch**：`scripts/paradee_zh.py` 的 `g2p()` 第一行就 `from misaki import en, espeak`，并且**立刻构造**英文 `en.G2P`（因为它要当 `zh` 的 `en_callable`）。所以**即使你只读中文**，进程也会把 spacy 和 torch 拉进来。这只是**多花钱**，不影响正确性（音素串与"用到才建"逐字相同，已实测）。
+> 已量化的省法（**尚未合并进仓库**，见 [product-levers §2](reference/research/product-levers.md)）：把 import 与构造都移进惰性 callable ⇒ **首次出声 6.4 s → 2.4 s、峰值内存 953 → 589 MB、纯中文不再导入 torch**。
+
+<a id="sec3"></a>
+## 3. 十行跑起来
+
+```python
+import sys; sys.path.insert(0, "scripts")          # 只需 scripts/paradee_zh.py 这一个运行时文件
+from paradee_zh import ParadeeZhEn
+
+tts = ParadeeZhEn("models/paradee_zh_en_v1.2/paradee_int8.onnx",
+                  "models/paradee_zh_en_v1.2/config.json")   # threads=1 默认；provider 默认 CPU
+
+wav = tts("今天天气很好，我们一起去公园散步吧。", voice="zf_023")   # float32 numpy，24 kHz
+tts("这个 PR 我下午再 review 一下。", voice="zf_023")               # 句内中英混读（同一句里换语种）
+wav, words = tts.with_timestamps("hello there", voice="af_heart")   # words = [("hello",0.25,0.55), ...]
+```
+
+- **`voice` 可以写音色名，也可以写语言别名**：`"zh"` → `zf_023`、`"en"` → `af_heart`（`resolve_voice()` 实测）。
+- **`voice` 决定语言**：中文音色走中文 G2P，英文音色走英文 G2P。**混读句一律用中文音色**（中文路径自带 `en_callable`）。
+- 采样率 **24,000 Hz**；"你好。" 出 1.35 s 音频（32,400 样本）。
+- 输出**不带**自动换行/去静音：单句首尾各有一段静音（教师遗产：头 ≈0.24 s、尾 ≈0.77 s）。多句拼接时**它会逐句重复**，所以**不要在句间空着**（现状句间合计 0.76–0.94 s，见 [product-levers §3](reference/research/product-levers.md)）。
+
+<a id="sec4"></a>
+## 4. 接口表
+
+| 方法 | 输入 → 输出 | 用在哪 |
+|---|---|---|
+| `ParadeeZhEn(onnx, config, threads=1, provider="CPUExecutionProvider")` | 构造；加载 ONNX 并断言音色顺序 | 启动一次 |
+| `__call__(text, voice=None, speed=1.0)` | → `np.float32` 波形（整段，**等全部合成完才返回**） | 短句 |
+| `stream(text, voice=None, speed=1.0)` | → 生成器 `(句子, 波形)` 逐句 yield | **长文/要首包快**（首包 74–215 ms） |
+| `synth_phonemes(phonemes, voice=None, speed=1.0)` | 音素串 → 波形 | 已自己算好音素时 |
+| `with_timestamps(text, voice=None, speed=1.0)` | → `(波形, [(词/字, 起, 止)])` | 字幕/卡拉OK |
+| `phonemize(text, voice)` | 文本 → 音素串（字符串） | 调试、缓存 |
+| `ParadeeZhEn.phonemize_only(config_path)` | 类方法：**不加载 ONNX**、只建 G2P | 只算音素（训练侧对齐用） |
+| `resolve_voice(voice)` / `voice_lang(voice)` | 别名 → 音色名 / 语言 | 解析用户输入 |
+| `normalize_text(text, lang="zh")` | 文本规范化（货币/千分位/ISO 日期/符号/电话/区间/时刻） | 语料与部署**同源**；非 zh 原样返回 |
+| `OOVError`（`AssertionError` 子类） | 出现词表外音素时**抛错** | 见 [§6](#sec6) |
+
+**参数**：`speed` 实测 0.7–1.3 线性度好（时长比 1.435，理想 1.429）、**不变调**（F0 比 0.981）；⚠️ 但 `speed≠1` 的 CER **没测**，上线前要补（训练分布只有 1.0）。
+
+<a id="sec5"></a>
+## 5. 它到底占多少内存（为什么模型 8.46 MB、却要 950 MB）
+
+**8.46 MB 是磁盘上的 int8 权重。**进程的内存峰值不是模型大小——**模型只占约 1 %**，其余是解释器、两个文本前端的词典与框架、以及首次合成的缓冲区。实测分解（单进程按真实调用顺序，`.tmp/bench/lever2/mem_breakdown.py`）：
+
+| 步骤 | 峰值 RSS | 本步增量 | 主要是什么 |
+|---|---|---|---|
+| 0 起解释器 | 16 MB | — | CPython 本身 |
+| 1 `import paradee_zh`（numpy + onnxruntime） | 47 MB | +31 | 数值库 + ORT 运行时 |
+| 2 建 ORT session（8.46 MB int8） | 106 MB | **+59** | **模型权重 8.46 MB + ORT arena/工作区** |
+| 3 建中文 G2P（`g2p("zh")`） | 712 MB | **+606** | **中文字典 ≈270 MB**（pypinyin 41 万条短语 + jieba 词典）+ **英文栈 ≈330 MB**（spacy + torch + en G2P，因现状 eager 构造） |
+| 4 第一次算音素 | 759 MB | +47 | 音素化中间量 |
+| 5 第一次合成（4.03 s 中文） | **854 MB** | +95 | mel/波形缓冲 + ORT arena 增长 |
+| 6 再来一句混读 | 856 MB | +2 | 已热 |
+
+另一个探针在更长输入上读到 **953 / 954 MB**（`product_probe5.json` 的 `eager_zh`）。两者差别来自输入长度与探针口径，**量级一致**。
+
+复现：
+
+```bash
+HF_HUB_OFFLINE=1 vendor/paradee/training/.venv/bin/python .tmp/bench/lever2/mem_breakdown.py
+```
+
+**怎么降**：唯一的大头是"文本前端"。把英文栈改成"用到才建"后，纯中文场景实测 **589 MB、且不导入 torch**（**未合并**，见 [§2](#sec2) 的警告）。
+**首次出声**：全新进程 → 第一段音频 **约 6 s**（其中 5.2 s 花在 §3 第 3 步）；惰性化后 **约 2.4 s**。
+
+<a id="sec6"></a>
+## 6. 常见错误与处理
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `OOVError`（整句不读） | 输入里有词表外的东西：**网址、emoji、生僻字、韩文、`10%–20%` 的 en dash** | 现状**必须**在调用前清洗；这是项目硬约束（宁可报错，也不许静默丢词）。容错两档（strict/tolerant）**未实现**，见 [product-levers §4](reference/research/product-levers.md) |
+| 长句听起来"抢拍"或缺字 | 单段音素超过 **510** 会被静默截断；>250 已超出训练分布 | 用 `stream()`（内部按 ≤510 分块）或自己按标点切句；训练分布是 **≤250 音素** |
+| 英文单词被读成乱码 / 被丢掉 | 中文路径没传 `en_callable`（自己拿 `ZHG2P` 裸构造就会） | 用 `ParadeeZhEn`，不要自己拼 G2P |
+| `spacy` 报 `E050` | `misaki` 的模型进了 conda 而非 venv | 见 [AGENTS §4](AGENTS.md#env) |
+| `huggingface_hub` 报 `FileMetadataError` | 环境里设了镜像端点 | `export HF_HUB_OFFLINE=1`（教师权重已本地缓存） |
+| `import espeakng_loader` 失败 | 缺 dylib（系统没装 espeak-ng） | 装 `espeakng-loader` wheel，**不要**另装系统包 |
+| 退出时偶发 `libc++abi: recursive_mutex lock failed` | 2026-11-17 见过 **1 次**（同一进程先中文再英文，且脚本用 stdin 喂入） | **未能复现**（3/3 次 exit=0）。若遇到：把调用拆成"纯中文"与"含英文"两个进程；有稳定复现请记录命令与版本 |
+
+<a id="sec7"></a>
+## 7. 出问题前后各跑什么（自检四连）
+
+```bash
+export HF_HUB_OFFLINE=1
+PY=vendor/paradee/training/.venv/bin/python
+
+$PY scripts/freeze_baseline.py --verify v1.2                  # 交付文件没被改（8/8）
+$PY scripts/golden_check.py --onnx models/paradee_zh_en_v1.2/paradee_int8.onnx \
+    --config models/paradee_zh_en_v1.2/config.json            # 34 句金句：G2P 一致 / 不空音频 / 电平 / 逐音色不同
+$PY scripts/g2p_consistency.py                                # 训练期 G2P vs 部署期 G2P 逐字符
+bash scripts/verify_artifact.sh                               # 体积 / 金句 / G2P / 中文 CER / UTMOS / RTF（6 项；默认已指向 v1.2）
+```
+
+`verify_artifact.sh` 会先打印 `sha256` 前 16 位与字节数——**看那一行**再读 PASS/FAIL，否则你不知道它验的是哪个产物。
+
+<a id="sec8"></a>
+## 8. 契约与已知限制（别踩）
+
+1. **确定性契约**：同一 `onnx` 文件 + 同一 `threads` + 同一 `PARADEE_ZH_NOISE_SEED` + 同一 onnxruntime 版本 ⇒ **同一句逐字节相同**（实测两次调用 `max|Δ| = 0`）。换 `threads` 会变，但 `threads=1` vs `4` 的差只有 `9.4e-5 = 0.001×RMS`（不可听）。换噪声 seed 的差是 `0.1735 = 2.74×RMS`（**可听**，别在同一次对比里换）。
+2. **中文时间戳是"按音素占比摊到字"，不是强制对齐**：首个时间戳比真正出声早 **约 90 ms**；英文是词级（`misaki` tokens），实测准（0.25 vs 0.26 s），但覆盖率只有 67.6 %。对外不要当逐字对齐卖。
+3. **单句首尾静音是教师遗产**：头 ≈0.24 s / 尾 ≈0.77 s；逐句拼接会重复，见 [§3](#sec3)。
+4. **`speed≠1` 未做 CER 复核**（训练只覆盖 1.0）。
+5. **上限**：单段 ≤510 音素（硬截断），建议 ≤250。
+6. 本文的内存/启动数字在**机器非空载**时测的（纯 CPU 路径），绝对值按"量级"读；门禁口径的 RTF 必须空载测（`scripts/rtf_bench.py`）。
+7. **许可证**：上游代码 Apache-2.0；`phonemizer-fork` 是 GPL-3.0+、`espeakng-loader` 内含 espeak-ng（GPL-3）——**分发义务尚无结论**，商用前请自查（[product-levers §9](reference/research/product-levers.md) 与 §11 的未核实项）。
+
+> 本文读数来源：`.tmp/bench/lever2/mem_breakdown.{py,json}`（§5 表）、`product_probe5.json`（953/954 MB）、`product-levers.md §2/§3/§4`（启动、死气、容错）、`baseline/v1.2_manifest.json`（哈希与体积）。
