@@ -75,7 +75,24 @@
 > ③ cs CER 有三套数：**Paraformer 逐句均值 10.06%**（报告 `cer_mean`，教师 12.71%）、**Paraformer 字级语料 9.91%**（`cs_cer_split` 的 `corpus` 口径，教师 12.64%，混读归因用它）、**Whisper 混读通道 5.41%**（G3 门口径，教师 7.04%）——**三套都真实，仪器/口径不同，引用时必须写明**。
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
-## 5. 当前进度（2026-11-16 15:10）
+## 5. 当前进度（2026-11-17 10:20）
+
+### 2026-11-17 上午（最新）
+
+- **语料可复现性 = 仓库属性**：`scripts/corpus_build/`（17 个 .py + 4 个数据文件）入库 = v3→v7b 全部构建器 + 各自 K0 闸 + L0-v2 判官闭包；
+  改动只有 4 处路径适配（`ROOT` 标记发现、`.tmp` 的 `sys.path` 扁平化、`CORPUS_DST` 覆盖、`judge_v2` 的 L0 回退），逻辑零改动。
+  **实测**：从该目录重建的 shard 与历史产物**逐字节相同**（v3/v4/v5/v6），**clone 级**也验证过（`git clone` + 软链 `data/teacher` → 同一 sha256）。
+- **磁盘回收 23 GiB**：删掉两份已关线语料（v5 cs 重夹、v6 纯时长层），保留 `data/teacher`、`_v3`（A1′ 基准）、`_v4`（v7 在用）、`_v7b`（B1 在飞）。谱系与哈希 → [tone-repair-v3 §6](reference/research/tone-repair-v3.md)。
+- **B1 边界时长语料（v7b）= K0 两轮过 + K0b 渲染端 PASS**：逐调边界/句中 **T1/T2/T3 = 1.429、T4 1.333、T5 1.75**，tone-matched pooled **1.429**（= 判据原文"same-tone"口径）；
+  契约 12000 行、总帧增长**恰好 0**、字每秒与源**逐位相同**；`raw absolute pooled 1.286` 降为报告项（tone-mix 伪影，root 独立复算确认）。
+  **第一轮失败的真因是重采样吃掉 1 个发声帧（240/1065 音节），不是取整** —— 我最初的诊断是错的，已改正。K0b：teacher-forced 末音节浊音段 **+30.3 %**、20/20 变长、总时长不变。
+  覆盖 **87.7 %**（25918/29556）边界音节。K1 臂脚本已就绪，等 v7 之后排队。证据 [duration-survey §7](reference/research/duration-survey.md)。
+- **v7 叠加臂在飞**（v4 语料 + onset 加权，2000 步，08:46 起跑）：四条预注册判据写在 `.tmp/bench/night/v7_probe.sh` 文件头，判决由 `.tmp/bench/night/v7_verdict.sh` 自动产出（三口径 + 音频侧 + 四门）。
+  **判决未出，页面/文档一律按"进行中"写。**
+- **deck 第十八轮**（8 页离线讲解站）：按问题重构（`experiments.html` 1184 → 810 行，时间流水降级为附录、原锚点保留）、26 词术语表、新增 5 张数据图；
+  F1 森林图改为**生成式**（`tools/build_figures.py`），并更正"v4 无 CI"的错（v4 zh 配对 UTMOS **+0.0226 [+0.0037,+0.0419] 显著为正**，但它自己的声调门没过）。
+- **判决速查与复现命令** → [运行状态交接 2026-11-17](reference/research/run-state-2026-11-17.md)（compact / 新会话先读）。
+
 
 - **v1.1.1 已发布**（2026-11-16，**权重与 v1.1 相同**）：交付物 = **读音前端 B1 + 文档**，`paradee_int8.onnx` 仍是 **8,462,409 B** / sha256 不变
   （`baseline/v1.1.1_manifest.json`）；B1 **默认关**（`PARADEE_ZH_READING_REV=1 PARADEE_B1=1`），表面读音 76.89 % → **95.15 %**、`tone_sandhi` 31 → 1；
