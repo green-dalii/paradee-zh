@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html" class="on">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 02:10（第十六轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 09:00（第十七轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -119,6 +119,12 @@
       <tr><td><span class="mono">a1p_onsetw/PACK.md</span></td><td><span class="mono">out/listen/a1p_onsetw/</span>（<span class="mono">PACK.md</span> + <span class="mono">expectations</span>）</td><td>A = v1.1、B = 加权 2k 的 8 句判别包与判据（≥6/8 用 B；≤3/8 回普通 2k；中间按仪器差推荐 B）</td></tr>
       <tr><td><span class="mono">REPAIR_V5_OK</span> / <span class="mono">k0_v5</span></td><td><span class="mono">.tmp/bench/harm/v11m2/REPAIR_V5_OK</span> · <span class="mono">k0_v5.json</span> · <span class="mono">k0_v5_frontier.json</span></td><td>cs 自然 p90 <b>252.5¢</b>（zh 327.3 / cs p50 126.4）、v5 = zh/en 逐字节同 v3 + 仅 cs 重夹、<span class="mono">low_rate</span> 0.6889 / T4 0.0444、G1 无符号 284.2 超线与"下行 = 252.5"的拒收口径、frontier 全区间最低 280.0¢</td></tr>
       <tr><td><span class="mono">next-defect-survey</span></td><td><span class="mono">reference/research/next-defect-survey.md</span></td><td>10 条目标侧候选的量级 / 可听性上界 / 成本 / 裁决、耳朵阈 θ* = 1.22 半音、判不做 9 条、推荐 cs 重夹、K1 必须用 TEI∞</td></tr>
+      <tr><td><span class="mono">a1p-probe-2k §15</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span></td><td>v4（三声时长层）NOT_WIN：曲线侧 T4 0.0764 / cs 0.1098 未过门，但<b>音频侧与 2k 打平（1.28% vs 1.29%）、UTMOS +0.0226</b> ⇒ 时长是<b>自然度维度</b>不是声调维度</td></tr>
+      <tr><td><span class="mono">a1p-probe-2k §16</span> / <span class="mono">V5_VERDICT</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span> · <span class="mono">.tmp/bench/night/V5_VERDICT.json</span></td><td>v5（cs 按自然 p90 252.5¢ 重夹）NOT_WIN：cs T4 0.1022、<span class="mono">low_rate</span> 0.4939、起音 2.28、UTMOS −0.0232 [−0.039,−0.008]、TEI 仍不显著；<b>语料侧 clamp 不约束渲染 ⇒ cs 目标侧线关闭</b></td></tr>
+      <tr><td><span class="mono">a1p-probe-2k §17</span> / <span class="mono">V6_VERDICT</span></td><td><span class="mono">reference/research/a1p-probe-2k.md</span> · <span class="mono">.tmp/bench/night/V6_VERDICT.json</span> · <span class="mono">.tmp/bench/v2/tonerep_v6_{pair,tone_l0v2,audio}.json</span></td><td>v6（纯时长 ×1.43）<b>WIN</b>：zh 配对 UTMOS <b>+0.0517 [0.0336,0.0699]</b>、cs +0.0226、en +0.001、CER 三桶 CI 全含 0；T4 中性（0.2025）；四门 R1/R2/R3 全过</td></tr>
+      <tr><td><span class="mono">stretch_probe</span> / <span class="mono">stretch_stats</span></td><td><span class="mono">.tmp/bench/harm/stretch_probe.py</span> · <span class="mono">stretch_stats.log</span> · <span class="mono">out/eval/stretch_probe/stretch_summary.json</span></td><td>推理期拉伸不可行：已渲染音频上拉三声 ×1.43 ⇒ ΔUTMOS <b>−0.369</b>；安慰剂 −0.986、等长均匀 −0.097、整句一次拉 −0.284、手法地板 −0.027/−0.042</td></tr>
+      <tr><td><span class="mono">measurement-caveats §9</span></td><td><span class="mono">reference/research/measurement-caveats.md</span></td><td>band 型判据的三种系统性脆弱（±1 帧摆 ~30 pp、台阶必须带符号、改时长必须并列音频侧读数）+ 新规则「先量渲染端，再决定要不要动目标」</td></tr>
+      <tr><td><span class="mono">v7_probe.sh</span> / <span class="mono">v7_train.log</span></td><td><span class="mono">.tmp/bench/night/v7_probe.sh</span> · <span class="mono">.tmp/logs/v7_train.log</span></td><td>v7（v4 语料 + onset 加权）的文件头预注册判据与进度（08:46 起跑、2000 步、≈1.96 s/步 → ≈09:53 训完 / ≈10:25 判决）</td></tr>
       <tr><td><span class="mono">v4_train.log</span> / <span class="mono">v5_probe.log</span></td><td><span class="mono">.tmp/logs/v4_train.log</span> · <span class="mono">.tmp/logs/v5_probe.log</span></td><td>v4 探针进度（02:03 在 step 750/2000、≈2.5 s/步）与 v5 单臂的排队/K0 前置检查</td></tr>
     </tbody>
   </table>
@@ -146,7 +152,7 @@
   <div class="pager"><a href="directions.html">← 上一页 · <b>方向</b></a><span class="sp"></span></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 02:10（第十六轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 09:00（第十七轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

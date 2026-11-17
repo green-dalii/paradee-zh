@@ -11,17 +11,128 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html" class="on">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 02:10（第十六轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 09:00（第十七轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
     <div class="kicker">第五章 · 实验与判决</div>
     <h1>实验与判决：哪些路走通了、哪些被证否</h1>
     <p class="lead">这个项目最贵的资产不是模型，是「哪些路已经走过」的清单。这一页按时间与类型排列：本轮同步、封死清单、P-R0 判决、夜链时间线，以及 E2 / P2 / 谐波 / F0 / TiTL 五条实验线的终判。</p>
-    <div class="toc"><span class="lab">本页</span><a href="#round16">本轮同步（第二候选过验收 / cs 重夹 v5 过 K0 / 下一缺陷普查 / v4·v5 在飞 / 等耳朵）</a><a href="#round15">上一轮（满臂 NOT_WIN / 2k 拐点 / v1.2 候选过验收 / 三条在飞 / 难例定向）</a><a href="#round14">上上轮（A1′ 终判 / 仪器 ±1 帧 / TEI / 人耳 / H1 / v4）</a><a href="#round13">再往前（v1.1.1 / 量化 / D1 / C1 / A1′）</a><a href="#dead">已封死的路：21 条「不要重做」清单 + 3 条操作教训</a><a href="#pr0">P-R0：对抗阶段的可动空间只有 ≈0.02</a><a href="#night">夜链：2026-11-15 深夜 → 11-16 中午</a><a href="#e2">E2（相对判别 + R1 正则）→ CLOSE</a><a href="#p2">P2 静音整形 → NO-GO</a><a href="#harm">谐波缺口：终裁 —— 两边都错，谐波轴关闭 CLOSE</a><a href="#f0">F0 轮廓保真度：缺口是真的（GAP），但后处理救不了</a><a href="#s1b">TiTL 的 +0.096 拆开看：钱主要花在「预算」不在「配方」</a></div>
+    <div class="toc"><span class="lab">本页</span><a href="#round17">本轮同步（v5 NOT_WIN·cs 线关闭 / v6 纯时长 WIN / 推理期不可行 / v7 叠加在飞）</a><a href="#round16">上一轮（第二候选过验收 / cs 重夹 v5 过 K0 / 下一缺陷普查 / v4·v5 在飞）</a><a href="#round15">上上轮（满臂 NOT_WIN / 2k 拐点 / v1.2 候选过验收 / 三条在飞 / 难例定向）</a><a href="#round14">再往前（A1′ 终判 / 仪器 ±1 帧 / TEI / 人耳 / H1 / v4）</a><a href="#round13">更早（v1.1.1 / 量化 / D1 / C1 / A1′）</a><a href="#dead">已封死的路：21 条「不要重做」清单 + 3 条操作教训</a><a href="#pr0">P-R0：对抗阶段的可动空间只有 ≈0.02</a><a href="#night">夜链：2026-11-15 深夜 → 11-16 中午</a><a href="#e2">E2（相对判别 + R1 正则）→ CLOSE</a><a href="#p2">P2 静音整形 → NO-GO</a><a href="#harm">谐波缺口：终裁 —— 两边都错，谐波轴关闭 CLOSE</a><a href="#f0">F0 轮廓保真度：缺口是真的（GAP），但后处理救不了</a><a href="#s1b">TiTL 的 +0.096 拆开看：钱主要花在「预算」不在「配方」</a></div>
   </div>
+<section class="sec reveal" id="round17">
+  <div class="kicker">本轮同步 · 2026-11-17 09:00（第十七轮）</div>
+  <h2>这一轮：cs 目标侧关线（v5 NOT_WIN），但拿到了<b>本项目第一次真实自然度提升</b>（v6 纯时长，zh UTMOS +0.0517）</h2>
+  <p class="lead">两件相反的事同时成立：① <b>v5（cs 按自己的自然 p90 重夹）判 NOT_WIN</b>，cs 每一个专属读数都朝错的方向动，
+    <b>cs 目标侧线关闭</b>——原因是"语料侧 clamp 根本不约束渲染"；② <b>v6（纯时长）判 WIN</b>，zh 配对 UTMOS <b>+0.0517</b>、
+    cs <b>+0.0226</b>，<b>零体积、零 RTF、零参数</b>，代价只有语料重建 + 50 min 训练。两条轴正交，<b>v7（叠加）正在飞</b>。</p>
+
+  <div class="cards c2">
+    <div class="card">
+      <h3><span class="dot ok"></span>v6（纯时长）= <b>WIN</b>：第一次真实自然度提升<span class="badge ok">WIN</span></h3>
+      <div class="big" style="font-size:20px">zh 配对 UTMOS <b>+0.0517 [+0.0336, +0.0699]</b>（≈ 地板 ±0.011 的 <b>4.7 倍</b>）</div>
+      <p><b>做法</b>：v6 语料 = <span class="mono">data/teacher</span> <b>原样</b>（<b>无任何 F0 重规划</b>）+ 只把 <b>zh 三声时长 ×1.43</b>（F0/N 同步重采样）；
+        2000 步、复用 v1.1 解码器。<br>
+        <b>预注册判据逐条</b>：</p>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th style="width:44%">判据（先写）</th><th>实测</th><th style="width:12%">判</th></tr></thead>
+        <tbody>
+          <tr><td>R1 zh 配对 UTMOS ≥+0.011 且 CI 下界 &gt;0</td><td><b>+0.0517 [+0.0336, +0.0699]</b></td><td>✅</td></tr>
+          <tr><td>cs / en 配对 UTMOS</td><td><b>+0.0226 [+0.0076, +0.0375]</b> / +0.0010（CI 含 0）</td><td>✅</td></tr>
+          <tr><td>R2 音频侧 T4 / <span class="mono">low_rate</span> 不劣化 &gt;2 pp</td><td>zh T4 <b>2.28%→2.24%</b>、<span class="mono">low_rate</span> 0.816→<b>0.8291</b></td><td>✅</td></tr>
+          <tr><td>R3 zh CER ≤+0.30 pp、三桶 CI</td><td>zh <b>+0.12</b> / en +0.02 / cs +0.30 <b>pp（全含 0）</b></td><td>✅</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px"><b>四个要点</b>：① 这是 v1.1 之后<b>唯一的正向质量收益</b>——v1.1 自身 zh UTMOS 是 <b>−0.132</b>，本轮 +0.052 ≈ <b>补回 40%</b>；
+        ② <b>cs 也涨 +0.0226</b>，但 <b>cs 语料逐字节未变</b> ⇒ 这是<b>共享时长头的外溢</b>（时长预测整体变好），不是 cs 专属修复；
+        ③ 曲线侧 T4 <b>0.2025</b> 与 v1.1 同档（0.1959），<b>符合预期</b>——v6 不动 F0 目标，所以它<b>对声调中性</b>；
+        ④ 便宜：<b>零体积、零 RTF、零参数</b>，语料重建分钟级 + 2000 步（≈50 min）。
+        <sup class="s">a1p-probe-2k.md §17 · .tmp/bench/night/V6_VERDICT.json · .tmp/bench/v2/tonerep_v6_pair.json</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot dd"></span>v5（cs 重夹）= <b>NOT_WIN</b>：cs 目标侧线关闭<span class="badge no">每个 cs 读数都反向</span></h3>
+      <div class="big" style="font-size:20px">cs T4 0.0925→<b>0.1022</b> · <span class="mono">low_rate</span> →<b>0.4939</b> · UTMOS −0.0232</div>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th style="width:44%">读数</th><th>普通 2k（v3）</th><th>v5（cs 重夹）</th></tr></thead>
+        <tbody>
+          <tr><td>cs 曲线侧 T4</td><td>0.0925</td><td><b>0.1022</b>（更差）</td></tr>
+          <tr><td>cs <span class="mono">low_rate</span> / 起音 p50</td><td>0.5085 / 2.24</td><td><b>0.4939 / 2.28</b>（更差）</td></tr>
+          <tr><td>cs TEI（跨边界下沉）</td><td>不显著</td><td><b>−0.059 [−0.132, +0.014]</b> 仍不显著</td></tr>
+          <tr><td><b>cs 配对 UTMOS</b></td><td>−0.0171</td><td><b>−0.0232 [−0.039, −0.008]</b>（更差）</td></tr>
+          <tr><td>zh（语料逐字节相同）</td><td>0.0736</td><td>0.0753（轻微漂移 = 共享模型的训练随机性）</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px"><b>第一性原因</b>：<b>语料侧的 clamp 不约束渲染</b>——v3 已证"327¢ 的 clamp 渲染出 <b>411.3¢</b>（×1.26）"，
+        把它收到 cs 自己的 252.5¢ <b>也动不了渲染</b> ⇒ <b>一个渲染器不服从的语料统计量，无法从语料侧修</b>。
+        cs 的边界残差由<b>模型自己的 F0 平滑/头部</b>决定，不是目标。<br>
+        <b>方法论新增（写进清单）</b>：<b>先量渲染端，再决定要不要动目标</b>；连带把 band 型判据的三条脆弱性一起固化
+        （±1 帧摆 30 pp、台阶必须带符号、改时长必须并列音频侧读数）。<sup class="s">a1p-probe-2k.md §16 · .tmp/bench/night/V5_VERDICT.json · measurement-caveats §9</sup></p>
+    </div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card">
+      <h3><span class="dot am"></span>同轮对照：<b>推理期做不了</b>这件事（必须靠训练）</h3>
+      <div class="big" style="font-size:20px">在已渲染音频上拉伸三声 ×1.43 ⇒ ΔUTMOS <b>−0.369</b></div>
+      <p>在<b>已经渲染好的音频</b>上对三声音节做保音高拉伸 ×1.43（三声占整句时长 13.3%、总长 +5.1%）：
+        <b>ΔUTMOS zh −0.369 [−0.412, −0.327]</b>（预注册门 ≥+0.011 ⇒ FAIL，而且是大负值）。三个对照把它钉死：</p>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th>对照</th><th>做法</th><th>ΔUTMOS</th></tr></thead>
+        <tbody>
+          <tr><td>安慰剂</td><td>只拉<b>非</b>三声（总长 +31.7%）</td><td><b>−0.986</b></td></tr>
+          <tr><td>等长均匀</td><td>整句 +5.1%</td><td>−0.097</td></tr>
+          <tr><td>整句一次拉</td><td>整句 ×1.43（无拼接缝）</td><td>−0.284</td></tr>
+          <tr><td>手法地板</td><td>×1.001 / ×1.01</td><td>−0.027 / −0.042</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px">⇒ <b>不是"变慢就更好听"</b>（安慰剂最差），也<b>不是拼接缝</b>（整句一次拉仍 −0.284）；
+        定向拉伸比均匀拉伸<b>额外更差</b>。真正的原因是 <b>v4/v6 的时长收益来自"模型在新目标上重新自洽地预测 F0/N/时长"</b>，后期改音频只会破坏内部一致性。<br>
+        <b>工程坑（留档）</b>：本机 <span class="mono">torchaudio.functional.phase_vocoder</span> 对 rate≠1 已坏（正弦 RMS 掉 1/3、UTMOS 3.32→1.36）；
+        WSOLA 必须"输出跳距固定 = hop、输入按 hop/factor 前进"，写反会 −30% RMS。
+        <sup class="s">a1p-probe-2k.md §17.2 · .tmp/bench/harm/stretch_probe.py · stretch_stats.log · out/eval/stretch_probe/stretch_summary.json</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot vi"></span>两条正交的轴，叠加实验 v7 在飞<span class="badge wait">≈10:25 判决</span></h3>
+      <table class="tbl" style="margin:4px 0 0">
+        <thead><tr><th style="width:24%">轴</th><th>做法</th><th style="width:30%">读数</th></tr></thead>
+        <tbody>
+          <tr><td><b>轴 1 声调</b></td><td>v3 语料 + onset 帧加权</td><td>T4 <b>17.90 → 5.79%</b>（音频侧 0.97%）、UTMOS −0.015（CI 含 0）</td></tr>
+          <tr><td><b>轴 2 自然度</b></td><td>v6 纯时长 ×1.43</td><td>UTMOS <b>+0.0517</b>、T4 中性（0.2025）</td></tr>
+          <tr><td><b>v7 = 叠加</b></td><td>v4 语料（F0 修复 + 时长）+ onset 加权，2000 步</td><td><b>08:46 起跑</b> → ≈<b>09:53 训完</b> / ≈<b>10:25 判决</b></td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px"><b>v7 的预注册判据（先写）</b>：zh 配对 UTMOS <b>≥+0.011 且 CI_lo &gt; 0</b>；T4 <b>≤7.36%（zh）/ ≤10.25%（cs）</b>；
+        音频侧 T4 劣化 <b>≤2 pp</b>；zh CER <b>≤+0.30 pp</b>。四条全过才算"两条轴可叠加"。<br>
+        <b>为什么值得赌</b>：v4（F0 修复 + 时长，无加权）当年只拿到"半条"——UTMOS +0.0226、T4 0.0764 未过门；
+        v6 证明<b>时长本身</b>是自然度来源、v3+加权证明<b>锚点加权</b>是声调来源 ⇒ 叠加是唯一"两个已知正向同时出现"的组合。
+        <sup class="s">.tmp/bench/night/v7_probe.sh 文件头预注册 · v6_verdict.json · a1p-probe-2k §15/§17</sup></p>
+    </div>
+  </div>
+
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card">
+      <h3><span class="dot ok"></span>候选策略：等 v7 再定交付，<b>两个 v1.2 候选先都留着</b></h3>
+      <p><b>现在同时存在三个"可交付形态"</b>：A = 普通 2k（<span class="mono">out/candidates/v1.2/</span>）、B = 2k + onset 加权（<span class="mono">out/candidates/v1.2_onsetw/</span>，
+        都是 8,462,409 B / PASS 6/6）、以及<b>可能被 v7 取代的最终形态</b>。<b>在 v7 判决前不删任何一个候选</b>。<br>
+        顺序是：<b>v7 判决 → 用最终候选重建试听包与交付单 → 人耳 → 才冻结基准</b>（<span class="mono">freeze_baseline.py --freeze --version v1.2</span>，不覆盖 v1.1）。<br>
+        ⚠️ <b>人耳这一门尚未有结论</b>（用户还没听）：<span class="mono">out/listen/a1p_onsetw/</span> 的判据仍是 ≥6/8，
+        <b>不要在任何地方写成"人耳已通过"</b>。v6/v7 不是二进制产物，还需要导出 int8 + 跑 <span class="mono">verify_artifact.sh</span>（体积门、G4 金句、G2P 三桶、CER、UTMOS、RTF 都要重跑）。
+        <sup class="s">v12-candidate.md §5 · out/listen/a1p_onsetw/PACK.md</sup></p>
+    </div>
+    <div class="card">
+      <h3><span class="dot cy"></span>这一轮的账：一句话记法</h3>
+      <div class="big" style="font-size:20px">声调有解（加权）· 自然度有解（时长）· cs 目标侧关线 · 叠加待判</div>
+      <p>① <b>cs 线关得干净</b>：不是没跑好，是<b>杠杆选错了</b>——clamp 不约束渲染；以后"改目标"类实验必须先量渲染端；<br>
+        ② <b>自然度第一次真的涨了</b>：+0.0517（4.7 倍地板），而且<b>零成本</b>（体积/RTF/参数都不动）；v1.1 的 UTMOS 缺口补回约 40%；<br>
+        ③ <b>不能省训练</b>：推理期拉伸 −0.369 说明"时长收益属于模型内部自洽性"，不是音频后处理能替代的；<br>
+        ④ <b>别把两条轴混成一条</b>：声调看 T4、自然度看 UTMOS，各自有独立的尺子；v7 才是"能否叠加"的答案（≈10:25）。
+        <sup class="s">a1p-probe-2k.md §15–§17 · V5_VERDICT.json · V6_VERDICT.json · .tmp/logs/v7_train.log</sup></p>
+    </div>
+  </div>
+</section>
+
 <section class="sec reveal" id="round16">
-  <div class="kicker">本轮同步 · 2026-11-17 02:10（第十六轮）</div>
+  <div class="kicker">上一轮 · 2026-11-17 02:10（第十六轮）</div>
   <h2>这一轮：第二候选（onset 加权 2000 步）过验收，cs 重夹语料 v5 过 K0；发布只剩「v4/v5 判决 + 耳朵」</h2>
   <p class="lead">三件事同时推进：① <b>第二个候选</b>（2000 步 + 起音帧加权）跑完并过 <span class="mono">verify_artifact</span> <b>6/6</b>，
     在四个臂里读数最好；② <b>cs 重夹语料 v5 建成并过 K0</b>——上一轮借 zh 的 p90 夹 cs 边界被证实系统性偏松 29%，已按 cs 自己的 p90 重夹；
@@ -101,7 +212,10 @@
         <sup class="s">REPAIR_V5_OK 的 NOTES/RISKS · next-defect-survey §2</sup></p>
     </div>
     <div class="card">
-      <h3><span class="dot cy"></span>在飞：v4 探针（已训到 750/2000）+ v5 单臂 + 等耳朵<span class="badge wait">进行中</span></h3>
+      <h3><span class="dot cy"></span>当时的在飞：v4 探针 + v5 单臂 + 等耳朵<span class="badge ok">已回填 §17</span></h3>
+      <p style="margin-bottom:8px"><b>状态更新（2026-11-17 09:00）</b>：v4 <b>NOT_WIN</b>（03:10；曲线侧 T4 0.0764 未过门，但<b>音频侧与 2k 打平、UTMOS +0.0226</b> ⇒ 时长是自然度维度，不是声调维度）；
+        v5 <b>NOT_WIN</b>（05:00，cs 目标侧关线）；v6 <b>WIN</b>（06:34，zh UTMOS +0.0517）；v7 叠加在飞。结论见 <a href="#round17">§17</a>。
+        <b>人耳（<span class="mono">a1p_onsetw</span>）仍无结论</b>——不要写成已通过。下表保留当时的预注册判据，不改写。</p>
       <table class="tbl" style="margin:4px 0 0">
         <thead><tr><th style="width:26%">任务</th><th style="width:30%">ETA / 状态</th><th>判据（预注册，先写后测）</th></tr></thead>
         <tbody>
@@ -148,7 +262,7 @@
 </section>
 
 <section class="sec reveal" id="round15">
-  <div class="kicker">上一轮 · 2026-11-17 凌晨（第十五轮）</div>
+  <div class="kicker">上上轮 · 2026-11-17 凌晨（第十五轮）</div>
   <h2>这一轮：满臂判 NOT_WIN，但它证明的是「2000 步就是拐点」；v1.2 候选过验收</h2>
   <p class="lead">只追加新判决与新卡，不改前面已定案的卡片。这一轮把「要不要再加预算」答完了（<b>不加</b>），
     并把 2k 配置导出成 <b>v1.2 候选</b>（暂存，未进 <span class="mono">models/</span>）。凡"进行中"都写判据与 ETA，<b>不把 ETA 当结论</b>。</p>
@@ -253,7 +367,7 @@
 </section>
 
 <section class="sec reveal" id="round14">
-  <div class="kicker">上一轮 · 2026-11-16 夜间（第十四轮）</div>
+  <div class="kicker">再往前 · 2026-11-16 夜间（第十四轮）</div>
   <h2>这一轮：探针从 PROMISING 走到终判，判决仪器自己被查出 3 倍门宽的缺陷</h2>
   <p class="lead">只追加新判决与新卡，不改前面已定案的卡片。「方向对不对」已经答完（PROMISING），问题变成三件事：
     <b>幅度够不够</b>（TEI / 人耳）、<b>尺子信不信</b>（±1 帧摆 30 pp）、<b>还要不要加预算</b>（满臂 + 三条排队）。
@@ -1062,7 +1176,7 @@
   <div class="pager"><a href="results.html">← 上一页 · <b>结果与门禁</b></a><span class="sp"></span><a href="directions.html">下一页 · <b>方向</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 02:10（第十六轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 09:00（第十七轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

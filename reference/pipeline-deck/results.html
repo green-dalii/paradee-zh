@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html" class="on">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 02:10（第十六轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 09:00（第十七轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -408,6 +408,28 @@
       ⚠️ 但加权臂<b>自己的预注册主判据（<span class="mono">low_rate</span> +≥0.08）没过</b>（只 +0.038）⇒ 记作"实测更强的候选"，不是"机理被证实"。
       <b>普通 2k 候选保留为备选</b>（耳朵选不出时回退）。<sup class="s">v12-candidate.md §6/§8 · .tmp/bench/night/ONSETW_VERDICT.json · .tmp/logs/verify_onsetw.log</sup></div>
   </div>
+
+  <div class="fig">
+    <div class="ttl">两条正交的轴：声调与自然度各自有解，而且互不牺牲（第十七轮）</div>
+    <table class="tbl" style="margin:4px 0 0">
+      <thead><tr><th style="width:14%">轴</th><th style="width:26%">臂</th><th style="width:40%">读数（600 / 200 句同口径配对）</th><th>代价</th></tr></thead>
+      <tbody>
+        <tr><td><b>声调</b></td><td>加权 2k（v3 语料 + onset 帧加权）</td>
+          <td>zh T4 <b>17.90% → 5.79%</b>（音频侧 <b>0.97%</b>）；zh 配对 UTMOS <b>−0.0150（CI 含 0）</b></td><td>无体积/RTF/参数代价</td></tr>
+        <tr><td><b>自然度</b></td><td><b>v6 纯时长</b>（<span class="mono">data/teacher</span> 原样 + zh 三声时长 ×1.43，无 F0 重规划）</td>
+          <td>zh 配对 UTMOS <b>+0.0517 [+0.0336, +0.0699]</b>（<b>≈ 地板 4.7 倍</b>）、cs <b>+0.0226</b>（cs 语料逐字节未变 ⇒ 共享时长头外溢）、en +0.001；
+            CER +0.12/+0.02/+0.30 pp <b>全含 0</b>；<b>T4 中性</b>（不动 F0）</td><td>语料重建（分钟级）+ 2000 步（≈50 min）；体积/RTF/参数<b>都不变</b></td></tr>
+        <tr><td><b>叠加</b></td><td>v7（v4 语料 = F0 修复 + 时长，再叠 onset 加权）</td>
+          <td>在飞：08:46 起跑 → ≈<b>10:25 判决</b>（判 zh UTMOS ≥+0.011 且 CI_lo&gt;0、T4 ≤7.36%/≤10.25%、音频侧劣化 ≤2 pp、zh CER ≤+0.30 pp）</td><td>—</td></tr>
+        <tr><td>（对照·关线）</td><td>v5（cs 按自己的自然 p90 252.5¢ 重夹）</td>
+          <td>cs 曲线 T4 <b>0.0925→0.1022</b>、<span class="mono">low_rate</span> →<b>0.4939</b>、cs 配对 UTMOS <b>−0.0232</b>；TEI 仍不显著 ⇒ <b>NOT_WIN</b></td><td>关线：clamp 不约束渲染</td></tr>
+      </tbody>
+    </table>
+    <div class="figcap">读法：<b>同一批句子、同一个解码器</b>，只换语料目标/损失权重。声调轴换来 T4 −12.1 pp 而自然度基本不赔（UTMOS CI 含 0）；
+      自然度轴换来 UTMOS +0.0517 而声调中性（两边各取所需 ⇒ 才有 v7 的叠加实验）。
+      <b>v1.1 自身的 zh UTMOS 是 −0.132</b>，v6 的 +0.052 ≈ 把那笔补回 <b>40%</b>。<b>人耳对 v6/v7 还没有结论</b>（不写"已通过"）。
+      <sup class="s">a1p-probe-2k.md §13/§15–§17 · V6_VERDICT.json · V5_VERDICT.json · .tmp/logs/v7_probe.sh</sup></div>
+  </div>
 </section><section class="sec reveal" id="ceiling">
   <div class="kicker">上界</div>
   <h2>已知上界：学生已经贴住教师</h2>
@@ -430,7 +452,7 @@
   <div class="pager"><a href="dashboard.html">← 上一页 · <b>训练看板</b></a><span class="sp"></span><a href="experiments.html">下一页 · <b>实验与判决</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 02:10（第十六轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 09:00（第十七轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
