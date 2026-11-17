@@ -209,6 +209,7 @@ $PY scripts/utmos_score.py --manifest M.jsonl --out U.json
 | **`--lr` 调不动学习率** | 全局余弦按**绝对步/绝对预算**归一化（`train_vhead.py:333`）：`step==--steps` 时 **lr 恰好 0**。所以 resume 一个**已跑完**的 run 再传 `--lr 1e-3` 只得到 **3.4e-5 并继续衰减到 0**——`load_state_dict` 不是原因，每步的 `lr = A.lr*sched(step)` 才是。后果：v1.0 交付点与 3k→6k 延长段**都落在 lr→0 的尾巴上**（延长段 ≤1e-4、末 1000 步 ≤1.3e-5），「加预算无收益」曾被误读成「饱和」 | 热重启用 `--lr-restart`（锚定 resume 步）+ 启动日志 `LR_RESTART_SCHEDULE`，进度行有 `lr`；判点只比**同样退火到 0 的端点**。见 [plateau §8](reference/research/plateau-vs-local-minimum.md#schedule-audit) |
 | **读音修订层应用时机** | 在 `ZHG2P` 构造**之前**打补丁会被 `large_pinyin.load()` 覆盖（`为着`/`更为` 仍错） | 必须在 G2P 构造**之后**应用，见 `g2p_reading.py`；且必须过 Tier 1 A/B |
 | **`--eval-only` 忘了 `--tag _zh_en`** | 加载未训练 hotstart，读出 200+ Hz、`dur_delta` 54 s | 永远带 `--tag _zh_en` |
+| **语料 F0 是 40 fps、npz F0 是 80 fps** | 语料 shard 里 `f0_curve(row)` 是**每 mel 帧 1 个样本**（40 fps）；`make_eval_set --f0-only` 落盘的 `f0_student` 是**每 mel 帧 2 个样本**（80 fps）。把两者混用会取到**错位一半**的片段：实测同一晚踩了三次（`k0_t4` 把 80fps 曲线喂给 40fps 的 span ⇒ 选错音节；T4 语料剂量被读成 212 c 虚高 12×；把语料当 80fps 用 ⇒ 误判"52 % 音节没有 F0 监督"） | 从语料读：`seg = f0[s:e]`；从 npz 读：`seg = f0[2*s:2*e]`。**写任何 F0 对齐代码时先打印 `len(f0)` 与 `sum(pred_dur)` 的关系并断言**（1:1 还是 2:1） |
 | **改正在运行的 shell 脚本** | bash 按**字节偏移**增量读取脚本：运行中在文件前部插入/删除行，偏移会错位 ⇒ 脚本**从错误位置继续执行**。实测 2026-11-17：给正在跑的 `export_v7_candidate.sh` 补 7 行断言，第 3–4 步被**重跑一遍**，且新一轮里变量是空的 ⇒ `verify_artifact.sh` 的 `ONNX` 空值退回默认 `models/paradee_zh_en/`（把 v1.0 又验了一遍），并 `rm -rf` 重渲了 G3 评测集，白跑半小时 | **改脚本前先 `pgrep -f <脚本名>`**；要改就停掉→改→重启。长流程拆成"生成"与"校验"两个脚本，只改校验那个 |
 
 ### 6.2 门禁工程原则（"静默通过"防御，已修，务必保持）
