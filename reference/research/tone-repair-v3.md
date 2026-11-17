@@ -126,5 +126,6 @@ PYTHONPATH=.tmp/bench/harm/v11m2:.tmp/bench/tone-diag/v11/L0:.tmp/bench/tone-dia
 - 与原件相比**逻辑零改动**，只有 4 处路径适配（`ROOT` 改标记发现、`.tmp` 的 `sys.path` 扁平化为 `HERE`、加 `CORPUS_DST` 覆盖、`judge_v2` 的 L0 回退）；
 - **已实测**：从 `scripts/corpus_build/` 重建 `--limit-shards 1`，v3 / v4 / v5 / v6 的 `shard_0000` **sha256 与落盘或删除前记录值逐一相同**
   （即两份已删语料真的能重建）；
+- **clone 级验证**：`git clone --local .` + 软链 `data/teacher` → 在 clone 里跑 `build_v6.py --limit-shards 1` → 同一个 `84396a66…32b13f`；
 - `k0_v5/k0_v6/k0_v7b/judge_v2/build_v7b --help` 全部导入通过；
 - 仍不入库的只有**数据和权重**（`data/teacher`、`hf/`），那是体积问题，不是可复现性问题。

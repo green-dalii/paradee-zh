@@ -57,6 +57,16 @@ CORPUS_DST=.tmp/scratch/v6 $PY scripts/corpus_build/k0_v6.py
 ⇒ **两份已删语料（v5 / v6）拿到本仓库 clone + 教师语料就能原样重建。**
 v7b 的两份脚本是 **09:45 快照**，B1 定稿后会重新同步（同一套 k0 逻辑）。
 
+**clone 级验证**（不是"应该能"，是跑过）：`git clone --local . <tmp>` → `ln -s <本仓库>/data/teacher <tmp>/data/teacher`
+→ 在 clone 里跑 `build_v6.py --limit-shards 1` → 得到同一个 `84396a66…32b13f`。
+
+```bash
+git clone --local . /tmp/pz-clone && cd /tmp/pz-clone
+mkdir -p data && ln -s /path/to/paradee-zh/data/teacher data/teacher
+CORPUS_DST=/tmp/pz-clone/out $PY scripts/corpus_build/build_v6.py --limit-shards 1
+shasum -a 256 /tmp/pz-clone/out/zh_zf_023/shard_0000.pt   # 84396a66…
+```
+
 ## 4. 与 `.tmp` 原件的差别（**逻辑零改动**，只有路径）
 
 为了让它们能在 `scripts/` 下直接跑，改了 4 处，其余逐字相同：

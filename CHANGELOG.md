@@ -88,6 +88,7 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 - 现在把**依赖闭包**入库：v3/v4/v5/v6/v7b 五个构建器 + 各自 K0 闸（`k0_v5/v6/v7b.py`）+ replan 公共机器（`build_repaired_corpus.py`、`v3_gates.py`、`replan_v2.py`、`repair.py`）+ L0-v2 判官闭包（`judge_v2.py`、`tone_judge.py`、`_tone_common.py`、`build_templates.py` + `templates.json`）+ `probe.py` + `v3_final_zh.json` + `deltas_zh_zf023.npz`。
 - 与 `.tmp` 原件**逻辑零改动**，只有 4 处路径适配：`ROOT` 改**标记发现**（原件硬编码"上溯 4 级"，换目录即失效）、`.tmp` 的 `sys.path` 扁平化为 `HERE`、加 **`CORPUS_DST`** 环境变量覆盖（默认路径不变，仅用于试跑/验证）、`judge_v2` 的 L0 目录加回退。原件的 sha256 全部记在 README 里，可逐字 diff。
 - **实测（不是声称）**：从 `scripts/corpus_build/` 用 `CORPUS_DST=<临时> --limit-shards 1` 重建，v3/v4/v5/v6 的 `shard_0000` **sha256 与落盘或删除前记录值逐一相同**；`k0_v5/k0_v6/k0_v7b/judge_v2/build_v7b --help` 全部导入通过。
+- **clone 级验证**：`git clone --local .` → 软链 `data/teacher` → 在 **clone 里**跑 `build_v6.py --limit-shards 1` → 同一个 `84396a66…32b13f`。即"换机器/重 clone + 教师语料"就能重建，命令写在 README §3。
 - 仍未入库的只剩**数据与权重**（`data/teacher`、`hf/`）——那是体积问题，不是可复现性问题。
 - 入口与用法 → [scripts/corpus_build/README](scripts/corpus_build/README.md)；谱系与删除记录 → [tone-repair-v3 §6](reference/research/tone-repair-v3.md)；脚本清单 → AGENTS §5.0 末。
 
