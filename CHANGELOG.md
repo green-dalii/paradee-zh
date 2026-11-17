@@ -83,6 +83,14 @@ UTMOS 从此降级为**诊断读数**，不再单独当主音色质量门（[v11
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 候选（v1.1 交付之后的一切）
 
+### feat（**语料可复现性升级为仓库属性**：`scripts/corpus_build/` 入库，17 个 .py + 4 个数据文件，2026-11-17 09:55）
+- 起因：语料目录不入库（体积），构建脚本又全在 `.tmp/`（`.gitignore` 内）⇒ "删了能重建"只成立于本机 `.tmp` 还在。
+- 现在把**依赖闭包**入库：v3/v4/v5/v6/v7b 五个构建器 + 各自 K0 闸（`k0_v5/v6/v7b.py`）+ replan 公共机器（`build_repaired_corpus.py`、`v3_gates.py`、`replan_v2.py`、`repair.py`）+ L0-v2 判官闭包（`judge_v2.py`、`tone_judge.py`、`_tone_common.py`、`build_templates.py` + `templates.json`）+ `probe.py` + `v3_final_zh.json` + `deltas_zh_zf023.npz`。
+- 与 `.tmp` 原件**逻辑零改动**，只有 4 处路径适配：`ROOT` 改**标记发现**（原件硬编码"上溯 4 级"，换目录即失效）、`.tmp` 的 `sys.path` 扁平化为 `HERE`、加 **`CORPUS_DST`** 环境变量覆盖（默认路径不变，仅用于试跑/验证）、`judge_v2` 的 L0 目录加回退。原件的 sha256 全部记在 README 里，可逐字 diff。
+- **实测（不是声称）**：从 `scripts/corpus_build/` 用 `CORPUS_DST=<临时> --limit-shards 1` 重建，v3/v4/v5/v6 的 `shard_0000` **sha256 与落盘或删除前记录值逐一相同**；`k0_v5/k0_v6/k0_v7b/judge_v2/build_v7b --help` 全部导入通过。
+- 仍未入库的只剩**数据与权重**（`data/teacher`、`hf/`）——那是体积问题，不是可复现性问题。
+- 入口与用法 → [scripts/corpus_build/README](scripts/corpus_build/README.md)；谱系与删除记录 → [tone-repair-v3 §6](reference/research/tone-repair-v3.md)；脚本清单 → AGENTS §5.0 末。
+
 ### data（**删掉两份已关线语料 v5 / v6：重建经验证逐字节一致，回收 23 GiB**，2026-11-17 09:40）
 - 删除 `data/teacher_tonerep_v5`（cs 按自身 p90 重夹，线已关：v5 臂 NOT_WIN）与 `data/teacher_tonerep_v6`（纯时长层，臂已判 WIN 但**归因已更正为 F0 时间基**）。
   **保留** `data/teacher`（唯一真源）、`_v3`（A1′ 基准 + v5 的 zh 源）、`_v4`（**v7 正在用**）、`_v7b`（B1 在飞）。

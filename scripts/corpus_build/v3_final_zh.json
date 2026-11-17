@@ -1,0 +1,48 @@
+{
+ "v2": {
+  "low_rate": 0.9562,
+  "t4_rate": 0.0,
+  "within_p99": 960.6,
+  "boundary_gt150_all": 1843,
+  "boundary_gt150_left_of_repair": 15,
+  "boundary_voiced_total": 4625,
+  "boundary_gt150_rate": 0.3985
+ },
+ "gates": {
+  "G1_prev_flat_to_fall_max": 0.01,
+  "G2_prev_end_abs_median_max": 150.0,
+  "G2_prev_end_share_gt150_max": 0.1,
+  "G3_low_rate_min": 0.55,
+  "G3_t4_max": 0.1,
+  "G4_within_p99_max": 1001.0,
+  "G4_boundary_step_share_of_v2_max": 0.2
+ },
+ "runs": [
+  {
+   "n3": 708,
+   "low_rate": 0.6172,
+   "t4_rate": 0.0551,
+   "repaired_syllables": 534,
+   "prev_n": 523,
+   "prev_flat_to_fall": 0.0,
+   "prev_end_abs_median": 0.0,
+   "prev_end_share_gt150": 0.072,
+   "within_p99": 1002.3,
+   "within_p99_source": 1001.5,
+   "aggregate_p99": 994.0,
+   "aggregate_p99_source": 1001.5,
+   "boundary_gt150_all": 2175,
+   "boundary_voiced_total": 4625,
+   "boundary_gt150_left_of_repair": 416,
+   "boundary_step_p50": 135.3,
+   "boundary_step_p90": 392.4,
+   "boundary_gt150_rate": 0.4703,
+   "drag_cap": 0.0,
+   "class_aware": true,
+   "max_step": 327.0,
+   "smooth": 1,
+   "clamp_internal": null
+  }
+ ],
+ "passing": []
+}

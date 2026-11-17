@@ -25,6 +25,7 @@ out/
 *.wav
 *.npy
 *.npz
+!scripts/corpus_build/deltas_zh_zf023.npz   # 42 KB: judge_v2.py --compare 的输入（唯一入库的 npz）
 
 # ---- 实验与临时 ----
 .tmp/

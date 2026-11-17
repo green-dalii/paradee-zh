@@ -118,5 +118,13 @@ PYTHONPATH=.tmp/bench/harm/v11m2:.tmp/bench/tone-diag/v11/L0:.tmp/bench/tone-dia
 | `k0_v6.py` | `9927e828b4ed48f33d0c121503e89669200147c006d75668489c2a88479b5a43` |
 | `build_repaired_corpus.py` | `f6d43d530dd8b7545c3f76cecc596a0920ef1ad783de6db9525eb2c4febca8bf` |
 
-⚠️ **已知的可复现性缺口**：这些构建脚本、`v3_gates.py`、`_tone_common.py`、`judge_v2.py` 都在 **`.tmp/`（`.gitignore` 内，不入库）**。
-所以"可复现"成立于**本机 `.tmp` 还在**这个前提上；若要把可复现性变成仓库属性，需要把依赖闭包（约 476 KB .py）入库 —— 待定，未做。
+### 6.3 依赖闭包已入库（2026-11-17 09:55）：从"本机 `.tmp` 还在"升级为**仓库属性**
+
+上面 §6.2 的脚本原本全在 `.tmp/`（不入库），"可复现"因此只成立于本机。现已把**闭包 17 个 .py + 4 个数据文件**入库到
+[`scripts/corpus_build/`](../../scripts/corpus_build/README.md)（README 里有谱系表、用法、与 `.tmp` 原件的 sha256 对照）：
+
+- 与原件相比**逻辑零改动**，只有 4 处路径适配（`ROOT` 改标记发现、`.tmp` 的 `sys.path` 扁平化为 `HERE`、加 `CORPUS_DST` 覆盖、`judge_v2` 的 L0 回退）；
+- **已实测**：从 `scripts/corpus_build/` 重建 `--limit-shards 1`，v3 / v4 / v5 / v6 的 `shard_0000` **sha256 与落盘或删除前记录值逐一相同**
+  （即两份已删语料真的能重建）；
+- `k0_v5/k0_v6/k0_v7b/judge_v2/build_v7b --help` 全部导入通过；
+- 仍不入库的只有**数据和权重**（`data/teacher`、`hf/`），那是体积问题，不是可复现性问题。

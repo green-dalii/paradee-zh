@@ -133,6 +133,10 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `seg_ab.py` | **P3 判定器**：音素原样 vs 合并单音节连续段两臂，六类门 + 预注册阈值 → `DECISION`；出 `montage_pairs.wav` | `--self-test` 零重依赖；结论=DISABLE |
 | `freeze_baseline.py` | **基准冻结工具**：`--freeze`（拒绝覆盖、`cp -c` clone、逐文件 sha256、抽指标快照）/ `--verify`（重算哈希）/ `--selftest` | 换基准必用，见 [baseline/README](baseline/README.md) |
 
+> `scripts/corpus_build/`（**子目录，不是单文件脚本**）：语料版本谱系 v3→v7b 的构建器 + 各自 K0 闸 + L0-v2 判官闭包，
+> **只为复现，不参与训练/交付管线**。`CORPUS_DST=<临时目录>` 可试跑而不覆盖真实语料（默认路径会覆盖）。
+> 从该目录重建的 shard 与历史产物**逐字节相同**（v3/v4/v5/v6 已实测）。见 [corpus_build/README](scripts/corpus_build/README.md) 与 [谱系表](reference/research/tone-repair-v3.md)。
+
 ### 5.1 命令
 
 ```bash
