@@ -14,7 +14,16 @@ import argparse
 import os
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+def _repo_root(start):   # marker-based: survives being moved between .tmp/bench/x/ and scripts/
+    d = start
+    while d != os.path.dirname(d):
+        if os.path.isdir(os.path.join(d, "scripts")) and os.path.isdir(os.path.join(d, "data")):
+            return d
+        d = os.path.dirname(d)
+    raise SystemExit("cannot locate the repo root")
+
+
+ROOT = _repo_root(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts/corpus_build"))
 import build_v7b as B  # noqa: E402
 
