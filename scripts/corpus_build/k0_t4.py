@@ -308,7 +308,8 @@ def _f0_track(wav, sr=24000, hop=240, win=720, fmin=60.0, fmax=500.0, thresh=0.3
     return f0, ok
 
 
-def k0b_render(dst, n=20, dec=None, text_ckpt=None, workdir=None, device="cpu", ctrl=True):
+def k0b_render(dst, n=20, dec=None, text_ckpt=None, workdir=None, device="cpu", ctrl=True,
+               selector="t4"):
     """B 档：真渲 n 句（teacher-forced），从**音频**逐帧反推 F0，再量 T4 音节的平均 |dF0|/帧 下降。
 
     只渲不训。缺任何输入 ⇒ INCOMPLETE（不静默通过）。
@@ -361,8 +362,26 @@ def k0b_render(dst, n=20, dec=None, text_ckpt=None, workdir=None, device="cpu", 
         za = np.load(os.path.join(workdir, "a", "f0", w.replace("_student.wav", ".npz")))
         zb = np.load(os.path.join(workdir, "b", "f0", w.replace("_student.wav", ".npz")))
         pd0 = za["pred_dur"].astype(np.int64); pd1 = zb["pred_dur"].astype(np.int64)
-        f0c_0 = np.asarray(za["f0_teacher"], float)
-        sel = select_t4(ps, pd0, f0c_0)                 # 选择器用**源**语料上算，两臂同一批音节
+        # ⚠️ F0 曲线是 2 采样/文本帧（80 fps），而 syllable_table 的 span 是**文本帧**（40 fps）轴。
+        #    2026-11-17 实测踩过：直接把 f0_teacher 喂给 select_t4，top-25 % 选到了错的音节，
+        #    于是 ③ 渲染浊音段比读到 1.000（看似"解码器不认时间轴"），修正后是 1.310。
+        f0c_0 = np.asarray(za["f0_teacher"], float)[0::2]
+        f0c_1 = np.asarray(zb["f0_teacher"], float)[0::2]
+        t1_pre = syllable_table(ps, pd1)
+        if selector == "t4":
+            sel = select_t4(ps, pd0, f0c_0)             # 选择器在**源**语料上算，两臂同一批音节
+        else:
+            # 正对照（v7b/B1）用**数据驱动**的选择器：只挑"那份语料真的把浊音拉长了"的音节。
+            # 不能用 select_t4 —— v7b 改的是**边界**音节，而 select_t4 挑的是 T4 大摆幅音节，
+            # 两个集合几乎不交（2026-11-17 实测：因此正对照读到 ≈0，误判成"仪器无分辨力"）。
+            sel = set()
+            t0_pre = syllable_table(ps, pd0)
+            for si in range(min(len(t0_pre), len(t1_pre))):
+                _a, fa, fb, _c, _d = t0_pre[si]
+                _b, fa2, fb2, _c2, _d2 = t1_pre[si]
+                ca = int((f0c_0[fa:fb] > 50).sum()); cb = int((f0c_1[fa2:fb2] > 50).sum())
+                if ca >= 3 and cb / max(ca, 1) > 1.10:
+                    sel.add(si)
         if not sel:
             continue
         wa, _ = sf.read(pa); wb, _ = sf.read(pb)
@@ -394,7 +413,8 @@ def k0b_render(dst, n=20, dec=None, text_ckpt=None, workdir=None, device="cpu", 
     ctrl_dst = os.path.join(ROOT, "data/teacher_tonerep_v7b")
     if ctrl and os.path.isdir(ctrl_dst):
         c = k0b_render(ctrl_dst, n=n, dec=dec, text_ckpt=text_ckpt,
-                       workdir=(workdir or "") + "_ctrl_v7b", device=device, ctrl=False)
+                       workdir=(workdir or "") + "_ctrl_v7b", device=device, ctrl=False,
+                       selector="changed")
         res["details"]["positive_control_v7b"] = dict(
             status=c["status"], drop_p50=c["details"].get("drop_p50"),
             n_syl=c["details"].get("n_syl"), why=c.get("why"))
