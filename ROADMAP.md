@@ -92,7 +92,13 @@
   判决串 `WIN_BUT_TONE_CONVENTION_AMBIGUOUS`。候选 **C = `out/candidates/v1.2_v7/`（int8 8,462,409 B，6/6 ACCEPTANCE PASS，RTF 35.0×/51.6×，CAM++ zh 0.9438，金句 CER 6.92 %）**。
   证据 [v12-candidate §9](reference/research/v12-candidate.md)。
   **首判 NOT_WIN 是判决脚本的工具错误**（"没测"被当成"失败"）——已修并写进 AGENTS §6.4。
-- **B1 的 K1 臂在跑**（11:08 起，2000 步，≈13:00 训完 / ≈13:10 判决；判决器 `.tmp/bench/night/v7b_verdict.sh` 干跑 10 场景全过）。
+- **B1 边界 final lengthening = WIN（13:05）**：zh 配对 UTMOS **+0.0596 [+0.0399,+0.0795]**（128/72）、zh CER **−0.193 pp**、
+  渲染端末音节可听浊音段 **1.333×**（96 % 句变长）；**不加帧**（总帧/音频长度逐句不变）；外溢 cs +0.0220 / en +0.0136（语料未变）。
+  代价：声调 band 指标 **+0.5 pp 左右变差**（三口径同号）。⇒ **候选 D = `_v3` 语料 + B1 层**（`data/teacher_v3_b1`，K0 全过）**13:18 开训、≈15:15 判决**。
+  **机制解释已修正**：值钱的不是"总帧/时间基"，而是**浊音发音时长**，且边界权重 ≫ 句中。证据 [duration-survey §11](reference/research/duration-survey.md)。
+- **耳朵（用户）三轮**：v1.1 vs C = **1 好/6 平/1 差**（差在 `zh_094` 的"二"⇒ **C 否决**）；v1.1 vs B = zh_002 改善保持、`zh_094` 修好、**无明显劣化**；
+  第三组（机制上 B 修好三声最多的 8 句）在 `out/listen/a1p_b_v3/montage_AB_all.wav` 等听。
+- **`zh_094` 定为 0.8 % 稀有实现翻转，不是 v4 系统性缺陷**：语料目标三份 sha256 全等且正确；翻转率 v1.1 0.7 % / B 0.6 % / v4 0.8 %（**v4 不高**）⇒ 不修 v4。
 - **deck 第十八轮**（8 页离线讲解站）：按问题重构（`experiments.html` 1184 → 810 行，时间流水降级为附录、原锚点保留）、26 词术语表、新增 5 张数据图；
   F1 森林图改为**生成式**（`tools/build_figures.py`），并更正"v4 无 CI"的错（v4 zh 配对 UTMOS **+0.0226 [+0.0037,+0.0419] 显著为正**，但它自己的声调门没过）。
 - **判决速查与复现命令** → [运行状态交接 2026-11-17](reference/research/run-state-2026-11-17.md)（compact / 新会话先读）。
