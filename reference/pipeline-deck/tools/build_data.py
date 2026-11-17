@@ -58,8 +58,8 @@ RUNS = [
      [".tmp/logs/v5_train.log"], "done"),
     ("v6", "v6 纯时长（WIN）", "v6 纯时长",
      [".tmp/logs/v6_train.log"], "done"),
-    ("v7", "v7 叠加：v4 语料 + onset 加权（在飞）", "v7 叠加（训练中）",
-     [".tmp/logs/v7_train.log"], "running"),
+    ("v7", "v7 叠加：v4 语料 + onset 加权（WIN）", "v7 叠加",
+     [".tmp/logs/v7_train.log"], "done"),
 ]
 
 

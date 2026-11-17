@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html" class="on">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 09:30（第十八轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 10:50（第十九轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -65,8 +65,8 @@
   <div class="leadconc"><span class="lab">这张图说人话</span>
     <p>横轴是<b>时间</b>（左 = 最早，右 = 现在），中间粗线是<b>交付主干</b>（每一版都冻结、不覆盖上一版）。
       从主干分叉出去的每条线，右端就是它的<b>结局</b>：<b>✕ 已关线</b>（别再投预算，红）、<b>✓ 有收益</b>（绿）、
-      <b>◉ 在飞</b>（紫，今天只有 v7）、<b>○ 还没跑</b>（灰虚）。</p>
-    <p><b>怎么用这张图</b>：① 找红叉 = 已经花过钱、结论是"此路不通"；② 看绿勾 = 唯一两条拿到真收益的支线（声调、时长/自然度）；
+      <b>◉ 在飞</b>（紫；<b>v7 判完后本轮已无在飞</b>）、<b>○ 还没跑</b>（灰虚）。</p>
+    <p><b>怎么用这张图</b>：① 找红叉 = 已经花过钱、结论是"此路不通"；② 看绿勾 = 拿到真收益的支线（声调、时长/自然度、以及两者叠加的 v7）；
       ③ 注意 <b>⑤ 声调线在"2k 探针"处分叉成三条</b>（8k 满臂 ✕ / 加权 2k ✓ / 时长线 v4→v6→v7）——这就是"一个进展分叉出新路线"的地方。
       鼠标悬停任意节点看读数与出处。</p>
     <p class="own">节点读数出处：本页各问题节 + <a href="reference.html#sources">参考 · 数字出处</a>；决策视角（不要时间轴）看 <a href="directions.html#lanes">方向 · 判决泳道</a>。</p>
@@ -105,7 +105,7 @@
         <g class="hot" data-tip="<b>v1.1 交付</b>（11-16 13:05）<br>主音色换 zf_023（人耳判定更清晰自然）；CER 全线更好、cs −2.46 pp；已知 trade-off：UTMOS zh −0.1318。"><circle cx="310" cy="300" r="6.5" fill="#2f5d80"/><text x="310" y="322" text-anchor="middle" fill="#2f5d80" font-size="10.5" font-weight="600">v1.1</text></g>
         <g class="hot" data-tip="<b>v1.1.1 已发布</b><br>权重逐字节不变，新增读音前端 B1（默认关）：表面读音准确率 76.89% → 95.15%。"><circle cx="390" cy="300" r="6.5" fill="#2f5d80"/><text x="390" y="322" text-anchor="middle" fill="#2f5d80" font-size="10.5" font-weight="600">v1.1.1</text></g>
         <line x1="470" y1="300" x2="930" y2="300" stroke="#2f5d80" stroke-width="4" stroke-dasharray="9 6" opacity="0.4"/>
-        <g class="hot" data-tip="<b>v1.2：候选在册、未发版</b><br>两个形态 A 普通 2k / B 加权 2k 都过验收 6/6、都未进 models/；发版只等「耳朵 + v7 判决」。"><circle cx="900" cy="300" r="7" fill="none" stroke="#6e4e63" stroke-width="2.4"/><circle cx="900" cy="300" r="3" fill="#6e4e63"/><text x="900" y="322" text-anchor="middle" fill="#6e4e63" font-size="10.5" font-weight="600">v1.2 候选</text></g>
+        <g class="hot" data-tip="<b>v1.2：候选在册、未发版</b><br>三个形态 A 普通 2k / B 加权 2k / C = v7 叠加都过验收、都未进 models/；v7 判决已出（WIN），发版只等「耳朵」。"><circle cx="900" cy="300" r="7" fill="none" stroke="#6e4e63" stroke-width="2.4"/><circle cx="900" cy="300" r="3" fill="#6e4e63"/><text x="900" y="322" text-anchor="middle" fill="#6e4e63" font-size="10.5" font-weight="600">v1.2 候选</text></g>
         <path d="M190 300 C216 300 216 60 242 60 L400 60" fill="none" stroke="#a34a3a" stroke-width="2.2" stroke-dasharray="5 4"/>
         <text x="152" y="64" text-anchor="end" fill="#1c1b17" font-size="12" font-weight="700">① 量化 / 精度</text>
         <text x="152" y="79" text-anchor="end" fill="#a34a3a" font-size="10.5">已关线（别再投预算）</text>
@@ -144,7 +144,7 @@
         <text x="152" y="471" text-anchor="end" fill="#4a6b52" font-size="10.5">有收益（机制待拆）</text>
         <g class="hot" data-tip="<b>v4 时长层 = NOT_WIN</b><br>曲线侧 T4 0.0736→0.0764 未过门，但<b>音频侧与 2k 打平（1.28% vs 1.29%）、UTMOS +0.0226</b> ⇒ 记「时长是自然度维度、不是声调维度」。"><circle cx="790" cy="452" r="7" fill="#a34a3a"/><path d="M787 449 L793 455 M793 449 L787 455" stroke="#fffefb" stroke-width="1.8"/><text x="790" y="471" text-anchor="middle" fill="#a34a3a" font-size="10.5" font-weight="600">v4 ✕（音频侧打平）</text></g>
         <g class="hot" data-tip="<b>v6 纯时长 = WIN</b><br>zh 配对 UTMOS <b>+0.0517 [+0.0336,+0.0699]</b>（地板 4.7 倍）、cs +0.0226、CER 全含 0；零体积零 RTF 零参数。<br>⚠️ 09:15 归因更正：机制不是时长，是 <b>F0 曲线时间基</b>。"><circle cx="860" cy="452" r="7" fill="#4a6b52"/><path d="M856.8 452 l2.4 2.6 l4.2 -5" stroke="#fffefb" stroke-width="1.8" fill="none"/><text x="860" y="439" text-anchor="middle" fill="#4a6b52" font-size="10.5" font-weight="600">v6 ✓ +0.0517</text></g>
-        <g class="hot" data-tip="<b>v7 = 叠加（在飞）</b><br>v4 语料 + 起音帧加权，2000 步。09:27 在 step 850/2000（≈2.75 s/步）⇒ 预计 ≈10:20 训完、判决 ≈10:50–11:00（线性外推，不是结论）。"><circle cx="930" cy="452" r="7" fill="none" stroke="#6e4e63" stroke-width="2.4"/><circle cx="930" cy="452" r="3" fill="#6e4e63"/><text x="930" y="471" text-anchor="middle" fill="#6e4e63" font-size="10.5" font-weight="600">v7 在飞</text></g>
+        <g class="hot" data-tip="<b>v7 叠加 = WIN</b>（两条轴第一次叠在一条臂上）<br>zh 配对 UTMOS <b>+0.0207 [+0.0006,+0.0406]</b>、音频侧 T4 2.28%→1.12%、曲线侧 T4 17.90%→5.94%；R1–R4 四门全过。<br>⚠️ cs 在 −1 帧口径下反向（26.14→26.94）⇒ 声调按 AMBIGUOUS 记。<br>已导出候选 C 并过验收；人耳未判。"><circle cx="930" cy="452" r="7" fill="#4a6b52"/><path d="M926.8 452 l2.4 2.6 l4.2 -5" stroke="#fffefb" stroke-width="1.8" fill="none"/><text x="930" y="471" text-anchor="middle" fill="#4a6b52" font-size="10.5" font-weight="600">v7 ✓ WIN（叠加）</text></g>
         <path d="M310 300 C336 300 336 512 362 512 L470 512" fill="none" stroke="#4a6b52" stroke-width="2.2"/>
         <text x="152" y="516" text-anchor="end" fill="#1c1b17" font-size="12" font-weight="700">⑦ 读音线</text>
         <text x="152" y="531" text-anchor="end" fill="#4a6b52" font-size="10.5">已发版</text>
@@ -168,14 +168,14 @@
     <div class="blg" style="margin-top:14px">
       <span><i style="background:#4a6b52"></i><b>✓ 有收益</b>（判 WIN / 已发版）</span>
       <span><i style="background:#a34a3a"></i><b>✕ 已关线</b>（NO-GO / NOT_WIN，别再投预算）</span>
-      <span><i style="background:#6e4e63"></i><b>◉ 在飞</b>（进行中，只写在飞不写结论）</span>
+      <span><i style="background:#6e4e63"></i><b>◉ 在飞</b>（进行中；本轮 v7 判完后已无在飞节点）</span>
       <span><i style="background:#9a958a"></i><b>○ 未跑</b>（设计完 / 语料构建中 / 排队）</span>
       <span><i style="background:#2f5d80"></i><b>● 主干交付</b></span>
     </div>
     <div class="figcap"><b>三件事一眼可见</b>：
       ① <b>红叉比对勾多</b>——这个项目的大部分工作是在排除（22 条负结果一条都没删，见 <a href="#dead">负结果总表</a>）；
       ② <b>唯一的"分叉点"在 2k 探针</b>：同一条语料改进向上分出"加预算（✕）"、向横分出"加权（✓）"、向下分出"时长（✓）"，三条路互相正交，
-      所以最后才要做 <b>v7 叠加</b>（两条已知正向同时上场）；
+      所以最后把两条轴叠在 <b>v7</b> 上——它已判 <b>WIN</b>（zh 配对 UTMOS +0.0207，四门全过），这是本图唯一"两条支线合流"的节点；
       ③ <b>主干上真正被证否的东西很少</b>——被否掉的几乎都是"从主干长出去的支线"，这说明"交付本身"是稳的，风险集中在"想做得更好"的地方。
       <sup class="s">V4/V5/V6/ONSETW/FULL_ARM_VERDICT.json · run-state-2026-11-17.md · plateau §9 · int4-capacity-assessment §6–§8</sup></div>
   </div>
@@ -318,18 +318,36 @@
         WSOLA 必须"输出跳距固定 = hop、输入按 hop/factor 前进"，写反会 −30% RMS。</p></div>
   </div>
 
-  <div class="cards c2" style="margin-top:14px">
+  <div class="cards" style="grid-template-columns:1fr;margin-top:14px">
     <div class="card"><h3><span class="dot dd"></span>被证否的路：加步数换自然度 <span class="pill close">NOT_WIN</span></h3>
       <p><b>8k 满臂</b>：T4 好到 5.81%、CER 8.61% 都过门，但配对 UTMOS <b>−0.0363</b>（显著）⇒ 判 NOT_WIN。
         第一性解释：v3 的 F0 目标是<b>人工重规划出来的合成轨迹</b>，训练越久越贴合它 ⇒ band 指标上行、自然度下行。
         <b>结论：2000 步是拐点，不再加预算</b>。详见 <a href="#pr0">§③ 加预算</a>。</p></div>
-    <div class="card" id="v7"><h3><span class="dot vi"></span>正在跑：v7 叠加（两条轴能不能同时成立）<span class="badge wait">在飞</span></h3>
-      <p>v7 = v4 语料（F0 修复 + 时长）+ 起音帧加权，2000 步。<b>09:27 在 step 850/2000（≈2.75 s/步）</b>⇒ 预计 <b>≈10:20 训完、
-        判决 ≈10:50–11:00</b>（<b>线性外推，不是结论</b>）。<br>
-        <b>预注册判据（先写）</b>：zh 配对 UTMOS <b>≥+0.011 且 CI 下界 &gt;0</b>；T4 <b>≤7.36%（zh）/ ≤10.25%（cs）</b>；
-        音频侧 T4 劣化 <b>≤2 pp</b>；zh CER <b>≤+0.30 pp</b>。四条全过才算"两条轴可叠加"。<br>
-        <b>为什么值得赌</b>：v4 拿到"半条"（音频侧打平 + UTMOS +0.0226、但曲线侧未过门），v6 证明自然度有解、加权证明声调有解
-        ⇒ 叠加是唯一"两个已知正向同时出现"的组合。<b>判决由 root 回填，本页现在只写在飞</b>。</p></div>
+    <div class="card" id="v7"><h3><span class="dot ok"></span>v7 叠加（v4 语料 + 起音加权 2k）：<b>WIN</b>，但 cs 的声调要按 AMBIGUOUS 记<span class="badge ok">WIN</span></h3>
+      <div class="big" style="font-size:20px">zh 配对 UTMOS <b>+0.0207 [+0.0006, +0.0406]</b>（114 好 / 86 差）</div>
+      <p>形态 = v4 语料（F0 修复 + 时长）+ <span class="mono">--f0-onset-weight 2 --f0-onset-frames 2</span>，2000 步、复用 v1.1 解码器。
+        判决串 = <span class="mono">WIN_BUT_TONE_CONVENTION_AMBIGUOUS</span>：<b>四门全过</b>，但 cs 桶在三口径下符号不一致。</p>
+      <table class="tbl" style="margin:6px 0 0">
+        <thead><tr><th style="width:30%">预注册门（先写）</th><th>实测</th><th style="width:9%">判</th></tr></thead>
+        <tbody>
+          <tr><td><b>R1</b> zh 配对 UTMOS ≥+0.011 且 CI 下界 &gt;0</td><td><b>+0.0207 [+0.0006,+0.0406]</b>（200 句逐句配对）</td><td>✅</td></tr>
+          <tr><td><b>R2</b> 曲线侧 <a class="term-l" href="reference.html#g-t4">T4 率</a> ≤7.36%(zh) / ≤10.25%(cs)</td><td>zh <b>5.94%</b>（v1.1 17.90%）、cs <b>9.78%</b>（15.18%）</td><td>✅</td></tr>
+          <tr><td><b>R3</b> 音频侧 T4 劣化 ≤2 pp</td><td>zh <b>2.28% → 1.12%</b>、cs <b>2.82% → 1.83%</b>；<span class="mono">low_rate</span> zh 0.816 → <b>0.923</b>；起音 p50 1.62 → <b>1.35</b></td><td>✅</td></tr>
+          <tr><td><b>R4</b> zh CER ≤+0.30 pp</td><td><b>+0.291 pp</b>，配对 CI [−0.444,+1.057] <b>含 0</b> ⇒ 点估计过线，但统计上不可分辨</td><td>✅</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:10px"><b>三口径（必须一起报，不许只引 0 帧）</b>：zh 34.83→<b>28.71</b> / 17.90→<b>5.94</b> / 5.39→<b>0.29</b>（三档全降；臂自身摆动 28.4 pp）；
+        cs 26.14→<b>26.94（唯一反向，+0.80 pp）</b> / 15.18→9.78 / 7.84→5.22 ⇒ <b>cs 符号不一致 ⇒ 声调门按 AMBIGUOUS 记</b>，不写"cs 声调变好"。<br>
+        <b>其余桶</b>：cs UTMOS +0.0074 [−0.010,+0.025]、en +0.0115 [−0.0002,+0.023]（CI 触 0）、cs CER +0.21 pp（CI 含 0）、en −0.26 pp。<br>
+        <b>这意味着什么</b>：两条轴（三声锚点加权 + 时长/自然度语料）第一次叠在同一条臂上，<b>自然度与音频侧声调同时变好</b>；
+        但 cs 的曲线侧读数不跨口径稳健 ⇒ 对外只能写"zh 明确变好、cs 音频侧变好但曲线侧口径歧义"。<br>
+        <b>下一步</b>：v7 已导出为候选 C 并过验收（见 <a href="results.html#candidates">结果 · 三个候选</a>）；<b>人耳对 A/B/C 三形态仍无结论</b>。</p>
+      <details class="def" style="margin-top:8px">
+        <summary>留档：第一次自动判决为什么打出 NOT_WIN（harness bug，不是实验失败）</summary>
+        <div class="body"><p>判决脚本把 <span class="mono">audio_tone_check.py</span> 的 <span class="mono">--f0</span> 传成了逗号串，而该参数是 <span class="mono">action="append"</span>（每臂一个 flag）
+          ⇒ <b>音频侧压根没测到</b>。脚本把"<b>没测</b>"当成了"<b>失败</b>"，于是 R3 判不过、整臂结论写成 NOT_WIN；修好后四门全过。
+          这就是门禁原则第 3 条（缺数据必须判 FAIL/UNKNOWN，不能变成"负结论"）的现场版；术语已进 <a href="reference.html#g-notest">参考 · "没测 ≠ 失败"</a>。</p></div>
+      </details></div>
   </div>
 </section>
 
@@ -618,8 +636,23 @@
 <section class="sec reveal" id="log">
   <div class="kicker">附录 · 实验日志</div>
   <h2>按轮次的时间流水（保留原锚点，供追溯）</h2>
+  <p class="hintline" style="margin:8px 0 0"><b>第十九轮已回填 v7</b>（10:43 判决 / 10:47 候选 C 过验收），见下方最上一条。</p>
   <p class="hintline" style="margin:8px 0 0">这里只留<b>时间顺序</b>与"当时怎么判的"：判决细节在上面各问题节，交付数字在 <a href="results.html">结果</a>。
     外部链接指向 <span class="mono">#round13…#round17</span> 的仍然可用（第十八轮把它们降级为附录，id 不变）。</p>
+
+  <details class="def" id="round19">
+    <summary>第十九轮 · 2026-11-17 10:50（v7 判决回填：WIN，但 cs 声调口径歧义）</summary>
+    <div class="body">
+      <p><b>19 轮 · 10:43 v7 判决出数</b>：四门全过（R1 zh 配对 UTMOS +0.0207 [+0.0006,+0.0406]；R2 曲线侧 T4 zh 5.94% / cs 9.78%；
+        R3 音频侧 T4 zh 2.28→1.12%；R4 zh CER +0.291 pp 但 CI 含 0）。→ <a href="#v7">§② v7 卡</a></p>
+      <p><b>19 轮 · 首判 NOT_WIN 是 harness bug</b>：<span class="mono">--f0</span> 传成逗号串而参数是 <span class="mono">action="append"</span>
+        ⇒ 音频侧没测到，脚本把"没测"读成"失败"。修好后四门全过。<b>"没测 ≠ 失败"</b> 进术语表。<b>这条比判决本身更值钱</b>。</p>
+      <p><b>19 轮 · 三口径</b>：zh 全降（−1/0/+1：34.83→28.71 / 17.90→5.94 / 5.39→0.29）；<b>cs 在 −1 帧反向</b>（26.14→26.94）⇒ 声调门 AMBIGUOUS。</p>
+      <p><b>19 轮 · 10:47 v7 导出候选 C 并过验收</b>：<span class="mono">out/candidates/v1.2_v7/paradee_int8.onnx</span> 8,462,409 B，
+        <span class="mono">ACCEPTANCE: PASS</span>，金句中文 CER 6.92%，RTF 1T 35.0× / 2T 51.6×。⚠️ 该目录**还没有 config.json**（A/B 都有）⇒ 发货前必须补。</p>
+      <p><b>19 轮 · 人耳</b>：<span class="mono">out/listen/a1p_onsetw/</span> 及其它包<b>仍无结论</b>，全站不写"已通过"。</p>
+    </div>
+  </details>
 
   <details class="def" id="round17">
     <summary>第十七轮 · 2026-11-17 09:00（cs 关线 / v6 WIN / 推理期不可行 / v7 在飞）</summary>
@@ -630,7 +663,7 @@
         （<b>09:15 归因更正</b>：不是时长，是 F0 时间基。）→ <a href="#q-natural">§②</a></p>
       <p><b>17 轮 · 同轮对照：推理期拉伸不可行</b>：已渲染音频上拉三声 ×1.43 ⇒ −0.369；安慰剂 −0.986、整句一次 −0.284。
         顺带留档两个工程坑（<span class="mono">phase_vocoder</span> 坏、WSOLA 跳距写反 −30% RMS）。→ <a href="#q-natural">§②</a></p>
-      <p><b>17 轮 · 08:46 起 v7 在飞</b>（v4 语料 + onset 加权，2000 步，四条预注册判据）。→ <a href="#v7">§② 在飞卡</a></p>
+      <p><b>17 轮 · 08:46 起 v7 在飞</b>（v4 语料 + onset 加权，2000 步，四条预注册判据）——<b>19 轮已判 WIN</b>。→ <a href="#v7">§② v7 判决卡</a></p>
       <p><b>17 轮 · 账</b>：声调有解（加权）· 自然度有解（v6）· cs 目标侧关线 · 叠加待判；<b>人耳仍无结论</b>。</p>
     </div>
   </details>
@@ -737,7 +770,7 @@
   <div class="pager"><a href="results.html">← 上一页 · <b>结果与门禁</b></a><span class="sp"></span><a href="directions.html">下一页 · <b>方向</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。<br>
-  数据快照 2026-11-17 09:30（第十八轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 10:50（第十九轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html" class="on">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 09:30（第十八轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 10:50（第十九轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -24,7 +24,7 @@
       <p class="own">这一页是<b>数字的唯一归属</b>：门禁阈值、四臂表、尺子盲区、上界换算都在这里；
         「哪条线赢了」看 <a href="directions.html#lanes">方向 · 判决泳道</a>，「怎么证明的」看 <a href="experiments.html">实验与判决</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。</p>
     </div>
-    <div class="toc"><span class="lab">本页</span><a href="#ship">交付物快照 + 体积/参数怎么分（三版都冻结）</a><a href="#v11">v1.1 的客观面与 R1–R5</a>
+    <div class="toc"><span class="lab">本页</span><a href="#ship">交付物快照 + 体积/参数怎么分 + <b>三个候选</b></a><a href="#v11">v1.1 的客观面与 R1–R5</a>
       <a href="#v111">v1.1.1：权重不变、只换读音</a><a href="#gates">门禁：五道阶段门 + 四道优化门</a><a href="#eval">五把尺子、三口径、四臂表</a><a href="#ceiling">已知上界：学生已经贴住教师</a></div>
   </div>
 
@@ -98,6 +98,31 @@
       ③ 余量只有 <b>≈0.54 MB</b>（目标档）/<b>≈1.5 MB</b>（硬门）⇒ 容量不是这个项目的约束。
       <sup class="s">pipeline-anatomy §1 · ROADMAP §7.1/§8 · v12-candidate.md §5 · baseline/v1.1_manifest.json</sup></div>
   </div>
+
+  <div class="fig" id="candidates">
+    <div class="ttl">三个候选形态（都未进 <span class="mono">models/</span>；一个都不删）</div>
+    <table class="tbl" style="margin:4px 0 0">
+      <thead><tr><th style="width:15%">形态</th><th style="width:27%">做法</th><th>关键读数（n=200 配对 / 曲线侧 T4）</th><th style="width:16%">产物与验收</th></tr></thead>
+      <tbody>
+        <tr><td><b>A 普通 2k</b><br><span class="tag grey">备选</span></td><td>v3 语料 + 2000 步文本端，复用 v1.1 解码器</td>
+          <td>zh T4 <b>7.36%</b>、配对 UTMOS −0.0142（CI 含 0）、金句中文 CER 6.83%</td>
+          <td class="n"><span class="mono">out/candidates/v1.2/</span><br>8,462,409 B · 验收 PASS</td></tr>
+        <tr><td><b>B 加权 2k</b><br><span class="tag run">实测更强</span></td><td>A + 每音节前 25 ms 的 F0 帧加权</td>
+          <td>zh T4 <b>5.79%</b>、音频侧 0.97%、配对 UTMOS −0.0150（CI 含 0）、金句 CER <b>6.32%</b>；<br>⚠️ 自己的主判据 <span class="mono">low_rate</span> +0.038 &lt; 0.08 ⇒ "实测更强"不是"机理被证实"</td>
+          <td class="n"><span class="mono">out/candidates/v1.2_onsetw/</span><br>8,462,409 B · 验收 PASS</td></tr>
+        <tr style="background:#f3f7f2"><td><b>C = v7 叠加</b><br><span class="tag ok">WIN · 指标最好</span></td><td>v4 语料（F0 修复 + 时长）+ 起音帧加权</td>
+          <td>zh 配对 UTMOS <b>+0.0207 [+0.0006,+0.0406]</b>、曲线侧 T4 <b>5.94%</b>、音频侧 T4 <b>1.12%</b>、<span class="mono">low_rate</span> <b>0.923</b>、金句 CER 6.92%；<br>
+            ⚠️ cs 声调三口径符号不一致 ⇒ AMBIGUOUS（−1 帧反向 +0.80 pp）</td>
+          <td class="n"><span class="mono">out/candidates/v1.2_v7/</span><br>8,462,409 B · <span class="mono">ACCEPTANCE: PASS</span><br>RTF 1T <b>35.0×</b> / 2T <b>51.6×</b></td></tr>
+      </tbody>
+    </table>
+    <div class="figcap"><b>这张表说人话</b>：三个形态的<b>体积、RTF 完全一样</b>（都是 8.46 MB，都复用 v1.1 解码器），差别只在"文本端怎么训"。
+      <b>A 是保险</b>（耳朵听不出时回退它）、<b>B 是第一个把三声修好的候选</b>（但自己的主判据没过）、<b>C 是两条轴叠起来的最强形态</b>。
+      顺序仍是：<b>重建 A/B/C 判别包 → 人耳 → 才冻结 v1.2 基准</b>（不覆盖 v1.1）。<br>
+      ⚠️ <b>C 的目录里还缺 <span class="mono">config.json</span></b>（A/B 都有 2,502 B 那份）⇒ 发货前必须补，验收脚本不检查这一项。
+      <sup class="s">.tmp/bench/night/V7_VERDICT.json · ONSETW_VERDICT.json · paired_2k.json · .tmp/logs/verify_artifact.log（380 行）</sup></div>
+  </div>
+
   <div class="cards c3">
     <div class="card"><h3><span class="dot ok"></span>基准冻结：v1.0 与 v1.1 各自独立</h3>
       <p>禁止原地覆盖；新候选必须在<b>同一批 600 句</b>上对比；换基准要新建版本（<span class="mono">freeze_baseline.py</span> 逐文件 sha256）。
@@ -470,16 +495,19 @@
         <tr><td><b>自然度</b></td><td><b>v6 纯时长</b>（<span class="mono">data/teacher</span> 原样 + zh 三声时长 ×1.43，无 F0 重规划）</td>
           <td>zh 配对 UTMOS <b>+0.0517 [+0.0336, +0.0699]</b>（<b>≈ 地板 4.7 倍</b>）、cs <b>+0.0226</b>（cs 语料逐字节未变 ⇒ 共享时长头外溢）、en +0.001；
             CER +0.12/+0.02/+0.30 pp <b>全含 0</b>；<b>T4 中性</b>（不动 F0）</td><td>语料重建（分钟级）+ 2000 步（≈50 min）；体积/RTF/参数<b>都不变</b></td></tr>
-        <tr><td><b>叠加</b></td><td>v7（v4 语料 = F0 修复 + 时长，再叠 onset 加权）</td>
-          <td>在飞：08:46 起跑 → ≈<b>10:25 判决</b>（判 zh UTMOS ≥+0.011 且 CI_lo&gt;0、T4 ≤7.36%/≤10.25%、音频侧劣化 ≤2 pp、zh CER ≤+0.30 pp）</td><td>—</td></tr>
+        <tr><td><b>叠加</b><span class="badge ok">WIN</span></td><td>v7（v4 语料 = F0 修复 + 时长，再叠 onset 帧加权）</td>
+          <td>zh 配对 UTMOS <b>+0.0207 [+0.0006,+0.0406]</b>（114 好/86 差）、曲线侧 T4 <b>17.90% → 5.94%</b>、音频侧 T4 <b>2.28% → 1.12%</b>；<br>
+            cs UTMOS +0.0074（CI 含 0）、cs 曲线侧 T4 15.18% → 9.78%；zh CER +0.291 pp（CI 含 0）⇒ <b>四门全过</b>。<br>
+            ⚠️ 三口径里 <b>cs 在 −1 帧反向</b>（26.14→26.94）⇒ 声调门记 <b>AMBIGUOUS</b></td><td>语料 + 2000 步；体积/RTF/参数不变</td></tr>
         <tr><td>（对照·关线）</td><td>v5（cs 按自己的自然 p90 252.5¢ 重夹）</td>
           <td>cs 曲线 T4 <b>0.0925→0.1022</b>、<span class="mono">low_rate</span> →<b>0.4939</b>、cs 配对 UTMOS <b>−0.0232</b>；TEI 仍不显著 ⇒ <b>NOT_WIN</b></td><td>关线：clamp 不约束渲染</td></tr>
       </tbody>
     </table>
     <div class="figcap">读法：<b>同一批句子、同一个解码器</b>，只换语料目标/损失权重。声调轴换来 T4 −12.1 pp 而自然度基本不赔（UTMOS CI 含 0）；
-      自然度轴换来 UTMOS +0.0517 而声调中性（两边各取所需 ⇒ 才有 v7 的叠加实验）。
-      <b>v1.1 自身的 zh UTMOS 是 −0.132</b>，v6 的 +0.052 ≈ 把那笔补回 <b>40%</b>。<b>人耳对 v6/v7 还没有结论</b>（不写"已通过"）。
-      <sup class="s">a1p-probe-2k.md §13/§15–§17 · V6_VERDICT.json · V5_VERDICT.json · .tmp/logs/v7_probe.sh</sup></div>
+      自然度轴换来 UTMOS +0.0517 而声调中性 ⇒ <b>两条轴叠起来（v7）拿到 UTMOS +0.0207 且音频侧 T4 减半</b>：这是本项目的最终形态候选。
+      <b>v1.1 自身的 zh UTMOS 是 −0.132</b>，v6 的 +0.052 ≈ 把那笔补回 <b>40%</b>。<br>
+      ⚠️ 两条不能说成"全赢"：<b>cs 的曲线侧声调不跨口径稳健</b>（v7 在 −1 帧反向 +0.80 pp）；<b>人耳对 A/B/C 三形态仍无结论</b>。
+      <sup class="s">a1p-probe-2k.md §13/§15–§17 · V6_VERDICT.json · V5_VERDICT.json · V7_VERDICT.json · tonerep_v7_pair.json</sup></div>
   </div>
 </section><section class="sec reveal" id="ceiling">
   <div class="kicker">上界</div>
@@ -503,7 +531,7 @@
   <div class="pager"><a href="dashboard.html">← 上一页 · <b>训练看板</b></a><span class="sp"></span><a href="experiments.html">下一页 · <b>实验与判决</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 09:30（第十八轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 10:50（第十九轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

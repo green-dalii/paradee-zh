@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html" class="on">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 09:30（第十八轮同步）</span>
+  <span class="snap">数据快照 2026-11-17 10:50（第十九轮同步）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -20,7 +20,7 @@
     <div class="leadconc" style="margin-top:16px"><span class="lab">结论先行 · 这一页只放决策</span>
       <p>五条线里有<b>两条拿到了真收益</b>：声调（三声判错率 17.90% → <b>5.79%</b>，音频侧 2.28% → 0.97%）与自然度（v6 配对 UTMOS <b>+0.0517</b>）。
         其余<b>八条全部关线</b>（量化 / 加预算 / 加容量 / cs 目标侧 / 谐波 / F0 后处理 / 静音整形 / 读数旧判据）。
-        <b>在飞一件事：v7 叠加</b>（两条轴能不能同时成立）。<b>未决三件事</b>：耳朵、cs 的 CER 取舍、v7 判决。</p>
+        <b>v7 叠加判了 WIN</b>（zh 配对 UTMOS +0.0207、音频侧 T4 2.28%→1.12%，四门全过）⇒ <b>本轮已无在飞训练</b>。<b>未决两件事</b>：人耳（A/B/C 三形态）、cs 在 −1 帧口径下反向的取法。</p>
       <p class="own">数字的唯一归属是 <a href="results.html">结果与门禁</a>，证据与判据是 <a href="experiments.html">实验与判决</a>；这一页只回答"哪条线什么状态、下一步押什么"。</p>
     </div>
     <div class="toc"><span class="lab">本页</span><a href="#lanes">判决泳道：14 条研究线一眼看完</a><a href="#nextsteps">现在在哪（三句话）</a>
@@ -53,10 +53,10 @@
       <div><span class="st win">已发版</span></div>
       <div>表面读音准确率 <b>76.89% → 95.15%</b>，权重逐字节不变（v1.1.1）· <a href="experiments.html#q-side">§⑥</a></div></div>
 
-    <div class="row"><div>叠加实验 v7<div class="bar" style="background:#6e4e63;opacity:.85"></div></div>
-      <div>v4 语料（F0 修复 + 时长）+ 起音帧加权，2000 步</div>
-      <div><span class="st live">在飞</span></div>
-      <div>09:27 在 step <b>850/2000</b>（≈2.75 s/步）⇒ 预计 ≈10:20 训完、判决 ≈10:50–11:00；四条判据已预注册 · <a href="experiments.html#v7">§② 在飞卡</a></div></div>
+    <div class="row"><div>叠加实验 v7<div class="bar" style="background:#4a6b52;opacity:.85"></div></div>
+      <div>v4 语料（F0 修复 + 时长）+ 起音帧加权，2000 步；<b>两条轴第一次同台</b></div>
+      <div><span class="st win">WIN</span></div>
+      <div>zh 配对 UTMOS <b>+0.0207 [+0.0006,+0.0406]</b>、音频侧 T4 <b>2.28%→1.12%</b>、曲线侧 zh 17.90→5.94%；R1–R4 四门全过。⚠️ <b>cs 在 −1 帧口径反向</b>（26.14→26.94）⇒ 声调按 AMBIGUOUS 记。已导出候选 C 并过验收；<b>A/B 两臂仍在册</b>，人耳未判 · <a href="experiments.html#v7">实验 §② v7 判决卡</a></div></div>
 
     <div class="row"><div>难例定向 A-θ<div class="bar" style="background:#cfc8b8"></div></div>
       <div>只对"被判成高位下行"的三声起音帧加权（+ 随机 placebo 对照）</div>
@@ -118,7 +118,7 @@
       已发布的是 <b>v1.1.1</b>；v1.2 的两个候选（A 普通 2k / B 加权 2k）都过验收 6/6，<b>都还没进 <span class="mono">models/</span></b>。数字见 <a href="results.html#ship">结果 · 交付物</a>。</td></tr>
     <tr><td>这一轮关掉了</td><td><b>加预算</b>（8k 配对 UTMOS −0.0363）、<b>cs 目标侧</b>（每个 cs 读数都反向）、<b>推理期改音频</b>（−0.369）。
       加上更早的量化 / 容量 / 谐波 / F0 后处理 / 静音整形，共 <b>七行关线</b>（泳道图红行；「谐波 / F0 后处理 / 静音整形」三条合占一行，故按条目数是 8 条）。</td></tr>
-    <tr><td>还剩什么</td><td><b>在飞</b>：v7 叠加（判决 ≈10:50–11:00 由 root 回填）。<b>未跑</b>：A-θ 定向加权（34 min 可判死）、B1 边界时长语料（K0 建完即判）、S1b 谱步（1.85 h）。
+    <tr><td>还剩什么</td><td><b>在飞</b>：<b>无</b>（v7 已判 WIN、已导出候选 C；B1 的 K1 臂尚未启动）。<b>未跑</b>：A-θ 定向加权（34 min 可判死）、B1 边界时长语料（K0 建完即判）、S1b 谱步（1.85 h）。
       <b>等用户</b>：① 耳朵听 <span class="mono">out/listen/a1p_onsetw/</span>（8 句，≥6/8 判 B 更好 ⇒ 可发 v1.2；≤3/8 ⇒ 退回候选 A）；
       ② cs CER +0.49 pp 的取舍（8.09% vs 7.60%，均值差口径；配对 CI [−0.16,+1.14] 含 0），统计上不成立。<b>人耳仍无结论，全站不写"已通过"。</b></td></tr>
   </table>
@@ -207,7 +207,7 @@
       <thead><tr><th style="width:22%">候选</th><th style="width:34%">量级（学生 − 教师）</th><th style="width:20%">可听性</th><th>裁决</th></tr></thead>
       <tbody>
         <tr><td><b>① 三声时长</b></td><td>语料侧误实现三声差 <b>−3.81 → −0.51 帧</b>；判别层 T4 0.2034→0.1698（<b>−16.5% 相对</b>）</td>
-          <td>句级 <b>44.7% → 44%</b>（≤4 pp）</td><td>只在<b>时长不敏感</b>尺子通过时收（v4 在飞）</td></tr>
+          <td>句级 <b>44.7% → 44%</b>（≤4 pp）</td><td>只在<b>时长不敏感</b>尺子通过时收（v4 已判 <b>NOT_WIN</b>：曲线侧未过门、音频侧打平）</td></tr>
         <tr><td><b>② cs 左边界台阶</b><br><span class="mono">← 下一个</span></td><td>渲染端 cs 台阶 <b>255.5 → 411.3¢（+61%）</b>；zh 只 +4%</td>
           <td>尾部 <b>156¢ = 1.56 半音 &gt; θ*</b></td><td><b>已判 NOT_WIN ⇒ 关线</b>（clamp 不约束渲染）</td></tr>
         <tr><td>③ 句末韵律</td><td>末音节起音 <b>+0.22 level ≈ 0.54 半音</b>、降幅 −25¢、时长 −0.5 帧</td><td>不可听</td><td>不做</td></tr>
@@ -257,13 +257,12 @@
         <b>读数与更正细节归 <a href="experiments.html#q-natural">实验 · §② 自然度</a></b>；"v6 增益到底来自什么"记为<b>未决</b>。</p>
     </div>
     <div class="card">
-      <h3><span class="dot vi"></span>两个候选先都留着，<b>等 v7 + 耳朵</b></h3>
-      <p><b>现在有三个可交付形态在册</b>：A = 普通 2k、B = 2k + onset 加权（都 8,462,409 B / PASS 6/6），以及<b>可能被 v7 取代的最终形态</b>
-         ⇒ <b>v7 判决前一个都不删</b>。顺序：<b>v7（≈10:25）→ 用最终候选重建试听包与交付单 → 人耳 → 才冻结基准</b>（不覆盖 v1.1）。<br>
-         <b>v7 的赌注</b>：v4 当年拿到"半条"（音频侧打平、UTMOS +0.0226），v6 证明时长是自然度来源、加权证明锚点是声调来源 ⇒ 叠加是唯一"两个已知正向同时出现"的组合。
-         判据：zh UTMOS ≥+0.011 且 CI_lo&gt;0、T4 ≤7.36%/≤10.25%、音频侧 T4 劣化 ≤2 pp、zh CER ≤+0.30 pp。<br>
-         ⚠️ <b>人耳这一门没有结论</b>——不要写成"已通过"。
-         <sup class="s">.tmp/bench/night/v7_probe.sh 文件头 · out/listen/a1p_onsetw/PACK.md</sup></p>
+      <h3><span class="dot vi"></span>三个形态都在册，<b>一个都不删，等耳朵</b></h3>
+      <p><b>A 普通 2k</b>（备选，不删）、<b>B 2k + onset 加权</b>（实测更强，但自己的 <span class="mono">low_rate</span> 门没过）、
+         <b>C = v7 叠加</b>（<b>全套指标最好</b>：zh UTMOS +0.0207、音频侧 T4 1.12%、曲线侧 T4 5.94%；已过验收）⇒ 三者都是 8,462,409 B、都未进 <span class="mono">models/</span>。<br>
+         顺序：<b>用最终候选重建 A/B/C 判别包 → 人耳 → 才冻结基准</b>（<span class="mono">freeze_baseline --version v1.2</span>，不覆盖 v1.1）。<br>
+         ⚠️ 两条限定：① <b>人耳没有结论</b>，不写"已通过"；② <b>cs 的声调不能写成"变好"</b>——v7 在 −1 帧口径下反向 +0.80 pp，按 AMBIGUOUS 记。
+         <sup class="s">V7_VERDICT.json · ONSETW_VERDICT.json · paired_2k.json</sup></p>
     </div>
   </div>
 </section>
@@ -383,7 +382,7 @@
   <div class="pager"><a href="experiments.html">← 上一页 · <b>实验与判决</b></a><span class="sp"></span><a href="reference.html">下一页 · <b>参考</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 09:30（第十八轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 10:50（第十九轮同步） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
