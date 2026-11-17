@@ -25,7 +25,11 @@ cd "$(dirname "$0")/.."
 export HF_HUB_OFFLINE=1
 PY=vendor/paradee/training/.venv/bin/python
 AI=~/miniconda3/envs/ai/bin/python
-ONNX=${ONNX:-models/paradee_zh_en/paradee_int8.onnx}
+# Default MUST point at the current deliverable. This line used to default to models/paradee_zh_en/
+# (v1.0), so running release acceptance with no arguments silently verified the OLD model and printed
+# 6/6 PASS -- the "defaults are contracts" defect of AGENTS 6.2, found 2026-11-17 by the product-lever
+# scout. Bump this line in the same commit that freezes a new baseline; never leave it on an old version.
+ONNX=${ONNX:-models/paradee_zh_en_v1.2/paradee_int8.onnx}
 CFG=${CFG:-data/config_zh.json}
 L=.tmp/logs
 OUT=${OUT:-out/accept}
@@ -34,8 +38,9 @@ FAILS=0
 say() { echo "[$(date '+%F %T')] $*" | tee -a "$L/verify_artifact.log"; }
 chk() { if [ "$1" -eq 0 ]; then say "  PASS  $2"; else say "  FAIL  $2"; FAILS=$((FAILS + 1)); fi; }
 
-[ -f "$ONNX" ] || { say "ABORT: no artifact at $ONNX"; exit 1; }
+[ -f "$ONNX" ] || { say "ABORT: no artifact at $ONNX (default points at the current deliverable; pass ONNX= for anything else)"; exit 1; }
 say "verifying $ONNX"
+say "  sha256 $(shasum -a 256 "$ONNX" | cut -c1-16) ... ($(stat -f%z "$ONNX" 2>/dev/null || stat -c%s "$ONNX") B) -- compare with baseline/*_manifest.json"
 
 # 1) size gate --------------------------------------------------------------------------------------
 SZ=$($PY -c "import os;print(f'{os.path.getsize(\"$ONNX\")/1e6:.2f}')")
