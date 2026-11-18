@@ -343,3 +343,30 @@ details.def .body p{margin:6px 0;font-size:13.5px}
 .kv{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
 .kv td{padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);vertical-align:top}
 .kv td:first-child{color:var(--ink3);white-space:nowrap;width:120px}
+
+/* ================= R22：左侧「本页目录」（由 site.js 注入，无框架、无外部资源） =================
+   行为写死在这里，别在 JS 里改布局：
+   - 宽屏（≥1201px）：固定一列 180px（顶栏 58px 以下），正文整体右移 180px 避免被遮挡；
+     右移只在 body.has-sidebar 时生效 —— 由 site.js 在**真的注入成功**之后才加这个 class，
+     所以脚本失败/被禁时正文不会被挤到右边（渐进增强）。
+   - 窄屏（≤1200px）：整列 display:none —— 不折叠、不做按钮，因为每页顶部原有的 .toc 横向
+     chips 仍然在，窄屏不会丢掉页内跳转能力（这是刻意的取舍：少一个折叠态，就少一个坏掉的可能）；
+   - 演示模式（body.present）与打印：都不显示侧栏，也不保留左侧留白。 */
+.sidebar{display:none}
+@media (min-width:1201px){
+  body.has-sidebar{padding-left:180px}
+  .sidebar{display:block;position:fixed;left:0;top:58px;bottom:0;width:180px;z-index:45;
+    padding:16px 10px 20px 14px;border-right:1px solid var(--rule);
+    background:rgba(247,245,239,.94);backdrop-filter:blur(8px);overflow-y:auto}
+}
+.sidebar .sb-hd{font-size:10.5px;letter-spacing:.16em;color:var(--ink4);text-transform:uppercase;font-weight:700;margin:0 0 8px 4px}
+.sidebar nav a{display:block;font-size:12.5px;line-height:1.35;color:var(--ink2);padding:5px 8px;margin:1px 0;
+  border-left:2px solid transparent;border-radius:0 5px 5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar nav a:hover{color:var(--blue);background:var(--wash)}
+.sidebar nav a.on{color:var(--blue);background:var(--wash);border-left-color:var(--blue);font-weight:650}
+.sidebar .sb-ft{font-size:10.5px;color:var(--ink4);margin:10px 0 0 6px;line-height:1.5}
+body.present .sidebar{display:none!important}
+@media print{
+  .sidebar{display:none!important}
+  body.has-sidebar{padding-left:0!important}
+}

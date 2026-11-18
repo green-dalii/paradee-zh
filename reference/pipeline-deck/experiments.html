@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html" class="on">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 17:30（第二十一轮 d）</span>
+  <span class="snap">数据快照 2026-11-17 21:00（第二十二轮）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -239,22 +239,25 @@
   </div>
 
   <div class="cards c2" style="margin-top:14px">
-    <div class="card"><h3><span class="dot cy"></span><span class="h3t">重训方差：已测到的两半</span></h3>
+    <div class="card"><h3><span class="dot cy"></span><span class="h3t">重训方差：已测到的四件（含两次空臂）</span></h3>
       <table class="tbl" style="margin:4px 0 0">
         <thead><tr><th style="width:38%">做了什么</th><th>结果</th></tr></thead>
         <tbody>
           <tr><td>未加种子 ×2（CPU 20 步，同起点）</td><td>两次权重 sha 不同、<b>逐位相同 = False</b>；max|Δw| <b>5.7e-5</b> ⇒ 训练侧非确定</td></tr>
           <tr><td>加种子（0）×2（同一包装器）</td><td>两次 sha <b>逐位相同</b>、max|Δw| <b>0.0</b> ⇒ 管线没有隐藏非确定性，缺的只是种子</td></tr>
           <tr><td>同一份权重评测两遍</td><td>600 句逐句自然度<b>全等</b>、配对差 <b>0.0000</b> ⇒ <b>评测侧噪声 = 0</b>，所有疑问都在训练侧</td></tr>
+          <tr><td><b>空臂 rep1 / rep2</b>（同配方 2000 步、语料不动；18:10 / 19:43 训完，20:02 评测完，链 <span class="mono">DONE</span>）</td><td><b><span class="mono">d</span> = 0.0003</b>（zh 两跑配对差，区间 [−0.0167, +0.0160]、102 好 / 98 差）⇒ <b>预注册 K2</b>（种子抖动 &lt; 半格：跨语料 ≥+0.03 才是真实平移，+0.02 级仍"未分辨"）。<br>但<b>两跑相对 v1.1 都是 +0.011…+0.012</b>（rep1 +0.0117、rep2 ≈+0.0114）⇒ 那个 +0.012 <b>不是随机抖动，是同形状再训 2000 步的系统性上移</b>；增值门第一条被它填满，不是被种子噪声填满。<br>声调侧：预注册 <span class="mono">t_noise</span> = 对基线偏差 <b>0.64 pp</b>（17.26 % / 18.47 % vs 基线 17.90 %，≤2 pp ⇒ v1.2 稳健），但<b>两跑直接差 1.21 pp</b>（0.1726 vs 0.1847）= 声调侧种子分辨率 ⇒ <b>1 pp 级声调差不可信</b>；音频侧同口径仍未测
+            </td></tr>
         </tbody>
       </table>
       <p class="s">量级对照：不同臂之间权重相对位移 ≈2.3–5.7%；20 步的种子分叉是 1.0e-4（小两个量级）。按 √t 外推到 2000 步 ≈1e-3，
-        但"自然度对这种量级的权重差是否敏感"<b>没有任何读数</b> ⇒ 不许外推成结论。预注册判据与代价（2 个 run ≈3.7 h）见文件。</p></div>
+        但"自然度对这种量级的权重差是否敏感"<b>没有任何读数</b> ⇒ 不许外推成结论。预注册判据与代价（2 个 run ≈3.7 h）见文件。<br><b>空臂落盘后的结论（§10）</b>：种子抖动 <b>0.0003</b> ⇒「再训一次」的随机性比预想小一个数量级；但两个 run <b>方向一致地 +0.012</b> 说明同形状再训本身会整体上移 ⇒ <b>UTMOS 不给臂排序的理由从"抖动"换成"系统性偏移"，结论不变</b>；v1.2 的 −0.0150 与空臂同形状比较约 −0.027，仍在劣化门 δ=0.030 内、只进记录不进判决。</p></div>
     <div class="card"><h3><span class="dot vi"></span><span class="h3t">这条纪律怎么落地的（本轮）</span></h3>
       <p>① <b>不再按自然度排序</b>：v1.2 的立项理由被写成"三声读法正确率"，而不是"更好听"（"更好听"需要一个耳朵上更高的门槛，见 <a href="#q-tone">§① 人耳卡</a>）。<br>
         ② <b>臂间差 &lt;0.03 一律写"未分辨"</b>：含 v1.2 自己的 −0.0150（劣化门内、CI 含 0）、v4/v7 的 +0.02 级差、以及此前所有"再叠一条轴"的结论。<br>
-        ③ <b>下一枪改成"空臂"</b>：同配方 2000 步、语料不动（<span class="mono">data/teacher</span> 原样）的对照臂——它给出"单纯重训一次"的散布，
-        没有它，任何 +0.02~+0.06 都分不清是语料还是重训彩票。<sup class="s">retrain-variance.md §5–§6</sup></p></div>
+        ③ <b>"空臂"已跑完两跑</b>：同配方 2000 步、语料不动（<span class="mono">data/teacher</span> 原样）的对照臂，rep1 18:10 / rep2 19:43 训完、20:02 评测完，
+        给出 <b><span class="mono">d</span> = 0.0003（K2）</b> 与两条下限（声调：对基线 0.64 pp、两跑之间 1.21 pp；自然度：两跑各 +0.012 的系统性上移）——没有它，任何 +0.02~+0.06 都分不清是语料还是重训彩票；
+        跨语料 ≥+0.03 的 UTMOS 差才是真实平移。<sup class="s">retrain-variance.md §5–§6/§9/§9.1/§10 · eval-power-protocol.md §8.3</sup></p></div>
   </div>
 
   <details class="def">
@@ -579,7 +582,8 @@
     <div class="card"><h3><span class="dot dd"></span><span class="h3t">下一步该做什么（不是"再加剂量"）</span></h3>
       <p><b>不要</b>按 ×1.4 继续加码（没有剂量梯度，加了也读不出因果）。
         真正缺的对照是<b>"同配方 2000 步、语料完全不动"的空臂</b>：它给出"单纯重训一次"的散布，
-        没有它，任何 +0.02~+0.06 都分不清是语料还是重训彩票（设计、判据与代价见 <a href="#method">记账法 ⑤</a> 与 <span class="mono">retrain-variance.md §5</span>）。</p></div>
+        没有它，任何 +0.02~+0.06 都分不清是语料还是重训彩票。<b>这条对照已经跑完两跑</b>（<span class="mono">d</span> = 0.0003 ⇒ K2；声调对基线 0.64 pp、两跑之间 1.21 pp）
+        ⇒ 本页所有 <b>1 pp 级的声调差</b>按"可能分辨不出"读；跨语料 <b>≥+0.03</b> 的 UTMOS 差才是真实平移（设计、判据与代价见 <a href="#method">记账法 ⑤</a> 与 <span class="mono">retrain-variance.md §5–§10</span>）。</p></div>
   </div>
 </section>
 
@@ -1038,7 +1042,7 @@
   <div class="pager"><a href="results.html">← 上一页 · <b>结果与门禁</b></a><span class="sp"></span><a href="directions.html">下一页 · <b>方向</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。<br>
-  数据快照 2026-11-17 17:30（第二十一轮 d） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 21:00（第二十二轮） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

@@ -4,7 +4,7 @@
 直接 `open reference/pipeline-deck/index.html` 就能读。
 
 > 这是**给接手的人看的地图**，不是第二个站点：每页只写"它管什么、看图去哪、改动碰哪里"。
-> 内容快照与口径以页面页脚为准（当前 **2026-11-17 17:30 · 第二十一轮 d**）；数字出处见 `reference.html#sources`。
+> 内容快照与口径以页面页脚为准（当前 **2026-11-17 18:55 · 第二十二轮**）；数字出处见 `reference.html#sources`。
 
 ---
 
@@ -21,8 +21,8 @@ reference/pipeline-deck/
 ├── directions.html    # 决策：判决泳道 / 现状 / 未决 / 机会地图
 ├── reference.html     # 术语表（26 词）+ 数字出处 + 站点维护
 ├── assets/
-│   ├── site.css       # 全部样式（浅色纸感，单主色墨蓝）
-│   ├── site.js        # 顶栏/进度条/reveal/看板绘图/折叠锚点展开
+│   ├── site.css       # 全部样式（浅色纸感，单主色墨蓝；含左侧「本页目录」布局）
+│   ├── site.js        # 左侧本页目录（R22，自包含）/顶栏/进度条/reveal/看板绘图/折叠锚点展开
 │   ├── data.js        # 看板数据（window.DECK_DATA，"生成物"，见 §4）
 │   ├── fig_forest.svg # F1 森林图的独立副本（生成物，页面里用的是同源 inline 版）
 │   └── fig_shift.svg  # F6 全局平移图的独立副本（生成物，同上）
@@ -46,10 +46,10 @@ reference/pipeline-deck/
 | 页 | 唯一职责 | 不该出现在这里的 |
 |---|---|---|
 | `index.html` | 一屏导航 + **在飞/未决**（≤6 行结论，各带链接） | 全量读数、判决细节 |
-| `dashboard.html` | **过程**：六张联动小图 + 指标字典（交互） | 结论、门禁判定 |
+| `dashboard.html` | **过程**：六张联动小图 + 指标字典 + 四条曲线怎么读（交互） | 结论、门禁判定 |
 | `background.html` | **为什么**：两个模型 / 原论文 / 我们改了什么 | 方法细节、交付数字 |
 | `pipeline.html` | **怎么做**：两半解耦、帧阶梯、语料、训练链（含 4 张方法图） | 判决、质量数字 |
-| `results.html` | **数字**：三版交付物、体积/参数构成、五道阶段门 + 四道优化门、五把尺子、三口径、四臂表、上界 | 决策、时间流水 |
+| `results.html` | **数字**：四版交付物、体积/参数构成、五道阶段门 + 四道优化门、五把尺子、**三口径图（含 v1.2 两行）**、四臂表、上界 | 决策、时间流水 |
 | `experiments.html` | **怎么证明的**：结论先行（森林图）→ 路径图 → **记账法（含 ④ 全局平移 / ⑤ 重训方差 两条"怎么判断"的证据）** → 按**问题**分节的判决 → 负结果总表 → **附录：轮次时间流水** | 交付数字全表（给链接） |
 | `directions.html` | **决策**：14 条研究线的判决泳道、现在在哪、未决项、stage-1 重渲染、WebGPU、机会地图 | 实验设计细节 |
 | `reference.html` | **对照**：术语表（人话→技术名→精确口径）、数字出处索引、维护约定 | 叙事与结论 |
@@ -68,7 +68,7 @@ reference/pipeline-deck/
 | F1 | **森林图**：6 臂 × zh/cs 的配对 Δ UTMOS + 95% CI + 零线 + 地板带 | `experiments.html#forest` | **生成物**：`tools/build_figures.py` | `night/{V6,V5,ONSETW,FULL_ARM}_VERDICT.json`、`v2/tonerep_v4_pair.json`、`night/paired_2k.json`、`a1p-probe-2k.md §13.1`（8k CI） |
 | F2 | **预算构成**：参数 4.232M + 3.653M、fp32→int8、9/10 MB 门 | `results.html#budget` | 手写 inline SVG | `pipeline-anatomy §1`、`ROADMAP §7.1/§8`、`v12-candidate.md §5` |
 | F3 | **判决泳道**：14 条研究线 → 有收益/在飞/未跑/关线 | `directions.html#lanes` | 手写 HTML 网格（`.swim`） | `run-state-2026-11-17.md §1` + 各线证据文件 |
-| F4 | **三口径区间图**：T4 率在 span −1/0/+1 帧下的区间条 | `results.html#caliber3` | 手写 inline SVG | `v2/judge_sensitivity.json`、`night/full_sensitivity.json` |
+| F4 | **三口径区间图**：T4 率在 span −1/0/+1 帧下的区间条（**8 行：zh / cs 各自「v1.1 → v1.2 → 候选 A → 满臂 8k」**，v1.2 两行为绿） | `results.html#caliber3` | 手写 inline SVG，坐标由反解的线性映射 `x = 180 + 18.5 × rate` 算出（18 个旧点复算偏差 ≤0.07 px） | `v2/judge_sensitivity.json`、`night/full_sensitivity.json`、**`night/onsetw_sensitivity.json`（v1.2 两行）**、`v12-release.md §3` |
 | F5 | **实验路径图**（git graph 式）：主干交付线 + 9 条支线的分叉/证否/推进 | `experiments.html#path` | 手写 inline SVG（坐标手工排） | 各问题节读数（V4/V5/V6/ONSETW/FULL_ARM/plateau §9/int4-capacity §6–§8） |
 | F6 | **全局平移图**（第二十一轮新增）：6 个 2000 步臂的"最差 25% / 最好 25%"逐句 ΔUTMOS + 秩相关 | `experiments.html#shift` | **生成物**：`tools/build_figures.py` | `reference/research/utmos-is-a-global-shift.md` 的结论表（六臂 × 200 句 zh） |
 | F7 | **改动量 ÷ 耳朵门槛**（第二十一轮 d 新增）：4 类剩余杠杆的"声学剂量相当于几倍可听阈值"条形图（1× = 刚好听得出） | `experiments.html#audibility` | **生成物**：`tools/build_figures.py` | `reference/research/audibility-thresholds.md` §1/§2/§4 |
@@ -110,6 +110,10 @@ python3 reference/pipeline-deck/tools/build_data.py
 ## 5. 刷新流程
 
 **A. 有新的判决/回填在飞（最常见）**
+> 左侧「本页目录」是 `site.js` 自动收集 `section.sec` 里的 `h2` 生成的：**加/删/改小节标题都不用动它**，
+> 但每页要保证 **≥3 个 `h2`**（`dashboard.html` 因此在第二十二轮把「指标字典」拆成了独立小节）；
+> 验收脚本：`python3 .tmp/bench/deck/check_sidebar.py`（8 页 × 引入 css/js × h2 数 × 生成器契约）。
+
 1. 数字只从证据文件抄（见 §6 第一条），改对应页：`experiments.html`（怎么证明）、`directions.html`（泳道/未决）、`results.html`（若有交付数字）、`index.html`（在飞/未决三行）；
 2. 若判决进了森林图 / 全局平移图的臂之一 → 跑 `tools/build_figures.py`（**图下的读数摘要也会一起重写**）；
 3. 跑 §7 自检；
@@ -144,7 +148,10 @@ python3 reference/pipeline-deck/tools/build_data.py
 9. **生成图旁边的数字由生成器写**（第二十一轮起）：森林图 / 全局平移图的 `读数摘要` 是生成物；手写文案里不许再出现 arm 级数字，只能写定性判断——
    上一轮的缺陷就是"手写 prose 与图上数字对不上"。
 10. **全站禁写"人耳已通过"**；v1.2 的耳朵记录是"三包 24 句 0 句更差、可听性判据未达到"，只许写"三声读法更准"，不许写"听起来更好"。
-11. **可听性口径（round 21e 起）**：**0.02 分档是混合结果 / 不稳定可辨**（候选 C +0.0207 → 1 好/6 平/1 差；8 句 CI 宽 [0.3 %, 52.7 %]）——**不许再给"耳朵分辨率"一个具体数值**；0.05 也从未测过（不是"已知听不出"）；"未发现劣化"必须同时给 **n 与 95 % 上界**（0/24 ⇒ 11.7 %、0/60 ⇒ 4.9 %）；"更好听"须 **n ≥ 60 且更好 ≥15、更差 ≤1**；**禁止**再出现"8 句 ≥6/8"。
+11. **数字型 inline SVG 的坐标必须能反解（第二十二轮起）**：`results#caliber3` 的行位置不是手估的，
+    而是从**已有行**反解线性映射（`x = 180 + 18.5 × rate`，18 个旧点复算偏差 ≤0.07 px）再算新行；
+    加一行时同时检查 **行距 ≥34 px**（现为 36）与 `viewBox` 高度（现 430，轴标签整体下移）。
+12. **可听性口径（round 21e 起）**：**0.02 分档是混合结果 / 不稳定可辨**（候选 C +0.0207 → 1 好/6 平/1 差；8 句 CI 宽 [0.3 %, 52.7 %]）——**不许再给"耳朵分辨率"一个具体数值**；0.05 也从未测过（不是"已知听不出"）；"未发现劣化"必须同时给 **n 与 95 % 上界**（0/24 ⇒ 11.7 %、0/60 ⇒ 4.9 %）；"更好听"须 **n ≥ 60 且更好 ≥15、更差 ≤1**；**禁止**再出现"8 句 ≥6/8"。
 
 ---
 
@@ -155,6 +162,9 @@ python3 reference/pipeline-deck/tools/build_data.py
 - ❌ 改 8 个 HTML 的文件名或主要锚点 id（外部链接依赖它们；附录里的 `#round13…#round17` 也算）。
 - ❌ 把临时文件（截图、临时 HTML、生成中间物）留在 deck 目录里。
 - ❌ 在 `site.js` 里删掉"hash 命中折叠区就自动展开 `<details>`"那段（附录锚点靠它）。
+- ❌ 别手改 `results#caliber3` 的行数/坐标而不重新反解 a/b：这张图的几何是**线性映射**，手估坐标会和轴刻度对不上。
+- ❌ 别把 `.sidebar` 的窄屏行为改回"折叠按钮"：现在是 **≤1200px 整列 `display:none`**（页头 `.toc` chips 仍在），
+  折叠态多一个坏掉的路径；要改先改 `assets/site.css` 顶部那段注释。
 - ❌ 为了让页面好看改判决（例：把"原门超线 + 改判"写成"通过"）。
 
 ---

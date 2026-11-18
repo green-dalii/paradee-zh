@@ -12,6 +12,45 @@
 - 计数更新：术语表 **32 → 34**（新增 `#g-audib`、`#g-ear`，`#g-veto` 扩写保留 id）；看板 **20 run / 1718 → 1735 点 / 16:40 → 17:23**（空臂 rep1 前进）。
 - `results#v12`/`#ship` 新增的"24 句 0 句更差 ⇒ 劣化率 95 % 上界 11.7 %"同 §3.1。
 
+## 0b. round 22 增量（2026-11-17 18:55）
+
+本轮新增/改动的数字只有四类：① `results#caliber3` 图上补的两行 v1.2；② 空臂 rep1 的两条读数下限；③ 工程/产品面的底稿数字；④ 全站快照时间戳。
+逐个追到文件与字段（**不估算、不圆整到更好看**）：
+
+| # | 断言（页面值） | 页 | 出处（文件 + 字段） | 判 |
+|---|---|---|---|---|
+| R1 | v1.2 曲线侧三档 **zh 27.77 / 5.79 / 0.58 %** | results#caliber3（绿行 + `data-tip`） | `.tmp/bench/night/onsetw_sensitivity.json` → `onsetw.zh["-1"|"0"|"1"].t4_rate` = 0.2777 / 0.0579 / 0.0058；`reference/research/v12-release.md §3` 表；`baseline/v1.2_manifest.json` 的 `note`（逐字列出三档） | 一致 |
+| R2 | v1.2 曲线侧三档 **cs 25.00 / 8.31 / 4.25 %** | 同上 | 同上 JSON → `onsetw.cs` = 0.25 / 0.0831 / 0.0425；同上两处文字证据 | 一致 |
+| R3 | 摆幅 **zh 27.2 pp / cs 20.8 pp** | 同上 `data-tip` | 派生：27.77−0.58 = 27.19、25.00−4.25 = 20.75（与图上已有的"摆幅"列同样取 1 位小数） | 派生（可复算） |
+| R4 | 图上几何 **x = 180 + 18.5 × rate**；v1.2 zh `line 190.7→693.8`、`circle 287.1`；cs `line 258.6→642.5`、`circle 333.7` | results#caliber3 | 反解：用 v1.1·zh 两端 (5.39,279.7)/(34.83,824.4) 解出 a=179.974、b=18.502，**对 18 个已有点最大偏差 0.07 px**；新行按同一组 a/b 算（复算脚本见 §10 末段） | 派生（可复算） |
+| R5 | 空臂 rep1 **声调噪声 0.64 pp**（曲线侧 T4 zh **17.26 %** vs 同尺 v1.1 **17.90 %**；cs 15.05 vs 15.18） | index#now / experiments#method / reference#g-var / directions#nextsteps | `reference/research/retrain-variance.md §9` 表；`eval-power-protocol.md §8.3`"首个读数（18:10）"段；读数文件 `.tmp/bench/v2/null2000_rep1_tone_l0v2.json`（`t4_rate` 0.1726）、训练日志 `.tmp/logs/null2000_rep1_train.log` 末行 `done` | 一致（**口径必须写"曲线侧 span 0"**） |
+| R6 | 空臂 rep1 **配对 UTMOS zh +0.0117 [−0.0054, +0.0286]、108 好 / 90 差 / 2 平；3.5860 → 3.5976** | 同上四页 | `retrain-variance.md §9.1` 表；`.tmp/bench/v2/null2000_rep1_pair.json` | 一致 |
+| R7 | 空臂 en **+0.0077** / cs **−0.0023**（区间见 §9.1） | reference#sources F 组 | 同 §9.1 表 | 一致 |
+| R8 | **rep1 18:10 训完**（已实测）、**rep2 在训 ≈19:50 结束**、**T4 排队 ≈22:45** | index#now / directions#nextsteps / dashboard 顶栏 | rep1：日志末行 `done` + 文件 mtime 18:10 + §9 标题；rep2：`.tmp/logs/null2000_rep2_train.log`（19:06 已到 step 1300、2.6 s/步、剩 700 步）；T4：日志仍是 12:04 的旧探针、链排在空臂之后 ⇒ **两处"≈"是线性外推，不是实测** | 前两项实测；两个 ETA 标注为"≈" |
+| R9 | 工程/产品面：首次出声 **约 6 s（6.1–6.4）**、其中前端 **5.2 s**；惰性 `en_callable` **6.4 → 2.4 s**、**953 → 589 MB**、**5 行**；句间 **0.76–0.94 s**、死气 **19.8 %**、长句接缝 **870 ms**；29 条电池 **5 类硬 ERR** | index 30 秒版 + #now 卡 / directions#nextsteps | `reference/research/product-levers.md` §0（一句话结论）、§1（候选总表：6392 ms / 953 MB / 5 行）、§2.2–§2.3（6.1–6.4 s 分解与 6.4→2.4、953→589）、§3.2（870 ms、755–935 ms、19.8 %）、§4.2（29 条电池 5 类 ERR）、§10（排序） | 一致（原文自己警告"机器非空载 ⇒ 按量级读"，页面已写"约"） |
+| R10 | 快照 **2026-11-17 18:55（第二十二轮）** 每页 2 处 | 8 页顶栏 + 页脚 | 本轮统一改动；`grep -c` 每页 = 2、旧时间戳串 0 命中（`grep -rn` 全站为空） | 一致 |
+| R11 | 看板仍写 **20 run / 1735 点 / 17:23** | dashboard | `assets/data.js` 的 `meta.built`（**本轮未重生成**）；页面已改成"快照时刻 vs 此刻"两句话，曲线不自动前进 | 一致（并已显式标注） |
+| R12 | v1.2 RTF 仍是 **35.3× / 53.2× / 71.8×**（本轮无新 RTF 读数） | 全站 | `baseline/v1.2_manifest.json.metrics.rtf` | 一致（复核确认，未引入新时点） |
+
+**本轮没有引入任何"新实测"**：两条读数下限来自已经落盘的 18:10 两个 JSON；产品面数字全部转引自 `product-levers.md`（该文件自己声明"只做判据与排序，不开工"）。
+
+## 0c. round 22 续（2026-11-17 21:00）：空臂两跑落盘 / `d`=0.0003 → K2 / T4 开跑 / 运行时瘦身 §14
+
+> 本节**取代** §0b 的 R8（"rep2 在训 / T4 排队"）、R10（快照 18:55）、R11（看板"此刻"）；§0b 其余行仍有效。
+
+| # | 断言（页面值） | 页 | 出处（文件 + 字段） | 判 |
+|---|---|---|---|---|
+| R13 | 空臂 **`d` = 0.0003**（zh 两跑配对差），区间 **[−0.0167, +0.0160]**、**102 好 / 98 差 / 0 平**、p 0.832 | index / experiments / reference / directions | `.tmp/bench/lever2/null_rep_pair.json` → `buckets.zh.delta = −0.0003135`、`ci_lo/ci_hi = −0.016682/+0.016035`、`better/worse/tie = 102/98/0`、`p = 0.8321`（en +0.004405 / cs +0.000959 同文件） | 一致 |
+| R14 | **K2 分支（`d ≤ 0.010`）** ⇒ 种子抖动 < 半格、跨语料 ≥+0.03 是真实平移、+0.02 级仍"未分辨" | 同上 | `reference/research/retrain-variance.md §10.1`（判据表 + K2 引文）、§6（K1/K2 阈值定义）、`eval-power-protocol.md §8` | 一致（判据是预注册的） |
+| R15 | 两跑**相对 v1.1 各 +0.011…+0.012**（rep1 **+0.0117**、rep2 **≈+0.0114**）⇒ +0.012 是**同形状再训的系统性上移**，不是抖动 | 同上 | `retrain-variance.md §10.2`（逐字："rep1 +0.0117、rep2 ≈ +0.0114"）+ 两个 pair JSON：`.tmp/bench/v2/null2000_rep1_pair.json`、`null2000_rep2_pair.json` | 一致（**这是本轮对 §9.1 的自我更正**） |
+| R16 | 声调：rep1 **0.1726** / rep2 **0.1847** / 基线 v1.1 **0.1790** ⇒ 预注册 `t_noise` = 对基线偏差 **0.64 pp**、**两跑直接差 1.21 pp** = 种子分辨率 | 同上 | `retrain-variance.md §10.3` 表（0.1726 / 0.1847 / 0.64 pp / 1.21 pp 逐字）；`.tmp/bench/v2/null2000_rep{1,2}_tone_l0v2.json`（`t4_rate` 0.1726 / 0.1847） | 一致（此前"单重复分辨率约 0.6 pp"的写法**已更正**） |
+| R17 | 空臂链时间线：**rep2 19:43 训完、20:02 评测完、链 `DONE`** | 同上 | `.tmp/logs/null_arm.log` 末行 `[2026-11-17 20:02:43] DONE`；`.tmp/logs/null2000_rep2_train.log` 末行 `done`（mtime 19:43） | 一致（实测） |
+| R18 | T4：**20:03 启动、K0/K0b 已过、20:05 起训 2000 步**；含评测 **≈22:20** | index / directions / experiments（只写记录） | `.tmp/logs/t4_{k0_smoke,k0,watch,nohup}.log`（20:03–20:05）、`.tmp/logs/t4_train.log`（20:59 到 step 1250、2.61 s/步 ⇒ 训练段 ≈21:35） | 时间线实测；**两个"≈"是线性外推**（页面已写） |
+| R19 | 运行时瘦身：模型占进程内存 **1 %**、前端 **99 %**；英文栈 spacy+torch **≈330 MB**、中文字典 **≈270 MB**（82 MB 词典 / 构造后 357 MB）；A 路线 **6392→2433 ms / 953→589 MB / 5 行**；B 路线估 **100–250 MB** | index / directions / reference | `reference/research/product-levers.md §14.1–§14.4`（§14.2 表：`import spacy` 拉进 torch、`misaki.zh` 82 MB、`ZHG2P` 357 MB；§14.3 A 路线读数；§14.4 三路线表） | 一致；**B/C 的内存是量级估计，页面已标"估/未实测"** |
+| R20 | 快照 **2026-11-17 21:00（第二十二轮）** 每页 2 处 | 8 页 | 本轮续改（`grep -c` 每页 = 2；旧串 0 命中） | 一致 |
+
+**口径**：`d` 是**两次 run 之间**的 UTMOS 差（judge 用 K1/K2）；`t_noise` 是**单跑对基线**的声调偏差。两者同名不同量，**不许互换**（`eval-power-protocol.md §8.3` + `retrain-variance.md §10.3` 的"该用哪个数"表）。
+
 ## 1. 交付物与版本（证据：`baseline/v1.*_manifest.json`、`models/paradee_zh_en_v1.2/`）
 
 | # | 断言（页面值） | 页 | 证据值 | 判 |
@@ -163,3 +202,16 @@ for p in ('baseline/v1.2_manifest.json',
     print(p, 'OK' if json.load(open(p)) else 'EMPTY')
 EOF
 ```
+
+## §0c 第二十二轮评审续记（2026-11-18 10:20，T4 落盘后回填）
+
+| # | 数字 / 断言 | 出处 | 核实 |
+|---|---|---|---|
+| T1 | T4 判决 = **WIN**（G1 Δ +0.0224 [+0.0057, +0.0397]，CI_lo>0；G2 劣化过；guard CER +0.108 pp；en/cs UTMOS −0.0048/−0.0186；slow_p50 1.375） | `.tmp/bench/night/T4_VERDICT.json`（21:49）· `duration-survey.md §12` | ✓ |
+| T2 | T4 的三档口径（补跑）：zh **34.74 / 18.07 / 5.90** vs v1.1 34.83/17.90/5.39；cs **27.87 / 15.72 / 9.50** vs 26.14/15.18/7.84 | `.tmp/bench/v2/tonerep_t4_sens.json`（2026-11-18 10:00 直跑，因 `t4_probe.sh` 传 f0 重复 flag ⇒ KeyError；工具自身正常）· `duration-survey.md §12.1` | ✓ |
+| T3 | 三档全部同向 ⇒ **T4 慢化对三声判错率的作用 = 0**；"时间基不是 v6 收益充分解释"进一步坐实 | 同上 | ✓ |
+| T4 | 音频侧 T4：zh 2.28→**2.76 %**（升）、cs 2.82→**2.46 %**（降）——慢化没有把音频侧也压下去 | `T4_VERDICT.json` `audio_side_tones` | ✓ |
+| T5 | 剂量读数 `slow_p50` **1.375**、`frame_share` **0.0423**、`dose_cents_mean` **18.2 ¢**（γ=1.43，只在 T4 音节） | `.tmp/bench/night/T4_VERDICT.json` `mechanism`；`data/teacher_t4/REPAIR_SUMMARY_T4.json` | ✓ |
+| T6 | 记录而非交付：UTMOS 臂间不可排序 ⇒ +0.0224 不用于任何发布依据（用户 2026-11-17 17:20 定） | `T4_READING_RULE.md §7`（17/18 章节的用户决定）；`duration-survey.md §12` | ✓ |
+
+**结论**：本轮新增的 T4 读数全部来自 `.tmp/bench/night/` 与 `.tmp/bench/v2/` 的落盘 JSON；没有一处是估算。页面改动仅限"T4 在训→已跑完"的状态行（dashboard ×2、index ×2、directions ×1）。

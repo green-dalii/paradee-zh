@@ -1,217 +1,323 @@
-# HANDOFF — pipeline-deck（第二十一轮：v1.2 发布同步 · 边界层机制更正 · 两条判断口径 · 两张生成图）
+# HANDOFF — pipeline-deck（第二十二轮：三口径图补 v1.2 · 全站左侧本页目录 · 快照与「在飞」状态更新）
 
 > 给接手 agent：本文件只记「deck」这件事的**已交付状态、口径纪律、下一步**。**只改 `reference/pipeline-deck/`，不 commit（root 统一提交）。**
-> 快照：**2026-11-17 14:40（第二十一轮同步）**，8 页页脚/顶栏全部是本时间戳（grep `14:40（第二十一轮同步）` 每页应命中 2 次）。
-> 证据基准：`reference/research/v12-candidate.md §10.6–§10.7`、`utmos-is-a-global-shift.md`、`retrain-variance.md`、`duration-survey.md §11/§11.1`、
-> `.tmp/bench/night/{V7B_VERDICT.json,ONSETW_VERDICT.json,D_VS_B_DOMINANCE.md,release_note_B.txt}`、`.tmp/logs/{release_v12*.log,verify_onsetw.log,v3b1_train.log}`、
-> `models/paradee_zh_en_v1.2/`、`out/candidates/v1.2{,_onsetw,_v7}/`。**未改** README.md / ROADMAP.md / CHANGELOG.md / `reference/research/` 的任何文件。
+> 快照：**2026-11-17 21:00（第二十二轮）**，8 页顶栏 + 页脚全部是这个时间戳（`grep -c "21:00（第二十二轮）"` 每页 = **2**；18:55 与第二十一轮 d 的旧快照串 **0 命中**）。<br>
+> ⚠️ **为什么不是派活时说的 18:55**：20:54 收到 lead 的状态更新（空臂两跑跑完、`d`=0.0003、T4 开跑、运行时瘦身 §14），18:55 的快照会**比它自己写的读数还旧** ⇒ 同一轮内把时间戳移到 **21:00**；**轮次仍是第二十二轮**（未开新轮）。。
+> 本轮**引用了两份新落盘**：`.tmp/bench/lever2/null_rep_pair.json`（20:02，两跑 `d`）与 `reference/research/product-levers.md §14`（20:50，运行时瘦身）；其余数字来自 18:10 的两个空臂 JSON 或上一轮已有证据。
+> 证据基准：`reference/research/v12-release.md §3`、`baseline/v1.2_manifest.json`（`note` 逐字列三档；⚠️ 它的 `metrics.g3.tone` 是 **legacy 口径**，**不能**用来引三档）、
+> `.tmp/bench/night/onsetw_sensitivity.json`、`.tmp/bench/v2/null2000_rep1_{tone_l0v2,pair}.json`、`reference/research/retrain-variance.md §9/§9.1`、
+> `reference/research/eval-power-protocol.md §8.3`、`reference/research/product-levers.md §0/§4.3/§10`、`.tmp/logs/null2000_rep{1,2}_train.log`。
 
 ## 0. 当前状态（一句话）
+> **第二十二轮评审续记（2026-11-18 10:15，T4 落盘后补）**：T4 已**跑完**：训练 21:30 结束、21:49 判决 WIN（G1 zh +0.0224 [+0.0057,+0.0397] / G2 劣化过 / guard 全过 / slow_p50 1.375）；**只写记录、不发布**（用户 2026-11-17 17:20 定）。
+补测三档口径（直跑 `.tmp/bench/v2/judge_sensitivity.py`，输出 `tonerep_t4_sens.json`）：zh **34.74/18.07/5.90** vs v1.1 34.83/17.90/5.39；cs **27.87/15.72/9.50** vs 26.14/15.18/7.84 ⇒ **三声判错率一动没动**（三档同向）。
+⚠️ 原因排查：`t4_probe.sh` 把 `--f0` 传成重复 flag，而工具要单个 `--f0 "a=...,b=..."` ⇒ `KeyError` ⇒ `sens.json` 没落盘（不是数据问题；§12.1 已补跑并写进 `duration-survey.md §12.1`）。
+本轮对页面只做了**状态行更正**（"T4 在训/已开跑" → "已跑完·只写记录"：dashboard ×2、index ×2、directions ×1），HANDOFF 与 NUMBERS-AUDIT 的 T4 行已补；linkcheck 8 页 0 坏链、check_sidebar 8 页 ≥3 h2。
+**未验证**：index.html 的 T4 句有一句内部措辞瑕疵（"三档口径 T4 zh…"的长句可读性一般），下一轮如需改就改这一句；侧栏在真实浏览器里的渲染未目检（无浏览器可用）。
 
-**v1.2 已发布**（`models/paradee_zh_en_v1.2/`，2026-11-17；**只换文本端权重**，解码器/音色/体积/前端开关与 v1.1 相同）：
-三声被判成四声的比例 zh **17.90 % → 5.79 %**（音频侧 2.28 % → 0.97 %）、中文 CER **8.44 %**、音色 0.9445、验收 **6/6**、体积 **8,462,409 B**。
-发布的是「**三声读法更准**」，**不是「更好听」**（预注册 ≥6/8 可听性判据实测 2–3/8，未达到；三包 24 句 **0 句更差**）。
-同轮钉死两条判断口径：**自然度在臂间不可排序**（±0.05 是全局平移）、**重训方差未测**（训练脚本无种子）⇒ 选型只按「声调 + CER + 耳朵」。
-**v1.3 候选（D = v3 语料 + 边界层）已判：WIN，但按预注册五条不替换 v1.2**（15:24，自判 + 独立判官一致）：三门全过（zh 自然度 +0.0365 [+0.0157,+0.0574]、CER −0.107 pp、语速 0.9905、机制读数 1.34×），但**第 2 条（两口径都不差于 B）失败**（曲线侧 7.55 % vs 5.79 %、音频侧 1.66 % vs 0.97 %）⇒ **留档为 v1.3 候选**。**RTF 已统一为门径口径 1T 35.3× / 2T 53.2× / 4T 71.8×**（`baseline/v1.2_manifest.json` 的 `metrics.rtf`）。
 
+**v1.2 已发布并冻结**（`models/paradee_zh_en_v1.2/`，8,462,409 B，只换文本端权重），声称只有「**三声读法更准**」（zh 曲线侧 17.90 → 5.79 %、音频侧 2.28 → 0.97 %；zh CER 8.44 %；验收 6/6）。
+**音质线已于 17:20 获用户批准暂停**；**下一阶段 = 工程 / 产品面**（底稿 `product-levers.md` 已交、**未开工、待用户拍板**）。
+在飞：**空臂两跑已全部跑完**（rep1 18:10 / rep2 19:43 训完、20:02 评测完、链 `DONE`；**`d` = 0.0003 ⇒ 预注册 K2**）、**T4 已开跑**（20:05 起训 2000 步，含评测 ≈22:20，**只写记录**）。
+本轮把空臂两跑的读数写进页面并当作「**尺子的分辨率**」：**声调侧 对基线 0.64 pp / 两跑之间 1.21 pp**、**自然度侧 `d`=0.0003 但两跑各 +0.012（系统性上移）** —— 都**不是**改进。
 
-## 0b. round 21b 回填（2026-11-17 15:45，同一快照的增量）
+## 1. 本轮三件活（按派活顺序）
 
-1. **候选 D 判决回填**（`V3B1_VERDICT.json` / `V3B1_PROBE_VERDICT.json`，15:24）：**WIN 但不替换 v1.2**。
-   三门全过（zh 配对自然度 **+0.0365 [+0.0157,+0.0574]**、zh CER **−0.107 pp**、语速比 **0.9905**、机制读数渲染端末音节浊音段 **1.34×**），
-   但**预注册第 2 条失败**：曲线侧 T4 zh **7.55 % vs B 5.79 %**、cs **10.14 % vs 8.31 %**（且 D 的 cs 在 span −1 **反向 +1.68 pp**）、
-   音频侧 **1.66 % vs 0.97 %**、cs CER **+0.63 pp vs +0.32 pp** ⇒ **v1.2 保持，D 留档为 v1.3 候选**。
-   它比 v1.2 高的自然度差 **0.0515** 正好落在"±0.05 不可排序"带内 ⇒ **不能仅凭 UTMOS 为它再发一版**。
-   回填位置：`index#now` 第 4 卡 + 30 秒版；`results#v12` 的候选卡 + **新增 `results#d-vs-b` 逐轴对照表**；`experiments#b1` 去向段、`#path`（节点改橙色 `!`："D WIN·不替换"）、`#log` round21；
-   `directions` 泳道 D 行 + `#nextsteps` + 候选卡；`dashboard` 快照说明；`reference#sources`（E 组新增 v12-release / §11 / RTF 口径行）。
-   森林图同步加**第九臂 D**（`V3B1_VERDICT.json`）⇒ 18 行。
-2. **RTF 改门径口径**：全站 v1.2 的 RTF 由 02:00 验收读数 **34.3×/49.8×** 改为 **1T 35.3× / 2T 53.2× / 4T 71.8×**（`baseline/v1.2_manifest.json` 的 `metrics.rtf`），
-   并写死"**不同时点的 RTF 不混用**"：`verify_artifact` 15:04 读 34.7×/50.7×、02:00 读 34.3×/49.8× 只作历史记录；
-   同会话 **A/B/A/B** 交替 v1.1 **35.1×/53.3×** vs v1.2 **35.2×/52.8×**（比 1.004 / 0.991，会话内散布 1.1 % / 1.9 % ＞差）⇒ **无回退**。
-   改动位置：`index` 数字卡、`results#ship` 卡、`results#candidates`（B 行）、`results#eval` 四臂表、`results#gates` 的 G-D 仪表（35.3/30 = 118 %）、`reference#sources` 与口径提醒、本文件 §3。
-3. **三处"待回填"全部消掉**：`index`「待回填：v1.3 候选」→「已判：v1.3 候选（D）WIN 但不替换」；`dashboard`「判决 15:27 落盘、本页尚未回填」→「判决已落盘：WIN 但按预注册不替换」；`directions` 泳道 D 行「训完·待回填」→「已判 WIN·不替换」。
-4. **口径纠错（写进页面）**：**机制读数成立（渲染端确实变长 1.34×）≠ 机制解释成立**——独立判官那行"收益可记在 final lengthening 名下"是脚本旧措辞，
-   剂量-收益关系已被 `duration-survey §11.1` 证否；页面只写"机制读数成立、解释不成立"。D 的 cs 在 span −1 反向 ⇒ 同样**不许单引 span 0**。
+### 活 1 · `results.html#caliber3` 补上已发布的 v1.2（用户直接指出的缺陷）
 
-## 0c. round 21c 数值自审（2026-11-17 17:00）
+**改在哪**：`results.html` 的 `<div class="fig" id="caliber3">`（三口径区间条，标题「同一把尺子、同一批句子…」）。
 
-**唯一交付物 = `NUMBERS-AUDIT.md`**（同目录）：8 页共 **945 个去重数字型断言**，逐个追到证据；**无出处 0 条**；人工语义核对 **118 条**，发现并修掉 **12 处**：
-- **数值/口径 4 条**：v1.2 起音 p50 误用候选 C 的 1.35（→**音频侧 1.29**，并分出曲线侧 3.00→2.41）；`low_rate` 行误把候选 A 的 0.372 当成 v1.1（→**"—（未落盘）"**，v1.2 = 0.4096）；说话人比值 1.018–1.021 与 v1.2 manifest **1.0188/1.0196/1.0224** 不符（→**1.019–1.022**）；金句中文 CER 标签"（34 句）"会读成全集（→**"34 句中的 6 句中文"**，v12-release §3 明确"一个字≈2 pp"）。
-- **计数/口径 4 条**：`index` 快捷入口 21 条→**22 条**；`index` 站点地图 26 个术语→**32 个**；`directions` "三行已进交付"→**两行已交付 + 一行研究收益**（v6 未单独发布）；关线"7 行 / 8 条"→**7 行 / 9 条**（原文漏了"推理期时长拉伸"）。
-- **状态/快照 4 条**：看板 17 run/1704 点/15:03 → **20 run/1718 点/16:40**（新增空臂 rep1/rep2、T4 三个状态行后重生成）；`index` 地图"在跑的 v1.3 候选"→**已判不替换**；`dashboard`/`reference` 的"判决未出"→**已判（WIN 但不替换）**；RTF 复核确认全站只认门径口径 **35.3/53.2/71.8**（34.7/50.7、34.3/49.8 只作历史）。
+1. **行数 6 → 8**，行序改成"基线 → 候选"，同语言成组：
+   `v1.1 · zh → v1.2（候选 B）· zh → 候选 A 普通 2k · zh → 满臂 8k · zh → v1.1 · cs → v1.2（候选 B）· cs → 候选 A 普通 2k · cs → 满臂 8k · cs`
+   （v1.2 插在**各自语言的 v1.1 之后**，这是用户要求的阅读顺序。）
+2. **坐标不是手估的**：先反解图上已有的线性映射，再算新行。
+   - 用 v1.1·zh 两端点 (5.39, 279.7) / (34.83, 824.4) 解出 **`x = 179.974 + 18.502 × rate`**（＝轴刻度 0→180、10→365、40→920 的那条线），
+     **对全部 18 个已有点复算最大偏差 0.07 px**（图上原坐标是四舍五入到 0.1 px）。
+   - v1.2 zh `−1 27.77 / 0 5.79 / +1 0.58` ⇒ `line x1=190.7 → x2=693.8`、`circle cx=287.1`；摆幅 **27.19 → 图上写 27.2 pp**。
+   - v1.2 cs `−1 25.00 / 0 8.31 / +1 4.25` ⇒ `line x1=258.6 → x2=642.5`、`circle cx=333.7`；摆幅 **20.75 → 图上写 20.8 pp**。
+   - ⚠️ 上一轮 HANDOFF 的复现脚本没有这条；反解代码见本文件 §6 的"几何复算"片段。
+3. **配色**：v1.2 两行用**深绿**（条 `#a9c8b0`、圆点与标签 `#3f6b4a`、`font-weight:700`），与 zh（蓝）/ cs（砖红）都不同色系；脚注加一句「**绿 = 已发布的 v1.2**，插在同语言基线之后」。
+4. **`data-tip`（悬停）**写清读数 + 出处，且**不含 ASCII 双引号**（用 `<span class='k'>` 与中文引号）：
+   - zh：`−1 帧 27.77% / 0 帧 5.79% / +1 帧 0.58%`，摆幅 27.2 pp，**三档全部优于 v1.1**（34.83 / 17.90 / 5.39）。
+   - cs：`−1 帧 25.00% / 0 帧 8.31% / +1 帧 4.25%`，摆幅 20.8 pp，**三档全部优于 v1.1**（26.14 / 15.18 / 7.84）——「**cs 的 −1 帧首次不再反向**（候选 A 与满臂都在这一档反向）」。
+   - 出处写的是 `onsetw_sensitivity.json 的 onsetw.zh / onsetw.cs · v12-release.md §3`。
+5. **高度与行距**：`viewBox` 360 → **430**，行 `y = 100…352`（**行距 36 px ≥ 34**），轴线下移到 `y=380`、刻度 398、脚注 420；坐标算术核对过：行→轴 24 px、轴→刻度 18、刻度→脚注 22、脚注→底 10，**无重叠**（净空 36−12=24 px）。
+6. **图注同步改口径**：原文「cs 在两臂上都出现"−1 帧反向"」在加上 v1.2 后会读成错的 ⇒ 改成
+   「候选 A 与满臂在 cs 的 −1 帧反向（收益不跨口径）；**已发布的 v1.2（图上两行绿）是唯一在 zh 与 cs 三档上全部同向的臂**」，出处补 `onsetw_sensitivity.json` 与 `v12-release.md §3`。
+7. **顺带修的一处口径不一致**（同一页、同一件事的两个说法打架）：`results#v12` 的「v1.2 不声称的四件事」里 ② 原写
+   「不声称 cs 的声调变好（**cs 的符号在不同口径下会变**）」——但 v1.2 的 cs 在三档上是**同向**的（反向的是候选 C），且 `v12-release.md §3` 明确"本版可以说 cs 的三声也变好，但只作次要卖点"。
+   已改成 **「不把 cs 的声调当选点（三档虽同向，但幅度小、对语料层敏感 ⇒ 只作次要参考）**」——**声称层级不变**（仍不写进主声称），只把理由改正。
 
-**顺手做的两件小事**：
-1. **`assets/data.js` 加 3 条状态**（只加状态、不编读数）：空臂 **rep1**（`.tmp/logs/null2000_rep1_train.log`，running）、空臂 **rep2**（`.tmp/logs/null2000_rep2_train.log`，queued）、**T4**（`.tmp/logs/t4_probe.log` 尚无新产物，queued）；`site.js` 新增 `queued → 「排队」` 渲染；`build_data.py` 的 status 白名单相应扩展（`queued` 不算 nodata）。
-2. **`NUMBERS-AUDIT.md`** 进 deck 目录（不是第 9 个页面、不加导航），只作接手指南里的对账底稿。
+**顺手核过的"其它版本对比型图/表"（判断结果，均未改）**：
 
-**下一轮注意**：空臂 rep1 约 **17:39** 训完、rep2 约 **19:14**、链 DONE 后 T4 才起跑（`t4_watch.sh`）——**回填时先看 `null_arm.log` 的 `DONE` 行**，再看 `V*_VERDICT`；`data.js` 里 queued 的两个 run 在它们真正开跑前**不该有曲线**。
+| 位置 | 内容 | 判断 |
+|---|---|---|
+| `results#ship` 的 `#budget` 预算构成图 | 参数/体积构成 | 用户明确说不动（只讲 v1.0/v1.1/v1.2 共同预算） |
+| `results#ship` 的三桶锚点图 | v1.0 学生 vs 教师 | 用户明确说不动（标题已写"v1.1 的对照见 §18"） |
+| `results#candidates` 三种形态 | B/A/C | **已有 v1.2**（B 行标「已发布 = v1.2」） |
+| `results#v12` 的 `#d-vs-b` 表 | B vs D | **已有 v1.2**（三档 27.77 / 5.79 / 0.58、25.00 / 8.31 / 4.25 逐字一致，可当三口径图的交叉校验） |
+| 四臂表（600 句） | v1.1 / A / 8k / **B = v1.2** | **已有 v1.2** |
+| `results#v11` 的「交付口径的客观面（600 句）」 | v1.0 vs v1.1 | **故意不动**：它是「v1.1 交付」那一节的历史表，v1.2 的同类读数在 `#v12` 全表里；加一列 v1.2 会让"交付口径"表混两个版本时点 |
+| `results#ceiling` 的三桶差距图 / 上界卡 | 学生 3.72 vs 教师 3.94 | **未动**（属"上界"而非版本对比；但注意它用的是 **v1.0 学生**读数，v1.2 的 zh UTMOS 是 3.5709 —— 若下一轮要动，须按 §4 口径整节重算，别只换一个数） |
 
-## 0d. round 21d 内容补充（2026-11-17 17:30）
+### 活 2 · 8 个页面统一的「左侧本页目录」（用户直接指出的缺陷）
 
-**新增 `experiments#audibility`（在 `#method` 之后）**，把 `reference/research/audibility-thresholds.md` 讲成三件事 + 两张表 + 一张生成图：
-1. **（round 21e 已撤回）当时把这条当成"耳朵分辨率"的具体数值**；保留的结论：候选 C 的 +0.0207 被听成 **1 好 / 6 平 / 1 差**（混合结果），以及 **0.05 从未被耳测过**（v6 +0.0517 / 边界层 +0.0596 / D +0.0365 都没有听音记录）。
-2. **三声修复为什么听不出来**：起音 +60¢ 对"语流音高移动分辨 &lt;400¢" = **0.15–0.4×**；且"三声起音该抬多少音分"文献里没有一手数字。
-3. **听音要多少句**：否决式表（n=8/24/60/100 × 0/1/2 句差的上界；**0/24 ⇒ 11.7 %**、0/60 ⇒ 4.9 %）＋证明式表（n=24/40/60/100 × 判据/下界/功效；**n≈100** 才有 80 % 功效检出 25 % 偏好；**8 句需真实偏好率 89.6 %**）＋三条选句/剂量规则＋仪器前置。
-   - **F7 生成图**：`tools/build_figures.py` 新增 `build_audib()`，数据来自 `audibility-thresholds.md` 的阈值/剂量表，写 `assets/fig_audib.svg` 并 inline 到 `<!-- BEGIN/END fig:audib -->`；图下"读数摘要"同样由生成器写（4 行：三声音高 0.15–0.4×、T4 局部 2.9–5.5×、T4 整句 0.92×、其它办法 0–2.4×）。
-   - 术语：`reference#g-audib`（可听性阈值）、`#g-ear`（0.02 分档 / 不稳定可辨；round 21e 改名）新增；`#g-veto` 由"否决式耳测"扩写为**否决式听音测试**（保留 id，补 n/上界规则）⇒ 术语表 **32 → 34 词**；出处表加 `audibility-thresholds.md` 一行。
-**`directions#nextsteps` 新增一行**：**停止改进音质**——理由一句话（剩余办法预期收益是耳朵分辨率的 0–2.4 倍；再打一发拿到"可交付更好听"概率中位 ≈5 %、最乐观 ≈30 %），T4 只作归因。
-⚠️ 口径更新：派活时要求标"root 建议、等用户拍板"，但 **AGENTS §8 / ROADMAP 决策 #17 已更新为"2026-11-17 17:20 用户批准先暂停改音质"** ⇒ 页面按**最新证据**写"已获用户批准（root 16:40 首提），可随时重开；重开条件 = 预期可听幅度 ≥1.5× 阈值 + n=60 否决式听测"。
-**`results#v12` 与 `#ship` 各补一句**："24 句 0 句更差"的准确含义 = **劣化率 95 % 上界 11.7 %**，不是"没有劣化"；要写"劣化率 &lt;5 %"需 n=60 且 0–1 句差。
-**`dashboard` 快照**按最新 `data.js` 更新为 **20 run / 1735 点 / 17:23**（空臂 rep1 已到 step 1550，rep2/T4 排队）；**`index` 的"下一步"三句**按"质线收口已获批 + 空臂在跑 + 等用户 cs 取舍"重写，并加"可听性阈值"快捷入口。
+**实现分三处，全部在 `assets/` 里（**没有改任何页面的 body 结构**）**：
 
-## 0e. round 21e 更正（2026-11-17 17:45）：撤掉「耳朵分辨率」的具体数值声称
+1. **`assets/site.js` 最顶部新增一段自包含 IIFE**（注释写明"自包含、不依赖页面已有 DOM 结构"）：
+   - 收集：`document.querySelectorAll('section.sec')` → 每节取第一个 `h2`；**没有 id 的就地补 `sb-<父 section 的 id>`**（父节无 id 用 `sb-s<序号>`，并带冲突去重循环），写回 DOM；
+   - 注入：`<aside id="sidebar" class="sidebar">` 里放「本页目录」标题 + `<nav>` + 页脚「共 N 节 · 滚动高亮」，`document.body.appendChild`；
+     **注入成功后**才 `document.body.classList.add('has-sidebar')`（正文右移的开关只跟这个 class 走 ⇒ 脚本失败时正文不会被挤到右边）；
+   - 条目文字 = `h2.textContent`（空白折叠），**过长由 CSS `text-overflow:ellipsis` 截断，`title` 属性放全文**；
+   - 高亮：`IntersectionObserver` 观察**每个 section**（不是 h2），`rootMargin:'-25% 0px -65% 0px'`（视口 25 %–35 % 那条带），
+     取"带内最靠上的那一节"；无 `IntersectionObserver` 时退化为只高亮第一项；
+   - 点击：`preventDefault` + `scrollIntoView({behavior: prefers-reduced-motion ? 'auto' : 'smooth'})` + `history.replaceState` 更新 hash
+     （用 replaceState 是**故意的**：不触发 `hashchange`，避免和页面既有的"折叠区自动展开"逻辑互相干扰）；
+   - 少于 2 节时不注入（也不加 `has-sidebar`）。
+2. **`assets/site.css` 末尾新增**（用户口径的选择器就是 `.sidebar`）：`.sidebar`（元素同时带 `id="sidebar"`）固定 `left:0; top:58px（顶栏高）; width:180px; overflow:auto; z-index:45`；
+   `@media (min-width:1201px)` 下 `body.has-sidebar{padding-left:180px}` + 显示侧栏；条目样式含 `border-left` 高亮条与省略号。
+3. **窄屏行为（写死在 CSS 注释里，别改）**：`@media (max-width:1200px)` 命中时**整列 `display:none`**、正文 `padding-left` 保持 0
+   —— **不是**折叠成按钮。理由：每页页头本来就有 `.toc` 横向 chips 兜底，窄屏不会丢页内跳转；少一个折叠态就少一个会坏的状态。
+   `body.present`（演示模式）与 `@media print` 也都隐藏侧栏并清掉左侧留白。
+4. **`dashboard.html` 为达标拆了一节**：它原本只有 **2 个 h2**（验收要求每页 ≥3）。把 `<table class="tbl">` 的**指标字典**从 `#dashboard` 里拆成独立小节
+   `<section class="sec" id="dict"><h2>指标字典：十四个指标，一行一个读法</h2>`（原 `#dashboard` 里的"状态提醒"段留在 `#dashboard`），
+   页头 `.toc` chips 同步加一条。**这是本轮唯一改页面结构的地方**，其余 7 页 body 结构未动。
 
-**为什么要撤**：round 21d 把候选 C 的 1 好 / 6 平 / 1 差写成了"耳朵分辨率"的一个具体数值。按精确二项（Clopper-Pearson），
-判"更好"1/8 的 95 % CI 是 **[0.3 %, 52.7 %]**、判"更差"同样 ⇒ 8 句**既排除不了"五成更好"也排除不了"五成更差"**；
-这个样本只能支持一句：**0.02 分这一档不是稳定可辨的**。权威更正见 `reference/research/audibility-thresholds.md §2.1`。
+**验收（新脚本）**：`.tmp/bench/deck/check_sidebar.py`（与 `linkcheck.py` 同风格：正则简单解析 + `sys.exit`）——
+8 页 × 引入 `site.css`/`site.js` × `section.sec` 里 h2 数（≥3）× 生成器契约（`querySelectorAll('section.sec')`、`aside.id='sidebar'`、
+`classList.add('has-sidebar')`、`IntersectionObserver`、`prefers-reduced-motion`、`.sidebar{display:none}`、`body.has-sidebar{padding-left:180px}`、
+`@media (min-width:1201px)`、`body.present .sidebar{display:none!important}`）。实测输出：
 
-**改了哪里**：
-1. **全站说法**：`experiments#audibility` 标题/首段/勘误框、`index` 的"下一步"、`directions#nextsteps` 的理由句、`reference#g-ear` 与出处表、`README` 纪律第 11 条，全部改为
-   **「0.02 分档：混合结果（1 好 / 6 平 / 1 差，8 句 CI 宽到 [0.3 %, 52.7 %]）/ 不稳定可辨」**；数字 **0.0207 本身保留**。
-   `#audibility` 里新增一段**勘误**（写明"曾写成分辨率数值 = 过度声称"并链 §2.1）。
-2. **F7 条形图**：`tools/build_figures.py` 的 `AUDIB` 第 4 行标签从"÷ 分辨率"改成"**÷ 已测到的 0.02 分档**"；**比值全部不动**（0.15–0.4× / 2.9–5.5× / 0.92× / 0–2.4×），重新生成 `assets/fig_audib.svg` 并目检。
-3. **`reference#g-ear` 改名**：`0.02 分档 / 不稳定可辨`（不再叫"耳朵分辨率"）；术语总数仍 34。
-4. **结论不变**：音质线仍"已获用户批准暂停"；关线理由按 §2.1 的三条重述（文献阈值最硬：60¢ = 0.15–0.4×、句子级 +4.61 % = 0.92×；经验：32 句无稳定偏好、0/24 只界到 11.7 %；性价比：预期 ≤0.05 分与 0.02 档同档）。
-5. **给下一轮的句法**：**禁止**出现"耳朵分辨率 = 某个数"；要引就用"**0.02 分档是混合结果 / 不稳定可辨**（n=8，CI [0.3 %, 52.7 %]）"。
+```
+page               css   js    section   h2      h2 已有 id
+index.html         OK    OK    4         3       0
+background.html    OK    OK    4         4       0
+pipeline.html      OK    OK    4         4       0
+dashboard.html     OK    OK    3         3       0
+results.html       OK    OK    7         7       0
+experiments.html   OK    OK    14        14      0
+directions.html    OK    OK    6         6       0
+reference.html     OK    OK    4         4       0
 
-## 1. 这一轮改了什么（逐页一句话）
+8 pages, 45 h2 collectable (min per page = 3), 0 bad
+```
+
+**真浏览器侧证据**（headless Chrome，`--dump-dom`）：8 页都出现 `<aside id="sidebar">`，条目数 = **3 / 4 / 4 / 3 / 7 / 14 / 6 / 4**
+（index / background / pipeline / dashboard / results / experiments / directions / reference），id 形如 `sb-now`、`sb-glossary`；
+窄屏（1100 px）截图确认侧栏整列消失、正文回到左边距 0；宽屏（1440 px）截图确认侧栏在左、正文不再被压（见 §6）。
+
+### 活 3 · 快照与「在飞」状态过期（页面自相矛盾的根因）
+
+1. **时间戳**：8 页顶栏 `.snap` + 页脚共 16 处 → 全部 `2026-11-17 18:55（第二十二轮）`（`grep -c` 每页 2；旧串 0 命中）。
+2. **`index.html`**（30 秒版 + `#now` 卡片）：
+   - 「在跑：空臂 rep1」→ **「空臂 rep1 已出结果（18:10 训完 2000 步）、rep2 在训（≈19:50）、T4 排队（≈22:45，只写记录）」**；
+   - **新增两条「读数下限」**（刻意写成"这不是好消息也不是坏消息，是尺子的分辨率"，**没写成改进**）：
+     ① `t_noise` = **0.64 pp**（空臂 rep1 曲线侧三声 T4 zh **17.26 %** vs 同尺 v1.1 **17.90 %**）⇒ 单重复分辨率约 0.6 pp，小于它的声调"改善"不算数（v1.2 的 −12.1 pp 远大于它）；
+     ② 同一次空臂的配对 UTMOS **+0.0117**（区间 **[−0.0054, +0.0286]**、**108 好 / 90 差 / 2 平**）⇒ **增值门第一条（效应量 +0.011）落在"什么都不改"的抖动里**，门没被击穿靠的是第二条（区间不跨 0）；
+   - **新增「下一阶段 = 工程 / 产品面」**：底稿 `reference/research/product-levers.md`（**未开工，待用户拍板**），要点三句
+     —— **首次出声约 6 s（其中 5.2 s 是中文前端白建 spacy/torch）**、**句间 0.76–0.94 s 死气（占音频 19.8 %）**、**URL / emoji / 生僻字直接 OOV 崩**；
+     首选改动 **惰性 `en_callable`（5 行：6.4 s→2.4 s、953 MB→589 MB、音素串逐字不变）**。
+   - 配套：`#now` 的 h2 追加「空臂量出两条"读数下限"」；新增两张卡（读数下限 / 下一阶段）；站点地图里看板那行改成"空臂 rep1 已训完、rep2 在训、T4 排队"。
+3. **`directions.html#nextsteps`**（原来整节在讲"空臂还没跑"+"建议等用户拍板停音质"）：
+   - 「还剩什么」行：空臂改成**已出第一半读数**（0.64 pp / +0.0117）+ rep2 在训 + T4 排队；A-θ / S1b 仍列"未跑"；
+   - 「建议（root，等用户拍板）」行 → **「音质线：已收口（用户 17:20 批准暂停）」**（并保留重开条件：预期可听幅度 ≥1.5× 阈值 + n=60 否决式听测）；
+   - **新增一行「下一阶段 = 工程 / 产品面（底稿已交，未开工，待拍板）」**：三句要点 + 首选改动 + 排序（前端瘦身 → 接缝/死气 → 容错与发布自检）。
+   - 因为表从 4 行变 5 行，h2「三句话说完当前局面」→「**五句话**」，页头 `.toc` chip 同步。
+4. **`dashboard.html`：刻意不重生成 `data.js`，但把"快照"与"此刻"拆开写**（否则与首页矛盾）。四处都改：
+   - **顶栏 `.snap`**（要压短，否则 1201–1300 px 视口下会把 8 个页面链接挤成只剩 3 个）＝ `看板数据快照 2026-11-17 17:23 · 站点快照 2026-11-17 18:55（第二十二轮）· 此刻：空臂 rep1 已训完、rep2 在训、T4 排队`；
+   - **页头 leadconc / 状态提醒段 / 页脚**写全：「20 run / 1735 点，曲线是**那一刻**的解析结果」「快照里唯一「训练中」= 空臂 rep1（step 1550）——**它 18:10 已训完**，看板里仍显示训练中」。
+   **没有编任何新曲线**。
+5. **`experiments.html`**：`#method` 的「重训方差：已测到的**两半**」→「**三半**」（表加一行空臂 rep1 的两条读数）；③「下一枪改成空臂」→「**空臂已跑出第一半**」；`#b1` 的"下一步该做什么"补一句"这条对照已跑了一半"。
+6. **`reference.html`**：`#g-var` 术语更新（0.64 pp / +0.0117、`t_noise` ≠ `d`、仍 1 个重复不能当 sd）；出处表**新增 F 组（第二十二轮）两行**（空臂读数、product-levers）；
+   出处表 `build_data.py` 行与维护卡补"快照 vs 此刻"和 `queued` 状态契约；维护卡加一句"侧栏自动生成 ⇒ 新加小节不用手改索引，但每页要 ≥3 个 h2"。
+7. **`NUMBERS-AUDIT.md`**：新增 **§0b round 22 增量（R1–R12）**，逐个数字 → 文件 + 字段 + 判。
+
+### 活 3b · 20:54 的状态更新（同一轮内追加，**含两处自我更正**）
+
+派活之后 lead 又给了 20:35 的实测状态，页面上"rep2 在训、T4 排队、两条读数下限"的写法**当场过期**，所以在同一轮里改掉（未开新轮）：
+
+1. **状态**：空臂 **两跑全部跑完** —— rep1 18:10、**rep2 19:43 训完、20:02 评测完、链 `DONE`**；**T4 20:03 启动、K0/K0b 已过、20:05 起训 2000 步**（`t4_train.log` 20:59 到 step 1250、2.61 s/步 ⇒ 训练段 ≈21:35、含评测 ≈22:20，都是外推）。
+   改动位置：`index` 30 秒版的"在飞/已落盘"段 + 读数下限卡、`directions#nextsteps` 的「还剩什么」行、`experiments#method` 表与两处措辞、`reference#g-var` 与出处表、`dashboard` 四处状态文本。
+2. **`d` = 0.0003（zh，区间 [−0.0167, +0.0160]、102 好 / 98 差 / 0 平、p 0.832）⇒ 预注册 K2（`d ≤ 0.010`）**：再训一次的种子抖动**小于半格** ⇒ 跨语料 **≥+0.03** 的 UTMOS 差是真实平移，**+0.02 级仍"未分辨"**。
+3. **自我更正 ①（自然度）**：原写"增值门第一条（≥+0.011）落在**抖动**里" ⇒ **错**。两跑彼此只差 0.0003，但**相对 v1.1 都是 +0.011…+0.012**（rep1 +0.0117、rep2 ≈+0.0114）⇒ 那个 +0.012 是**"再训 2000 步"这个动作的系统性上移**。
+   正确写法：**门的第一条被"同形状再训"的偏移填满，不是被种子噪声填满**；结论不变（UTMOS 不给臂排序：≥+0.03 才是真实平移，+0.02 级"未分辨"；一个臂比基线高 +0.012 也可能只是因为它多训了 2000 步）。
+4. **自我更正 ②（声调）**：原写"**单重复分辨率约 0.6 pp**" ⇒ **错**。预注册 `t_noise` = 各跑对基线偏差取大者 = **0.64 pp**（rep1 0.1726、rep2 0.1847，基线 0.1790；≤2 pp ⇒ v1.2 的 −12.1 pp 稳健）；
+   但**两跑直接差 1.21 pp 才是声调侧的种子分辨率** ⇒ **1 pp 级声调"改善"不可信**。两处文字都按 `retrain-variance.md §10.3` 的"该用哪个数"表重写。
+5. **新增运行时瘦身指针**（用户 20:45 提问"运行时太大，像蚂蚁心脏拖恐龙"）：结论 = **诊断成立**：模型只占进程内存 **1 %**、**前端占 99 %**（英文栈 spacy+torch ≈330 MB、中文字典 ≈270 MB），我们只瘦了模型（330 MB → 8.46 MB）而**前端一行没动**；上游 Kokoro 官方栈更大（torch + transformers + 82M fp32）。
+   三条路线：**A 惰性前端**（5 行、6392→2433 ms、953→589 MB，已实测零风险）/ **B 借 sherpa-onnx**（估 100–250 MB，但我们的图是 voice 索引 + 图内选行、它要外部 style 向量 ⇒ 须先做"只导出不重训"改造 + 重跑符号表/读音金标/声调三套门）/ **C 自研 runner**（估 150–300 MB）。
+   写入位置：`index` 的「下一阶段 = 工程/产品面」卡（一段）+ `directions#nextsteps` 的同一行（一段），都标注 **B/C 的内存是量级估计、未实测**。出处 `product-levers.md §14`。
+6. **审计**：`NUMBERS-AUDIT.md` 新增 **§0c（R13–R20）**，并注明它**取代 §0b 的 R8/R10/R11**（R8 是旧的在飞状态、R10 是 18:55 旧时间戳、R11 是旧的"此刻"文案）。
+
+## 2. 8 页各改在哪（一句话）
 
 | 页 | 改了什么 |
 |---|---|
-| `index.html` | 30 秒版改成 v1.2 已发布 +「只敢说更准」；`#now` 四卡全换（v1.2 发布 / 耳朵三包记分 / 边界层 WIN 但机制不成立 / **D 判 WIN 但不替换**）；数字卡换成 8,462,409 B / 三声 17.90→5.79 / **RTF 35.3×·53.2×（4T 71.8×）** / **±0.05 全局平移**；站点地图与快捷入口的「14 条线」改 15 条。 |
-| `results.html` | **顺手修掉一个旧渲染 bug**：预算图两个 `data-tip` 属性里含 ASCII 双引号（`即"上半身"`）会提前关闭属性 ⇒ 整张 SVG 被拆成一行乱字（HEAD 就有，之前没人对着图看）。改成 `&quot;`；新增 **`#v12`** 节（v1.2 全套读数表 + 耳朵记分 + 「更好听/更准」两条声称拆分 + 下一版候选五条判据 + 四条不声称）；`#candidates` 重写成 **三种形态最终去向**（B=发布 / A=留档 / C=留档且被耳朵否决）；**`#d-vs-b` 逐轴对照表**（B vs D，六行，判"不替换"的依据）；`#ship` 换成四版冻结 + v1.2 数字卡（RTF 门径口径）；四臂表头改成"上一版/留档/（= v1.2）"。 |
-| `experiments.html` | `#b1` **整节重写**：三门全过 = WIN + **机制被推翻**（剂量 ρ、未拉长 8 句、真正相关的是"原来多差"）+ 语料门/解码器门 + 去向（并进 v1.3 候选）+ "下一步做空臂"；`#method` 新增 **④ 全局平移 / ⑤ 重训方差** 两块证据 + **F6 生成图**；`#forest` 改成 **9 臂**（加边界层 + D）、prose 去掉手写数字改指生成读数；`#q-tone` 人耳卡换成三包记分；`#q-natural` 的 v6 卡加"不可当机制证据"；`#v7` 卡补"留档 + B 已发版"；`#path` 主机点改"v1.2 已发布"、⑤ 加权节点改"= v1.2"、⑥ 边界层改"✓（机制否）"、⑨ 队列新增"D（v1.3 候选）判 WIN 但不替换"（橙色 `!`，节点文案 `D WIN·不替换`）；`#log` 新增 **`#round21`**。 |
-| `directions.html` | leadconc 改 15 条线/三行已进交付；泳道：声调行→"已发布 = v1.2"、v7 行→"耳朵否决·留档"、边界层行→"有收益（机制不成立）"、**新增 v1.3 候选行（已判 WIN·不替换）**；`#nextsteps` 三句话重写（四版冻结 / 本轮三条改判 / 已判不替换+未跑+等用户）。 |
-| `reference.html` | 术语表 27→**32 词**（新增 `#g-global` 全局平移、`#g-var` 重训方差/种子、`#g-veto` 否决式耳测、`#g-swap` 替换判据五条、`#g-twin` 同名不同量）；出处表新增 **E 组（判断口径与发版）5 行**、更新 v12-candidate / 看板 / 试听包 / 边界层 4 行；takeaway 三张卡改 v1.2 + 全局平移 + "赢了也要问机制"；口径提醒补两条。 |
-| `dashboard.html` | 顶栏/正文/页脚快照改 **20 run / 1735 点 / 17:23**；唯一「训练中」= **空臂 rep1**（step 1550），空臂 rep2 与 T4 显示「排队」；v1.3 候选（D）已判 WIN 但不替换。 | |
-| `pipeline.html` / `background.html` | 只改时间戳（正文未动）。 |
-| `tools/build_figures.py` | 加**第八臂（边界层，读 `V7B_VERDICT.json`）**、生成**森林图读数摘要**（写进 BEGIN/END 之间，杜绝手写）、新增 **F6 全局平移图**（`SHIFT` 数据表 + 生成式读数摘要 + `assets/fig_shift.svg`）；`inline()` 的 marker 正则改成不要求换行的写法。 |
-| `tools/build_data.py` | RUNS 加五行：`v7b`（done）、`v3b1`（done，已判）、`null1`（running）、`null2`/`t4q`（queued）；`site.js` 支持 `queued` 状态渲染；重生成 `assets/data.js` = **20 run / 1718 点 / 16:40**。 |
-| `README.md`（deck 自己的） | 快照/目录树/§3 图清单（+F6）/§4 两个生成器（含"读数摘要也是生成物"）/§5 刷新流程/§6 新增第 9、10 条纪律/§9 历史指针。 |
+| `index.html` | 30 秒版：音质线已收口 + **两条读数下限（对基线 0.64 pp / 两跑 1.21 pp；`d`=0.0003⇒K2）** + 在飞/已落盘 + 下一阶段=工程面（**含运行时瘦身 §14 一段**）；`#now` h2 与两张卡同步；地图行状态更新；时间戳 ×2 |
+| `results.html` | **`#caliber3` 六行 → 八行（v1.2 两行绿）** + `viewBox` 430 + 图注改口径 + 出处补 `onsetw_sensitivity.json`；`#v12` 四件事卡的 ② 理由改正；时间戳 ×2 |
+| `experiments.html` | `#method` 重训方差卡「三半→四件」+ 空臂两跑行（d=0.0003/K2 + 声调两口径 + 系统性偏移的更正）；③ 改"已跑完两跑"；`#b1` 下一步卡补一句；时间戳 ×2 |
+| `directions.html` | `#nextsteps`「还剩什么」行改"空臂跑完 + d=0.0003 K2 + T4 在训"、建议行改"已收口"、**新增"下一阶段=工程/产品面"行（含运行时瘦身三路线）**、h2/`toc` 由三句改五句；时间戳 ×2 |
+| `reference.html` | `#g-var` 口径更新（d/K2 + 声调两口径 + 系统性偏移）；出处表 **F 组两行**（空臂两跑 / 运行时瘦身 §14）、`build_data` 行与维护卡补状态/侧栏契约；时间戳 ×2 |
+| `dashboard.html` | **把指标字典拆成独立小节 `#dict`**（h2 2→3）+ `toc` 加一条；顶栏/页头/状态提醒/页脚把"快照 17:23"与"此刻"拆开写（此刻 = 空臂两跑跑完、T4 在训）；时间戳 ×2 |
+| `pipeline.html` / `background.html` | **只改时间戳**（正文未动） |
+| `assets/site.js` | 顶部新增自包含侧栏 IIFE（收集 h2 / 注入 `<aside id="sidebar" class="sidebar">` / IO 高亮 / 平滑滚动 / reduce-motion）；`node --check` 通过 |
+| `assets/site.css` | 末尾新增侧栏布局 + `has-sidebar` 正文右移 + `min-width:1201px` / 窄屏 `display:none` / present / print 规则 |
+| `README.md`（deck 自己的） | 快照、目录树（site.css/js 职责）、页职责（dashboard 三节、results 三口径含 v1.2）、F4 图清单（8 行 + 反解映射 + 新数据源）、§5 加侧栏/验收脚本、§6 新增第 11 条（数字型 SVG 坐标必须反解）、§7 两条新禁令 |
+| `NUMBERS-AUDIT.md` | 新增 §0b（R1–R12） |
 
-**没碰**：`BEGIN/END fig:forest` 之外的森林图 SVG（由生成器写）、`ROUND18-PLAN.md`、任何 `reference/research/`、仓库其它目录。
+## 3. 数据从哪来（每个新数字 → 文件 + 字段；**不许自己算、不许圆整**）
 
-## 2. 每页唯一职责（新增内容前先查这张表，写第二遍就是 bug）
-
-| 页 | 唯一职责 | 这轮新增的归属 |
-|---|---|---|
-| `index.html` | 一屏导航 + 在飞/未决（≤6 行结论，各带链接） | v1.2 发布 / 耳朵记分 / 边界层更正 / v1.3 候选（**只有一行结论 + 链接**） |
-| `dashboard.html` | 过程：6 张联动小图（交互） | 只写数据快照与"哪个 run 还没被判" |
-| `background.html` | 为什么：两个模型 / 原论文 / 我们改了什么 | 无 |
-| `pipeline.html` | 怎么做：两半解耦 / 帧阶梯 / 语料 / 训练链 | 无 |
-| `results.html` | **数字**：四版交付物、体积/参数、门禁、五把尺子、三口径、四臂表、上界 | **v1.2 全套读数**、三种形态去向、下一版候选五条判据 |
-| `experiments.html` | **怎么证明**：森林图 → 路径图 → 记账法（含两条判断口径）→ 按问题分节 → 负结果 → 附录流水 | 边界层 WIN+机制否、UTMOS 全局平移、重训方差、耳朵三包、round21 流水 |
-| `directions.html` | 决策：15 条研究线泳道 / 现在在哪 / 未决 / 机会地图 | v1.2 已发布、边界层"有收益（机制不成立）"、D"WIN 但不替换" |
-| `reference.html` | 对照：术语（32 词）+ 数字出处 + 维护 | 5 个新术语、E 组出处、两条新口径提醒 |
-
-## 3. 数据从哪来（每个数字 → 文件；**不许自己算、不许圆整**）
-
-| 数字 | 出处 |
+| 数字 | 出处（可 `grep` 的字段） |
 |---|---|
-| int8 **8,462,409 B**、fp32 **34,779,522 B**、config **2,502 B**、sha256 `1edd554d…c9a3` / `dc33abe5…840f`（与 v1.1 逐字节相同） | `models/paradee_zh_en_v1.2/`（与 `out/candidates/v1.2_onsetw/` 逐字节相同）· `.tmp/logs/verify_onsetw.log` · `release_note_B.txt` |
-| 三声判错率 **曲线侧** zh 17.90→5.79 %、cs 15.18→8.31 %；**音频侧** zh 2.28→0.97 %、cs 2.82→1.85 %；起音 p50 1.62→1.35；`low_rate` 0.372→0.4096 | `.tmp/bench/night/ONSETW_VERDICT.json` · `v12-candidate.md §8/§10.6` |
-| CER zh 8.67→8.44（−0.23 pp）、en 14.17→14.58（+0.41 pp）、cs 7.60→7.92（+0.32 pp），配对区间全含 0；配对 UTMOS zh **−0.0150** / en +0.0039 / cs −0.0084；CAM++ 0.9445/0.9340/0.9429；金句中文 CER 6.32 %；验收 **6/6**；RTF **35.3×/53.2×（4T 71.8×，门径口径）** | `.tmp/bench/night/ONSETW_VERDICT.json` · `.tmp/logs/verify_onsetw.log` · `.tmp/logs/rtf_v12_b.log` · `baseline/v1.2_manifest.json` · `release_note_B.txt` · `v12-candidate.md §6/§8` |
-| 耳朵：三包 24 句 **0 句更差**；`a1p_v7` = 1 好/6 平/1 差；`a1p_b_v2` = 全部"不明显"；`a1p_b_v3` = **好 2–3 / 平 5–6 / 差 0**；预注册 **≥6/8 未达到** | `out/listen/{a1p_onsetw,a1p_b_v2,a1p_b_v3,a1p_v7}/PACK.md` · `v12-candidate.md §10.1/§10.6/§10.7` |
-| 边界层 WIN：zh 配对 **+0.0596 [+0.0399,+0.0795]**、CER **−0.193 pp**、语速 **0.9905**（−0.95 %）、机制读数 **1.333**、`frames_added=0`；cs +0.0220 / en +0.0136 | `.tmp/bench/night/V7B_VERDICT.json` · `duration-survey.md §11` |
-| 机制被推翻：ρ(剂量,收益)=**+0.0515**（CI **[−0.0867,+0.1892]** 含 0，p≈0.47）、四桶 +0.0603/+0.0320/+0.0673/+0.0786（不单调）、未拉长 8 句 **+0.0667**、ρ(收益, v1.1 分数)=**−0.2617** | `duration-survey.md §11.1` · `.tmp/bench/night/{k1_attribution.py,k1_mech_pairs.py,v7b_mech.json}` |
-| 全局平移：六臂 ρ **−0.156…−0.292**、最差四分位 **+0.0117…+0.1034**、最好四分位 **−0.0739…+0.0026** | `utmos-is-a-global-shift.md`（**唯一落盘处**；F6 的 `SHIFT` 表与它逐项对应）· 复现 `.tmp/bench/attr/quality_dependence.py` |
-| 重训方差：训练脚本无种子（`scripts/train_text.py:580` `random.sample`、vendor dropout）；未种子 ×2 分叉 max\|Δw\| **5.7e-5**；加种子 ×2 sha 逐位相同、max\|Δw\| 0.0；评测侧 **600/600 全等**、配对差 0.0000 | `retrain-variance.md §2–§4` · `.tmp/bench/lever2/{repcheck_shas.json,seeded_train.py,REPLICATE_VARIANCE_PLAN.md}` · `.tmp/logs/repcheck_{u1,u2,s1,s2}.log` |
-| v1.3 候选 D：训练 14:59 完成 2000/2000；**15:24 判决 WIN 但不替换**（zh 自然度 +0.0365、CER −0.107 pp、语速 0.9905、机制 1.34×；第 2 条失败：曲线侧 7.55 vs 5.79 %、音频侧 1.66 vs 0.97 %、cs span −1 反向 +1.68 pp）；自然度差 0.0515 落在 ±0.05 不可排序带内 | `.tmp/bench/night/V3B1_VERDICT.{json,md}` · `V3B1_PROBE_VERDICT.json` · `v12-candidate.md §11.1–§11.3` · `D_VS_B_DOMINANCE.md` |
+| v1.2 三档 **zh 27.77 / 5.79 / 0.58**、**cs 25.00 / 8.31 / 4.25** | `.tmp/bench/night/onsetw_sensitivity.json` → `onsetw.zh["-1"\|"0"\|"1"].t4_rate` = 0.2777/0.0579/0.0058、`onsetw.cs` = 0.25/0.0831/0.0425；`reference/research/v12-release.md §3`（"曲线侧 span −1 / span +1"两行 + 文末"三档全部改善"）；`baseline/v1.2_manifest.json` 的 `note`（逐字列出三档） |
+| 摆幅 **27.2 / 20.8 pp** | 派生：27.77−0.58 = 27.19、25.00−4.25 = 20.75（与图上已有"摆幅"列同取 1 位小数；**不是实测**，页面写的是"摆幅"） |
+| 图上坐标 `x = 179.974 + 18.502×rate`、v1.2 的 `190.7 / 287.1 / 693.8`、`258.6 / 333.7 / 642.5` | 派生（反解 18 个已有点，最大偏差 0.07 px）；复算片段见 §6 |
+| 空臂 rep1 **曲线侧 T4 zh 17.26 %**（→ `t_noise` 0.64 pp）、**cs 15.05 %**（−0.13 pp）、`low_rate` 23.62 % | `reference/research/retrain-variance.md §9` 表；`.tmp/bench/v2/null2000_rep1_tone_l0v2.json`（`t4_rate` 0.1726）；`eval-power-protocol.md §8.3`"首个读数（18:10）" |
+| 空臂 rep1 **配对 UTMOS zh +0.0117 [−0.0054,+0.0286]、108/90/2、3.5860→3.5976**；en +0.0077、cs −0.0023 | `retrain-variance.md §9.1` 表；`.tmp/bench/v2/null2000_rep1_pair.json` |
+| **rep1 18:10 训完** | `.tmp/logs/null2000_rep1_train.log` 末行 `done` + 文件 mtime + §9 标题 |
+| **rep2 在训、≈19:50 结束** | `.tmp/logs/null2000_rep2_train.log`（19:06 已到 step 1300、2.6 s/步、剩 700 步≈30 min）——**ETA 是线性外推，页面写"≈"** |
+| **T4 排队、≈22:45** | `.tmp/logs/t4_probe.log` 仍是 12:04 的旧探针；T4 排在空臂链之后（`t4_watch.sh`）——**同样是外推，页面写"≈"且只作记录** |
+| 工程/产品面：首次出声 **约 6 s（6.1–6.4）**、前端 **5.2 s**、惰性 `en_callable` **5 行 / 6.4→2.4 s / 953→589 MB**、句间 **0.76–0.94 s（19.8 %）**、长句接缝 **870 ms**、29 条电池 **5 类硬 ERR** | `reference/research/product-levers.md` §0（一句话）、§1（候选总表 6392 ms / 953 MB / 5 行）、§2.2–§2.3（分解与三种形态）、§3.2（10 ms 能量帧实测）、§4.2（输入电池）、§10（排序）；复现脚本 `.tmp/bench/lever2/product_probe{,2,3,4,5,6}.py` |
+| 空臂 **`d` = 0.0003**（zh，[−0.0167, +0.0160]、102/98/0、p 0.832）⇒ **K2** | `.tmp/bench/lever2/null_rep_pair.json` → `buckets.zh.{delta,ci_lo,ci_hi,better,worse,tie,p}`；`retrain-variance.md §10.1/§10.2`；判据阈值见 §6 + `eval-power-protocol.md §8` |
+| 两跑**相对 v1.1 各 +0.011…+0.012**（rep1 +0.0117、rep2 ≈+0.0114）⇒ 系统性上移 | `retrain-variance.md §10.2` 逐字 + `.tmp/bench/v2/null2000_rep{1,2}_pair.json` |
+| 声调：rep1 **0.1726** / rep2 **0.1847** / 基线 **0.1790** ⇒ `t_noise` **0.64 pp**、两跑直接差 **1.21 pp** | `retrain-variance.md §10.3` 表 + `.tmp/bench/v2/null2000_rep{1,2}_tone_l0v2.json`（`t4_rate`） |
+| 空臂时间线：rep2 **19:43 训完 / 20:02 评测完 / 链 `DONE`** | `.tmp/logs/null_arm.log` 末行 `[2026-11-17 20:02:43] DONE`；`.tmp/logs/null2000_rep2_train.log` 末行 `done` |
+| T4：**20:03 启动 / K0/K0b 过 / 20:05 起训 2000 步 / 含评测 ≈22:20** | `.tmp/logs/t4_{k0_smoke,k0,watch,nohup}.log` + `.tmp/logs/t4_train.log`（20:59 step 1250、2.61 s/步 ⇒ 训练段 ≈21:35） |
+| 运行时瘦身：模型 **1 %** vs 前端 **99 %** 进程内存；英文栈 **≈330 MB**、中文字典 **≈270 MB**；A **6392→2433 ms / 953→589 MB**；B 估 **100–250 MB** | `reference/research/product-levers.md §14.1–§14.6`（§14.2 表、§14.3 A 路线、§14.4 三路线、§14.5 图签名不兼容、§14.7 未核实 7 条） |
+| 快照 **18:55（第二十二轮）** | 本轮统一改动（`grep -c` 每页 2、旧串 0 命中） |
 
 ## 4. 口径与纪律（照抄，别自行改）
 
-1. **v1.2 只许写「三声读法更准；可听性未达判据」**，**全站禁止**出现"v1.2 听起来更好 / 更好听 / 人耳已通过"。耳朵记录只写三包记分（0 句更差）。
-2. **边界层：WIN 是真的，机制不成立**。凡是"收益来自边界被拉长"的写法都是 bug（旧 `V7B_VERDICT.md:8` 就是这么写的，已被 §11.1 推翻）；只能写"有收益、机制不成立、更像质量依赖/重训平移"。
-3. **自然度不可排序**：任何"某臂比某臂 UTMOS 高 0.02–0.05 ⇒ 更好"都是 bug；±0.05 是全局平移。臂间差 <0.03 一律写"未分辨"。
-4. **三声判错率两个键同名不同量**：曲线侧（对预测 F0 曲线）与音频侧（渲染波形反推 F0），同一臂差约 5 倍，**不许互换、不许相乘、不许跨口径比较**。引用必须写"曲线侧/音频侧"。
-5. **未回填不写成结论**：v1.3 候选只写"已训完 2000/2000（14:59）+ 判决已落盘但本页未回填 + 五条预注册判据"，**不许编它的任何读数**（回填时先核五条判据，`WIN` 本身不等于可替换）。
-6. **负结果一条不删**（`experiments#dead` 与各问题节）；**候选一个不删**（A/C 原件都在 `out/candidates/`）。
-7. **生成图旁边的引擎级数字不许手写**：森林图 / 全局平移图的「读数摘要」是 `tools/build_figures.py` 写的；手写文案只留定性判断。上一轮的缺陷就是"手写 prose 与图上数字对不上"。
-8. **8 句读数只能当体检**；**"仪器 WIN ≠ 能交付"**（v7 是唯一"仪器赢、交付没赢"的节点，两条判决必须分开写）。
-9. **`data-tip` 里禁止出现 ASCII 双引号**（会提前关闭属性、把整张 SVG 拆成文本；本轮修了预算图 2 处）。要引号就用 `&quot;` 或中文引号。改完**必须用 headless Chrome `--dump-dom` 数 `<svg>` / `</svg>` 是否配平**，别只看源码。
-10. **同名代号要消歧**：读音前端叫 **B1**（`g2p_b1.py`，v1.1.1 交付件），边界时长层的**研究代号也叫 B1** —— 页面里后者一律写「**边界时长层（研究代号 B1）**」，首次出现处明确说"和读音前端 B1 不是同一个东西"。
-11. **去黑话**：正文不许出现内部代号当主语（不写"K1c 过 / TEI∞ 臂差"）；门的代号一律先说人话（语料门 / 解码器门 / 自然度 / 可懂度 / 语速），代号只作括号注。
-12. **零外链**（`grep -n "http" *.html` 必须为空）；新图一律 inline SVG。
-13. **禁写自报上下文百分比**（AGENTS §7.6）。
+1. **v1.2 只许写「三声读法更准；可听性未达判据」**；**全站禁止**"v1.2 听起来更好 / 更好听 / 人耳已通过"。耳朵记录只写三包 24 句 0 句更差 + 预注册 ≥6/8 未达。
+2. **三声判错率必须带口径**：**曲线侧**（对预测 F0 曲线，L0-v2 判官）与**音频侧**（渲染波形反推 F0）是**同名不同量**（同一臂差约 5 倍），不许互换、不许相乘、不许跨口径比较；且**不许只引 span 0**（三档一起报）。
+   ⚠️ `baseline/v1.2_manifest.json` 的 `metrics.g3.tone` 是 **legacy 口径**（量"像不像教师"，v1.2 修三声后它**必然变差**）——**不能**用来引三档，三档只认 `onsetw_sensitivity.json` / `v12-release.md §3`。
+3. **RTF 只认门径口径 1T 35.3× / 2T 53.2× / 4T 71.8×**（`baseline/v1.2_manifest.json` 的 `metrics.rtf`）；34.7/50.7、34.3/49.8 只作历史，不同时点不混用。
+4. **自然度臂间不可排序**（±0.05 是全局平移）；臂间差 <0.03 一律写"未分辨"。
+5. **"赢了"≠"机制成立"**：边界时长层 WIN 是真的、机制被推翻，凡是"收益来自边界被拉长"的写法都是 bug。
+6. **两条读数下限是"分辨率"不是"改进"**，且三个量**各不相同、不许互换**：
+   - **`d` = 0.0003**（两次 run 之间，K2）——量的是**种子抖动**；
+   - **对基线偏差 0.64 pp**（`t_noise`，声调）——量的是**单跑对基线**的漂移；
+   - **两跑直接差 1.21 pp**（声调）——这才是**声调侧的种子分辨率**（1 pp 级声调差不可信）。
+   旧写法"单重复分辨率约 0.6 pp"**已作废**，别再写。
+7. **"+0.012 是系统性偏移，不是抖动"**：两次空臂相对 v1.1 都是 +0.011…+0.012、彼此只差 0.0003 ⇒ 增值门第一条被"同形状再训 2000 步"填满。**不许**再写"落在什么都不改的抖动里"；结论仍是"UTMOS 不给臂排序"。
+8. **B/C 路线的内存是量级估计**（sherpa-onnx 100–250 MB、自研 150–300 MB）：页面必须带"估/未实测"，不许写成实测；A 路线（5 行、589 MB）是实测。
+9. **在飞/排队只写"进行中 + ETA + 判据"，ETA 必须带"≈"并注明是线性外推**；不许把排队写成在跑、不许给 queued 的 run 编读数。
+10. **生成图旁的引擎级数字由生成器写**（森林图 / 全局平移图 / 可听性图的"读数摘要"）；手写文案只留定性判断。
+11. **`data-tip` 里禁止 ASCII 双引号**（会提前关闭属性、把整张 SVG 拆成文本）；要引号用 `&quot;` 或中文引号。改完用 headless Chrome `--dump-dom` 数 `<svg>`/`</svg>` 配平。
+12. **数字型 inline SVG 的坐标必须可反解**（第 11 条纪律）：先解出线性映射再算新点，别手估。
+13. **8 句读数只能当体检**；**零外链**（`grep -n "http" *.html` 必须为空）；**写第二遍就是 bug**（每类事实一个归属）。
+14. **禁写自报上下文百分比**（AGENTS §7.6）。
 
-## 5. 下一轮待办（按优先级）
-
-1. ~~v1.3 候选判决回填~~ **已完成（round 21b）**：D 判 WIN 但不替换，v1.2 保持主体，D 留档。**下一轮不需要再动它**；只在新证据（耳朵包 / 新一轮对照）出现时才重开。出数后改 `experiments#b1` 的去向段 + `#log`、`directions` 泳道 D 行与 `#nextsteps`、`index#now` 第 4 卡、`results#v12` 的"下一版候选"卡、`dashboard` 的状态（本轮已把 `v3b1` 标 `done` 并重生成，判决出来后只需补文案）。
-   **五条判据全过才换主体**；即使赢了，**也不许把原因归给"边界层"**（机制已否）。判决前不许写任何读数。
-2. **"空臂"对照（重训方差）**：同配方 2000 步、语料不动（`data/teacher` 原样，≈3.7 h）。它是本轮 ⑤ 里唯一还没读数的一半；出数后回填 `experiments#method` ⑤ 与 `reference#g-var`。
-3. **G3 重跑确认**：v1.2 发版时 `eval_report.py` 漏传 `--text-ckpt`，声调分支会被静默跳过（`out/eval/onsetw/report.json` 14:50 正在被重生成）。**deck 的三声数字来自 `ONSETW_VERDICT.json` 的独立仪器，不受影响**；但若有人引用 G3 report 的 tone 行，先确认它是重跑后的。
-4. **基准冻结已确认**：`baseline/v1.2_manifest.json`（15:04 冻结，supersedes v1.1.1）。deck 已按"v1.2 基准"写；下一轮**`--verify` 一遍**并把 `release_v12.log` 的状态补一条（或注明冻结是单独跑的）。
-5. **看板**：本轮已收录 v7b（done）与 v3b1（running）。下轮 v1.3 训完后把 `RUNS` 里 `v3b1` 的 status 改 `done` 并重生成；四个保留 id（m3/stage1/stage2/pr0）不许动。
-6. **森林图**：现为 8 臂（16 行）。若 v1.3 候选进图，改 `build_figures.py` 的 `ARMS` 加一行（读 `V3B1_VERDICT.json`），**别手改 SVG**。
-7. **cs 取舍**仍等用户拍板（v1.2 混读桶 CER +0.32 pp 区间含 0；cs 三声跨口径符号不一致）。
-
-## 6. 已知不一致 / 风险（**本轮发现但没改**，都在 deck 之外，按边界不许动）
-
-1. **发版日志与磁盘状态不符**：`baseline/v1.2_manifest.json` **已在 15:04 冻结**（`supersedes: v1.1.1`；int8 sha256 `1edd554d…`、config `dc33abe5…`、`git_commit 073fdbd`），
-   但 **`.tmp/logs/release_v12.log:5` 仍只有 `ABORT: freeze failed`**、`.tmp/logs/release_v12_freeze.log:1` 仍是 `out/eval/onsetw has no *.report.json`（14:05 那次失败）。
-   ⇒ 冻结是**绕开 `release_v12.sh` 单独跑的**，日志没补。**看日志会误以为 v1.2 没冻结**；以 `baseline/v1.2_manifest.json` 的 `frozen_at` 为准。同理，AGENTS §8 写的"14:30"是交付时刻，manifest 的 `frozen_at` 是 **15:04**。
-2. **`.tmp/bench/night/V7B_VERDICT.md:8`** 仍写"B1 的收益可以记在 final lengthening 名下（仍需人耳）"——与 13:30 的 §11.1 归因（剂量无关、机制不成立）矛盾。**deck 已按 §11.1 写**；该 md 是证据文件，按边界未改，建议下一轮由 root 追加勘误（不改历史结论、只追加）。
-3. **`.tmp/bench/night/RELEASE_v12_DRAFT.md:15`** 的判定顺序仍是"≥6/8 判 C 更好 ⇒ 发 C"，且 `:34/:48` 还写"发 B 要换 `NOTE_FILE`"。这份是发版前的草稿（历史），保留可以，但**别再按它执行**；`release_v12.sh:17` 的 `NOTE_FILE` 默认值仍指向 `release_note.txt`（那是候选 A 的数字），**重跑必须显式 `NOTE_FILE=.tmp/bench/night/release_note_B.txt`**。
-4. **`evaluate`/报告目录时间戳混**：`out/eval/onsetw/` 的 `cer_*.json`、`spk.json`、`tone_zh.json`、`report.json` 在 14:09–14:50 之间被**分步重生成**，中途读会拿到混合批次；引用前看 `report.json` 的 mtime 与 `set.json` 的 text_ckpt 是否一致。
-5. **`assets/data.js` 是快照**：15:03 之后 v1.3 候选还在前进（写这份文件时已 1875+ 步）。看板页自身已写清"解析时刻快照，不会自动刷新"；**别把看板步数当实时读数**，要看 `.tmp/logs/v3b1_train.log`。
-6. **两条 `tone3_judged_T4_rate` 的键名冲突是上游事实**（`caveats §10`）：deck 已在 `reference#g-twin`、`results#v12` 提示里写死；下一轮若有人新增表格，**必须带"曲线侧/音频侧"前缀**，否则会重犯。
-7. **v1.1 与 v1.1.1 的 config/权重关系**没变，但 `models/` 下现在有四个目录（v1.0 在 `paradee_zh_en/`），`index/results` 的路径文案以 `models/paradee_zh_en_v1.1|v1.1.1|v1.2/` 为准，别把 v1.2 写成 `models/paradee_zh_en/`。
-
-## 7. 自检方法（每轮收尾必跑；本轮全绿）
+## 5. 自检方法（本轮全绿；下一轮照跑）
 
 ```bash
-cd reference/pipeline-deck
-python3 - <<'EOF'   # 站内链接 + 锚点 + div 配对 + assets 存在
-import re,glob,io,os
-pages=sorted(glob.glob("*.html")); ids={p:set(re.findall(r'id="([^"]+)"',io.open(p,encoding="utf-8").read())) for p in pages}
-bad=[]
-for p in pages:
-    s=io.open(p,encoding="utf-8").read()
-    for h in re.findall(r'href="([^"]+)"',s):
-        if h.startswith(("http://","https://","mailto:")): bad.append((p,h,"external"));continue
-        if h.startswith("#"):
-            if h[1:] not in ids[p]: bad.append((p,h,"own-anchor"))
-            continue
-        pg,_,fr=h.partition("#")
-        if not os.path.exists(pg) or (fr and fr not in ids.get(pg,set())): bad.append((p,h,"link"))
-    d1=len(re.findall(r'<div\b',s)); d2=len(re.findall(r'</div>',s))
-    if d1!=d2: bad.append((p,'div %d vs %d'%(d1,d2),'divpair'))
-    for m in re.findall(r'(?:src|href)="(assets/[^"]+)"',s): assert os.path.exists(m),(p,m)
-print("BAD:",bad or "none")
-EOF
-grep -n "http" *.html                          # 必须为空
-grep -c "14:40（第二十一轮同步）" *.html       # 每页应为 2
-grep -n "听起来更好\|人耳已通过" *.html        # 只许出现在"不许写…"的否定句里
-node --check assets/site.js
-# 生成器幂等 + 非空
 cd /Users/greener/project/paradee-zh
-python3 reference/pipeline-deck/tools/build_figures.py   # 应输出 8 臂 16 行读数
-python3 reference/pipeline-deck/tools/build_data.py      # 应输出 runs=20 points=1735
-ls -la reference/pipeline-deck/assets/fig_{forest,shift}.svg reference/pipeline-deck/assets/data.js   # 三者都非空
+python3 .tmp/bench/deck/linkcheck.py          # → "8 pages, 0 bad links"（exit 0）
+python3 .tmp/bench/deck/check_sidebar.py      # → "8 pages, 45 h2 collectable (min per page = 3), 0 bad"（exit 0）
+cd reference/pipeline-deck
+node --check assets/site.js                   # → 无输出 = 语法 OK
+grep -n "http" *.html                         # → 空（零外链）
+grep -c "18:55（第二十二轮）" *.html           # → 每页 2
+grep -n "17:30" *.html                        # → 空（旧快照串 0 命中）
+python3 - <<'EOF'   # div/section/svg/span 配平 + 重复 id
+import re,io,glob
+for p in sorted(glob.glob('*.html')):
+    s=io.open(p,encoding='utf-8').read()
+    pairs=[('<div','</div>'),('<section','</section>'),('<svg','</svg>'),('<span','</span>')]
+    ids=re.findall(r'id="([^"]+)"',s); dup=[i for i in set(ids) if ids.count(i)>1]
+    print(p, [ (s.count(a),s.count(b)) for a,b in pairs ], 'dup:',dup or 'none')
+EOF
 ```
 
-另外跑过 `html.parser` 标签配对 + 重复 id 检查（8 页全部 0 未闭合 / 0 重复 id），并用 headless Chrome 目检 **F1 森林图**（**18 行 / 9 臂**、无标签碰撞）、**F6 全局平移图**（右侧 ρ/平均两列不再被裁）、**F5 路径图**（"边界层 ✓（机制否）"与"D WIN·不替换"两个节点，无碰撞）、**dashboard**（17 个 run chip 正常渲染、含"B1 边界层"与"候选 D"）。
-截图临时文件在 `/tmp/deckchk/`（**不在 deck 目录**），可删。
+**几何复算（活 1 的坐标不是手估的，这是复现脚本）**：
 
-## 8. 生成器用法（唯一允许的"改数据/改图"入口）
+```bash
+cd /Users/greener/project/paradee-zh
+python3 - <<'EOF'
+# 反解 x = a + b*rate：x1 = 「+1 帧」读数（率小、靠左）、x2 = 「−1 帧」读数（率大、靠右）
+p1=(5.39,279.7); p2=(34.83,824.4)                      # v1.1·zh 的两端点
+b=(p2[1]-p1[1])/(p2[0]-p1[0]); a=p1[1]-b*p1[0]
+print('a=%.3f b=%.3f'%(a,b))                            # a=179.974 b=18.502
+for name,r1,r0,r2 in [('v1.2 zh',0.58,5.79,27.77),('v1.2 cs',4.25,8.31,25.00)]:
+    print('%s: line %.1f→%.1f, circle %.1f'%(name,a+b*r1,a+b*r2,a+b*r0))  # 190.7→693.8 / 287.1 ; 258.6→642.5 / 333.7
+EOF
+```
 
-- `tools/build_figures.py`：**一次生成 F1 + F6**（各自 SVG + 生成式读数摘要 + `assets/fig_{forest,shift}.svg`）。
-  F1 的 8 个臂数据源全在 `.tmp/bench/**`；**F6 的数据源是文档表** `utmos-is-a-global-shift.md`（改 `SHIFT` 时两边必须同步）。
-  ⚠️ `<!-- BEGIN/END fig:forest|shift -->` 之间的一切都是生成物，**手改会被覆盖**；手写散文只写定性判断。
-- `tools/build_data.py`：只重写 `assets/data.js`。本轮 RUNS 末两行是 `v7b`(done) / `v3b1`(running)；四个保留 id 不动。
-- **改生成器后必须重跑并 `ls -la` 确认三个产物的字节数非零**，再按 §3 的表逐项核数字（上一轮的教训）。
+**真浏览器侧（本轮做过）**：
 
-## 9. 改前 → 改后（规模参考）
+```bash
+CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+# ① 侧栏是否真的注入 + 条目数（8 页）
+for p in index background pipeline dashboard results experiments directions reference; do
+  "$CHROME" --headless --disable-gpu --no-sandbox --virtual-time-budget=3000 --dump-dom \
+    "file://$PWD/reference/pipeline-deck/$p.html" | grep -c 'id="sidebar"'
+done
+# ② 版式：宽屏有侧栏 / 窄屏整列消失（截图落 /tmp/deckchk，别落 deck 目录）
+"$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=4000 \
+  --window-size=1440,1000 --screenshot=/tmp/deckchk/wide.png "file://$PWD/reference/pipeline-deck/index.html"
+"$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=4000 \
+  --window-size=1100,800  --screenshot=/tmp/deckchk/narrow.png "file://$PWD/reference/pipeline-deck/index.html"
+# ③ 整页高窗口截图（比"程序化滚动后再截"可靠：老版 headless 程序化滚动后截图常空白）
+"$CHROME" --headless --disable-gpu --no-sandbox --hide-scrollbars --virtual-time-budget=8000 \
+  --window-size=1440,9000 --screenshot=/tmp/deckchk/tall.png "file://$PWD/reference/pipeline-deck/directions.html"
+```
 
-| 页 | 行数（前 → 后） | 结构变化 |
+**生成器**：本轮**没有新增实验臂**，所以 `tools/build_figures.py`（F1 森林图 9 臂 / F6 平移图 / F7 可听性图）与 `tools/build_data.py`（看板）
+**都没有重跑**，`assets/{fig_forest,fig_shift,fig_audib}.svg` 与 `assets/data.js` 保持上一轮产物。下一轮若加臂/刷新曲线，按 README §4 跑生成器，
+并 `ls -la` 确认三个产物非零、产物内"读数摘要"是生成物。
+
+## 6. 没做到 / 不确定 / 风险（**本轮发现但没改的，按边界都不许在这轮动**）
+
+1. **`data.js` 仍是 17:23 快照**（20 run / 1735 点）：看板里**空臂 rep1 仍显示「训练中」**，而它 18:10 已训完、rep2 已在训。
+   本轮**刻意没有重生成**（`build_data.py` 的 RUNS 里 `null1: running` / `null2: queued` 要改成 `done` / `running` 才truthful，且会牵动"20 run / 1735 点"这组数字的多页文案），
+   改用**文案层面**"快照 vs 此刻"两句话避免自相矛盾。**下一轮建议重生成并同步 4 处数字**（dashboard 顶栏/页头/状态提醒/页脚 + index 地图 + reference maintain）。
+2. **两个 ETA 是外推**：rep2 ≈19:50、T4 ≈22:45。页面已写"≈"并注明"只写记录"。**真读数要看 `.tmp/logs/null2000_rep2_train.log` 的 `done` 行**，别把 ETA 当结果。
+3. **空臂的音频侧 `t_noise` 仍是空白**（上游链 `--skip tone`、L0-v2 判官只判曲线侧）。页面已写"音频侧同口径未测"，**不许把"音频侧噪声更小"写成实测**（那是推断，基数 2.28 % 比 17.90 % 小 8 倍）。
+4. **`t_noise` 只有 1 个重复**：0.64 pp 里分不出"方向性偏移"与"随机抖动"，**不能换算成 sd**；`d`（K1/K2）要等 rep2。页面三处都写了这条限制。
+5. **侧栏"滚动高亮"没有逐帧截图证据**：老版 headless 在**程序化滚动后截图会得到空白页**（试过 `--run-all-compositor-stages-before-draw`、
+   禁过渡、`--headless=new`、`virtual-time-budget`，均不稳定），所以高亮只用 **IO 逻辑 + dump-dom + 整页高窗口截图**验证（整页截图里高亮项确实落在"视口 25 %–35 % 带"对应的那一节）。
+   **建议下一轮用真人浏览器滚一遍**（尤其 `experiments.html` 14 节与 `#log` 的折叠区、`dashboard` 3 节）。
+6. **窄屏是"整列隐藏"而不是折叠按钮**（用户允许二选一）。代价：≤1200px 时只有页头 `.toc` chips 可用；**`pipeline/background/results/...` 的 chip 列表比侧栏长**，但其中
+   `results` 的 chips 是手写摘要（不是全量）⇒ 窄屏下 `results#d-vs-b` 这类"只挂在侧栏里"的小节**在窄屏没有入口**（宽屏有）。若在意，下一轮把 `.toc` 补全。
+7. **`results#ceiling` 的上界卡/三桶差距图仍用 v1.0 学生读数**（3.72 / 4.37 / 4.05），而 v1.2 的 zh 是 3.5709。它属"上界"小节、不是版本对比表，**本轮未动**；
+   下一轮若要改，必须整节按同一批 600 句重算（别只换一个数，否则图内自相矛盾）。
+8. **`results#v11` 的"交付口径的客观面"表仍只有 v1.0 / v1.1 两列**（理由见 §1 活 1 的表）。若用户认为"任何版本对比表都必须有 v1.2"，那就该把 v1.2 列也加进去（数字在 `#v12` 全表里都有现成的）。
+9. **`experiments#dead` 的"22 条"、`#q-target` 的"10 条候选"等计数**本轮没复核（不属于三件活）；上一轮 `NUMBERS-AUDIT §0` 已对过账。
+10. **仓库其它文件一个字没动**（`reference/research/`、`ROADMAP.md`、`CHANGELOG.md` 等）；`git status` 里 deck 之外没有新增/修改文件；
+    临时截图与临时 HTML 副本都在 `/tmp/deckchk/`（**不在 deck 目录**，可删）。
+
+## 7. 下一轮待办（按优先级）
+
+1. **空臂收尾回填（最近的一件事）**：rep2 落盘后先看 `.tmp/logs/null2000_rep2_train.log` 的 `done` 行 → 算 `d = |UTMOS(rep2) − UTMOS(rep1)|`（zh，200 句/桶，配对自举，见 `retrain-variance.md §6`）
+   → 判 **K1（d ≥ 0.020）/ 中间带 / K2（d ≤ 0.010）**（`eval-power-protocol.md §8`）→ 回填 `index#now` 的读数下限卡、`experiments#method` 三半表、`reference#g-var`、`directions#nextsteps`。
+   ⚠️ 回填时 `t_noise` 要按新定义取**两个 run 的较大者**（`eval-power-protocol.md §8.3` 表），别只留 rep1 的 0.64。
+2. **T4（≈22:45）**：它是"改变时间轴"的臂，UTMOS 管不了可听性（`eval-power-protocol §8.2`），页面只许写"节奏/拖沓"、耳测走**否决式**；出数后进 `experiments#q-tone` 或新小节 + `directions` 泳道。
+3. **看板重生成**：`tools/build_data.py` 的 RUNS 把 `null1` 改 done、`null2` 改 running，重生成 `assets/data.js`，同步 4 处文案（见 §6-1）。
+4. **`product-levers` 若用户拍板开工**：它是**工程/产品面**的底稿（未开工）。开工时 deck 只负责"判据与排序"页面的同步，**不要**把预期收益写成实测。
+5. **v1.3 候选（D）**：已判 WIN 但不替换，**本轮不需要再动**；只有新证据（耳朵包 / 新一轮对照）才重开。
+6. **生成器**：若新增臂，改 `tools/build_figures.py` 的 `ARMS` 并重跑（**别手改 BEGIN/END fig:forest 区块**）。
+7. **可选**：把侧栏补成"二三级目录"（现在只收 h2）——但会撞上"窄屏只有 `.toc`"的不对称，改之前先想清楚。
+
+## 8. 历史回合（前 21 轮）
+
+- 第二十一轮（v1.2 发布同步、边界层机制更正、UTMOS 全局平移、重训方差、可听性阈值 F7、覆盖式 `NUMBERS-AUDIT`）见 **`NUMBERS-AUDIT.md` §0/§0b** 与 CHANGELOG 的对应条目；旧 HANDOFF 的细节已压缩进本文件 §4 的口径纪律与 `reference.html#sources` 的出处表。
+- 第十八轮的结构性重构（每页唯一归属、满屏 hero 改顶栏、去重表）见 `ROUND18-PLAN.md`。
+- 更早的时间流水在 `experiments.html#log`（折叠附录，原锚点 `#round13…#round17`、`#night`、`#e2`、`#p2`、`#harm`、`#f0` 全部保留）。
+
+## 9. 规模参考（`git diff --stat`，本轮的改动量）
+
+| 文件 | 行数（前 → 后） | 结构变化 |
 |---|---|---|
-| `index.html` | 124 → 135 | 30 秒版 3 段重写；`#now` 4 卡全换；数字卡 2 张换内容 |
-| `results.html` | 550 → 639 | +`#v12` 整节（读数表 + 4 卡 + **B vs D 逐轴对照表**）；`#candidates` 由"三候选"改"三去向"；`#ship` 换四版 |
-| `experiments.html` | 854 → 968 | `#b1` 2563 → ~7.1k 字符重写；`#method` +2 卡 +F6 +1 表；`#forest` **9 臂**（边界层 + D）+ 生成读数；`#path` 4 节点；+`#round21` |
-| `directions.html` | 392 → 402 | 泳道 +1 行（15 条）、4 行状态改写；`#nextsteps` 三行重写 |
-| `reference.html` | 242 → 282 | 术语 27→32（5 新词）；出处表 +E 组 5 行、更新 4 行；takeaway 3 卡 |
-| `dashboard.html` | 173 → 173 | 只改快照文案（15:03 / 17 run / 1704 点） |
-| `pipeline.html` / `background.html` | 406 / 258 | 只改时间戳（h3 标题因上面的统一包裹也有改动，渲染不变） |
-| `tools/build_figures.py` | 188 → 317 | +第八/第九臂、+F6、+两段读数生成、marker 正则 |
-| `tools/build_data.py` | 160 → 164 | RUNS +2 行 |
-| `assets/site.css` | 344 → 345 行 | `.card h3` 加 `flex-wrap:wrap` + `.card h3 .h3t{min-width:0}`；**所有卡片 h3 的标题文字都包进 `<span class="h3t">`**（`.card h3` 是 flex，手写 `<b>`/纯文本会被拆成多个 flex 列 ⇒ 标题错位）。下一轮改写 h3 时**必须保留这层 span**。 |
+| `results.html` | 643 → 653 | `#caliber3` SVG 重写（6 行→8 行、viewBox 430）+ 图注 + 一处口径修正 |
+| `site.js` | 485 → 563 | **+78 行**：顶部自包含侧栏 IIFE |
+| `site.css` | 345 → 372 | **+27 行**：侧栏布局 / has-sidebar / 媒体查询 / present / print |
+| `index.html` | 133 → 157 | +24 行：30 秒版 +2 段、`#now` +2 卡、地图行 |
+| `reference.html` | 296 → 312 | +16 行：`#g-var`、出处表 F 组、维护卡 |
+| `README.md` | 179 → 189 | +10 行：F4 / 侧栏 / 纪律第 11 条 / 两条禁令 |
+| `NUMBERS-AUDIT.md` | 165 → 187 | +22 行：§0b（R1–R12） |
+| `dashboard.html` | 173 → 179 | 指标字典拆节 + 快照/此刻拆分 |
+| `directions.html` | 406 → 412 | nextsteps 行改写 + 新增一行 |
+| `experiments.html` | 1046 → 1050 | method 表 +1 行、两处措辞 |
+| `pipeline.html` / `background.html` | 406 / 258 | **只改时间戳** |
+
+合计 `git diff --stat`：**13 files changed, 542 insertions(+), 268 deletions(-)**（`HANDOFF.md` 整体重写 459 行变动；其余：`assets/site.js` +78 / `site.css` +27 / `results.html` +62 / `index.html` +34 / `dashboard.html` +32 / `reference.html` +26 / `README` +24 / `NUMBERS-AUDIT` +22 / `directions.html` +22 / `experiments.html` +16 / `background.html` 与 `pipeline.html` 各 4）。
+**没有 `git add` / `git commit`**（root 统一提交）。

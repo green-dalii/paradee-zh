@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html" class="on">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 17:30（第二十一轮 d）</span>
+  <span class="snap">数据快照 2026-11-17 21:00（第二十二轮）</span>
 </header>
 <div class="wrap">
 
@@ -29,7 +29,18 @@
     <p><b>但这一版只敢说"更准"，不敢说"更好听"</b>：耳朵听了三包共 24 句、<b>没有一句更差</b>，可是预注册的"8 句里 ≥6 句判更好"没达到（2–3 好 / 5–6 平 / 0 差）。<br>
       同时这一轮把三个判断口径钉死了：<b>自然度的臂间差不可排序</b>（±0.05 是全局平移）、<b>重训方差从未测过</b>（±0.02 级一律"未分辨"）、
       <b>"赢了"不等于"机制成立"</b>（边界时长层 WIN 真的，但"收益来自拉长"被同一晚的归因推翻）。</p>
-    <p><b>下一步：质线收口已获用户批准（2026-11-17 17:20，先暂停改音质）</b>——候选 C 的 +0.0207 分在 8 句里是<b>混合结果</b>（1 好 / 6 平 / 1 差；8 句的 CI 宽到 <b>[0.3 %, 52.7 %]</b> ⇒ 只能读成"<b>0.02 分档不稳定可辨</b>"），而剩余办法的预期收益只有这个量级的 <b>0–2.4 倍</b> ⇒ 再打一发拿到"可交付的更好听"概率<b>中位 ≈5 %</b>（最乐观 ≈30 %）。T4 仍跑但<b>只作归因实验</b>。<b>在跑</b>：空臂 rep1（测"重训方差"）。<b>等用户</b>：cs 两项取舍。判据与 n 表见 <a href="experiments.html#audibility">实验 · 可听性阈值</a>，决策见 <a href="directions.html#nextsteps">方向 · 现在在哪</a>。</p>
+    <p><b>音质线已收口并获用户批准暂停（2026-11-17 17:20）</b>——候选 C 的 +0.0207 分在 8 句里是<b>混合结果</b>（1 好 / 6 平 / 1 差；8 句的 CI 宽到 <b>[0.3 %, 52.7 %]</b> ⇒ 只能读成"<b>0.02 分档不稳定可辨</b>"），而剩余办法的预期收益只有这个量级的 <b>0–2.4 倍</b> ⇒ 再打一发拿到"可交付的更好听"概率<b>中位 ≈5 %</b>（最乐观 ≈30 %）。T4 仍跑但<b>只作归因实验</b>。判据与 n 表见 <a href="experiments.html#audibility">实验 · 可听性阈值</a>。<b>等用户</b>：cs 两项取舍。</p>
+    <p><b>两条「读数下限」——这不是好消息也不是坏消息，是尺子的分辨率</b>（出自"什么都不改、只按同配方再训一次"的两次空臂重训；<span class="mono">retrain-variance.md §9/§9.1/§10</span>）：<br>
+      ① <b>声调侧：对基线的偏差 0.64 pp，而两次重训之间差 1.21 pp。</b>空臂两跑在曲线侧三声 T4（zh）上是 <b>17.26 %</b> 与 <b>18.47 %</b>，基线 v1.1 是 <b>17.90 %</b> ——
+      预注册判据用的是"各跑对基线的偏差取大者"＝ <b>0.64 pp（≤2 pp ⇒ v1.2 的 −12.1 pp 稳健）</b>；但<b>两跑直接相差 1.21 pp，这才是声调侧的种子分辨率</b> ⇒ <b>1 pp 级的声调"改善"不可信</b>。
+      前几轮写的"单重复分辨率约 0.6 pp"是错的，已按此更正。<br>
+      ② <b>自然度侧：<span class="mono">d</span> = 0.0003 ⇒ 预注册 K2（种子抖动小于半格）。</b>两次重训在 zh 上只差 <b>0.0003（区间 [−0.0167, +0.0160]、102 好 / 98 差）</b>——
+      但<b>两跑相对 v1.1 都高 +0.011…+0.012</b> ⇒ 那个 +0.012 <b>不是随机抖动，是"再训 2000 步"这个动作的系统性上移</b>。
+      所以增值门的第一条（效应量 ≥+0.011）是被<b>同形状再训的偏移</b>填满的，不是被种子噪声填满的；<b>结论不变</b>：UTMOS 不给臂排序（跨语料 ≥+0.03 才是真实平移，+0.02 级仍"未分辨"）。见 <a href="experiments.html#method">实验 · 记账法 ⑤</a>。</p>
+    <p><b>在飞 / 已落盘</b>：<b>空臂整套跑完</b>（rep1 18:10、rep2 19:43 训完、20:02 评测完、链 <span class="mono">DONE</span>；上面两条读数就是它）；<b>T4 已跑完</b>（训练 21:30 结束、21:49 出判决：WIN——zh 配对自然度 +0.0224 [+0.0057, +0.0397]；<b>但它不是本线的解</b>：三档口径 T4 zh **34.74/18.07/5.90** vs v1.1 的 34.83/17.90/5.39——<b>三声判错率一动都没动</b>（cs 27.87/15.72/9.50 vs 26.14/15.18/7.84）。判决 WIN 不能归因给「时间基」，只写记录，不作发布理由</b>）。<br>
+      <b>下一阶段 = 工程 / 产品面</b>：调研底稿 <span class="mono">reference/research/product-levers.md</span>（<b>未开工，待用户拍板</b>）——模型已经不是瓶颈（合成 0.03× 音频、同句两次逐字节相同），瓶颈全在模型外面：<b>首次出声约 6 s</b>（其中 <b>5.2 s 是中文前端白建 spacy/torch</b>）、<b>句间 0.76–0.94 s 死气（占音频 19.8 %）</b>、<b>贴 URL / emoji / 生僻字直接 OOV 崩</b>；首选改动是 <b>惰性 <span class="mono">en_callable</span>（5 行：6.4 s→2.4 s、953 MB→589 MB、音素串逐字不变）</b>。<br>
+      ⚠️ <b>运行时"蚂蚁心脏拖恐龙"的诊断成立</b>（§14）：我们只瘦了模型（330 MB → 8.46 MB），<b>前端一行没动</b> —— 实测模型只占进程内存 <b>1 %</b>、前端占 <b>99 %</b>（英文栈 spacy+torch ≈330 MB、中文字典 ≈270 MB）；三条路线见
+      <a href="directions.html#nextsteps">方向 · 现在在哪</a>（A 惰性前端 589 MB / B 借 sherpa-onnx 估 100–250 MB 但要重导出+重跑读音三套门 / C 自研 runner）。见 <a href="directions.html#nextsteps">方向 · 现在在哪</a>。</p>
   </div>
 
   <div class="nums">
@@ -50,7 +61,7 @@
 
 <section class="sec reveal" id="now">
   <div class="kicker">在飞 / 已判 / 未决</div>
-  <h2>v1.2 已发布（三声正确率版）；耳朵"没有更差"但没到"更好"；边界层 WIN 但机制不成立；下一个候选 D 判 WIN 却不替换</h2>
+  <h2>v1.2 已发布（三声正确率版）；耳朵"没有更差"但没到"更好"；边界层 WIN 但机制不成立；下一个候选 D 判 WIN 却不替换；空臂跑完两跑、量出两条"读数下限"</h2>
   <div class="cards c2">
     <div class="card" style="border-color:var(--olive);background:#f3f7f2">
       <h3><span class="dot ok"></span><span class="h3t">已发布：v1.2</span><span class="badge ok">三声正确率版</span></h3>
@@ -81,6 +92,31 @@
         ⇒ <b>v1.2 保持不动，D 转 v1.3 候选留档</b>。它比 v1.2 高的自然度差 <b>0.0515</b> 正好在"±0.05 不可排序"带内 ⇒ <b>不能仅凭 UTMOS 为它再发一版</b>。
         ⚠️ 口径：机制读数成立（渲染端确实变长）≠ 机制解释成立（剂量-收益已被证否）。见 <a href="results.html#v12">结果 · 下一版候选</a>。</p></div>
   </div>
+  <div class="cards c2" style="margin-top:14px">
+    <div class="card" style="border-color:var(--blue-mid);background:var(--blue-soft)">
+      <h3><span class="dot cy"></span><span class="h3t">本轮新增：两条「读数下限」<b>0.64 pp / +0.0117</b></span><span class="badge wait">尺子的分辨率</span></h3>
+      <p><b>空臂 = 语料与配方都不动、只按同配方再训 2000 步，跑两次</b>（rep1 18:10、rep2 19:43 训完，20:02 评测完）。它不产生新结论，只回答"同一件事重做一遍，数会漂多少"。<br>
+        <b>① 声调侧：对基线偏差 0.64 pp、两跑之间差 1.21 pp。</b>两跑的曲线侧三声 T4（zh）是 <b>17.26 %</b> 与 <b>18.47 %</b>，基线 v1.1 <b>17.90 %</b>。
+        预注册 <span class="mono">t_noise</span> = 各跑对基线偏差取大者 = <b>0.64 pp（≤2 pp ⇒ v1.2 的 −12.1 pp 稳健）</b>；
+        而<b>两跑直接差 1.21 pp = 声调侧的种子分辨率</b> ⇒ <b>1 pp 级的声调"改善"不可信</b>（此前写的"约 0.6 pp 是分辨率"是错的，已更正）。<br>
+        <b>② 自然度侧：<span class="mono">d</span> = 0.0003 ⇒ K2。</b>两跑在 zh 上只差 <b>0.0003（区间 [−0.0167, +0.0160]、102 好 / 98 差）</b>。</p>
+      <p>⚠️ <b>自我更正（重要）</b>：两条读数合起来说明 —— 两跑相对 v1.1 <b>都高 +0.011…+0.012</b>，彼此却只差 0.0003 ⇒
+        那个 +0.012 <b>不是随机抖动，而是"再训 2000 步"这个动作的系统性上移</b>。所以<b>增值门第一条（≥+0.011）是被"同形状再训"的偏移填满的</b>，不是被种子噪声填满的。
+        <b>结论不变</b>：UTMOS 仍然不能给臂排序（跨语料 ≥+0.03 才算真实平移，+0.02 级仍"未分辨"）；一个臂比基线高 +0.012，可能只是因为它多训了 2000 步。
+        另外 <span class="mono">t_noise</span>（0.64 pp）<b>不是</b>声调分辨率、也<b>不能当标准差</b>；音频侧同口径<b>仍未测</b>。</p>
+      <p class="s"><span class="mono">retrain-variance.md §9/§9.1/§10</span> · <span class="mono">.tmp/bench/lever2/null_rep_pair.json</span> · <span class="mono">.tmp/bench/v2/null2000_rep{1,2}_{tone_l0v2,pair}.json</span> · <span class="mono">eval-power-protocol.md §8.3</span></p></div>
+    <div class="card" style="border-color:var(--olive);background:#f3f7f2">
+      <h3><span class="dot ok"></span><span class="h3t">下一阶段 = 工程 / 产品面（底稿已交，<b>未开工，待用户拍板</b>）</span></h3>
+      <p>模型已经不是瓶颈（合成 <b>0.03×</b> 音频时长、同句两次调用<b>逐字节相同</b>）；用户能感知的瓶颈全在模型外面，三句话说完：<br>
+        ① <b>首次出声约 6 s</b>——其中 <b>5.2 s</b> 是中文前端在白白构建 spacy/torch；<br>
+        ② <b>句间 0.76–0.94 s 死气（占音频 19.8 %）</b>，长句中间还有一段 870 ms 静音；<br>
+        ③ <b>贴 URL / emoji / 生僻字直接 OOV 崩</b>（29 条输入电池里 5 类硬报错）。<br>
+        <b>首选改动：惰性 <span class="mono">en_callable</span></b>——只需 <b>5 行</b>，首次出声 <b>6.4 s → 2.4 s</b>、峰值内存 <b>953 MB → 589 MB</b>，而<b>音素串逐字不变</b>（已实测 zh-only 与混读两种）。<br>
+        排序与代价：① 前端瘦身 → ② 长句接缝 + 句间死气 → ③ 文本前端容错 + 发布自检。见 <a href="directions.html#nextsteps">方向 · 现在在哪</a>。</p>
+      <p style="margin-top:8px"><b>用户问的"运行时像蚂蚁心脏拖恐龙"——诊断成立</b>（<span class="mono">product-levers.md §14</span>）：我们只瘦了<b>模型</b>（330 MB → 8.46 MB，39 倍），<b>前端一行没动</b>，而前端占进程内存 <b>99 %</b>。
+        三条路线：<b>A 惰性前端</b>（5 行，589 MB，已实测零风险）/ <b>B 借 sherpa-onnx 前端</b>（估 100–250 MB，但我们的图是"voice 索引"、它要"外部 style 向量" ⇒ 要先做一次只导出的改造，再重跑读音三套门）/ <b>C 自研薄 runner</b>（估 150–300 MB，自己维护前端）。</p>
+      <p class="s"><span class="mono">reference/research/product-levers.md §0/§10/§4.3/§14 · .tmp/bench/lever2/product_probe*.json</span></p></div>
+  </div>
   <p class="hintline">仍未决：<b>cs 的两项取舍</b>（① v1.2 的混读桶 CER 比 v1.1 <b>+0.32 pp</b>、配对区间含 0；② cs 的三声在不同口径下符号会变）需要用户拍板。
     读数见 <a href="results.html#eval">结果 · 四臂表</a>。</p>
 </section>
@@ -95,7 +131,7 @@
     <a class="sm" href="pipeline.html"><div class="n">第二章 · 怎么做</div><h4>链路</h4>
       <p>为什么切成两半、三档帧率（25 ms / 12.5 ms / 24 kHz）、语料怎么造、一次训练要多久。</p></a>
     <a class="sm" href="dashboard.html"><div class="n">第三章 · 过程</div><h4>训练看板</h4>
-      <p>六张联动小图 + 指标字典：悬停任意一张，所有图在同一 step 对齐；20 个 run，含<b>训练中的空臂 rep1</b> 与<b>排队的空臂 rep2 / T4</b>。</p></a>
+      <p>六张联动小图 + 指标字典：悬停任意一张，所有图在同一 step 对齐；20 个 run（曲线是 17:23 的解析快照）——<b>空臂两跑已跑完，T4 已跑完（21:49，只写记录）</b>。</p></a>
     <a class="sm" href="results.html"><div class="n">第四章 · 数字</div><h4>结果与门禁</h4>
       <p>四版交付物（现役 v1.2）+ 三种形态去向、体积/参数构成图、五道阶段门 + 四道优化门、五把尺子与三口径图、四臂表、上界。</p></a>
     <a class="sm" href="experiments.html"><div class="n">第五章 · 证据</div><h4>实验与判决</h4>
@@ -125,7 +161,7 @@
 
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（<span class="mono">ROADMAP §4</span> = 仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。<br>
-  数据快照 2026-11-17 17:30（第二十一轮 d） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 21:00（第二十二轮） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

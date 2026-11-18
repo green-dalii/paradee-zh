@@ -1,3 +1,81 @@
+/* ================= R22 · 左侧「本页目录」（自包含，不依赖页面已有 DOM 结构） =================
+   这一段**完全自包含**：只读 document 里已有的 <section class="sec"> 与其中的 <h2>，自己创建 #sidebar、
+   自己绑定高亮与点击；**不依赖页面已有的任何 DOM 结构、不依赖框架、不引外部资源**。
+   没有 <section class="sec">/没有 <h2> 的页面会静默不注入 —— 注入失败最多等于"这一页没有索引"，
+   不影响本文件其余脚本（下面的一切都是页面既有逻辑）。
+   1) 收集：document.querySelectorAll('section.sec')，每节取第一个 h2；没有 id 的**就地补一个稳定 id**
+      （`sb-<父 section 的 id>`，父节没有 id 就用序号），写回 DOM，**不改任何 html 文件**。
+   2) 高亮：IntersectionObserver 观察每个 section，取"视口中带（25%–35% 之间那条带）里最靠上的那一节"。
+   3) 点击：preventDefault + scrollIntoView（behavior 尊重 prefers-reduced-motion），
+      并用 history.replaceState 更新地址栏 hash（不触发 hashchange，避免和页面既有的"折叠区展开"逻辑打架）。
+   4) 侧栏条目标题超过一列宽时由 CSS 省略号截断，完整标题放在 title 属性里。
+   窄屏（≤1200px）见 assets/site.css：整列隐藏，页头原有的 .toc chips 仍在。 */
+(function(){
+  'use strict';
+  function build(){
+    var secs=document.querySelectorAll('section.sec');
+    if(!secs.length)return;
+    var items=[],i,h2,a,id,txt;
+    for(i=0;i<secs.length;i++){
+      h2=secs[i].querySelector('h2');
+      if(!h2)continue;
+      if(!h2.id){
+        id='sb-'+(secs[i].id||('s'+i));
+        var n=2;
+        while(document.getElementById(id)) id='sb-'+(secs[i].id||('s'+i))+'-'+(n++);
+        h2.id=id;
+      }
+      txt=(h2.textContent||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'');
+      if(!txt)continue;
+      items.push({sec:secs[i],id:h2.id,txt:txt});
+    }
+    if(items.length<2)return;                 /* 只有一节时侧栏没意义，也不加 has-sidebar（正文不右移） */
+    var aside=document.createElement('aside');
+    aside.id='sidebar'; aside.className='sidebar';   /* 用户口径的选择器是 .sidebar；id 只作调试/文档锚点 */
+    var hd=document.createElement('div'); hd.className='sb-hd'; hd.textContent='本页目录';
+    var nav=document.createElement('nav'); nav.setAttribute('aria-label','本页目录');
+    var links=[];
+    function setOn(k){ links.forEach(function(x,j){ x.classList.toggle('on',j===k); }); }
+    items.forEach(function(it){
+      var el=document.createElement('a');
+      el.href='#'+it.id; el.textContent=it.txt; el.title=it.txt;
+      el.addEventListener('click',function(e){
+        e.preventDefault();
+        var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        try{ it.sec.scrollIntoView({behavior:rm?'auto':'smooth',block:'start'}); }
+        catch(err){ it.sec.scrollIntoView(); }
+        if(window.history&&history.replaceState) history.replaceState(null,'','#'+it.id);
+        setOn(links.indexOf(el));
+      });
+      nav.appendChild(el); links.push(el);
+    });
+    var ft=document.createElement('div'); ft.className='sb-ft';
+    ft.textContent='共 '+items.length+' 节 · 滚动高亮';
+    aside.appendChild(hd); aside.appendChild(nav); aside.appendChild(ft);
+    document.body.appendChild(aside);
+    document.body.classList.add('has-sidebar');
+
+    var vis={}, cur=-1;
+    function pick(){
+      for(var j=0;j<items.length;j++){
+        if(vis[items[j].id]){ if(j!==cur){ cur=j; setOn(j); } return; }
+      }
+    }
+    if(!('IntersectionObserver' in window)){ setOn(0); return; }
+    var obs=new IntersectionObserver(function(es){
+      es.forEach(function(en){
+        for(var j=0;j<items.length;j++){
+          if(items[j].sec===en.target){ vis[items[j].id]=en.isIntersecting; break; }
+        }
+      });
+      pick();
+    },{rootMargin:'-25% 0px -65% 0px'});
+    items.forEach(function(it){ obs.observe(it.sec); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',build);
+  else build();
+})();
+
 
 (function(){
 'use strict';

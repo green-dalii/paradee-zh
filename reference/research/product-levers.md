@@ -445,7 +445,7 @@ sherpa-onnx 的中文 G2P 是**词典驱动**（jieba 分词 → `lexicon-zh.txt
 ### 14.7 本节的未核实项（别当结论用）
 
 1. sherpa-onnx 用**我们的** 8.46 MB 模型跑起来之后的**真实峰值内存**——没有任何实测，100–250 MB 是**按组件大小推的量级**。
-2. sherpa 的 `tokens.txt` 与我们 171 符号是否**逐字相同**（687 B 的体量符合，但未比对）。
+2. ~~sherpa 的 `tokens.txt` 与我们 171 符号是否逐字相同~~ **已核实（2026-11-17，[sherpa-onnx-feasibility](sherpa-onnx-feasibility.md)）**：[csukuangfj/kokoro-multi-lang-v1_1/tokens.txt](https://huggingface.co/csukuangfj/kokoro-multi-lang-v1_1/resolve/main/tokens.txt) 与 `config.json` 的 `vocab` **逐符号逐 id 完全一致**（171/178；7 个空槽 0/8/26/27/28/29/174）。**不是阻碍。**
 3. `lexicon-zh.txt` 覆盖我们语料/金句的**覆盖率与读音准确率**——完全没测。
 4. `voices.bin` 的 style 向量与 Paradee 内部 style 表**是否同源**（若不同源，重导出时要把我们的 style 表导成 `voices.bin`，格式要现查）。
 5. sherpa-onnx 的 Python 包（`pip install sherpa-onnx`）**未安装、未测**（本地 `import sherpa_onnx` → ModuleNotFoundError）。

@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html" class="on">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-17 17:30（第二十一轮 d）</span>
+  <span class="snap">数据快照 2026-11-17 21:00（第二十二轮）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -209,7 +209,7 @@
         ⚠️ 它比 v1.2 高的自然度差 <b>0.0515</b> 正好落在"±0.05 不可排序"带内 ⇒ <b>不能仅凭 UTMOS 为它再发一版</b>；若要动它，先拿一张耳朵包、用同一把「声调 + CER + 耳朵」尺子。</p>
       <p class="s"><span class="mono">v12-candidate.md §11</span> · <span class="mono">.tmp/bench/night/V3B1_VERDICT.{json,md}</span> · <span class="mono">D_VS_B_DOMINANCE.md</span></p></div>
     <div class="card"><h3><span class="dot dd"></span><span class="h3t">v1.2 不声称的四件事</span></h3>
-      <p>① <b>不声称更好听</b>（可听性判据未达到）；② <b>不声称 cs 的声调变好</b>（cs 的符号在不同口径下会变，且 cs 语料在交付形态里只作参考）；
+      <p>① <b>不声称更好听</b>（可听性判据未达到）；② <b>不把 cs 的声调当选点</b>（cs 三档口径虽然同向改善——见上方 <a href="#caliber3">三口径图</a>绿行——但幅度小、该口径对语料层敏感，只作次要参考，不写进主声称）；
         ③ <b>不声称机理被证实</b>（起音加权这个旋钮自己的主判据 <span class="mono">low_rate</span> 每桶 +≥0.08 只测到 +0.0376）；
         ④ <b>不声称加预算有用</b>（8k 满臂自然度显著变差，2000 步是拐点）。</p></div>
   </div>
@@ -524,48 +524,58 @@
 
   <div class="fig" id="caliber3">
     <div class="ttl">同一把尺子、同一批句子：把判定窗口整体挪 ±1 帧，三声判错率就换个答案</div>
-    <svg viewBox="0 0 1000 360" role="img" aria-label="三口径下的 T4 率区间条">
+    <svg viewBox="0 0 1000 430" role="img" aria-label="三口径下的 T4 率区间条（含已发布的 v1.2）">
       <g font-size="12">
         <text x="180" y="24" fill="#1c1b17" font-size="12.5" font-weight="700">横轴 = 三声判错率 T4 率（%）；条 = 从 +1 帧约定到 −1 帧约定的区间；圆点 = 判决口径（0 帧）</text>
         <g fill="#1c1b17" font-size="11.5">
           <text x="172" y="104" text-anchor="end">v1.1 · zh</text>
-          <text x="172" y="140" text-anchor="end">候选 A 普通 2k · zh</text>
-          <text x="172" y="176" text-anchor="end">满臂 8k · zh</text>
-          <text x="172" y="212" text-anchor="end">v1.1 · cs</text>
-          <text x="172" y="248" text-anchor="end">候选 A 普通 2k · cs</text>
-          <text x="172" y="284" text-anchor="end">满臂 8k · cs</text>
+          <text x="172" y="140" text-anchor="end" fill="#3f6b4a" font-weight="700">v1.2（候选 B）· zh</text>
+          <text x="172" y="176" text-anchor="end">候选 A 普通 2k · zh</text>
+          <text x="172" y="212" text-anchor="end">满臂 8k · zh</text>
+          <text x="172" y="248" text-anchor="end">v1.1 · cs</text>
+          <text x="172" y="284" text-anchor="end" fill="#3f6b4a" font-weight="700">v1.2（候选 B）· cs</text>
+          <text x="172" y="320" text-anchor="end">候选 A 普通 2k · cs</text>
+          <text x="172" y="356" text-anchor="end">满臂 8k · cs</text>
         </g>
         <g class="hot" data-tip="<b>v1.1 · zh</b><br>−1 帧 <b>34.83%</b> / 0 帧 <b>17.90%</b> / +1 帧 <b>5.39%</b><br>摆幅 <b>29.4 pp</b>。<span class='k'>judge_sensitivity.json</span>">
           <line x1="279.7" y1="100" x2="824.4" y2="100" stroke="#9db4c6" stroke-width="10" stroke-linecap="round"/>
           <circle cx="511.2" cy="100" r="6" fill="#2f5d80"/></g>
+        <g class="hot" data-tip="<b>v1.2（候选 B，已发布）· zh</b><br>−1 帧 <b>27.77%</b> / 0 帧 <b>5.79%</b> / +1 帧 <b>0.58%</b><br>摆幅 <b>27.2 pp</b>；<b>三档全部优于 v1.1</b>（34.83 / 17.90 / 5.39）。<span class='k'>onsetw_sensitivity.json 的 onsetw.zh · v12-release.md §3</span>">
+          <line x1="190.7" y1="136" x2="693.8" y2="136" stroke="#a9c8b0" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="287.1" cy="136" r="6" fill="#3f6b4a"/></g>
         <g class="hot" data-tip="<b>候选 A（普通 2k）· zh</b><br>−1 帧 31.32% / 0 帧 <b>7.36%</b> / +1 帧 0.44%<br>摆幅 <b>30.9 pp</b>（= 3 倍门宽）<span class='k'>judge_sensitivity.json</span>">
-          <line x1="188.1" y1="136" x2="759.4" y2="136" stroke="#9db4c6" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="316.2" cy="136" r="6" fill="#2f5d80"/></g>
+          <line x1="188.1" y1="172" x2="759.4" y2="172" stroke="#9db4c6" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="316.2" cy="172" r="6" fill="#2f5d80"/></g>
         <g class="hot" data-tip="<b>满臂 8k · zh</b><br>−1 帧 29.87% / 0 帧 <b>5.81%</b> / +1 帧 0.73%<br>摆幅 29.1 pp<span class='k'>full_sensitivity.json</span>">
-          <line x1="193.5" y1="172" x2="732.6" y2="172" stroke="#9db4c6" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="287.5" cy="172" r="6" fill="#2f5d80"/></g>
+          <line x1="193.5" y1="208" x2="732.6" y2="208" stroke="#9db4c6" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="287.5" cy="208" r="6" fill="#2f5d80"/></g>
         <g class="hot" data-tip="<b>v1.1 · cs</b><br>−1 帧 26.14% / 0 帧 <b>15.18%</b> / +1 帧 7.84%<br>摆幅 18.3 pp<span class='k'>judge_sensitivity.json</span>">
-          <line x1="325.1" y1="208" x2="663.6" y2="208" stroke="#e0c6c0" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="460.8" cy="208" r="6" fill="#a34a3a"/></g>
+          <line x1="325.1" y1="244" x2="663.6" y2="244" stroke="#e0c6c0" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="460.8" cy="244" r="6" fill="#a34a3a"/></g>
+        <g class="hot" data-tip="<b>v1.2（候选 B，已发布）· cs</b><br>−1 帧 <b>25.00%</b> / 0 帧 <b>8.31%</b> / +1 帧 <b>4.25%</b><br>摆幅 <b>20.8 pp</b>；<b>三档全部优于 v1.1</b>（26.14 / 15.18 / 7.84）—— <b>cs 的 −1 帧首次不再反向</b>（候选 A 与满臂都在这一档反向）。<span class='k'>onsetw_sensitivity.json 的 onsetw.cs · v12-release.md §3</span>">
+          <line x1="258.6" y1="280" x2="642.5" y2="280" stroke="#a9c8b0" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="333.7" cy="280" r="6" fill="#3f6b4a"/></g>
         <g class="hot" data-tip="<b>候选 A（普通 2k）· cs</b><br>−1 帧 27.05% / 0 帧 <b>9.25%</b> / +1 帧 4.47%<br>⚠️ −1 帧约定下 <b>27.05% &gt; v1.1 的 26.14%</b> ⇒ cs 的收益不跨口径稳健。<span class='k'>judge_sensitivity.json</span>">
-          <line x1="262.7" y1="244" x2="680.4" y2="244" stroke="#e0c6c0" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="351.1" cy="244" r="6" fill="#a34a3a"/></g>
+          <line x1="262.7" y1="316" x2="680.4" y2="316" stroke="#e0c6c0" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="351.1" cy="316" r="6" fill="#a34a3a"/></g>
         <g class="hot" data-tip="<b>满臂 8k · cs</b><br>−1 帧 27.03% / 0 帧 <b>9.36%</b> / +1 帧 4.27%<br>同样在 −1 帧约定下反向。<span class='k'>full_sensitivity.json</span>">
-          <line x1="259.0" y1="280" x2="680.1" y2="280" stroke="#e0c6c0" stroke-width="10" stroke-linecap="round"/>
-          <circle cx="353.2" cy="280" r="6" fill="#a34a3a"/></g>
-        <line x1="180" y1="308" x2="920" y2="308" stroke="#cfc8b8"/>
+          <line x1="259.0" y1="352" x2="680.1" y2="352" stroke="#e0c6c0" stroke-width="10" stroke-linecap="round"/>
+          <circle cx="353.2" cy="352" r="6" fill="#a34a3a"/></g>
+        <line x1="180" y1="380" x2="920" y2="380" stroke="#cfc8b8"/>
         <g fill="#8c877b" font-size="10.5">
-          <text x="180" y="326" text-anchor="middle">0</text><text x="365" y="326" text-anchor="middle">10</text><text x="550" y="326" text-anchor="middle">20</text>
-          <text x="735" y="326" text-anchor="middle">30</text><text x="920" y="326" text-anchor="middle">40</text>
+          <text x="180" y="398" text-anchor="middle">0</text><text x="365" y="398" text-anchor="middle">10</text><text x="550" y="398" text-anchor="middle">20</text>
+          <text x="735" y="398" text-anchor="middle">30</text><text x="920" y="398" text-anchor="middle">40</text>
         </g>
-        <text x="180" y="348" fill="#8c877b" font-size="11">圆点 = 判决使用的 0 帧约定；条的两端 = 把判定窗口整体挪 −1 / +1 帧后的读数（40 fps 下 1 帧 = 25 ms）。</text>
+        <text x="180" y="420" fill="#8c877b" font-size="11">圆点 = 判决使用的 0 帧约定；条的两端 = 把判定窗口整体挪 −1 / +1 帧后的读数（40 fps 下 1 帧 = 25 ms）。<tspan fill="#3f6b4a" font-weight="700">绿 = 已发布的 v1.2</tspan>，插在同语言基线之后。</text>
       </g>
     </svg>
     <div class="figcap"><b>这张图说人话</b>：同一个模型、同一批句子、同一套代码，只是"音节从哪一帧开始算"往前或往后挪 25 毫秒，
       <b>判错率就能差 30 个百分点</b>——比任何一次改进的幅度都大。所以：① 任何"T4 降了多少"都必须写明口径；
-      ② 判决必须同时报三口径，不一致写 <b>AMBIGUOUS</b>；③ 不能拿不同口径的数互相比较（<b>cs 在两臂上都出现"−1 帧时反向"</b>，
-      说明 cs 的收益不跨口径稳健）。技术上不是尺子坏了，而是<b>语言事实</b>：87% 的汉字边界浊音相连，修复的落差恰好落在边界上。
-      <sup class="s">.tmp/bench/v2/judge_sensitivity.json · .tmp/bench/night/full_sensitivity.json · caveats §9</sup></div>
+      ② 判决必须同时报三口径，不一致写 <b>AMBIGUOUS</b>；③ 不能拿不同口径的数互相比较。技术上不是尺子坏了，而是<b>语言事实</b>：
+      87% 的汉字边界浊音相连，修复的落差恰好落在边界上——所以<b>「跨口径稳健」是这个项目最难得的一条结论</b>：
+      候选 A 与满臂在 cs 的 −1 帧都<b>反向</b>（收益不跨口径），而<b>已发布的 v1.2（图上两行绿）是唯一在 zh 与 cs 三档上全部同向的臂</b>，
+      cs 的 −1 帧 <b>26.14 % → 25.00 %</b> 首次不再反向。这条图现在同时是"尺子有多敏感"和"v1.2 为什么敢说更准"的同一张证据。
+      <sup class="s">.tmp/bench/v2/judge_sensitivity.json · .tmp/bench/night/full_sensitivity.json · .tmp/bench/night/onsetw_sensitivity.json（v1.2 两行）· v12-release.md §3 · caveats §9</sup></div>
   </div>
   <div class="fig">
     <div class="ttl">同一批 600 句、同一个判决器上的四臂：候选 A（普通 2k）与候选 B（<b>已发布 = v1.2</b>）都在 v1.1 之上</div>
@@ -635,7 +645,7 @@
   <div class="pager"><a href="dashboard.html">← 上一页 · <b>训练看板</b></a><span class="sp"></span><a href="experiments.html">下一页 · <b>实验与判决</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-17 17:30（第二十一轮 d） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-17 21:00（第二十二轮） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
