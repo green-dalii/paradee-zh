@@ -28,6 +28,8 @@
   声调侧：预注册 `t_noise` 0.64 pp（对基线）≤2 pp ⇒ v1.2 稳健；但**两个 rep 直接差 1.21 pp** ⇒ 声调侧真正的种子分辨率约 1.2 pp。→ [retrain-variance §10](reference/research/retrain-variance.md)
 - **运行时瘦身调研（20:50）**：用户判断"蚂蚁心脏拖恐龙身躯"**成立** —— 模型 8.46 MB 只占进程内存 1 %，前端占 99 %（英文栈 ≈330 MB、中文字典 ≈270 MB）；
   **上游 Kokoro 更重**（官方包依赖 torch + transformers + `misaki[en]`）。三条路线 + sherpa-onnx 可行性（**前端可借、我们的图签名不兼容**）→ [product-levers §14](reference/research/product-levers.md)
+- **音频侧 `t_noise` 补测（2026-11-18 10:25）**：直跑 `audio_tone_check.py`（波形反推 F0 再判，与曲线侧同一判官）：v1.1 **2.28/2.82 %**、空臂 rep1 **3.21/3.31 %**、rep2 **1.92/1.75 %**。
+  对基线偏差最大值（预注册口径）= **zh 0.93 pp / cs 1.07 pp ≤ 2 pp** ⇒ 落预注册稳健分支；**但**两个 rep 直接差 **zh 1.29 pp / cs 1.56 pp** ⇒ 音频侧种子分辨率 ≈1.3–1.6 pp，v1.2 的音频侧 −1.31 pp **与之同量级** ⇒ 只能称「方向一致、单臂分辨不了」。→ [retrain-variance §11](reference/research/retrain-variance.md)
 - **T4 跑完，判决 WIN，但只写记录（2026-11-17 21:49 出数，2026-11-18 补登）**：zh 配对自然度 **+0.0224** [+0.0057,+0.0397]、G2 劣化过、guard 全过（CER +0.108 pp、en/cs UTMOS −0.0048/−0.0186）、`slow_p50` 1.375；
   **三档口径三声判错率一动没动**（zh 34.74/18.07/5.90 vs v1.1 34.83/17.90/5.39；cs 同向）⇒ **"时间基"仍不是 v6 收益的充分解释**。**不发布、不作卖点、不做听测**（用户 2026-11-17 17:20 定）→ [duration-survey §12](reference/research/duration-survey.md)
 - **deck 第二十二轮（2026-11-17 21:00–23:00）**：8 页全部加了**左侧「本页目录」**（站点级 TOC，`site.js` 注入、≤1200 px 隐藏、可 `prefers-reduced-motion`）；三口径图补上**已发布的 v1.2 两行（深绿）**（zh 摆幅 27.2 pp、cs 20.8 pp——**唯一 zh/cs 三档全同向的臂**）；快照时间戳 21:00；`results#v12` 一处口径修正（cs 不是"不同口径符号会变"，是幅度小/只作次要卖点）。随后 T4 落盘（21:49）页面状态行同步为「已跑完·只写记录」。linkcheck **8 页 0 坏链**；侧栏 check 8 页 ≥3 个可收集 h2。→ `reference/pipeline-deck/HANDOFF.md`
