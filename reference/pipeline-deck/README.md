@@ -4,7 +4,7 @@
 直接 `open reference/pipeline-deck/index.html` 就能读。
 
 > 这是**给接手的人看的地图**，不是第二个站点：每页只写"它管什么、看图去哪、改动碰哪里"。
-> 内容快照与口径以页面页脚为准（当前 **2026-11-17 18:55 · 第二十二轮**）；数字出处见 `reference.html#sources`。
+> 内容快照与口径以页面页脚为准（当前 **2026-11-19 10:45 · 第二十二轮续记**，8 页全部）。
 
 ---
 
@@ -185,5 +185,6 @@ python3 reference/pipeline-deck/tools/build_data.py
 ## 9. 历史与下一步
 
 - 第十八轮的结构性重构见 `HANDOFF.md §1` + `ROUND18-PLAN.md`；第二十一轮（v1.2 发布同步 + 两个生成图 + 判断口径）见 `HANDOFF.md` 顶部。
+- 第二十二轮续记（2026-11-19 10:30，round 23）：`results#ship` 的「三桶锚点」图升为 **v1.2 学生 vs 教师**（保留率 zh 90.3 / en 97.0 / cs 94.7；zh 为学生更弱的那一支，−0.381；en 14.58 % 仍是 Paraformer-zh 仪器 artifact，不写成退化），v1.0/v1.1 数值降为图注对照；仅 `results.html` 快照串 bump；细节见 `HANDOFF.md §0e`、`NUMBERS-AUDIT.md §0d`。
 - 下一轮要同步的开口（v1.3 候选判决、重训方差空臂、cs 取舍、看板刷新）：`HANDOFF.md §3`。
 - 本目录**不改动仓库任何其它文件**；不跑训练/评测；不写 `out/ data/ checkpoints/ models/`。
