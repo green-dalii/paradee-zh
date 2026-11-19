@@ -203,14 +203,80 @@ class ParadeeZhEn:
         return self
 
     # ---------------------------------------------------------------- G2P
+    # English front-end policy: the spacy-based G2P (misaki.en imports spacy, which pulls in
+    # torch) is ONLY needed when English actually appears. For pure-Chinese sessions the caller
+    # used to pay ~330 MB RSS and an extra ~4 s for a front-end it never uses. Keep the exact
+    # same code path, but build it on first use (lazy), not at import/`g2p()` time.
+    # PARADEE_ZH_EN_BACKEND: "spacy" (default) | "espeak" (experiments; espeak-only English G2P
+    #   via espeakng-loader, torch never enters the process; phonemes for full sentences match
+    #   the spacy path, but single weak-form words such as "a"/"I" may differ -- see
+    #   .tmp/bench/lever2/espeak_probe.out and reference/research/runtime-slimming-plan.md §4).
+    def _make_en_callable(self):
+        backend = os.environ.get("PARADEE_ZH_EN_BACKEND", "spacy")
+        if backend == "espeak":
+            from misaki import espeak
+
+            class _Tok:
+                """Minimal MToken-alike: EspeakFallback reads token.text."""
+                def __init__(self, t):
+                    self.text = t
+
+            def call(t):
+                holder = getattr(self, "_en_backend", None)
+                if holder is None:
+                    self._en_backend = holder = espeak.EspeakFallback(british=False)
+                ps, _rating = holder(_Tok(t))
+                return ps or ""
+            return call
+        # spacy backend (v1.2 behavior), built on first use
+        def call(t):
+            holder = getattr(self, "_en_backend", None)
+            if holder is None:
+                from misaki import en, espeak
+                self._en_backend = holder = en.G2P(
+                    trf=False, british=False,
+                    fallback=espeak.EspeakFallback(british=False), unk="")
+            return holder(t)[0]
+        return call
+
+    def _reduce_large_pinyin(self):
+        """C2 (opt-in): swap pypinyin's 411,957-phrase disambiguation table for the
+        corpus-derived subset (28,306 entries; every phrase that actually occurs in
+        `data/sents/{zh,cs}.json`). Saves ~200 MB RSS and ~10 s at build.
+
+        The reduced table is BYTE-IDENTICAL for all text covered by the corpus (it is a
+        strict superset of what the corpus can trigger). It is NOT identical in general:
+        out-of-corpus polyphones fall back to pypinyin's single-character defaults
+        (usually worse). Enable only knowingly; see reference/research/runtime-slimming-plan.md §4 (C2).
+        Controlled by PARADEE_ZH_REDUCED_PINYIN=1. Data file: scripts/large_pinyin_corpus.json
+        (regenerate with .tmp/bench/lever2/prune_large_pinyin4.py).
+        """
+        os.environ["PARADEE_ZH_REDUCED_PINYIN"] = "0"  # don't recurse if misaki reimports us
+        here = os.path.dirname(os.path.abspath(__file__))
+        pruned_path = os.path.join(here, "large_pinyin_corpus.json")
+        if not os.path.exists(pruned_path):
+            pruned_path = os.path.join(here, "..", "data", "large_pinyin_corpus.json")
+        with open(pruned_path, encoding="utf-8") as f:
+            pruned = json.load(f)
+        import importlib, sys as _sys, types
+        shim = types.ModuleType("pypinyin_dict.phrase_pinyin_data.large_pinyin")
+        shim.phrases_dict = pruned
+
+        def load():
+            from pypinyin import load_phrases_dict
+            load_phrases_dict(pruned)
+        shim.load = load
+        _sys.modules["pypinyin_dict.phrase_pinyin_data.large_pinyin"] = shim
+        importlib.invalidate_caches()
+
     def g2p(self, voice):
         lang = self.voice_lang(voice)
         if lang not in self._g2p:
-            from misaki import en, espeak
             if lang == "zh":
+                if os.environ.get("PARADEE_ZH_REDUCED_PINYIN") == "1":
+                    self._reduce_large_pinyin()
                 from misaki import zh
-                en_g2p = en.G2P(trf=False, british=False, fallback=espeak.EspeakFallback(british=False), unk="")
-                self._g2p[lang] = zh.ZHG2P(version="1.1", en_callable=lambda t: en_g2p(t)[0])
+                self._g2p[lang] = zh.ZHG2P(version="1.1", en_callable=self._make_en_callable())
                 # OPT-IN reading revision (R8 Tier 1, default OFF): fix pypinyin's single-character
                 # default for 为 (wei4 -> wei2; the copula "X 为 Y" is the dominant case in Chinese).
                 # Must run AFTER construction -- `ZHFrontend.__init__` calls `large_pinyin.load()`,
@@ -236,6 +302,9 @@ class ParadeeZhEn:
                         g2p_b1.install(self._g2p[lang])
                         self.b1 = True
             else:
+                # English voice: build the English G2P eagerly (it is the language), preserving
+                # previous behavior exactly.
+                from misaki import en, espeak
                 self._g2p[lang] = en.G2P(trf=False, british=str(lang).endswith("gb"),
                                          fallback=espeak.EspeakFallback(british=str(lang).endswith("gb")), unk="")
         return self._g2p[lang]
