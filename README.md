@@ -62,6 +62,7 @@ wav, words = tts.with_timestamps("hello there", voice="en")            # 词级�
 | [DEPLOY.md](DEPLOY.md) | **部署与运行**：交付哪三个文件、依赖版本、十行最小示例、接口表、**内存为什么是 950 MB 而不是 8.46 MB**（实测分解）、七类常见错误、自检四连、契约与限制 | 拿到模型要接进自己程序时 |
 | [CHANGELOG.md](CHANGELOG.md) | **按版本**发生了什么（`0.0.1 → 0.1.0 → 0.2.0 → 0.3.0 → 0.4.0 → 1.0.0 → 1.1.0 → 1.1.1 → 1.2.0`，只追加） | 接手 / 复盘 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查） | 加文件 / 提交前 |
+| [reference/exp-report/index.html](reference/exp-report/index.html) | **实验汇报单页**（12 章 · 19 图）：从第一性原理讲这条蒸馏线——约束推导 → 方法 → 量具 → 实验地图 → 交付 → 下一步；零外链离线可读，数据层 `assets/data.js` 每条带落盘出处 | 想给别人讲清楚这个项目时看它 |
 | [reference/research/README.md](reference/research/README.md) | **证据索引**：每个数字的出处与复现命令 | 质疑某结论时 |
 | [reference/paradee_zh_en_feasibility_v2.md](reference/paradee_zh_en_feasibility_v2.md) | 为什么这么做（方案主文档，细节都在这里） | 设计 / 遇阻 |
 | [baseline/README.md](baseline/README.md) | 当前最优基准与替换规则（只读） | 做任何优化前 |
