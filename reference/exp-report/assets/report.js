@@ -119,10 +119,9 @@
     o.push(L(g1, y0 - 16, g1, y0 + bh + 16, C.am, { "stroke-width": 1.4, "stroke-dasharray": "4 3" }));
     o.push(T(g1 - 8, y0 - 22, "9 MB 目标档", "lbl-t sm", { "text-anchor": "end", fill: C.am }));
     o.push(L(g2, y0 - 16, g2, y0 + bh + 16, C.ro, { "stroke-width": 1.4, "stroke-dasharray": "4 3" }));
-    o.push(T(g2 - 8, y0 - 22, "10 MB 硬门", "lbl-t sm", { "text-anchor": "end", fill: C.ro }));
+    o.push(T(g2 + 8, y0 - 22, "10 MB 硬门", "lbl-t sm", { fill: C.ro }));
     o.push(T(sx, y0 + bh + 26, "余量：离 9 MB 目标档 0.54 MB　·　离 10 MB 硬门 1.54 MB", "lbl-t sm", { fill: C.gr }));
     o.push(T(sx + sw, y0 + bh + 26, "超出即 FAIL", "lbl-t sm", { "text-anchor": "end", fill: C.ro }));
-    o.push(T(sx + sw, y0 - 22, "10 MB 硬门", "lbl-t sm", { fill: C.ro }));
     o.push(T(0, 206, "体积单位 MB = 10⁶ B；右图只有一把尺子（0 → 12 MB），门线以上即 FAIL；绿色段 = 离 9 MB 目标档的余量。", "lbl-t sm"));
     o.push(T(0, 232, "这张图说人话：", "lbl-t b"));
     o.push(T(86, 232, "参数量几乎对半分，体积的 3/4 是 int8 压出来的；离 9 MB 目标档只剩 0.54 MB", "lbl-t"));
