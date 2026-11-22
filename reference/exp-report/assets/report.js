@@ -100,29 +100,30 @@
     o.push(T(px + wText + (pw - wText) / 2, 80, "3.653M", "val-t", { "text-anchor": "middle", fill: "#1c1400", "font-weight": "700" }));
     o.push(T(0, 110, "文本端 53.7%（上面：文字→特征）　解码器 46.3%（下面：特征→波形）", "lbl-t sm"));
 
-    /* —— 右：体积（两条不同比例尺，各自标清楚）—— */
-    var sx = 520, sw = 440;
-    /* fp32 行：0 → 40 MB */
-    o.push(T(sx, 58, "fp32 未量化 34.78 MB（导出前）", "lbl-t sm", { fill: C.ink3 }));
-    o.push(R(sx, 64, sw * b.bytes.fp32 / 40e6, 22, C.hair2, { rx: 4 }));
-    o.push(T(sx + sw * b.bytes.fp32 / 40e6 + 8, 79, "34.78 MB", "val-t", { fill: C.ink3 }));
-    o.push(T(sx + sw, 58, "比例尺 0 → 40 MB", "lbl-t sm", { "text-anchor": "end", fill: C.ink4 }));
-    o.push(T(sx, 96, "int8 交付件 8.46 MB", "lbl-t sm", { fill: C.ink2 }));
-    o.push(T(sx + sw, 96, "比例尺 0 → 12 MB", "lbl-t sm", { "text-anchor": "end", fill: C.ink4 }));
-    /* 门：目标档 9 MB、硬门 10 MB */
-    var g1 = sx + sw * b.bytes.target / 12e6;
-    var g2 = sx + sw * b.bytes.hard / 12e6;
-    o.push(L(g1, 102, g1, 136, C.am, { "stroke-width": 1.4, "stroke-dasharray": "4 3" }));
-    o.push(T(g1 - 6, 132, "9 MB 目标档", "lbl-t sm", { "text-anchor": "end", fill: C.am }));
-    o.push(L(g2, 102, g2, 136, C.ro, { "stroke-width": 1.4, "stroke-dasharray": "4 3" }));
-    o.push(T(g2 + 6, 120, "10 MB 硬门", "lbl-t sm", { fill: C.ro }));
-    /* 交付件 + 余量 + 超出部分 */
-    o.push(R(sx, 104, sw * b.bytes.int8 / 12e6, 28, C.vi, { rx: 4, class: "grow" }));
-    o.push(R(g1, 104, g2 - g1, 28, C.grDim));
-    o.push(R(g2, 104, sx + sw - g2, 28, C.roDim));
-    o.push(T(sx + sw * b.bytes.int8 / 12e6 / 2, 122, "int8 8.46 MB（交付）", "val-t", { "text-anchor": "middle", fill: "#14091f", "font-weight": "700" }));
-    o.push(T(sx + sw * b.bytes.int8 / 12e6 + 8, 148, "余量 0.54 MB", "val-t", { fill: C.gr }));
-    o.push(T(0, 206, "体积单位 MB = 10⁶ B；右图上下两行比例尺不同，已各自标注。离 9 MB 目标档余 0.54 MB，离 10 MB 硬门余 1.54 MB。", "lbl-t sm"));
+    /* —— 右：体积尺（0 → 12 MB 一把尺子）—— */
+    var sx = 520, sw = 440, y0 = 118, bh = 30;
+    var g1 = sx + sw * b.bytes.target / 12e6;   /* 9 MB 目标档 */
+    var g2 = sx + sw * b.bytes.hard / 12e6;     /* 10 MB 硬门 */
+    var w8 = sw * b.bytes.int8 / 12e6;
+    o.push(T(sx, 58, "fp32 未量化 34.78 MB ＝ 交付件的 4.11 倍（超硬门 3.5 倍）", "lbl-t sm", { fill: C.ink3 }));
+    o.push(T(sx, 76, "折线 = 体积门（9 MB 目标档 / 10 MB 硬门），紫条 = 交付件", "lbl-t sm", { fill: C.ink4 }));
+    o.push(T(sx + sw, 58, "比例尺 0 → 12 MB", "lbl-t sm", { "text-anchor": "end", fill: C.ink4 }));
+    /* 轨道 */
+    o.push(R(sx, y0, sw, bh, C.hair, { rx: 4 }));
+    o.push(R(sx, y0, w8, bh, C.vi, { rx: 4, class: "grow" }));
+    o.push(R(sx + w8, y0, g1 - (sx + w8), bh, C.grDim));
+    o.push(R(g1, y0, g2 - g1, bh, C.hair2, { opacity: .8 }));
+    o.push(R(g2, y0, sx + sw - g2, bh, C.roDim));
+    o.push(T(sx + w8 / 2, y0 + 20, "int8 8.46 MB（交付）", "val-t", { "text-anchor": "middle", fill: "#14091f", "font-weight": "700" }));
+    /* 门线与标签 */
+    o.push(L(g1, y0 - 16, g1, y0 + bh + 16, C.am, { "stroke-width": 1.4, "stroke-dasharray": "4 3" }));
+    o.push(T(g1 - 8, y0 - 22, "9 MB 目标档", "lbl-t sm", { "text-anchor": "end", fill: C.am }));
+    o.push(L(g2, y0 - 16, g2, y0 + bh + 16, C.ro, { "stroke-width": 1.4, "stroke-dasharray": "4 3" }));
+    o.push(T(g2 - 8, y0 - 22, "10 MB 硬门", "lbl-t sm", { "text-anchor": "end", fill: C.ro }));
+    o.push(T(sx, y0 + bh + 26, "余量：离 9 MB 目标档 0.54 MB　·　离 10 MB 硬门 1.54 MB", "lbl-t sm", { fill: C.gr }));
+    o.push(T(sx + sw, y0 + bh + 26, "超出即 FAIL", "lbl-t sm", { "text-anchor": "end", fill: C.ro }));
+    o.push(T(sx + sw, y0 - 22, "10 MB 硬门", "lbl-t sm", { fill: C.ro }));
+    o.push(T(0, 206, "体积单位 MB = 10⁶ B；右图只有一把尺子（0 → 12 MB），门线以上即 FAIL；绿色段 = 离 9 MB 目标档的余量。", "lbl-t sm"));
     o.push(T(0, 232, "这张图说人话：", "lbl-t b"));
     o.push(T(86, 232, "参数量几乎对半分，体积的 3/4 是 int8 压出来的；离 9 MB 目标档只剩 0.54 MB", "lbl-t"));
     o.push(T(0, 254, "⇒ 任何「加宽网络」的提案先撞在体积门上，不是撞在质量门上。", "lbl-t"));
@@ -132,19 +133,36 @@
 
   /* ---------------- 2. 帧阶梯 ---------------- */
   function chartLadder(el) {
-    var L2 = D.ladder, W = 1000, H = 300;
-    var o = [], y = 46, step = 48, x0 = 40, x1 = 470;
-    L2.forEach(function (s, i) {
-      var w = 40 + (i / (L2.length - 1)) * (x1 - x0 - 40);
-      o.push(R(x0, y - 16, w, 22, i < 2 ? C.cyDim : (i < 4 ? C.viDim : C.amDim), { rx: 5 }));
-      o.push(T(x0 + 12, y - 1, s.stage, "lbl-t b"));
-      o.push(T(x0 + 12, y + 17, s.unit, "lbl-t sm", { fill: C.ink2 }));
-      o.push(T(x1 + 20, y, s.note, "lbl-t sm", { fill: C.ink3 }));
-      if (i < L2.length - 1) o.push(L(x1 + 300, y, x1 + 300, y + step, C.hair2, { "stroke-dasharray": "2 4" }));
+    var L2 = D.ladder, W = 1000, H = 372;
+    var o = [], y = 52, step = 52;
+    var clockX = 676, clockW = 196;
+    o.push(T(0, 34, "同一段音频，在两把时钟上各数一遍：时长按 25 ms 数，F0 按 12.5 ms 数", "lbl-t b"));
+    o.push(T(clockX, 34, "时间基准（刻度越密 = 采样越快）", "lbl-t sm", { fill: C.ink4 }));
+    L2.forEach(function (st, i) {
+      var fill = i < 2 ? C.cyDim : (i < 4 ? C.viDim : C.amDim);
+      var edge = i < 2 ? C.cy : (i < 4 ? C.vi : C.am);
+      o.push(R(0, y - 15, 34, 30, fill, { rx: 6 }));
+      o.push(T(0, y + 5, st.stage, "lbl-t b", { fill: edge }));
+      o.push(T(56, y + 5, st.unit, "val-t", { fill: C.ink2 }));
+      o.push(T(210, y + 5, st.note, "lbl-t sm", { fill: C.ink3 }));
+      /* 时间基准刻度 */
+      var n = st.rate === 40 ? 4 : (st.rate === 80 ? 8 : 0);
+      if (n) {
+        for (var k = 0; k <= n; k++) {
+          var x = clockX + k * (clockW / n);
+          var tall = (k % 2 === 0);
+          o.push(L(x, y - (tall ? 16 : 9), x, y + (tall ? 16 : 9), edge, { "stroke-width": tall ? 1.6 : 1, opacity: tall ? .95 : .55 }));
+        }
+        o.push(T(clockX + clockW + 10, y + 4, (st.rate === 40 ? "40 Hz" : "80 Hz"), "lbl-t sm", { fill: C.ink4 }));
+      } else {
+        o.push(T(clockX, y + 4, "24 kHz 采样", "lbl-t sm", { fill: C.ink4 }));
+      }
+      o.push(L(0, y + 24, 980, y + 24, C.hair));
       y += step;
     });
-    o.push(T(0, 268, "时长单位 25 ms（40 Hz）· F0 / 能量在 12.5 ms（80 Hz）这一档采样 · 音频 24 kHz，每条 600 × F 样本", "lbl-t sm"));
-    o.push(T(0, 288, "出处：" + D.ladderSrc, "lbl-t sm", { fill: C.ink4 }));
+    o.push(T(0, H - 76, "两把刻度换算系数固定为 2：把 40 fps 的曲线当 80 fps 用，取到的片段会错位一半 ——", "lbl-t sm"));
+    o.push(T(0, H - 54, "本项目实测踩过三次，每次症状都是「模型看起来变差」这种假结论。", "lbl-t sm", { fill: C.ink3 }));
+    o.push(T(0, H - 22, "出处：" + D.ladderSrc, "lbl-t sm", { fill: C.ink4 }));
     el.innerHTML = svgWrap(W, H, o.join(""), "帧率阶梯");
   }
 
@@ -193,6 +211,49 @@
     o.push(T(0, y + 16, "三条统计纪律：① 判决必须三值（PASS / FAIL / 没测）；② 增益门 Δ ≥ +0.011 且 CI 下界 > 0；③ 劣化门 CI 下界 > −0.030（δ 预先写死）。", "lbl-t"));
     o.push(T(0, y + 36, "出处：" + D.stats.src, "lbl-t sm", { fill: C.ink4 }));
     el.innerHTML = svgWrap(W, y + 50, o.join(""), "测量仪器与地板");
+  }
+
+  /* ---------------- 4b. 尺子的分辨力 ---------------- */
+  function chartPower(el) {
+    var P = D.power, W = 1000, rowH = 112, H = 66 + P.length * rowH + 40;
+    var o = [];
+    var x0 = 250, x1 = 890;
+    o.push(T(0, 28, "每把尺子能分辨多大的差异 —— 阴影带里 = 看不见", "lbl-t b"));
+    o.push(T(x1, 28, "0 为基线（相对 v1.1 / v1.2）", "lbl-t sm", { "text-anchor": "end", fill: C.ink4 }));
+    P.forEach(function (r, i) {
+      var y = 62 + i * rowH;
+      var axis = y + 44;
+      var vals = r.marks.map(function (m) { return Math.abs(m.v); });
+      var maxv = Math.max(r.floor * 2.4, Math.max.apply(null, vals)) * 1.12;
+      function X(v) { return x0 + (v + maxv) / (2 * maxv) * (x1 - x0); }
+      /* 左列 */
+      o.push(T(0, y, r.name, "lbl-t b"));
+      o.push(T(0, y + 18, "单位 " + r.unit, "lbl-t sm", { fill: C.ink4 }));
+      o.push(T(0, y + 36, "地板 " + r.floorText, "lbl-t sm", { fill: C.am }));
+      /* 轴 + 地板带 */
+      o.push(L(x0, axis, x1, axis, C.hair));
+      o.push(R(X(-r.floor), axis - 11, X(r.floor) - X(-r.floor), 22, C.hair, { opacity: .8, rx: 4 }));
+      o.push(L(X(0), axis - 16, X(0), axis + 16, C.ink3, { "stroke-width": 1.2 }));
+      o.push(T(x1 + 8, y + 4, "±" + maxv.toFixed(3).replace(/0+$/, "").replace(/\.$/, "") + " " + r.unit, "lbl-t sm", { fill: C.ink4 }));
+      /* 标记：点在轴上，标签上下交错 */
+      r.marks.forEach(function (m, k) {
+        var inFloor = Math.abs(m.v) < r.floor;
+        var col = inFloor ? C.slate : (m.v > 0 ? C.gr : C.ro);
+        var up = (k % 2 === 0);
+        var my = axis + (up ? -26 : 30);
+        o.push(L(X(m.v), axis, X(m.v), my, col, { "stroke-width": 1.2, opacity: .65 }));
+        o.push(CIR(X(m.v), axis, 5.2, col));
+        var right = m.v >= 0;
+        var anchor = right ? "start" : "end";
+        var dx = right ? 9 : -9;
+        var tx = X(m.v) + dx;
+        o.push(T(tx, my + 4, m.label, "lbl-t sm", { "text-anchor": anchor, fill: inFloor ? C.ink3 : col }));
+        o.push(T(tx, my + 20, inFloor ? "看不见（落在地板内）" : "看得见（越过地板）", "lbl-t sm", { "text-anchor": anchor, fill: inFloor ? C.ink4 : col }));
+      });
+    });
+    o.push(T(0, H - 26, "读法：灰点 = 差异落在地板以内，仪器分不出来 ⇒ NOT_WIN 只能读成「没证明」，不能读成「证明没有」。", "lbl-t sm"));
+    o.push(T(0, H - 8, "注意 UTMOS 那一行：+0.0207 统计上「看得见」，但人耳只判出 1 好/6 平/1 差 ⇒ 统计可见 ≠ 耳朵可辨。", "lbl-t sm", { fill: C.ink3 }));
+    el.innerHTML = svgWrap(W, H, o.join(""), "测量分辨力");
   }
 
   /* ---------------- 5. 2×2 归因 ---------------- */
@@ -269,10 +330,10 @@
       var lx = Math.max(X(a.mean), X(hi)) + 12;
       o.push(T(lx, y + 4, (a.mean > 0 ? "+" : "") + a.mean.toFixed(4), "val-t", { fill: a.mean >= 0 ? C.gr : C.ro }));
       /* rho */
-      o.push(T(x1 + 24, y + 4, "ρ = " + a.rho.toFixed(3), "val-t", { fill: C.ink3 }));
+      o.push(T(880, y + 4, "ρ = " + a.rho.toFixed(3), "val-t", { fill: C.ink3 }));
       y += 40;
     });
-    o.push(T(x1 + 24, 34, "秩相关 ρ(Δ, v1.1 逐句)", "axis-t", { fill: C.ink3 }));
+    o.push(T(880, 34, "秩相关 ρ(Δ, v1.1 逐句)", "axis-t", { fill: C.ink3 }));
     o.push(T(0, 352, "读法：六臂的 ρ 全在 −0.16…−0.29（收益集中在本来就差的句子），四分位差全在 +0.056…+0.102 —— 这是「重训一次」的通用形状，不是任何机制。", "lbl-t sm"));
     o.push(T(0, 370, "⇒ 臂间 ±0.05 的 UTMOS 差是「全局平移」，不能用来给候选排序。出处：" + S.src, "lbl-t sm", { fill: C.ink4 }));
     el.innerHTML = svgWrap(W, 390, o.join(""), "UTMOS 全局平移");
@@ -289,7 +350,7 @@
     o.push(T(X(0.011) + 6, 56, "地板 ±0.011", "lbl-t sm", { fill: C.ink4 }));
     [ -0.06, -0.02, 0, 0.04, 0.08 ].forEach(function (t) {
       o.push(L(X(t), 44, X(t), F.arms.length * 2 * rowH + 58, t === 0 ? C.ink3 : C.hair, t === 0 ? { "stroke-width": 1.3 } : null));
-      o.push(T(X(t), F.arms.length * 2 * rowH + 74, (t > 0 ? "+" : "") + t.toFixed(2), "axis-t mono", { "text-anchor": "middle" }));
+      o.push(T(X(t), F.arms.length * 2 * rowH + 72, (t > 0 ? "+" : "") + t.toFixed(2), "axis-t mono", { "text-anchor": "middle" }));
     });
     F.arms.forEach(function (a, i) {
       var yy = y + i * rowH * 2;
@@ -313,9 +374,9 @@
         o.push(T(X(d) + 10, rowy + 4, (d > 0 ? "+" : "") + d.toFixed(3) + (lo === null ? " ◆" : ""), "val-t", { fill: col }));
       });
     });
-    var H = F.arms.length * 2 * rowH + 96;
-    o.push(T(0, H - 14, "颜色 = 区间与零的关系：绿=显著更好，红=显著更差，青=区间跨零（分不出来），琥珀=无落盘区间（只有点估计）", "lbl-t sm"));
-    o.push(T(0, H - 2, "出处：" + F.src + "　｜　" + F.note, "lbl-t sm", { fill: C.ink4 }));
+    var H = F.arms.length * 2 * rowH + 112;
+    o.push(T(0, H - 24, "颜色 = 区间与零的关系：绿=显著更好，红=显著更差，青=区间跨零（分不出来），琥珀=无落盘区间（只有点估计）", "lbl-t sm"));
+    o.push(T(0, H - 6, "出处：" + F.src + "　｜　" + F.note, "lbl-t sm", { fill: C.ink4 }));
     el.innerHTML = svgWrap(W, H, o.join(""), "配对 UTMOS 森林图");
   }
 
@@ -422,42 +483,52 @@
     el.innerHTML = svgWrap(W, y + 40, o.join(""), "验收门矩阵");
   }
 
-  /* ---------------- 11. 内存瀑布 + 瘦身 ---------------- */
+  /* ---------------- 11. 内存增量 + 瘦身 ---------------- */
   function chartMemory(el) {
-    var M = D.memory, W = 1000, H = 420;
+    var M = D.memory, W = 1000, H = 452;
     var o = [];
-    var x0 = 150, y0 = 60, bh = 22, gap = 10, maxV = 900;
-    M.steps.forEach(function (s, i) {
-      var y = y0 + i * (bh + gap);
-      var prev = i === 0 ? 0 : M.steps[i - 1].v;
-      var h = Math.max(3, (s.v - prev) / maxV * 300);
-      var yTop = y + (300 - h) * 0 + 0;
-      o.push(T(0, y + 15, s.k, "lbl-t sm", { "text-anchor": "end", fill: C.ink2 }));
-      if (i > 0) {
-        o.push(R(x0, y, 330 * h / 300, bh, C.roDim, { rx: 3, class: "grow" }));
-        o.push(T(x0 + 330 * h / 300 + 8, y + 15, "+" + s.d + " MB", "val-t", { fill: C.ro }));
-        o.push(T(x0 + 348, y + 15, "→ " + s.v + " MB", "val-t", { fill: C.ink2 }));
+    /* ——— 左：本步内存增量 ——— */
+    var lx = 8, barX = 152, barW = 176, rowH = 38, y0 = 84, maxInc = 606;
+    var cumX = 414, noteX = 486;
+    o.push(T(lx, 34, "① 建会话的每一步内存增量", "lbl-t b"));
+    o.push(T(barX, 58, "本步增量", "lbl-t sm", { fill: C.ink4 }));
+    o.push(T(cumX, 58, "累计", "lbl-t sm", { fill: C.ink4 }));
+    o.push(T(noteX, 58, "主要是什么", "lbl-t sm", { fill: C.ink4 }));
+    M.steps.forEach(function (st, i) {
+      var y = y0 + i * rowH;
+      o.push(T(lx, y + 14, st.k, "lbl-t sm", { fill: C.ink2 }));
+      var w = (st.d === 0 ? st.v : st.d) / maxInc * barW;
+      if (i === 0) {
+        o.push(R(barX, y + 2, Math.max(4, w), 16, C.cy, { rx: 3 }));
       } else {
-        o.push(R(x0, y, 330 * s.v / maxV * 300 / 300, bh, C.cy, { rx: 3 }));
-        o.push(T(x0 + 8, y + 15, s.v + " MB", "val-t", { fill: C.cy }));
+        o.push(R(barX, y + 2, Math.max(4, w), 16, C.roDim, { rx: 3, class: "grow" }));
+        o.push(L(barX + 2, y + 10, barX + Math.max(4, w), y + 10, C.ro, { "stroke-width": 1, opacity: .55 }));
       }
-      o.push(T(x0 + 352, y + 15, "", "val-t"));
-      o.push(T(520, y + 15, s.note, "lbl-t sm", { fill: C.ink3 }));
+      o.push(T(barX + Math.max(4, w) + 8, y + 14, (i === 0 ? "" : "+") + (i === 0 ? st.v : st.d) + " MB", "val-t", { fill: i === 0 ? C.cy : C.ro }));
+      o.push(T(cumX, y + 14, "→ " + st.v + " MB", "val-t", { fill: C.ink2 }));
+      o.push(T(noteX, y + 14, st.note, "lbl-t sm", { fill: C.ink3 }));
     });
-    /* slimming bars */
-    var sx = 560, sy = 60;
-    o.push(T(sx, sy - 12, "运行时瘦身后的实测（峰值 RSS / 首次算音素）", "lbl-t b"));
-    M.slim.forEach(function (s, i) {
-      var y = sy + i * 40;
-      o.push(T(sx, y + 14, s.k, "lbl-t sm", { fill: C.ink2 }));
-      o.push(R(sx + 150, y, 200 * s.mem / 953, 18, i === 0 ? C.ro : C.gr, { rx: 3, opacity: .9, class: "grow" }));
-      o.push(T(sx + 150 + 200 * s.mem / 953 + 8, y + 14, s.mem + " MB", "val-t", { fill: C.ink2 }));
-      o.push(T(sx + 372, y + 14, (s.ms / 1000).toFixed(1) + " s 首次音素", "val-t", { fill: C.ink3 }));
-      o.push(T(sx + 470, y + 14, "torch " + s.torch, "lbl-t sm", { fill: C.ink4 }));
+    var yEnd = y0 + M.steps.length * rowH;
+    o.push(T(lx, yEnd + 22, "最贵的一步是「建中文 G2P」：中文字典 ≈270 MB + 英文栈 ≈330 MB。", "lbl-t sm"));
+    o.push(T(lx, yEnd + 42, "模型本身只占进程内存约 1%（8.46 MB / 953 MB）⇒ 瓶颈在运行时，不在模型。", "lbl-t sm", { fill: C.ink3 }));
+
+    /* ——— 右：运行时瘦身后的实测 ——— */
+    var sx = 640, sbarX = 736, sbarW = 150;
+    o.push(T(sx, 34, "② 运行时瘦身后的实测", "lbl-t b"));
+    o.push(T(sx, 58, "峰值 RSS", "lbl-t sm", { fill: C.ink4 }));
+    o.push(T(992, 58, "首次算音素", "lbl-t sm", { "text-anchor": "end", fill: C.ink4 }));
+    M.slim.forEach(function (sm, i) {
+      var y = y0 + i * rowH;
+      o.push(T(sx, y + 14, sm.k, "lbl-t sm", { fill: i === 0 ? C.ink3 : C.ink2 }));
+      o.push(R(sbarX, y + 2, sbarW * sm.mem / 953, 16, i === 0 ? C.ro : C.gr, { rx: 3, opacity: .92, class: "grow" }));
+      o.push(T(sbarX + sbarW * sm.mem / 953 + 8, y + 14, sm.mem + " MB", "val-t", { fill: C.ink2 }));
+      o.push(T(992, y + 14, (sm.ms / 1000).toFixed(1) + " s", "val-t", { "text-anchor": "end", fill: C.ink3 }));
     });
-    o.push(T(0, H - 40, "结论：瓶颈在运行时不在模型。惰性英文前端（A）省 356 MB / 4.6 s；再裁多音字词表（C2）再省 195 MB。", "lbl-t sm"));
-    o.push(T(0, H - 20, "出处：" + M.src, "lbl-t sm", { fill: C.ink4 }));
-    el.innerHTML = svgWrap(W, H, o.join(""), "内存分解与瘦身对比");
+    o.push(T(sx, yEnd + 22, "A 省 356 MB / 4.6 s；C2 再省 195 MB。", "lbl-t sm", { fill: C.gr }));
+    o.push(T(sx, yEnd + 42, "C1（espeak）改英文读音 ⇒ 不作默认。", "lbl-t sm", { fill: C.ink3 }));
+
+    o.push(T(lx, H - 26, "出处：" + M.src, "lbl-t sm", { fill: C.ink4 }));
+    el.innerHTML = svgWrap(W, H, o.join(""), "内存增量与运行时瘦身");
   }
 
   /* ---------------- 12. RTF 与门 ---------------- */
@@ -622,7 +693,7 @@
   /* ---------------- 注册表 ---------------- */
   var CHARTS = {
     hero: chartHero, budget: chartBudget, ladder: chartLadder, rate: chartRate,
-    rulers: chartRulers, attribution: chartAttribution, shift: chartShift,
+    rulers: chartRulers, power: chartPower, attribution: chartAttribution, shift: chartShift,
     forest: chartForest, tone: chartTone, versions: chartVersions, gates: chartGates,
     memory: chartMemory, rtf: chartRTF, timeline: chartTimeline, lanes: chartLanes,
     dead: chartDead, versionTable: chartVersionTable, glossary: chartGlossary,
@@ -661,32 +732,54 @@
 
   function observeReveal() {
     var els = document.querySelectorAll(".rv");
-    if (document.body.classList.contains("static")) {
-      els.forEach(function (e) { e.classList.add("in"); });
-      return;
-    }
-    if (!("IntersectionObserver" in window)) {
-      els.forEach(function (e) { e.classList.add("in"); });
-      return;
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
-      });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.06 });
-    els.forEach(function (e) { io.observe(e); });
+    var hosts = document.querySelectorAll("[data-chart]");
+    var vh = window.innerHeight;
 
-    /* 安全网：万一观察器没回调（慢机器 / 某些无头环境），
-       2.5 s 后把「已经滚到附近」的内容放出来 —— 内容永远不该是不可见的。 */
-    setTimeout(function () {
+    /* 直算：元素进入视口就点亮。不依赖观察器的回调时序，
+       极端视口（超高窗口 / 截图工具）下也不会有内容停在 opacity:0。 */
+    function pass() {
+      var H = window.innerHeight;
       els.forEach(function (e) {
         if (e.classList.contains("in")) return;
         var r = e.getBoundingClientRect();
-        if (r.top < window.innerHeight * 2 && r.bottom > -window.innerHeight) {
-          e.classList.add("in");
-        }
+        if (r.top < H * 0.94 && r.bottom > -H * 0.06) e.classList.add("in");
       });
-    }, 2500);
+      hosts.forEach(function (h) {
+        if (h.classList.contains("in")) return;
+        var r = h.getBoundingClientRect();
+        if (r.top < H * 0.98 && r.bottom > -H * 0.06) h.classList.add("in");
+      });
+    }
+
+    var ticking = false;
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { pass(); ticking = false; });
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    window.addEventListener("load", onScroll);
+
+    /* 观察器作为加速路径（同一判定，结果一致） */
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+        });
+      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.01 });
+      els.forEach(function (e) { io.observe(e); });
+      var io2 = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add("in"); io2.unobserve(en.target); }
+        });
+      }, { rootMargin: "0px 0px -2% 0px", threshold: 0.01 });
+      hosts.forEach(function (h) { io2.observe(h); });
+    }
+
+    /* 兜底：1.2 s 后把已经进入视口的全部点亮 */
+    setTimeout(pass, 1200);
+    pass();
   }
 
   function countUp() {

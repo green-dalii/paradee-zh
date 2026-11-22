@@ -47,7 +47,7 @@ window.RD = {
       utmos: {zh: 3.5709, en: 4.3840, cs: 3.9949},
       campp: 0.9445, spk: 1.0188, rtf: {t1: 35.3, t2: 53.2}, tone: {legacy: 9.33, decisive: 2.04},
       live: true,
-      src: "baseline/v1.2_manifest.json（metrics.g3 / metrics.rtf）"
+      src: "baseline/v1.2_manifest.json · metrics.g3 / metrics.rtf"
     }
   ],
 
@@ -56,7 +56,7 @@ window.RD = {
     cer: {zh: 8.84, en: 14.60, cs: 9.22},
     utmos: {zh: 3.9522, en: 4.5205, cs: 4.2183},
     csRecall: 0.7983,
-    src: "baseline/v1.2_manifest.json · metrics.g3.cer_teacher / utmos_teacher"
+    src: "baseline/v1.2_manifest.json · metrics.g3.cer_teacher + metrics.g3.utmos_teacher"
   },
 
   /* ---------- 体积与参数预算 ---------- */
@@ -65,7 +65,7 @@ window.RD = {
     bytes: {fp32: 34779522, int8: 8462409, target: 9000000, hard: 10000000},
     targetShare: 0.940, hardShare: 0.846,
     headroomTarget: 0.54, headroomHard: 1.54,
-    src: "reference/pipeline-deck/results.html#budget · ROADMAP §7.1 G-A / §8 实测常数"
+    src: "reference/pipeline-deck/results.html#budget · ROADMAP.md §7.1 G-A / §8 实测常数"
   },
 
   /* ---------- 链路与帧阶梯 ---------- */
@@ -76,7 +76,7 @@ window.RD = {
     {stage: "梅尔谱", unit: "12.5 ms / 帧", rate: 80, note: "80 维 log-mel，进入解码器"},
     {stage: "波形", unit: "1 / 24000 s", rate: 24000, note: "24 kHz 采样；每条音频 600 × F 样本"}
   ],
-  ladderSrc: "reference/research/pipeline-anatomy.md · ROADMAP §8 实测常数",
+  ladderSrc: "reference/research/pipeline-anatomy.md · ROADMAP.md §8 实测常数",
   vocab: {slots: 178, symbols: 171, sameId: 105, padRowNorm: 12.4},
 
   /* ---------- 语料 ---------- */
@@ -88,7 +88,7 @@ window.RD = {
       cs: {p5: 2.83, p50: 3.32, p95: 3.80, lo: 2.60, hi: 4.20}
     },
     throughput: 11.0, throughputNote: "4 进程 × 2 线程聚合（单进程 4.4×）",
-    src: "out/reports/g0b.json · AGENTS §6.3 · ROADMAP §8"
+    src: "out/reports/g0b.json · AGENTS.md §6.3 · ROADMAP.md §8"
   },
 
   /* ---------- 验收门 ---------- */
@@ -104,7 +104,7 @@ window.RD = {
     {id: "G1", name: "G1 文本端", scale: "600 句",
      value: "dur_mae 3.74 ms · style 两行分离 · DTW 0.8315",
      verdict: "partial", note: "dur/style 通过；DTW 门 0.60 FAIL → 门待重校准到 0.90",
-     src: "ROADMAP §4"},
+     src: "ROADMAP.md §4"},
     {id: "G2", name: "G2 完整学生", scale: "600 句",
      value: "UTMOS(en) 4.3686 · DTW 1.0748 · CER zh 8.83 / cs 10.06 / en 14.38%",
      verdict: "partial", note: "utmos_en 通过；DTW 门 0.40 FAIL → 门待重校准",
@@ -112,8 +112,8 @@ window.RD = {
     {id: "G3", name: "G3 交付解码器", scale: "600 句",
      value: "zh CER 8.83% vs 教师 8.66%；混读召回 0.8067 vs 0.7667；声调 legacy 8.60% / decisive 1.36%",
      verdict: "partial", note: "3/5 PASS；两条 FAIL 是门/判据问题（门槛低于教师、legacy 声调口径）",
-     src: "ROADMAP §4"},
-    {id: "G4", name: "G4 交付产物", scale: "verify_artifact.sh",
+     src: "ROADMAP.md §4"},
+    {id: "G4", name: "G4 交付产物", scale: "scripts/verify_artifact.sh",
      value: "8.46 MB · 金句 PASS · G2P 一致性 PASS(n=100) · 金句 CER 4.53% · RTF 1T 35.7× / 2T 53.4×",
      verdict: "pass", note: "6/6 PASS（其它时点读数 33.2/35.1× 不混用）",
      src: "ROADMAP §4 · out/reports/rtf.json"},
@@ -132,15 +132,15 @@ window.RD = {
     {name: "中文 CER", how: "Paraformer-zh 逐句转写对字（ref 先过 cn2an）",
      floor: 0, floorLabel: "整段解码 20.5% vs 逐句 3.2%",
      note: "必须逐句；整段会把端点/边界算成错字",
-     src: "reference/research/measurement-caveats.md §3 · AGENTS §2 #12"},
+     src: "reference/research/measurement-caveats.md §3 · AGENTS.md §2 #12"},
     {name: "UTMOS", how: "UTMOS22 ONNX 打分（自然度）",
      floor: 0.011, floorLabel: "±0.011 是抽样地板，不是 RNG",
      note: "臂间不可排序：±0.05 是全局平移",
-     src: "reference/research/eval-power-protocol.md §1.1 · utmos-is-a-global-shift.md"},
+     src: "reference/research/eval-power-protocol.md §1.1 · reference/research/utmos-is-a-global-shift.md"},
     {name: "DTW", how: "对数梅尔谱动态时间规整",
      floor: 0.12, floorLabel: "底噪 0.12（不是 0.3077）",
      note: "clamp 改一个量级 → 读数 3 倍 ⇒ 绝对值只在本栈可比",
-     src: "reference/research/measurement-caveats.md §3 · AGENTS §8.1"},
+     src: "reference/research/measurement-caveats.md §3 · AGENTS.md §8.1"},
     {name: "CAM++", how: "说话人相似度（学生 vs 教师）",
      floor: 0.90, floorLabel: "硬门 ≥ 0.90",
      note: "只训 style 行换音色 = 0.7535（这条捷径已否证）",
@@ -151,13 +151,48 @@ window.RD = {
      src: "reference/research/measurement-caveats.md §1"}
   ],
 
+  /* ---------- 每把尺子的分辨力（能看见多大的差异） ---------- */
+  power: [
+    {
+      name: "UTMOS（自然度）", unit: "ΔUTMOS", floor: 0.011, floorText: "±0.011",
+      marks: [
+        {v: 0.0207, label: "候选 C +0.0207"},
+        {v: 0.0596, label: "B1 +0.0596"},
+        {v: -0.0363, label: "8k 满臂 −0.0363"}
+      ],
+      src: "reference/research/utmos-is-a-global-shift.md · reference/research/eval-power-protocol.md §1.1"
+    },
+    {
+      name: "DTW（波形距离）", unit: "ΔDTW", floor: 0.12, floorText: "0.12",
+      marks: [
+        {v: 0.009, label: "v1.1→v1.2 +0.009"},
+        {v: -0.2078, label: "R1 对调 −0.2078"}
+      ],
+      src: "reference/research/measurement-caveats.md §3 · reference/research/optimization-plan.md §4"
+    },
+    {
+      name: "声调（三声判错率）", unit: "pp", floor: 1.2, floorText: "≈1.2 pp",
+      marks: [
+        {v: -12.11, label: "v1.2 −12.11 pp"},
+        {v: 0.04, label: "臂间 +0.04 pp"}
+      ],
+      src: "reference/research/retrain-variance.md §10 · reference/research/v12-release.md"
+    },
+    {
+      name: "中文 CER", unit: "pp", floor: 0.59, floorText: "±0.59 pp",
+      marks: [
+        {v: -0.23, label: "v1.2 −0.23 pp（区间含 0）"}
+      ],
+      src: "reference/research/reading-prize.md（G2 中文 CER 的配对分辨率 ±0.59 pp）"
+    }
+  ],
   /* ---------- 统计纪律 ---------- */
   stats: {
     sd: [0.131, 0.157], ciHalf: [0.019, 0.022], mde: [0.026, 0.031],
     nFor011: 1600, nForDelta030: 196, nForDelta020: 442, nForDelta011: 1460,
     gainGate: "+0.011 且 CI 下界 > 0", worseGate: "CI 下界 > −0.030",
     aaDelta: 0.0000, retrainD: 0.0003, toneRes: 1.21,
-    src: "reference/research/eval-power-protocol.md · AGENTS §6.4 · reference/research/retrain-variance.md"
+    src: "reference/research/eval-power-protocol.md · AGENTS.md §6.4 · reference/research/retrain-variance.md"
   },
 
   /* ---------- 2×2 归因 ---------- */
@@ -171,7 +206,7 @@ window.RD = {
     swap: {a: 1.0748, b: 0.8670, pct: -19.3},
     shapley: {decoder: 52.2, text: 47.8},
     interaction: -0.32, interactionFloor: -0.48,
-    src: "AGENTS §8.3（2×2 归因与 Shapley）· reference/research/optimization-plan.md §4"
+    src: "AGENTS.md §8.3（2×2 归因与 Shapley）· reference/research/optimization-plan.md §4"
   },
 
   /* ---------- UTMOS 全局平移 ---------- */
@@ -202,7 +237,7 @@ window.RD = {
       {arm: "8k 满臂", zh: [-0.036329, -0.058000, -0.015000], cs: [-0.036719, -0.056000, -0.019000], src: ".tmp/bench/night/FULL_ARM_VERDICT.json"}
     ],
     note: "B 加权 2k 的 cs 无落盘 CI ⇒ 画成菱形（点估计），不假装有区间。",
-    src: "读取 .tmp/bench/night/*VERDICT.json（与 deck F1 同一入口）"
+    src: ".tmp/bench/night/*_VERDICT.json（与 deck F1 同一入口）"
   },
 
   /* ---------- v1.2 声调三口径 ---------- */
@@ -249,7 +284,7 @@ window.RD = {
     {line: "容量 / 架构", did: "dilation、解码器通道 80→160、加宽 head/trunk、只训 style 行", st: "dead", stText: "关线",
      key: "参数/FLOPs 增或不增都换不到可测增益（D1 zh −0.1306、G80→160 +21.5% FLOP 无收益）", src: "reference/research/int4-capacity-assessment.md"},
     {line: "谐波 / F0 后处理 / 静音整形", did: "谐波权重与加宽；10 种不训练 F0 变换；裁首尾静音", st: "dead", stText: "关线 ×3",
-     key: "谐波 ≤1 dB 无可买头寸；F0 后处理 0 通过（clip3 让 corr 0.81→0.52）；静音整形 −8.7% 时长换 UTMOS −0.0398", src: "reference/research/high-band-deficit.md · p2-silence-trim.md"},
+     key: "谐波 ≤1 dB 无可买头寸；F0 后处理 0 通过（clip3 让 corr 0.81→0.52）；静音整形 −8.7% 时长换 UTMOS −0.0398", src: "reference/research/high-band-deficit.md · reference/research/p2-silence-trim.md"},
     {line: "读数旧判据 R8", did: "用 CER 判读音的老通道", st: "dead", stText: "关线（判据有误）",
      key: "CER 看不见声调 ⇒ 已按声调/词级重开，成果是 B1", src: "reference/research/reading-prize.md"},
     {line: "推理期时长拉伸", did: "在已渲染音频上把三声拉长 ×1.43", st: "dead", stText: "关线",
@@ -286,9 +321,9 @@ window.RD = {
   memory: {
     steps: [
       {k: "起解释器", v: 16, d: 0, note: "CPython 本身"},
-      {k: "import paradee_zh", v: 47, d: 31, note: "numpy + onnxruntime"},
-      {k: "建 ORT session", v: 106, d: 59, note: "模型权重 8.46 MB + arena/工作区"},
-      {k: "建中文 G2P", v: 712, d: 606, note: "中文字典 ≈270 MB + 英文栈 ≈330 MB（eager 构造）"},
+      {k: "import paradee_zh", v: 47, d: 31, note: "numpy + ORT"},
+      {k: "建 ORT session", v: 106, d: 59, note: "权重 + ORT arena"},
+      {k: "建中文 G2P", v: 712, d: 606, note: "中文 270 + 英文 330"},
       {k: "第一次算音素", v: 759, d: 47, note: "音素化中间量"},
       {k: "第一次合成", v: 854, d: 95, note: "mel/波形缓冲 + arena 增长"},
       {k: "再来一句混读", v: 856, d: 2, note: "已热"}

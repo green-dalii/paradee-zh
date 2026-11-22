@@ -13,7 +13,7 @@
 
 ```
 reference/exp-report/
-├── index.html            # 页面本体（12 章 · 19 张图）
+├── index.html            # 页面本体（12 章 · 20 张图）
 ├── assets/
 │   ├── report.css        # 设计系统（深色影院主题 + 纸色阅读主题）
 │   ├── report_extra.css  # HTML 型图的样式（泳道 / 术语 / 待拍板 / 运行时）
@@ -21,7 +21,8 @@ reference/exp-report/
 │   └── data.js           # 数据层（唯一真源，每个数字带 src 出处）
 ├── tools/
 │   ├── build_forest_data.py  # 从 .tmp/bench/night/*VERDICT.json 重抽森林图数据（可复现）
-│   └── check_report.py       # 自检：外链 / 锚点 / 图表键 / 出处
+│   ├── audit_data.py         # 数据审计：把每个数字与 manifest / research 逐位对账
+│   └── check_report.py       # 结构自检：外链 / 图表键 / 出处 / JS 语法
 └── README.md             # 本文件
 ```
 
@@ -38,7 +39,7 @@ reference/exp-report/
 | 01 | 先问约束 | 9 MB / 40× / 说得对，三条约束推出 7.885M 参数 | FIG 01 预算与体积门 |
 | 02 | 把语音拆开 | 两套时间轴与三条硬约束 | FIG 02 帧阶梯 |
 | 03 | 方法与语料 | 两半解耦、热启动、语速门 | FIG 03 语速分位 |
-| 04 | 怎么知道是真的 | 五把尺子 + 口径纪律 + 门禁工程 | FIG 04 尺子与地板 |
+| 04 | 怎么知道是真的 | 五把尺子 + **每把尺子的分辨力** + 口径纪律 + 门禁工程 | FIG 04 尺子与地板 / FIG 04b 分辨力 |
 | 05 | 实验地图 | 15 条研究线 + 22 条负结果 | FIG 05 泳道 / FIG 06 时间线 |
 | 06 | 深挖·归因 | 2×2 与 Shapley：欠谁 | FIG 07 |
 | 07 | 深挖·平移 | UTMOS 为什么不能排序 | FIG 08 |
@@ -66,7 +67,9 @@ reference/exp-report/
 
 ---
 
-## 4. 自检
+## 4. 自检（两道）
+
+### 4.1 结构自检
 
 ```
 python3 reference/exp-report/tools/check_report.py
@@ -79,6 +82,19 @@ python3 reference/exp-report/tools/check_report.py
 - 章节 id 与侧栏目录一致；
 - `node --check assets/report.js`。
 
+### 4.2 数据审计（把每个数字与证据对账）
+
+```
+python3 reference/exp-report/tools/audit_data.py
+```
+
+- 交付物指标（体积 / CER / UTMOS / DTW / RTF）与 baseline/*_manifest.json 逐位相等；
+- 森林图每条臂的 Δ 与 95% CI 与 .tmp/bench/night/*_VERDICT.json 相等
+  （没有落盘 CI 的臂，页面也不许凭空有区间）；
+- 关键常数（语料、帧率、地板、内存）必须在 ROADMAP.md / AGENTS.md / reference/research/ 原文里出现；
+- 每个 src 出处指向的文件确实存在。
+
+当前：237 项检查，0 项不符。
 渲染自检（可选）：
 
 ```
@@ -87,7 +103,7 @@ python3 reference/exp-report/tools/check_report.py
   --headless=new --disable-gpu --no-sandbox --user-data-dir=/tmp/rd_check \
   --virtual-time-budget=6000 --enable-logging=stderr --dump-dom \
   "file://$PWD/reference/exp-report/index.html?static=1" > /tmp/rd_dom.html
-grep -c "<svg" /tmp/rd_dom.html     # 应为 14（HTML 型图不含 svg）
+grep -c "<svg" /tmp/rd_dom.html     # 应为 15（HTML 型图不含 svg）
 grep -i "CONSOLE" /tmp/rd_console.txt   # 应无输出
 ```
 
