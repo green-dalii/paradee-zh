@@ -3,613 +3,886 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>把 82M 的教师压进 8.46 MB · Paradee-zh 实验汇报</title>
-<meta name="description" content="Paradee-zh 端侧中英双语 TTS 蒸馏的完整实验汇报：约束推导、方法、量具、实验地图、负结果、交付与下一步。">
+<title>8.46 MB 的模型，念得对 · Paradee-zh 实验汇报</title>
+<meta name="description" content="把一个 328 MB 的语音模型压到 8.46 MB：怎么做的、凭什么可信、还差什么。一份写给外行的实验汇报。">
 <link rel="stylesheet" href="assets/report.css">
-<link rel="stylesheet" href="assets/report_extra.css">
 </head>
 <body>
 
-<div id="pbar"></div>
-
 <header class="topbar">
-  <div class="brand"><em>Paradee-zh</em> 实验汇报<small>端侧中英双语 TTS 蒸馏 · 8.46 MB</small></div>
-  <div class="sep"></div>
-  <div class="now" id="nowTitle">00　开篇</div>
+  <div class="brand"><em>Paradee-zh</em> 实验汇报<small>8.46 MB 的端侧中英双语语音模型</small></div>
+  <div class="now" id="nowTitle">00　它是什么</div>
   <div class="spacer"></div>
   <div class="tools">
-    <button class="tbtn" id="themeBtn" type="button">◐ 影</button>
-    <a class="tbtn" href="../pipeline-deck/index.html">旧讲解站</a>
+    <a class="tbtn" href="#appx">完整证据附录</a>
+    <button class="tbtn" id="themeBtn" type="button">◐ 纸 / 影</button>
   </div>
 </header>
 
 <nav class="rail" aria-label="章节">
-  <div class="grp">从约束到结论</div>
+  <div class="grp">读下去的顺序</div>
   <div id="railList"></div>
   <div class="foot">
-    <b>口径</b>：每个数字都指到仓库里落盘的证据文件（出处标在图下）。
-    图右侧的<b>旧讲解站</b>是给接手人看的地图，本页是给读者看的汇报。
+    <b>这一页的规矩</b>：每个数字下面都有一行小字，写着它是从哪个文件里读出来的。
+    想看完整表格与原始读数，往下翻到「完整证据附录」。
   </div>
 </nav>
 
 <main>
 <div class="wrap">
 
-<!-- ============================== 00 开篇 ============================== -->
-<section class="ch hero" id="top" data-n="00" data-title="开篇">
-  <div class="eyebrow">实验汇报 · 2026-11-19 快照</div>
-  <h1>把 82M 的教师<br>压进 8.46 MB</h1>
-  <p class="sub">一次端侧中英双语 TTS 蒸馏的完整记录：先把约束推导清楚，再讲方法，再讲<strong>怎么证明</strong>，
-  最后讲交付了什么、还剩什么没解决。</p>
+<!-- ============================== 00 封面 ============================== -->
+<section class="ch hero" id="top" data-n="00" data-title="它是什么">
+  <div class="eyebrow">实验汇报 · 数据快照 2026-11-19</div>
+  <h1>8.46 MB 的模型，<br>念得对</h1>
+  <p class="sub">我们把一个会说话的大模型压小了 <strong>39 倍</strong>。它现在能在自己的电脑上念中英夹杂的句子，
+  念错字的比例是 8.44%，而中文最难念准的「三声」，错的比例降了三分之二。<strong>它还不能更好听</strong>——
+  下面讲的是：这是怎么做到的、凭什么相信它、以及还差什么。</p>
 
-  <div class="meta">
-    <span class="chip">交付物 <b>int8 ONNX 8.46 MB</b></span>
-    <span class="chip">参数 <b>7.885M</b></span>
-    <span class="chip">实时因子 <b>35.3×</b>（1 线程）</span>
-    <span class="chip">中文 CER <b>8.44%</b></span>
-    <span class="chip">三声判错 <b>17.90% → 5.79%</b></span>
-    <span class="chip">中英句内混读 <b>支持</b></span>
+  <div class="chips">
+    <span class="chip hi">装得下 <b>8.46 MB</b></span>
+    <span class="chip">参数 <b>790 万</b></span>
+    <span class="chip">比真人念快 <b>35 倍</b></span>
+    <span class="chip">读错的字 <b>8.44%</b></span>
+    <span class="chip">三声念错 <b>17.9% → 5.8%</b></span>
+    <span class="chip">句中夹英文 <b>不丢词</b></span>
   </div>
 
-  <div class="fig rv" style="margin-top:44px">
-    <div class="ttl"><span class="t">从教师到端侧模型</span><span class="id">FIG 00</span></div>
-    <p class="sub">五个台阶，每个台阶都有一道可判定的门。</p>
-    <div data-chart="hero"></div>
+  <div class="fig rv" style="margin-top:52px">
+    <div class="ttl"><span class="t">体积是怎么压下来的</span><span class="id">图 0</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：同样的零件数，换一种存法，体积差 4 倍；而剩下的那 0.54 MB 空格，
+    就是这个项目真正的设计空间。</p>
+    <div class="figbox plain"><svg class="plotfig" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" role="img" aria-label="交付件与可用空间的尺寸对照">
+  <g fill="none" stroke="currentColor" stroke-width="1">
+    <rect x="60" y="66"/>
+    <rect x="60" y="66" width="413.6" height="62" fill="currentColor" fill-opacity="0.055" stroke="none"/>
+    <g opacity="0.18">
+      <path d="M474 128 L486 116"/>
+      <path d="M480 128 L490 118"/>
+      <path d="M486 128 L494 120"/>
+      <path d="M492 128 L496 124"/>
+      <path d="M468 128 L474 122"/>
+    </g>
+    <path d="M473.6 66 L473.6 128" opacity="0.32"/>
+    <path d="M486.8 128 L486.8 146" stroke-dasharray="4 6" opacity="0.32"/>
+  </g>
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="60" y="56" fill-opacity="0.72">可用空间 9 MB</text>
+    <text x="60" y="102" fill-opacity="0.72">做出来的东西 8.46 MB</text>
+    <text x="486.8" y="160" fill-opacity="0.5" text-anchor="middle">0.54 MB</text>
+    <g stroke="currentColor" stroke-width="1" opacity="0.32" fill="none">
+      <path d="M60 166 L60 186"/>
+      <path d="M500 166 L500 186"/>
+      <path d="M60 176 L500 176"/>
+      <path d="M56 168 L64 184"/>
+      <path d="M496 168 L504 184"/>
+    </g>
+    <text x="280" y="204" fill-opacity="0.5" text-anchor="middle">9 MB（目标档）· 硬上限 10 MB</text>
+    <text x="60" y="244" fill-opacity="0.72">同样的零件，每个参数存 4 字节 = 34.78 MB</text>
+  </g>
+
+  <g fill="none" stroke="currentColor" stroke-width="1">
+    <rect x="60" y="254" width="440" height="44"/>
+    <rect x="60" y="254" width="113.8" height="44" fill="currentColor" fill-opacity="0.055" stroke="none"/>
+    <path d="M173.8 244 L173.8 310" stroke-dasharray="8 3 1 3" opacity="0.32"/>
+    <path d="M420 276 L474 276" stroke-dasharray="4 6" opacity="0.32"/>
+    <path d="M474 276 L466 271.5 L466 280.5 Z" fill="currentColor" stroke="none"/>
+  </g>
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="117" y="281" fill-opacity="0.5" text-anchor="middle">9 MB</text>
+    <text x="300" y="281" fill-opacity="0.72" text-anchor="middle">装不下的部分</text>
+    <text x="60" y="344" fill-opacity="0.72">交付件每个参数只存 1 字节，所以塞得进去</text>
+    <text x="60" y="366" fill-opacity="0.5">剩下的 0.54 MB，是这个项目真正能自由发挥的全部空间</text>
+    <text x="60" y="388" fill-opacity="0.5">老师的参数量 8200 万（按 4 字节算要 328 MB），小模型的 790 万</text>
+  </g>
+</svg></div>
+    <p class="figcap">老师那样的参数量（8200 万个参数）按每个 4 字节存，要 <b>328 MB</b>；小模型每个参数只存 1 字节，
+    交付件 <b>8.46 MB</b>，而可用空间是 9 MB。
+    <span class="src">出处：baseline/v1.2_manifest.json · AGENTS.md §1（Kokoro-82M）· 体积门见 ROADMAP.md §4</span></p>
   </div>
 
   <div class="scrollcue">往下读</div>
 </section>
 
-<!-- ============================== 01 约束 ============================== -->
-<section class="ch" id="ch1" data-n="01" data-title="先问约束">
-  <div class="kicker"><span class="n">01</span>第一性原理</div>
-  <h2>先问约束，再问方法</h2>
-  <p class="lead">端侧语音合成这件事，先不是「怎么训得更好」，而是「<strong>什么样的模型能装得下、跑得动、说得对</strong>」。
-  这三条约束一旦写死，参数预算、方法选择、甚至评测口径，都是被推导出来的，而不是拍出来的。</p>
+<!-- ============================== 01 为什么要小 ============================== -->
+<section class="ch" id="ch1" data-n="01" data-title="为什么非得这么小">
+  <div class="kicker"><span class="n">01</span>起点</div>
+  <h2>为什么非得这么小？</h2>
+  <p class="lead">因为它不是给用户下载的，是<strong>跟着 App 一起发版</strong>的：模型文件要小到不占用户的手机，
+  合成要快到看不出等待，而且必须在一台没有显卡的电脑上跑。<strong>9 MB 不是我们挑的，是除出来的。</strong></p>
 
   <div class="derive rv">
-    <div class="dt">推导</div>
+    <div class="dt">三个约束，一条算式</div>
     <ol>
-      <li><b>装得下</b>：交付物必须是<b>单个 int8 ONNX</b>，体积门 <b>9 MB（目标档）/ 10 MB（硬门）</b>。</li>
-      <li><b>跑得动</b>：无 GPU 的笔记本 CPU 上，门是 <b>1 线程 ≥25×、2 线程 ≥40×</b> 实时。</li>
-      <li><b>说得对</b>：中英双语、<b>句内混读</b>不丢英文词；可懂度与教师同级；声调必须对。</li>
-      <li>int8 权重约 <b>1 字节/参数</b> ⇒ 9 MB 的目标档最多装 <b>≈9×10⁶</b> 个参数。</li>
-      <li>实际取 <b>7.885M</b>：文本端 4.232M + 解码器 3.653M，正好对半分。</li>
+      <li><b>装得下</b>：做出来的东西是<strong>一个文件</strong>，体积门 9 MB（目标档）／10 MB（硬上限，超了就算失败）。</li>
+      <li><b>跑得动</b>：在只有 CPU 的笔记本上，1 个线程要比真人念快 25 倍、2 个线程 40 倍。</li>
+      <li><b>念得对</b>：中文和英文都要念；一句里夹着英文词不能丢；声调不能错。</li>
+      <li>体积门 ÷ 每个参数占几个字节 ＝ 最多能有多少参数：<b>9 MB ÷ 1 字节 ≈ 900 万个参数</b>。</li>
+      <li>实际做了 <b>790 万</b>：读文字的那一半 423 万，把曲线变成声音的那一半 365 万，几乎对半。</li>
     </ol>
-    <div class="eq">预算 ≈ 9 MB ÷ 1 B/param ≈ 9.0M params　<span class="c">⇒ 实际 7.885M（占目标档 87.6%）</span><br>
-      交付 8,462,409 B　<span class="c">⇒ 占 9 MB 目标档 94.0%、占 10 MB 硬门 84.6%，余量 0.54 MB</span></div>
-  </div>
-
-  <div class="oneline rv">
-    <span class="lbl">一句话</span>
-    「8M」不是流行词，是从 9 MB 除以 1 字节算出来的；<strong>剩下的 0.54 MB 余量，才是这个项目真正的设计空间</strong>。
+    <div class="eq">9,000,000 B ÷ 1 B/参数 ≈ 9.0M 参数　<span class="c">⇒ 实际 7.885M（用掉 87.6%）</span><br>
+      交付 8,462,409 B　<span class="c">⇒ 占 9 MB 的 94.0%，离硬上限还有 1.54 MB</span></div>
   </div>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">参数怎么分、体积怎么来、离门还有多少</span><span class="id">FIG 01</span></div>
-    <p class="sub">左：7.885M 参数在两半之间几乎对半分。右：体积——fp32 与 int8 两条比例尺不同，已各自标注；虚线是两道体积门。</p>
-    <div data-chart="budget"></div>
+    <div class="ttl"><span class="t">790 万个参数，和剩下的 0.54 MB</span><span class="id">图 1</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：任何「把模型做大一点」的提案，都会先撞在体积门上，
+    而不是撞在质量门上。</p>
+    <div class="figbox"><div data-chart="budget"></div></div>
+    <p class="figcap">左边是参数怎么分，右边是体积。离 9 MB 只剩 <b>0.54 MB</b>——这就是能自由发挥的全部空间。
+    <span class="src">出处：baseline/v1.2_manifest.json · ROADMAP.md §4 / §8 实测常数</span></p>
   </div>
 
-  <h3>这个推导立刻关掉了三条路</h3>
-  <p>约束的价值不在于「限制」，在于<b>提前关掉那些注定不划算的提案</b>：</p>
-  <ul>
-    <li><b>扩容</b>：加宽解码器通道 80→160 是 +21.5% decoder FLOP，实测<b>无可测增益</b>；而体积门只剩 0.54 MB。
-    换句话说，<b>卡死的是体积门，不是算力</b>。</li>
-    <li><b>int4</b>：算术上门是反的——算力允许约 10.3M 参数，而 int8 体积门只允许 +7%；要吃算力就必须让 ≥30% 权重降到 4-bit。
-    但本模型的 Conv 占绝大多数（Conv 49 + ConvTranspose 7，MatMul/Gemm 仅 3.6%），ORT 的 4-bit 只有 <code>MatMulNBits</code>，<b>今天不存在可落地路径</b>。</li>
-    <li><b>「多训一会儿」</b>：2000 → 8000 步的配对 UTMOS 是 <b>−0.0363</b>（显著变差）；峰值 lr 重热 700 步只值 +0.0218 且 400 步内饱和。</li>
-  </ul>
+  <div class="oneline rv">
+    <span class="lbl">记住这句</span>
+    剩下的 <strong>0.54 MB</strong> 才是这个项目真正的设计空间——不是「9 MB 是个大数字」，
+    而是「9 MB 减去已经用掉的，就只剩这么一点」。
+  </div>
 
   <details class="deep rv">
-    <summary>深一层：为什么「加预算无收益」这句话差点被写错<span class="dsm">调度审计</span></summary>
+    <summary>深一层：这个预算当场关掉了哪三条路<span class="dsm">省下来的力气</span></summary>
     <div class="dbody">
-      <p>全局余弦调度按<b>绝对步/绝对预算</b>归一化：<code>step == --steps</code> 时学习率恰好为 0。
-      于是 v1.0 的交付点、3k→6k 的延长段，全都落在「学习率→0 的尾巴」上——<b>那不能证明饱和，只能证明加在余弦尾巴上的预算无用</b>。</p>
-      <p>于是有人把结论写成「已经饱和」，并据此关闭了整条优化线。后来 P-R0 实验（峰值 2e-4 上跑 700 步）给出 zh +0.0218，
-      但 400 步内再次饱和，于是「平台是调度造成的」被否证，可动空间被定在 <b>≈0.02</b>。</p>
-      <p class="tiny">出处：AGENTS §6.1「<code>--lr</code> 调不动学习率」条 · reference/research/plateau-vs-local-minimum.md §8/§9</p>
+      <p><b>把网络加宽</b>：把「把曲线变成声音」那一半的通道从 80 加到 160，算力多花 21.5%，实测<strong>测不出任何差别</strong>。
+      而体积门只剩 0.54 MB，加宽是要花钱的。卡住的是体积，不是算力。</p>
+      <p><b>把每个参数从 1 字节再压到半字节</b>：算术上门是反的——算力允许装约 1030 万参数，而体积门只允许再加 7%。
+      想吃算力，就得让至少三成的权重降到半字节。但这个模型里绝大多数是卷积，
+      推理引擎对卷积的半字节算子<strong>今天还不存在</strong>，所以这条路不是「贵」，是「没有」。</p>
+      <p><b>多训一会儿</b>：从 2000 步加到 8000 步，念出来的质量反而<strong>明显变差</strong>；
+      把学习率重新拉高再跑 700 步，只值 +0.02 分，且 400 步内就用完了。</p>
+      <p class="tiny">出处：reference/research/int4-capacity-assessment.md · reference/research/quantization-audit.md ·
+      reference/research/plateau-vs-local-minimum.md §9</p>
     </div>
   </details>
 </section>
 
-<!-- ============================== 02 链路 ============================== -->
-<section class="ch" id="ch2" data-n="02" data-title="把语音拆开">
-  <div class="kicker"><span class="n">02</span>链路解剖</div>
-  <h2>把「说话」拆成可以逐段检查的阶梯</h2>
-  <p class="lead">合成语音不是魔法，是一条流水线：<strong>文字 → 音素 → 逐帧的时长/音高/能量 → 梅尔谱 → 波形</strong>。
-  每一段都能单独测，测出问题也就能定位到某一段。</p>
+<!-- ============================== 02 怎么说话 ============================== -->
+<section class="ch" id="ch2" data-n="02" data-title="一句话怎么变成声音">
+  <div class="kicker"><span class="n">02</span>怎么做事</div>
+  <h2>一句话是怎么变成声音的？</h2>
+  <p class="lead">不是魔法，是一条五个台阶的流水线：<strong>文字 → 读音 → 每个音念多久、多高、多响 →
+  频谱 → 波形</strong>。每一级都能单独量，量出问题也就能定位到是哪一级出的错。</p>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">五级阶梯与两套时间轴</span><span class="id">FIG 02</span></div>
-    <p class="sub">时长以 25 ms 为单位，F0 与能量在 12.5 ms 上一档采样——<b>两套时间轴不一致，是后面所有「对齐」类 bug 的源头</b>。</p>
-    <div data-chart="ladder"></div>
+    <div class="ttl"><span class="t">五个台阶，和两把刻度不同的尺子</span><span class="id">图 2</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：同一段话被<strong>两把尺子</strong>量——「念多久」按 25 毫秒一格记，
+    「音高怎么走」按 12.5 毫秒一格记。<strong>两把尺子混用，取到的就是错位一半的东西。</strong></p>
+    <div class="figbox plain"><svg class="plotfig" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" role="img" aria-label="合成语音的五个台阶与两把刻度不同的尺子">
+  <g fill="none" stroke="currentColor" stroke-width="1">
+    <rect x="60" y="266"/>
+    <rect x="148" y="232" width="88" height="68"/>
+    <rect x="236" y="198" width="88" height="102"/>
+    <rect x="324" y="164" width="88" height="136"/>
+    <rect x="412" y="130" width="88" height="170"/>
+  </g>
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="64" y="256" fill-opacity="0.72">文字</text>
+    <text x="152" y="222" fill-opacity="0.72">读音</text>
+    <text x="240" y="188" fill-opacity="0.72">时长</text>
+    <text x="240" y="172" fill-opacity="0.72">音高 能量</text>
+    <text x="328" y="154" fill-opacity="0.72">频谱</text>
+    <text x="416" y="120" fill-opacity="0.72">波形</text>
+    <text x="60" y="313" fill-opacity="0.5">从左到右</text>
+  </g>
+  <g stroke="currentColor" stroke-width="1" fill="none">
+    <path d="M60 322 L496 322" stroke-dasharray="4 6" opacity="0.32"/>
+    <path d="M500 322 L490 317.5 L490 326.5 Z" fill="currentColor" stroke="none"/>
+  </g>
+
+  <g stroke="currentColor" stroke-width="1" opacity="0.14" fill="none">
+    <path d="M60 336 L60 404"/>
+    <path d="M500 336 L500 404"/>
+  </g>
+  <g stroke="currentColor" stroke-width="1" fill="none">
+    <path d="M60 348 L500 348"/>
+    <path d="M60 400 L500 400"/>
+  </g>
+  <g stroke="currentColor" stroke-width="1" opacity="0.32">
+    <path d="M60 348 L60 354"/>
+    <path d="M96.7 348 L96.7 354"/>
+    <path d="M133.3 348 L133.3 354"/>
+    <path d="M170 348 L170 354"/>
+    <path d="M206.7 348 L206.7 354"/>
+    <path d="M243.3 348 L243.3 354"/>
+    <path d="M280 348 L280 354"/>
+    <path d="M316.7 348 L316.7 354"/>
+    <path d="M353.3 348 L353.3 354"/>
+    <path d="M390 348 L390 354"/>
+    <path d="M426.7 348 L426.7 354"/>
+    <path d="M463.3 348 L463.3 354"/>
+    <path d="M500 348 L500 354"/>
+    <path d="M60 400 L60 405"/>
+    <path d="M78.3 400 L78.3 405"/>
+    <path d="M96.7 400 L96.7 405"/>
+    <path d="M115 400 L115 405"/>
+    <path d="M133.3 400 L133.3 405"/>
+    <path d="M151.7 400 L151.7 405"/>
+    <path d="M170 400 L170 405"/>
+    <path d="M188.3 400 L188.3 405"/>
+    <path d="M206.7 400 L206.7 405"/>
+    <path d="M225 400 L225 405"/>
+    <path d="M243.3 400 L243.3 405"/>
+    <path d="M261.7 400 L261.7 405"/>
+    <path d="M280 400 L280 405"/>
+    <path d="M298.3 400 L298.3 405"/>
+    <path d="M316.7 400 L316.7 405"/>
+    <path d="M335 400 L335 405"/>
+    <path d="M353.3 400 L353.3 405"/>
+    <path d="M371.7 400 L371.7 405"/>
+    <path d="M390 400 L390 405"/>
+    <path d="M408.3 400 L408.3 405"/>
+    <path d="M426.7 400 L426.7 405"/>
+    <path d="M445 400 L445 405"/>
+    <path d="M463.3 400 L463.3 405"/>
+    <path d="M481.7 400 L481.7 405"/>
+    <path d="M500 400 L500 405"/>
+  </g>
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="72" y="340" fill-opacity="0.72">念多久：每 25 毫秒一格</text>
+    <text x="72" y="392" fill-opacity="0.72">音高怎么走：每 12.5 毫秒一格</text>
+    <text x="280" y="428" fill-opacity="0.5" text-anchor="middle">同一段话，两把尺子；混用就错位一半</text>
+  </g>
+</svg></div>
+    <p class="figcap">这个项目被这把「两把尺子」坑过三次，每次的症状都不是「程序报错」，
+    而是「模型看起来变差了」——一个假结论。整套流程里最要紧的检查，就是断言这两级时间轴没有搞混。
+    <span class="src">出处：reference/research/pipeline-anatomy.md · ROADMAP.md §8 实测常数</span></p>
   </div>
 
-  <div class="derive rv">
-    <div class="dt">为什么「时间轴」是第一性的</div>
-    <ol>
-      <li>声调<b>就是</b> F0 轮廓的形状；F0 曲线在 80 fps 上采样。</li>
-      <li>而「这个音素占多长」是在 25 ms 单位（40 fps）上决定的。</li>
-      <li>两套刻度换算系数固定为 <b>2</b>。若某处把 40 fps 的曲线当 80 fps 用（或反之），
-      取到的片段会<b>错位一半</b>——本项目实测踩过三次，每次症状都是「模型看起来变差」这种假结论。</li>
-    </ol>
-    <div class="eq">S = 600 × F 样本　<span class="c">（600 = 24 kHz × 25 ms；F = 时长帧数）</span></div>
+  <div class="oneline rv">
+    <span class="lbl">记住这句</span>
+    <strong>声调就是音高曲线的样子。</strong>普通话的四个声调，是音高线走出四种不同的形状：
+    一声平、二声升、三声先降后升、四声降到底。保住了那条线，声调就在；线错了，声调就错。
   </div>
 
-  <h3>三条硬约束，是「静默失败」的防线</h3>
-  <p>蒸馏里最贵的 bug 不是崩溃，是<b>不报错但结论错</b>。因此有三条断言必须写在流程里：</p>
+  <h3>三个「不报错但结论错」的坑</h3>
+  <p>语音合成里最贵的 bug 不是崩溃，是<strong>不崩溃但答案是错的</strong>。所以有三件事必须写成断言，写在流程里：</p>
   <div class="cards c3 rv">
     <div class="card">
-      <h4>① 词表不许并集</h4>
-      <p>学生沿用 <code>Kokoro-82M-v1.1-zh</code> 的 <b>178 槽位 / 171 符号</b>，与教师逐 id 对齐。
-      并集或改 id 会让语义错位，输出「胡读」。</p>
+      <h4>① 表里没有的字，必须当场报错</h4>
+      <p>模型只有一张 171 个符号的小表。一句话里出现的英文词如果不在表里，
+      会被<strong>悄悄扔掉</strong>——没有声音、没有警告。所以每批语料都要打印「表外字有几个」，必须是 0。</p>
     </div>
     <div class="card">
-      <h4>② OOV 必须断言为 0</h4>
-      <p>混读里的英文词一旦变成 <code>❓</code>，会被<b>静默丢弃</b>——没有声音、没有警告。
-      所以每个 shard 都要打印 OOV 计数，必须为 0。</p>
+      <h4>② 中文的那条路，必须挂着英文的那条路</h4>
+      <p>中文句子里的英文词，走的是另一套读音规则。这套规则<strong>不挂上，整段英文就没了</strong>——
+      而「一句里夹英文」正是这个项目要保住的能力。</p>
     </div>
     <div class="card">
-      <h4>③ 中文路径必须带英文前端</h4>
-      <p>中文音素化必须挂 <code>en_callable</code>，否则句内英文整段消失，混读能力归零——
-      而这恰恰是本项目的卖点。</p>
+      <h4>③ 长句要按「音」切，不能按「字」切</h4>
+      <p>300 个汉字大约是 980 个音。上限是 510 个音，硬切会丢掉 48% 的内容；
+      稍微压缩一下又会「抢拍」。所以中文按 250 个音切，一段最多 250 个音。</p>
     </div>
   </div>
 
   <details class="deep rv">
-    <summary>深一层：切句按音素，不按字数<span class="dsm">为什么 250 这个数</span></summary>
+    <summary>深一层：为什么说「长句难」不是因为字多<span class="dsm">反直觉的地方</span></summary>
     <div class="dbody">
-      <p>单段上限 <b>250 音素</b>（硬上限 510），超过就套 <code>speed_callable</code> 压缩。
-      原因很朴素：<b>中文 300 字 ≈ 980 音素</b>，一旦被静默截断（上限 510），会丢掉 48% 的内容；
-      而稍微压缩就会「抢拍」，读起来急促。</p>
-      <p>于是有个反直觉的结论：<b>长句难，不是因为字多，是因为音素多</b>。所以中文路径里，250 这个数要按音素算，不是按字符算。</p>
+      <p>中文和英文的长度单位不一样。英文按字母算、词数算都还行；
+      中文里<strong>一个字可能是一个音，也可能两个</strong>（儿化、多音字），一刀切下去，
+      实际长度会飘。所以切句的预算必须按「音」算：250 个音。
+      这条规矩不写进代码，症状是「长句子念到一半没了」或者「念得飞快」——都不报错。</p>
       <p class="tiny">出处：AGENTS.md §2 #3 · reference/research/pipeline-anatomy.md</p>
     </div>
   </details>
 </section>
 
-<!-- ============================== 03 方法 ============================== -->
-<section class="ch" id="ch3" data-n="03" data-title="方法与语料">
-  <div class="kicker"><span class="n">03</span>方法</div>
-  <h2>两半解耦：能热启动，才敢从头训</h2>
-  <p class="lead">这套方法的地基是上游 Paradee 的一个结构性事实：<strong>文本端与解码器是解耦的两半</strong>。
-  两半都能从教师热启动，于是「从零训」这个高风险动作，可以被绕开。</p>
-
-  <div class="derive rv">
-    <div class="dt">热启动到底拷了什么</div>
-    <ol>
-      <li>教师与学生的词表<b>同 id</b>的有 <b>105 个符号</b>（其余 72 个 id 不同义，<b>必须保持随机</b>）。</li>
-      <li>还要拷 <b>pad 行 0</b>——它不是垃圾行：v1.3 里 <code>text_encoder.embedding</code> 第 0 行范数 <b>12.4</b>，
-      是学出来的真实参数（多拷那 9 个被声调复用的旧 id 会污染声调）。</li>
-      <li>解码器整份热启动，<b>只热启动、不从零训</b>：上游自己都没端到端验证过 vhead 从零训，白跑 4 h 的风险不值得冒。</li>
-      <li>声音相关的默认值一律从 <code>data/config_zh.json</code> 推导（<code>scripts/voices.py</code>），
-      <b>任何脚本不得写死音色名或行号</b>——写死的下场是「中文音色读英文」，而且多数是静默的。</li>
-    </ol>
-  </div>
-
-  <h3>语料：三桶、24,022 行、45.46 小时</h3>
-  <p>语料由两个教师合成：中文（<code>zf_002</code> 时期）/ 英文（<code>af_heart</code>），
-  外加一个专门做<b>句内混读</b>的分层桶（按 1/2/3 个英文术语分层）。</p>
-
-  <div class="nums rv">
-    <div class="num cy"><div class="v"><span data-count="24022" data-dec="0">0</span></div><div class="l">语料总行数</div><div class="s">zh 12,000 · en 8,000 · cs 4,000</div></div>
-    <div class="num cy"><div class="v"><span data-count="45.46" data-dec="2">0</span><small> h</small></div><div class="l">教师音频总时长</div><div class="s">zh 23.27 · en 16.37 · cs 5.82</div></div>
-    <div class="num vi"><div class="v"><span data-count="10.4" data-dec="1">0</span><small> GB</small></div><div class="l">语料磁盘占用</div><div class="s">合成吞吐 11.0×（4 进程 × 2 线程）</div></div>
-    <div class="num am"><div class="v"><span data-count="0">0</span></div><div class="l">语料门 G0b 的 problems 数</div><div class="s">行数 / 时长 / 契约 / OOV / 语速分布 全过</div></div>
-  </div>
+<!-- ============================== 03 怎么学 ============================== -->
+<section class="ch" id="ch3" data-n="03" data-title="小模型怎么学会说话">
+  <div class="kicker"><span class="n">03</span>怎么教</div>
+  <h2>小模型怎么学会说话？</h2>
+  <p class="lead">靠<strong>接班</strong>和<strong>教材</strong>两件事。接班解决「不用从零学」，
+  教材解决「学什么」。两件都想清楚了，这个项目才值得开工。</p>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">语速门：判分布，不判每一行</span><span class="id">FIG 03</span></div>
-    <p class="sub">横条是分桶允许的语速带，圆点是中位数，两端是 p5 / p95。</p>
-    <div data-chart="rate"></div>
+    <div class="ttl"><span class="t">接班：哪些零件直接搬过来，哪些必须自己学</span><span class="id">图 3</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：<strong>「接班」不是整份照抄。</strong>
+    有一行看着像垃圾行（留空用的第 0 行）其实必须照抄——它在老师那里长成了真实的东西；
+    而 72 行两边含义不同的，<strong>必须保持随机、重新学</strong>，照抄反而会读错。</p>
+    <div class="figbox plain"><svg class="plotfig" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" role="img" aria-label="接班：哪些行直接照搬，哪些必须重学">
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="130" y="92" fill-opacity="0.72">老师的词表</text>
+    <text x="130" y="110" fill-opacity="0.5">178 行 · 171 个符号</text>
+    <text x="390" y="92" fill-opacity="0.72">小模型的词表</text>
+    <text x="390" y="110" fill-opacity="0.5">同一张表，逐行对应</text>
+  </g>
+
+  <!-- 照搬区（高亮一次，跨两列） -->
+  <rect x="120" y="124" fill="currentColor" fill-opacity="0.055" stroke="none"/>
+  <rect x="120" y="222" width="370" height="22" fill="currentColor" fill-opacity="0.055" stroke="none"/>
+
+  <g fill="none" stroke="currentColor" stroke-width="1">
+    <rect x="130" y="130" width="90" height="10"/>
+    <rect x="130" y="146" width="90" height="10"/>
+    <rect x="130" y="162" width="90" height="10"/>
+    <rect x="130" y="178" width="90" height="10"/>
+    <rect x="130" y="194" width="90" height="10"/>
+    <rect x="130" y="210" width="90" height="10"/>
+    <rect x="390" y="130" width="90" height="10"/>
+    <rect x="390" y="146" width="90" height="10"/>
+    <rect x="390" y="162" width="90" height="10"/>
+    <rect x="390" y="178" width="90" height="10"/>
+    <rect x="390" y="194" width="90" height="10"/>
+    <rect x="390" y="210" width="90" height="10"/>
+    <rect x="130" y="228" width="90" height="10"/>
+    <rect x="390" y="228" width="90" height="10"/>
+    <rect x="130" y="262" width="90" height="10"/>
+    <rect x="130" y="278" width="90" height="10"/>
+    <rect x="130" y="294" width="90" height="10"/>
+    <rect x="130" y="310" width="90" height="10"/>
+    <rect x="130" y="326" width="90" height="10"/>
+    <rect x="130" y="342" width="90" height="10"/>
+  </g>
+  <!-- 72 行：小模型那边是空的，等着学 -->
+  <g fill="none" stroke="currentColor" stroke-width="1" opacity="0.32" stroke-dasharray="3 5">
+    <rect x="390" y="262" width="90" height="10"/>
+    <rect x="390" y="278" width="90" height="10"/>
+    <rect x="390" y="294" width="90" height="10"/>
+    <rect x="390" y="310" width="90" height="10"/>
+    <rect x="390" y="326" width="90" height="10"/>
+    <rect x="390" y="342" width="90" height="10"/>
+  </g>
+
+  <!-- 转移箭头 -->
+  <g stroke="currentColor" stroke-width="1" fill="none">
+    <path d="M230 170 L376 170" stroke-dasharray="4 6" opacity="0.32"/>
+    <path d="M380 170 L368 165.5 L368 174.5 Z" fill="currentColor" stroke="none"/>
+    <path d="M230 233 L376 233" stroke-dasharray="4 6" opacity="0.32"/>
+    <path d="M380 233 L368 228.5 L368 237.5 Z" fill="currentColor" stroke="none"/>
+  </g>
+
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="20" y="146" fill-opacity="0.72">105 行</text>
+    <text x="20" y="162" fill-opacity="0.5">可以直接搬</text>
+    <text x="20" y="230" fill-opacity="0.72">第 0 行</text>
+    <text x="20" y="246" fill-opacity="0.5">也要搬</text>
+    <text x="20" y="296" fill-opacity="0.72">72 行</text>
+    <text x="20" y="312" fill-opacity="0.5">必须重学</text>
+    <text x="305" y="160" fill-opacity="0.5" text-anchor="middle">照抄</text>
+    <text x="305" y="223" fill-opacity="0.5" text-anchor="middle">照抄</text>
+    <text x="305" y="296" fill-opacity="0.5" text-anchor="middle">不照抄</text>
+    <text x="305" y="312" fill-opacity="0.5" text-anchor="middle">保持随机</text>
+  </g>
+
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="20" y="384" fill-opacity="0.72">第 0 行看着像垃圾行（留空用的），但它在老师那里长成了真实的东西，长度 12.4</text>
+    <text x="20" y="406" fill-opacity="0.5">72 行两边含义不同，照抄会读错 —— 必须保持随机、重新学</text>
+  </g>
+</svg></div>
+    <p class="figcap">另一半大零件（把曲线变成声音的那一半）整份照抄。词表共 178 个槽位、171 个符号，
+    其中 105 个符号两边含义相同可以直接搬。
+    <span class="src">出处：reference/research/m0-baseline.md · AGENTS.md §2 #11</span></p>
   </div>
 
-  <div class="oneline rv violet">
-    <span class="lbl">费曼式复述</span>
-    想象你在给一个<b>只会照着念、但记不住重音和情绪</b>的学生当助手：先让它照着老师的<b>时值表</b>学（多久发一个音），
-    再让它照着老师的<b>音高线</b>学（音高怎么走），最后才让它学<b>怎么把这两样变成声音</b>。三步分开教，每一步都能单独打分。
+  <h3>教材：45 小时的语料</h3>
+  <p>教材是<strong>老师自己念出来的</strong>：三种语言各一批句子，老师逐句合成，
+  小模型照着学。总共 24,022 行、45.46 小时。</p>
+
+  <div class="fig rv">
+    <div class="ttl"><span class="t">教材有多大</span><span class="id">图 4</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：中英混读那一桶只占 4,000 行，
+    却专门为「一句里夹着英文词」这件事准备——它是这个项目要保住的能力的来源。</p>
+    <div class="figbox"><div data-chart="corpus"></div></div>
+    <p class="figcap">另外两桶是纯中文（12,000 行）和纯英文（8,000 行）。混读桶按每句里有 1/2/3 个英文术语分层，
+    让它像真实文档里的技术术语那样密。
+    <span class="src">出处：out/reports/g0b.json · AGENTS.md §6.3</span></p>
+  </div>
+
+  <div class="oneline rv">
+    <span class="lbl">记住这句</span>
+    小模型学的<strong>不是老师的录音</strong>，而是<strong>两条曲线</strong>：每个音念多久、音高怎么走。
+    如果让它去模仿老师的波形，它会去拟合老师的解码器 quirks，听起来更「像老师」，但不会更好听。
   </div>
 
   <details class="deep rv">
-    <summary>深一层：训练链与每段的耗时<span class="dsm">M0 → M6</span></summary>
+    <summary>深一层：两半谁更差？做过一次干净的对照<span class="dsm">2×2 对调</span></summary>
     <div class="dbody">
-      <p><b>M2 语料</b>（3.7 h，4 进程 × 2 线程）→ <b>M3 文本端</b>（8,000 步，1.45–1.75 s/步，热启动 + 双音色）
-      → <b>M4 解码器</b>（stage1 谱损失 20k，0.33 s/步；stage2 对抗 3k，3.16 s/步）→
-      <b>M5/G3 全指标</b>（CER + UTMOS + CAM++ + 混读 + 声调，200 句全量 &lt;5 min）→
-      <b>M6 导出</b>（int8 → 体积门 → G4 金句 → G2P 一致性 → RTF，全过才上位）。</p>
-      <p>每一步都有预注册判据与落盘读数；<b>阶段没写文档、没 commit，就当没做完</b>。</p>
-      <p class="tiny">出处：ROADMAP.md §3 阶段总览 / §8 实测常数 · scripts/run_m6_export.sh</p>
+      <p>小模型也是两半。想知道「再训训模型」该往哪一半使劲，就把老师的两半和我们的两半交叉换上，
+      在同一批 150 句上测：四格分别是老师/老师、老师/我们、我们/老师、我们/我们。</p>
+      <p>结果：两半的贡献几乎一样（把曲线变成声音那半 52.2%、读文字那半 47.8%），
+      <strong>但「各修一半就好」是错的</strong>——两半的缺陷有重叠，交叉项是 −0.32（按底噪重算约 −0.48）。
+      结论是：不能指望「只修一半就省一半力气」。</p>
+      <p class="tiny">出处：AGENTS.md §8.3 · reference/research/optimization-plan.md §4</p>
     </div>
   </details>
 </section>
 
 <!-- ============================== 04 尺子 ============================== -->
-<section class="ch" id="ch4" data-n="04" data-title="怎么知道是真的">
-  <div class="kicker"><span class="n">04</span>方法论</div>
-  <h2>怎么知道是真的：先造尺子，再谈结果</h2>
-  <p class="lead">蒸馏项目最容易犯的错，是<b>先有结论再找证据</b>。这个项目的做法相反：先把「什么叫更好」写成可判定的门，
-  再把「门本身对不对」当成一个独立课题反复审计。</p>
+<section class="ch" id="ch4" data-n="04" data-title="怎么知道它学会了">
+  <div class="kicker"><span class="n">04</span>怎么信</div>
+  <h2>怎么知道它真的学会了？</h2>
+  <p class="lead">先造尺子，再谈结果。这个项目有四把尺子，每一把的<strong>刻度粗细不一样</strong>。
+  差值比刻度还小的时候，尺子<strong>分不出来</strong>——这时候只能说「没测出来」，不能说「没变」。</p>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">五把尺子，各自的地板与读法</span><span class="id">FIG 04</span></div>
-    <p class="sub">地板 = 测量本身的分辨率下限。小于地板的差异，<b>不是「没差别」，是「看不见」</b>。</p>
-    <div data-chart="rulers"></div>
+    <div class="ttl"><span class="t">尺子的刻度</span><span class="id">图 5</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：一把尺子量不出比它刻度更细的差别。
+    这不是仪器的缺陷，是所有测量的事实。</p>
+    <div class="figbox plain"><svg class="plotfig" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" role="img" aria-label="尺子的刻度与被测量的差值">
+  <!-- 刻度带 -->
+  <rect x="240" y="250" fill="currentColor" fill-opacity="0.055" stroke="none"/>
+
+  <!-- 轴与刻度 -->
+  <g stroke="currentColor" stroke-width="1" fill="none">
+    <path d="M70 300 L500 300"/>
+    <path d="M70 300 L70 294" opacity="0.32"/>
+    <path d="M100 300 L100 294" opacity="0.32"/>
+    <path d="M130 300 L130 294" opacity="0.32"/>
+    <path d="M160 300 L160 294" opacity="0.32"/>
+    <path d="M190 300 L190 294" opacity="0.32"/>
+    <path d="M220 300 L220 294" opacity="0.32"/>
+    <path d="M250 300 L250 294" opacity="0.32"/>
+    <path d="M280 300 L280 294" opacity="0.32"/>
+    <path d="M310 300 L310 294" opacity="0.32"/>
+    <path d="M340 300 L340 294" opacity="0.32"/>
+    <path d="M370 300 L370 294" opacity="0.32"/>
+    <path d="M400 300 L400 294" opacity="0.32"/>
+    <path d="M430 300 L430 294" opacity="0.32"/>
+    <path d="M460 300 L460 294" opacity="0.32"/>
+    <path d="M490 300 L490 294" opacity="0.32"/>
+    <!-- 刻度尺寸 -->
+    <path d="M240 240 L240 232" opacity="0.32"/>
+    <path d="M320 240 L320 232" opacity="0.32"/>
+    <path d="M240 236 L320 236" opacity="0.32"/>
+    <path d="M237 238 L243 234" opacity="0.32"/>
+    <path d="M317 238 L323 234" opacity="0.32"/>
+  </g>
+
+  <!-- 两个被测量的差值 -->
+  <g stroke="currentColor" stroke-width="1" fill="none">
+    <path d="M262 300 L262 186" opacity="0.32"/>
+    <path d="M262 182 L258 194 L266 194 Z" fill="currentColor" stroke="none"/>
+    <path d="M420 300 L420 186" opacity="0.32"/>
+    <path d="M420 182 L416 194 L424 194 Z" fill="currentColor" stroke="none"/>
+  </g>
+
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="280" y="228" fill-opacity="0.5" text-anchor="middle">刻度 ±0.011 分</text>
+    <text x="280" y="326" fill-opacity="0.5" text-anchor="middle">0</text>
+    <text x="70" y="290" fill-opacity="0.5">差值</text>
+    <text x="262" y="170" fill-opacity="0.72" text-anchor="middle">差 0.009</text>
+    <text x="262" y="152" fill-opacity="0.5" text-anchor="middle">分不出来</text>
+    <text x="420" y="170" fill-opacity="0.72" text-anchor="middle">差 0.02 分</text>
+    <text x="420" y="152" fill-opacity="0.5" text-anchor="middle">尺子看得见</text>
+    <text x="70" y="356" fill-opacity="0.72">刻度：自然度 ±0.011 分　波形距离 0.12　三声错字 1.2 个百分点　读错字 0.59 个百分点</text>
+    <text x="70" y="380" fill-opacity="0.5">分不出来 ≠ 没变：这时候只能说「没测出来」</text>
+    <text x="70" y="402" fill-opacity="0.5">尺子看得见，也不等于人耳听得出来</text>
+  </g>
+</svg></div>
+    <p class="figcap">这个项目一开始也栽在这里：三个看起来最有希望的方向，在把刻度算对之后全部失去意义——
+    因为<strong>尺子本身是坏的</strong>，不是模型不行。
+    <span class="src">出处：reference/research/measurement-caveats.md · reference/research/eval-power-protocol.md §1</span></p>
   </div>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">每把尺子能分辨多大的差异</span><span class="id">FIG 04b</span></div>
-    <p class="sub">阴影带 = 地板：差异落在这里面，仪器<b>分不出来</b>。绿色点 = 看得见，灰点 = 看不见。</p>
-    <div data-chart="power"></div>
-    <p class="figcap"><b>为什么这张图是全篇最关键的一张</b>：它把「NOT_WIN」这句话的后果画了出来——
-    候选 C 的 <b>+0.0207</b> 统计上已经越过 UTMOS 的地板（所以「看得见」），
-    但人耳只判出「1 好 / 6 平 / 1 差」；而 v1.1→v1.2 的 DTW <b>+0.009</b>、中文 CER <b>−0.23 pp</b> 全部落在地板以内，
-    <b>不是「没变」，是「看不见」</b>。这就是为什么本项目坚持三值判决（PASS / FAIL / 没测）与两条门。
-    <span class="src">出处：reference/research/eval-power-protocol.md §1.1/§5 · utmos-is-a-global-shift.md · retrain-variance.md · reading-prize.md</span></p>
-  </div>
-
-  <h3>口径纪律：本项目最贵的一课</h3>
-  <p>三个曾经「最有希望」的方向，在把口径修对之后全部失去意义——因为<b>尺子本身是坏的</b>：</p>
-  <div class="cards c3 rv">
-    <div class="card dead">
-      <div class="k"><span class="k-old">8.60%</span><span class="k-arrow">→</span><span class="k-new">1.36%</span></div>
-      <h4>声调「8.6% 错」是判据 artifact</h4>
-      <p>451 个错里 202 个（44.8%）落在「教师自己近乎平」的音节上——那里<b>没有可同意的方向</b>。
-      另有 off-by-one：切窗从 token 0 开始，导致每个音节窗口整体前移一个 token（中位 3 帧 = 75 ms），
-      <b>38.3% 的音节方向判定会因此改变</b>。</p>
-    </div>
-    <div class="card dead">
-      <div class="k"><span class="k-old">51 Hz</span><span class="k-arrow">→</span><span class="k-new">14.25 Hz</span></div>
-      <h4>训练日志里的 F0 误差是帧轴错位</h4>
-      <p>学生预测时长铺出来的曲线，和教师时长铺的曲线，按下标逐帧相减。
-      总时长只差 −0.25%，累积边界漂移却达 140 ms ≈ 5.6 个梅尔帧——
-      <b>93.9% 的 SSE 来自帧轴错位</b>，不是 F0 预测差。</p>
-    </div>
-    <div class="card dead">
-      <div class="k"><span class="k-old">0.3077</span><span class="k-arrow">→</span><span class="k-new">0.12</span></div>
-      <h4>DTW 底噪虚高 2.6 倍</h4>
-      <p>更狠的是：把 log-mel 的 clamp 从 1e−5 改成 1e−8，同一个对照臂的 DTW 从 <b>0.308 变成 0.940</b>。
-      也就是说，<b>DTW 的绝对值只在本栈内可比</b>——它衡量的是「相对老师的差距」，不是绝对音质。</p>
-    </div>
+    <div class="ttl"><span class="t">四把尺子的刻度，和落在里面的真实差异</span><span class="id">图 6</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：一个候选方案在「自然度」上差了 +0.02 分（尺子看得见），
+    但人耳只听出「1 句更好、6 句一样、1 句更差」；而这一版的波形距离只差 0.009、读错字只差 0.23 个百分点，
+    <strong>全都落在刻度以内</strong>——不是「没变」，是<strong>「看不见」</strong>。</p>
+    <div class="figbox"><div data-chart="power"></div></div>
+    <p class="figcap">这就是为什么本页每个结论都带着它的刻度：<strong>「没测出来」和「证明没变」是两回事</strong>。
+    在 200 句的规模上，要稳定检出 0.011 分级别的差异，需要约 1600 句。
+    <span class="src">出处：reference/research/eval-power-protocol.md §1.1 / §5 · reference/research/utmos-is-a-global-shift.md ·
+    reference/research/retrain-variance.md</span></p>
   </div>
 
   <div class="oneline rv amber">
-    <span class="lbl">一句话</span>
-    没有尺子的实验叫感觉；<strong>尺子会骗人时，实验叫幻觉</strong>。所以这个项目把「审计尺子」当成一等公民，
-    两次重大方向（读音通道、DTW 门）都是被尺子审计直接关掉的。
-  </div>
-
-  <h3>三条统计纪律（决定了「NOT_WIN」怎么读）</h3>
-  <div class="derive rv">
-    <div class="dt">判决器的三值语义 + 两条门</div>
-    <ol>
-      <li><b>三值</b>：PASS / FAIL / <b>没测</b>。把「没测」折成「失败」会<b>凭空造出负结果</b>（v7 的首判 NOT_WIN 就是这么来的）；
-      折成「通过」同样禁止。</li>
-      <li><b>增益门</b>（这条改动值不值得交付）：Δ ≥ <b>+0.011</b> 且 <b>CI 下界 &gt; 0</b>。</li>
-      <li><b>劣化门</b>（不能比基线差）：<b>CI 下界 &gt; −δ</b>，δ 默认 <b>0.030</b>（预先写死；δ=0.020 需 442 句/桶，δ=0.011 需 1460）。</li>
-      <li><b>不要</b>用「CI 上界 ≤ +0.011 才算无劣化」这种反置门——那是等价性检验，样本量约 2 倍。</li>
-      <li><b>n=200 的分辨率</b>：逐臂实测 sd 0.131–0.157 ⇒ CI 半宽 ≈0.019–0.022、<b>MDE(80%) ≈0.026–0.031</b>。
-      要稳定检出 +0.011 级别的效应需要 <b>≈1600 句/桶</b>。</li>
-      <li>因此：<b>NOT_WIN 只能读成「没证明」，不能读成「证明没有」</b>。</li>
-    </ol>
+    <span class="lbl">记住这句</span>
+    没有尺子的实验叫感觉；<strong>尺子会骗人时，实验叫幻觉</strong>。所以「审计尺子」在这个项目里是一等公民，
+    两条主要方向（读音通道、波形距离这道门）都是被尺子审计直接关掉的。
   </div>
 
   <details class="deep rv">
-    <summary>深一层：地板不是随机数，是抽样<span class="dsm">A/A 实测</span></summary>
+    <summary>深一层：有一把尺子量错了方向<span class="dsm">自然度为什么不能用来排序</span></summary>
     <div class="dbody">
-      <p>同一权重、同一句、同一 seed 的两次独立评测，音频<b>逐字节相同</b>，配对 Δ 恰为 <b>0.0000</b>（A/A 实测，CI [0,0]、sd=0）。
-      交付图里原本有 <code>RandomNormalLike</code>，会让同句两次差 <b>0.38 UTMOS</b>；修法是把噪声导出成图的输入并固定 seed。</p>
-      <p>推论很实用：<b>重复调用、多种子平均，对降低地板完全无用</b>（噪声是共模的），
-      唯一的杠杆是<b>更多句子</b>。很多「多跑几次取平均」的提案可以省掉。</p>
-      <p class="tiny">出处：reference/research/eval-power-protocol.md §1.1–§1.3 · AGENTS.md §8.1（P4 确定性推理）</p>
+      <p>「自然度打分」是唯一能测「像不像真人念」的尺子。一次审计发现：<strong>它的臂间差主要不是质量差异，
+      而是整份分布被挪动了。</strong>换句话说，这把尺子量的是「这次重训把分布挪了多少」，
+      不是「哪个方案更好」。</p>
+      <p>怎么发现的：把六个候选放在同一批 200 句上逐句比差值，再看这个差值和「上一版这句本身好不好」的相关性。
+      如果某个改动真的修好了某类句子，相关性会集中在某个符号上；实测六个候选的相关性全是负的
+      （−0.156 到 −0.292），形状一模一样。</p>
+      <p>后果很实际：<strong>不能再用这把尺子给候选排序</strong>。现役这一版的选型因此改成按
+      「声调 + 读得对不对 + 耳朵」来定，这把尺子只当诊断读数。</p>
+      <p class="tiny">出处：reference/research/utmos-is-a-global-shift.md · reference/research/retrain-variance.md</span></p>
     </div>
   </details>
 
-  <h3>门禁工程：让「通过」和「没测」永远可区分</h3>
-  <p>换音色这一件事，照出了六类<b>不报错但结论错</b>的缺陷，并沉淀成七条工程原则。它们不是洁癖，是这个项目能活过六天的原因：</p>
-  <ul>
-    <li>声音相关的默认值集中到一个推导入口（<code>scripts/voices.py</code>），不写死音色名或行号。</li>
-    <li>子进程返回码是证据的一部分；<code>... | tee</code> 的退出码来自 <code>tee</code>，判决块崩溃会被读成 APPROVE。</li>
-    <li>缺数据必须判 FAIL，不能 <code>skipped</code> 之后 <code>all_pass</code> 不变。</li>
-    <li>断言放在<b>能最早失败</b>的位置（导出脚本在加载模型<b>之前</b>断言音色顺序）。</li>
-    <li>试听包必须在报告同一步用 <code>--manifest</code> 生成；空包直接 <code>SystemExit</code>（曾出现 0 文件却打印成功）。</li>
-    <li>脚本打印/删除的每个路径，下一行前必须 <code>ls</code> 得到（曾有删除是空操作）。</li>
-    <li>判决类脚本先落文件再 <code>tee</code>。</li>
-  </ul>
-</section>
-
-<!-- ============================== 05 实验地图 ============================== -->
-<section class="ch" id="ch5" data-n="05" data-title="实验地图">
-  <div class="kicker"><span class="n">05</span>全景</div>
-  <h2>实验地图：一条主线，十五条支线</h2>
-  <p class="lead">这个项目跑了约 <b>40 条</b>研究线。真正值得记住的不是「试了多少」，而是
-  <strong>每条线都能指回一个可判定的答案</strong>——包括「这条不成立」。</p>
-
-  <div class="fig rv">
-    <div class="ttl"><span class="t">判决泳道：15 条研究线的当前判决</span><span class="id">FIG 05</span></div>
-    <p class="sub">绿 = 有收益并已交付或留档　玫红 = 关线（别再投预算）　琥珀 = 未跑或未开。<b>关线 ≠ 结论错</b>。</p>
-    <div data-chart="lanes"></div>
-  </div>
-
-  <div class="fig rv">
-    <div class="ttl"><span class="t">六天，九个节点</span><span class="id">FIG 06</span></div>
-    <p class="sub">每一格都是当天的交付物或判决。</p>
-    <div data-chart="timeline"></div>
-  </div>
-
   <details class="deep rv">
-    <summary>深一层：22 条负结果，一条都没删<span class="dsm">不要重做清单</span></summary>
+    <summary>深一层：三种回答，和两条判定线<span class="dsm">判决的规矩</span></summary>
     <div class="dbody">
-      <p>下面这张表是本项目<b>最贵的资产</b>：能一眼看出「此路不通」，本身就值回所有试错的机时。
-      证据状态分三类：<b>实测</b>（可直接引）、<b>未跑</b>（仓库里没有产物）、<b>UNKNOWN</b>（既不能证实也不能证伪）。</p>
-      <div data-chart="dead"></div>
-      <p class="tiny">出处：reference/pipeline-deck/experiments.html#dead（负结果总表）· reference/research/*.md</p>
+      <p>一次比较只有三种回答：<strong>通过 / 不通过 / 没测</strong>。
+      把「没测」折成「不通过」会<strong>凭空造出一个负面结论</strong>；
+      折成「通过」同样禁止。所以每个判决文件都必须写清「哪项没测、为什么」。</p>
+      <p>判定线有两条，用途不同：<br>
+      · <b>「值得交付吗」</b>：差值至少 +0.011 分，且误差区间的下界大于 0。<br>
+      · <b>「有没有变差」</b>：误差区间的下界大于 −0.03（这条线是事先写死的）。</p>
+      <p>为什么必须是「下界」而不是「上界」：反过来写就成了等价性检验，样本量要翻倍。
+      尺子的刻度越小越严格：0.03 需要每桶约 196 句，0.02 需要 442 句，0.011 需要 1460 句。
+      <strong>改这条线不是改实验，是改你敢声称的严谨程度</strong>——同一批数据重算即可。</p>
+      <p class="tiny">出处：AGENTS.md §6.4 · reference/research/eval-power-protocol.md</p>
     </div>
   </details>
 </section>
 
-<!-- ============================== 06 归因 ============================== -->
-<section class="ch" id="ch6" data-n="06" data-title="深挖 · 归因">
-  <div class="kicker"><span class="n">06</span>深挖一</div>
-  <h2>「学生不够好」，到底欠谁？</h2>
-  <p class="lead">学生有两半：文本端（文字→特征）与解码器（特征→波形）。
-  说「再训训模型」之前，先得知道<b>差距主要来自哪一半</b>。于是做了一次干净的 2×2 对调。</p>
+<!-- ============================== 05 三声 ============================== -->
+<section class="ch" id="ch5" data-n="05" data-title="唯一变好的地方">
+  <div class="kicker"><span class="n">05</span>唯一的胜利</div>
+  <h2>它到底变好了吗？</h2>
+  <p class="lead">只有一处，但很实在：<strong>中文三声</strong>。每 100 个三声音节，
+  上一版错 18 个，现在错 6 个。其余指标基本原地踏步——这一点我们不打算美化。</p>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">2×2 归因与 Shapley 分解</span><span class="id">FIG 07</span></div>
-    <p class="sub">四个格子 = 四种「文本端 × 解码器」的组合，同一批 150 句。</p>
-    <div data-chart="attribution"></div>
+    <div class="ttl"><span class="t">每 100 个三声音节，错 18 个 → 错 6 个</span><span class="id">图 7</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：<strong>红格少了一大半</strong>，而且三种不同的判定方式同时变好
+    （允许判定时差一帧、两帧，都同向）。</p>
+    <div class="figbox"><div data-chart="toneGrid"></div></div>
+    <p class="figcap">红格 = 念错（把三声念成了四声）。音频侧单独测是 2.28% → 0.97%；
+    中英混读那一桶是 15.18% → 8.31%。
+    <span class="src">出处：baseline/v1.2_manifest.json · reference/research/v12-release.md</span></p>
   </div>
 
-  <div class="oneline rv">
-    <span class="lbl">结论</span>
-    两半的贡献接近（解码器 52.2%、文本端 47.8%），但<strong>加性假设是错的</strong>：交互项 −0.32
-    （按 0.12 底噪重算约 −0.48）。所以「只修一半就能省一半力气」在这里不成立。
+  <div class="fig rv">
+    <div class="ttl"><span class="t">三声的两条走法</span><span class="id">图 8</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：<strong>错的不是高低，是形状。</strong>
+    念错时音高线一路降到底、再也不升回来——听起来就成了第四声。</p>
+    <div class="figbox plain"><svg class="plotfig" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" role="img" aria-label="三声的两条音高走法">
+  <rect x="240" y="80" fill="currentColor" fill-opacity="0.055" stroke="none"/>
+
+  <g stroke="currentColor" stroke-width="1" fill="none">
+    <path d="M70 260 L500 260"/>
+    <path d="M70 260 L70 266" opacity="0.32"/>
+    <path d="M110 260 L110 266" opacity="0.32"/>
+    <path d="M150 260 L150 266" opacity="0.32"/>
+    <path d="M190 260 L190 266" opacity="0.32"/>
+    <path d="M230 260 L230 266" opacity="0.32"/>
+    <path d="M270 260 L270 266" opacity="0.32"/>
+    <path d="M310 260 L310 266" opacity="0.32"/>
+    <path d="M350 260 L350 266" opacity="0.32"/>
+    <path d="M390 260 L390 266" opacity="0.32"/>
+    <path d="M430 260 L430 266" opacity="0.32"/>
+    <path d="M470 260 L470 266" opacity="0.32"/>
+    <path d="M64 256 L64 84" stroke-dasharray="4 6" opacity="0.32"/>
+    <path d="M64 80 L59.5 92 L68.5 92 Z" fill="currentColor" stroke="none"/>
+    <path d="M240 80 L240 260" stroke-dasharray="8 3 1 3" opacity="0.14"/>
+    <path d="M324 80 L324 260" stroke-dasharray="8 3 1 3" opacity="0.14"/>
+  </g>
+
+  <g fill="none" stroke="currentColor" stroke-width="1">
+    <path d="M100 180 C 140 215, 170 230, 205 230 C 245 230, 265 170, 305 130 C 340 98, 370 94, 420 92"/>
+    <path d="M100 198 C 140 225, 175 242, 210 245 C 260 248, 320 248, 420 248" opacity="0.32"/>
+  </g>
+
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="282" y="70" fill-opacity="0.72" text-anchor="middle">该升起来的那一段</text>
+    <text x="428" y="82" fill-opacity="0.72">读得对</text>
+    <text x="428" y="242" fill-opacity="0.5">读成四声</text>
+    <text x="28" y="76" fill-opacity="0.5">音高</text>
+    <text x="508" y="264" fill-opacity="0.5">时间</text>
+    <text x="70" y="300" fill-opacity="0.72">错的不是高低，是形状：降下去之后没有升回来，听起来就成了第四声</text>
+    <text x="70" y="322" fill-opacity="0.5">老师自己就这么念 —— 小模型只是学得很忠实</text>
+    <text x="70" y="344" fill-opacity="0.5">上面一条 = 读得对（先降后升）；下面一条 = 读成四声（降到最低不回头）</text>
+  </g>
+</svg></div>
+    <p class="figcap">更扎心的是：<strong>老师自己就这么念</strong>（老师把三声念成四声的比例有 20%–26%）。
+    所以这不是「小模型没学好」，而是「小模型忠实继承了老师的错」。
+    <span class="src">出处：reference/research/tone-repair-v3.md · reference/research/measurement-caveats.md</span></p>
+  </div>
+
+  <div class="oneline rv grn">
+    <span class="lbl">记住这句</span>
+    修法是<strong>把教材里老师念错的地方改成对的，再让小模型重读 2000 遍</strong>：
+    不动声音生成的那一半、不动音色、不动体积，只改教法。所以体积一个字节都没涨。
+  </div>
+
+  <h3>具体做了三件事</h3>
+  <ol class="rv">
+    <li><b>教材改对</b>：把老师念错的三声，在<strong>离线</strong>阶段改成正确的半三声（先降后升）：
+    起音落在一个固定的音高带里，左边的台阶夹到自然上限，去掉上一个音拖过来的尾巴。</li>
+    <li><b>重读 2000 遍</b>：在上一版的基础上再训 2000 步，并对每个音节<strong>开头那 25 毫秒</strong>的音高加权。
+    动机是量出来的：判三声的规则只看每个音节前四分之一，训练时那些帧却只占约四分之一的权重——
+    <strong>模型在关键位置上学得不够</strong>。</li>
+    <li><b>什么都没动的那一半</b>：声音生成的那一半与上一版<strong>逐字节相同</strong>，文件大小不变，
+    推理图的每个节点都相同。所以<strong>变好只可能来自「读文字的那一半」</strong>，这件事很干净。</li>
+  </ol>
+
+  <h3>三件必须说清楚的事</h3>
+  <div class="cards c3 rv">
+    <div class="card">
+      <h4>① 这一版是「更准」，不是「更好听」</h4>
+      <p>自然度打分没有变好（逐句比较差 −0.015，落在「没变差」的线内）。耳朵听的三包 24 句里
+      <strong>0 句更差</strong>，但事先写死的「8 句里至少 6 句判更好」只达到 2–3 句。
+      所以发布的时候写的是「更准」。</p>
+    </div>
+    <div class="card">
+      <h4>② 教法本身没被证明</h4>
+      <p>这一招事先写死的标准是「每个桶至少 +0.08」，实测只有 +0.0376。
+      所以我们说「这一版更准」，<strong>不说「机理被证实」</strong>。</p>
+    </div>
+    <div class="card">
+      <h4>③ 三种判定方式必须一起报</h4>
+      <p>「三声错几个」有三种判定方式（允许差一帧、差两帧），三个数都得摆出来：
+      34.83→27.77、17.90→5.79、5.39→0.58。<strong>只报一个数就是说谎。</strong></p>
+    </div>
   </div>
 
   <details class="deep rv">
-    <summary>深一层：两次“看起来很美”的归因，为什么都被推翻<span class="dsm">读音通道 · Shapley</span></summary>
+    <summary>深一层：为什么改教材比改模型有效<span class="dsm">一次反直觉的收获</span></summary>
     <div class="dbody">
-      <p><b>其一：说「解码器占 73%，我们只差论文 11%」。</b>这是算错了——2×2 给出的是 Shapley <b>52.2% / 47.8%</b>，不是 73%。
-      论文里的差距是 11%，前提是「配方一致」，而本项目的配方在数据量上是论文的 <b>1.90×</b>、文本端步数是 <b>1.00×</b>，
-      中文 CER 差 <b>0.167 pp（p=1.00，不存在）</b>——真正的差距在别处。</p>
-      <p><b>其二：说「收益集中在最差 25% 的句子」。</b>这个现象是<b>真的</b>（六臂全部如此），
-      但它<b>不能用来支持任何机制解释</b>——它是「2000 步重训」这件事的通用形状。见下一章。</p>
-      <p class="tiny">出处：AGENTS.md §8.3 · reference/research/training-headroom.md · reference/research/optimization-plan.md §4</p>
+      <p>直觉上「小模型学不好」应该去改小模型。但这一版的证据是：<strong>老师给的答案本身就是错的</strong>
+      （老师念错三声 20%–26%），小模型只是忠实地学了下去。
+      所以最省力的修法不是把模型改聪明，而是<strong>先把答案改对</strong>，再让它重读。</p>
+      <p>这也解释了为什么「只加训练步数」没有用：加步数只是让模型<strong>更忠实地学会老师那个错答案</strong>。
+      同一晚的另一个实验直接证明了这点：在已经念好的音频上把三声拉长 1.43 倍，
+      自然度掉了 0.369 分（安慰剂掉了 0.986）——收益来自「模型重新自己预测了一次」，
+      <strong>不能靠事后改音频伪造</strong>。</p>
+      <p class="tiny">出处：reference/research/tone-repair-v3.md · reference/research/next-lever-survey-2.md</p>
     </div>
   </details>
 </section>
 
-<!-- ============================== 07 全局平移 ============================== -->
-<section class="ch" id="ch7" data-n="07" data-title="深挖 · 平移">
-  <div class="kicker"><span class="n">07</span>深挖二</div>
-  <h2>一把不能排序的尺子</h2>
-  <p class="lead">UTMOS 是本项目唯一能测「自然度」的仪器。但一次审计发现：<strong>它的臂间差主要不是质量差异，
-  而是整个分布被挪动了</strong>。换句话说，这把尺子量的是「这次重训把分布挪了多少」，不是「哪个方案更好」。</p>
+<!-- ============================== 06 关掉的路 ============================== -->
+<section class="ch" id="ch6" data-n="06" data-title="试过但没成的路">
+  <div class="kicker"><span class="n">06</span>边界</div>
+  <h2>试过但没成的路有哪些？</h2>
+  <p class="lead">一共 <strong>22 条</strong>，一条都没删。它们是这个项目<strong>最贵的资产</strong>：
+  能一眼看出「此路不通」，本身值回所有试错的机时。</p>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">六个臂的逐句配对 ΔUTMOS</span><span class="id">FIG 08</span></div>
-    <p class="sub">圆点 = 平均 Δ；紫条 = 最差 25% 到最好 25% 的跨度；右列 = 与 v1.1 逐句分数的秩相关 ρ。</p>
-    <div data-chart="shift"></div>
-  </div>
-
-  <div class="derive rv">
-    <div class="dt">怎么把「全局平移」和「机制」分开</div>
-    <ol>
-      <li>把六个臂放在<b>同一批 200 句 zh</b> 上，逐句算 ΔUTMOS，再与 v1.1 自己的逐句分数做秩相关。</li>
-      <li>如果某个机制真的修好了某类句子，ρ 应当<b>集中在某个符号</b>；如果只是重训，ρ 应当<b>一致地偏负</b>（收益集中在本来就差的句子）。</li>
-      <li>实测：六臂 ρ 全在 <b>−0.156 … −0.292</b>，四分位差全在 <b>+0.056 … +0.102</b>——<b>形状完全一样</b>。</li>
-      <li>所以臂与臂之间的差别，几乎全落在「平均平移」上：−0.015 → +0.060 的跨度，而「最差句涨多少」量级一致。</li>
-      <li>旁证：B1 的 +0.0596 与 v6 的 +0.0517 几乎同量级，而两者的操作（边界发声核拉长 vs 三声时长 ×1.43）<b>毫无共同点</b>。</li>
-    </ol>
+    <div class="ttl"><span class="t">十五条研究线，现在停在哪</span><span class="id">图 9</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：<strong>关掉一条路不等于结论错</strong>，
+    只等于「在现在的预算和现在的尺子下，这条路不划算」。</p>
+    <div class="figbox"><div data-chart="lanes"></div></div>
+    <p class="figcap">绿色 = 有收益并已发布或留档；玫红 = 已关线（别再投预算）；灰色 = 还没跑。
+    每条线的详细读数在<a href="#appx">完整证据附录</a>里。
+    <span class="src">出处：reference/research/*.md · .tmp/bench/night/*_VERDICT.json</span></p>
   </div>
 
   <div class="oneline rv rose">
-    <span class="lbl">后果</span>
-    不能再用 UTMOS 的 ±0.05 排序候选。<strong>v1.2 的选型因此改成按「三声 + 可懂度 + 耳朵」</strong>，UTMOS 只作诊断读数。
+    <span class="lbl">记住这句</span>
+    把模型做大、训得更久、把数字格式压得更省——三条路撞在同一个地方：
+    <strong>能看见的差异，比我们以为的小一个数量级。</strong>
   </div>
 
-  <p>耳朵侧的证据同向：候选 C（+0.0207）人耳只听出「1 好 / 6 平 / 1 差」；候选 B（−0.0150）听出「无明显劣化」。
-  也就是说，<b>0.05 分的 UTMOS 差在耳朵上不可分辨</b>。</p>
-
   <details class="deep rv">
-    <summary>深一层：重训方差 d = 0.0003，与「+0.012 系统性上移」<span class="dsm">空臂实验</span></summary>
+    <summary>深一层：22 条的完整清单<span class="dsm">一条都不删</span></summary>
     <div class="dbody">
-      <p>为了给「重训一次本身」称重，本项目跑了<b>空臂</b>：同配方、同语料，只重训两次（rep1 / rep2），比较两次的 UTMOS 差。</p>
-      <ul>
-        <li><b>d = 0.0003</b>（CI [−0.0167, +0.0160]）⇒ 种子抖动比预想<b>小一个数量级</b>；
-        跨语料 ≥+0.03 的 UTMOS 差是<b>真实的分布平移</b>，+0.02 级仍按「未分辨」读。</li>
-        <li>声调侧分辨率 <b>≈1.2 pp</b>（rep2 − rep1 直接差 1.21 pp；0.64 pp 是「对基线的偏差」，不是分辨率）。
-        v1.2 的 −12.1 pp 远大于它 ⇒ 稳健。</li>
-        <li><b>勘误</b>：两个 rep 相对 v1.1 都是 +0.011…+0.012，彼此只差 0.0003 ⇒
-        「+0.012」是「再训 2000 步」的<b>系统性上移</b>，不是随机抖动；
-        「增益门第一条落在抖动里」的说法作废，改为「落在同形状再训的系统性偏移里」，结论不变。</li>
-      </ul>
-      <p class="tiny">出处：reference/research/retrain-variance.md · reference/research/run-state-2026-11-17.md §17 · AGENTS §8</p>
+      <p>每条都标了是「实测过」「没跑」还是「既证不实也证不伪」——
+      <strong>没跑的不许写成失败</strong>，这是这个项目的一条硬规矩。</p>
+      <div data-chart="dead"></div>
+      <p class="tiny">出处：reference/pipeline-deck/experiments.html（负结果总表）· reference/research/*.md</p>
     </div>
   </details>
 </section>
 
-<!-- ============================== 08 v1.2 ============================== -->
-<section class="ch" id="ch8" data-n="08" data-title="深挖 · v1.2">
-  <div class="kicker"><span class="n">08</span>深挖三</div>
-  <h2>唯一一场赢得漂亮的仗：三声</h2>
-  <p class="lead">整个项目里，三声是最大、也最顽固的缺陷。v1.1 之前，<strong>三声有五分之一被读成四声</strong>；
-  更扎心的是——<strong>教师自己就这么读</strong>，所以这不是「学生没学好」，而是「学生忠实继承了老师的错」。</p>
+<!-- ============================== 07 交付 ============================== -->
+<section class="ch" id="ch7" data-n="07" data-title="现在交付了什么">
+  <div class="kicker"><span class="n">07</span>交付</div>
+  <h2>现在交付了什么？</h2>
+  <p class="lead">四个版本，<strong>各自解决一件事</strong>，全部原样保留、互不覆盖：
+  v1.0（第一版能用的）、v1.1（换个音色）、v1.1.1（同一个权重，多加一层读音修正，默认关）、
+  <strong>v1.2（现役：三声念得准了）</strong>。</p>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">三声被判成四声的比例：三个口径同时改善</span><span class="id">FIG 09</span></div>
-    <p class="sub">红点 = v1.1（基线），绿点 = v1.2（现役）。口径 = 判定时允许的帧偏移。</p>
-    <div data-chart="tone"></div>
+    <div class="ttl"><span class="t">四个版本，和老师这条参照线</span><span class="id">图 10</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：老师那条线<strong>不是要追平的目标</strong>，
+    它是「人念出来大概是什么样」的参照。我们的四个版本都在老师附近，没有一个明显更差。</p>
+    <div class="figbox"><div data-chart="versions"></div></div>
+    <p class="figcap">现役版本是 v1.2：读错字 8.44%、音色相似度 0.9445、波形距离 1.0289。
+    四个版本的完整明细在<a href="#appx">附录</a>。
+    <span class="src">出处：baseline/v1.0_manifest.json · baseline/v1.1_manifest.json · baseline/v1.1.1_manifest.json · baseline/v1.2_manifest.json</span></p>
   </div>
 
-  <div class="derive rv">
-    <div class="dt">怎么修的：三步，且只动了一半</div>
-    <ol>
-      <li><b>语料侧（改目标，不改模型）</b>：把教师实现错的三声 F0 目标<b>离线</b>改成规范半三声——
-      起音落在句级 p10..p90 的 <b>2.20 带</b>内，左边界台阶夹到自然 p90 <b>327 音分</b>，移除前一音节的拖拽（replan-v3）。</li>
-      <li><b>训练侧</b>：文本端从 v1.1 再训 <b>2000 步</b>，并对每个音节<b>前 25 ms 的 F0 帧加权</b>（×2）。
-      动机是量化的：L0-v2 判官判三声时只看前 25 %（≈2/8 帧），而 L1 的平均损失让这些帧只占约 25 % 权重 ⇒ <b>模型在锚点上欠拟合</b>。</li>
-      <li><b>不动的部分</b>：解码器与 v1.1 <b>逐字节相同</b>，体积不变，ONNX 图拓扑逐节点相同
-      （2545 节点 op_type+name 全等、518 个 initializer 全等，仅 215 个权重张量取值不同）。
-      ⇒ <b>变好只可能来自文本端</b>，归因干净。</li>
-    </ol>
+  <h3>现在这个模型能做什么、不能做什么</h3>
+  <div class="cards c2 rv">
+    <div class="card">
+      <h4>能</h4>
+      <p>· 在自己的电脑上离线念中文、英文和一句里夹着英文词的句子（8.46 MB，零依赖网络）<br>
+      · 比真人念快 35 倍（1 个线程）／53 倍（2 个线程）<br>
+      · 读错字 8.44%，老师是 8.84%<br>
+      · 三声念错 5.79%，上一版是 17.90%<br>
+      · 音色和老师的相似度 0.9445</p>
+    </div>
+    <div class="card">
+      <h4>还不能</h4>
+      <p>· <strong>更好听</strong>：这一版的定位是「更准」，不是「更好听」<br>
+      · <strong>更小</strong>：离 9 MB 只剩 0.54 MB，没有余量做大改动<br>
+      · <strong>更稳</strong>：符号、生僻字、网址这类输入还会直接崩<br>
+      · <strong>马上出声</strong>：第一次念一句要等约 6 秒</p>
+    </div>
   </div>
 
   <div class="oneline rv">
-    <span class="lbl">一句话</span>
-    v1.2 是<strong>把「老师读错的地方」在教材里改对，再让学生重读 2000 遍</strong>——
-    不动声码器、不动音色、不动体积，只改教法。
+    <span class="lbl">怎么用</span>
+    部署与接口在仓库根目录的 <strong>DEPLOY.md</strong>；一句话自检跑
+    <code>bash scripts/verify_artifact.sh</code>（体积 → 金句 → 读音一致性 → 读错字 → 自然度 → 速度，六项一起验）。
   </div>
 
-  <h3>诚实地说清楚三件事</h3>
-  <div class="cards c3 rv">
-    <div class="card">
-      <h4>① 旋钮自己的判据没过</h4>
-      <p>预注册主判据是 <code>low_rate</code> 每桶 <b>+≥0.08</b>，实测只有 <b>+0.0376</b>。
-      所以这一版记「<b>更准</b>」，不记「机理被证实」。</p>
+  <details class="deep rv">
+    <summary>深一层：交付之前要过的八道验收<span class="dsm">每道都有落盘读数</span></summary>
+    <div class="dbody">
+      <p>两条「部分通过」<strong>不是模型退步，是那两道门本身定错了</strong>（门槛定得比老师还严），
+      这一点在验收记录里写得很清楚，不允许含糊过去。</p>
+      <div data-chart="gates"></div>
+      <p class="tiny">出处：ROADMAP.md §4 · baseline/*_manifest.json · out/reports/*.json</p>
     </div>
-    <div class="card">
-      <h4>② 自然度没有变好</h4>
-      <p>配对 UTMOS zh <b>−0.0150</b>（CI 含 0，落在劣化门 δ=0.030 内）。加上前面那条「平移」结论，
-      自然度<b>不该被拿来当卖点</b>。</p>
-    </div>
-    <div class="card">
-      <h4>③ 耳朵的判据也没达到</h4>
-      <p>耳朵三包 24 句 <b>0 句更差</b>，但预注册的可听性判据（8 句里 ≥6 判更好）实测只有 <b>2–3/8</b>。
-      ⇒ 发布的是「<b>更准</b>」，不是「更好听」。</p>
-    </div>
-  </div>
-
-  <div class="fig rv">
-    <div class="ttl"><span class="t">九条臂的配对 ΔUTMOS：谁真的更好，看区间过不过零</span><span class="id">FIG 10</span></div>
-    <p class="sub">森林图：每个点是一个臂在某个桶上的配对均值，横线是 95% 置信区间。</p>
-    <div data-chart="forest"></div>
-  </div>
-
-  <p>这张图讲的是本项目最重要的一个决策：<b>UTMOS 最高的臂（B1 边界层，+0.0596）并不是交付的那个</b>。
-  B1 的 WIN 是真的、机制却站不住（剂量×收益秩相关 +0.0515，区间含 0，没被拉长的 8 句同样 +0.0667）；
-  而交付的 v1.2（B 加权 2k）在 UTMOS 上是 −0.0150。<b>选型靠的是声调、可懂度和耳朵</b>——这正是上一章那条结论的直接应用。</p>
+  </details>
 </section>
 
-<!-- ============================== 09 交付 ============================== -->
-<section class="ch" id="ch9" data-n="09" data-title="交付">
-  <div class="kicker"><span class="n">09</span>交付</div>
-  <h2>交付了什么：四个版本、八道门</h2>
-  <p class="lead">四个版本都<b>冻结、互不覆盖</b>：v1.0（初版）、v1.1（换音色）、v1.1.1（同权重 + 读音前端）、
-  <strong>v1.2（现役，三声正确率版）</strong>。</p>
+<!-- ============================== 08 下一步 ============================== -->
+<section class="ch" id="ch8" data-n="08" data-title="瓶颈不在模型里">
+  <div class="kicker"><span class="n">08</span>下一步</div>
+  <h2>接下来最该做什么？</h2>
+  <p class="lead">把模型本身再打磨的这条路已经关掉了：剩下的办法预期只值 0.05 分，
+  而人耳能分辨的门槛比这大，<strong>成功的概率中位数只有约 5%</strong>。
+  于是问题换了一个：<strong>瓶颈不在模型里，在模型外面。</strong></p>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">四版对比：中文 CER / 自然度 / 波形距离</span><span class="id">FIG 11</span></div>
-    <p class="sub">同一套评测集、同一把尺子。琥珀色那行是教师，是上限参照，不是目标分数。</p>
-    <div data-chart="versions"></div>
+    <div class="ttl"><span class="t">8.46 MB 的模型，为什么吃掉 953 MB 内存</span><span class="id">图 11</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：<strong>模型本身只占大约 1%</strong>。
+    其余全是解释器、两套文本前端的词典和框架，以及第一次合成的缓冲区。</p>
+    <div class="figbox"><div data-chart="memory"></div></div>
+    <p class="figcap">下面那一组是已经量过的瘦身方案：<b>惰性建英文前端</b>把内存从 953 MB 降到 567 MB、
+    首句从 5.8 秒降到 1.3 秒；再把多音字词表裁掉，能到 372 MB / 0.7 秒。
+    <span class="src">出处：DEPLOY.md §5 · reference/research/runtime-slimming-acceptance.md §5</span></p>
   </div>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">四版交付物明细</span><span class="id">FIG 12</span></div>
-    <p class="sub">CER 为逐句口径（%）；UTMOS 为 zh；DTW 越低越好；RTF 为空载口径。</p>
-    <div data-chart="versionTable"></div>
-  </div>
-
-  <div class="fig rv">
-    <div class="ttl"><span class="t">八道验收门</span><span class="id">FIG 13</span></div>
-    <p class="sub">两条 PARTIAL 不是模型退步，是门本身定错了（详见下方）。</p>
-    <div data-chart="gates"></div>
-  </div>
-
-  <div class="fig rv">
-    <div class="ttl"><span class="t">实时因子与门</span><span class="id">FIG 14</span></div>
-    <p class="sub">必须空载测：同一份产物在不同时点/负载下读到 33.2× / 35.1× / 35.3×，差在散布内。</p>
-    <div data-chart="rtf"></div>
-  </div>
-
-  <div class="note warn rv">
-    <span class="h">口径警告 · 引用前必读</span>
-    ① <b>声调有三套数</b>（legacy 8.60% / 新窗口 9.09% / decisive 1.36%），必须一起报；
-    ② <code>f0_rmse_hz</code> 旧值（51 那一串）= 现在的自由轴读数，教师轴真值 <b>14.25 Hz</b>；
-    ③ <b>cs CER 有三套数</b>（Paraformer 逐句均值 / Paraformer 字级语料 / Whisper 混读通道），三套都真实，仪器与口径不同；
-    ④ <b>DTW 绝对值只在本栈内可比</b>。
-    <span class="tiny">出处：ROADMAP.md §4 口径警告</span>
-  </div>
-</section>
-
-<!-- ============================== 10 运行时与下一步 ============================== -->
-<section class="ch" id="ch10" data-n="10" data-title="现在在哪">
-  <div class="kicker"><span class="n">10</span>现状</div>
-  <h2>瓶颈已经不在模型里</h2>
-  <p class="lead">音质改进线在 2026-11-17 收口：0.02 分档被测成「混合结果」（1 好 / 6 平 / 1 差，n=8 的 95% 区间宽到 [0.3%, 52.7%]），
-  剩余办法的预期幅度 <b>≤0.05 分</b>，与这个量级同档。再打一发拿到「可交付的更好听」的概率中位 <b>≈5%</b>。</p>
-
-  <p>于是问题换了一个：<strong>模型不是瓶颈了，模型外面才是。</strong></p>
-
-  <div class="fig rv">
-    <div class="ttl"><span class="t">8.46 MB 的模型，为什么吃掉 950 MB</span><span class="id">FIG 15</span></div>
-    <p class="sub">左：建会话的每一步内存增量。<b>模型只占约 1%</b>，其余是解释器、两个文本前端的词典与框架、以及首次合成的缓冲区。</p>
-    <div data-chart="memory"></div>
-  </div>
-
-  <div class="fig rv">
-    <div class="ttl"><span class="t">运行时四处硬伤</span><span class="id">FIG 16</span></div>
-    <p class="sub">这一节决定了「交付一个模型」和「交付一个能用的端侧能力」之间的距离。</p>
-    <div data-chart="runtime"></div>
+    <div class="ttl"><span class="t">模型之外，四处让人等或者崩的地方</span><span class="id">图 12</span></div>
+    <p class="sub"><b>这张图要你看的一件事</b>：这四条才是「交付一个模型」和「交付一个能用的能力」之间的距离。</p>
+    <div class="figbox"><div data-chart="runtime"></div></div>
+    <p class="figcap">第一条已经修好（首句 645 毫秒 → 121 毫秒），第一条那笔最大的账（首句 6 秒）也已经有现成方案。
+    <span class="src">出处：reference/research/runtime-contract-audit.md §11–§12</span></p>
   </div>
 
   <div class="oneline rv amber">
-    <span class="lbl">一句话</span>
-    合成本身已经比实时快 <strong>35 倍</strong>，但用户要等 <strong>6 秒</strong>才听到第一声——
-    因为那 6 秒花在「提前把英文前端、torch、spacy 全部建起来」上。<strong>把不用的东西推迟到真的要用时再建</strong>，
-    是这个项目目前最确定的一笔收益。
+    <span class="lbl">记住这句</span>
+    合成本身已经比真人快 <strong>35 倍</strong>，可用户要等 <strong>6 秒</strong>才听到第一声——
+    因为那 6 秒花在「提前把用不上的东西全建起来」上。<strong>把不用的推迟到真的要用时再建</strong>，
+    是眼下最确定的一笔收益。
   </div>
 
-  <h3>待拍板</h3>
-  <div class="fig rv">
-    <div class="ttl"><span class="t">三件需要人来定的事</span><span class="id">FIG 17</span></div>
-    <div data-chart="pending"></div>
-    <p class="figcap">A 的验收：全语料音素串逐字相同（zh 12,000/12,000、cs 4,000/4,000、en 8,000/8,000 全等），
-    G4 G2P 一致性 PASS，金句 34 句 PASS，中文 CER 6.32%（与基准逐字相同），<code>verify_artifact.sh</code> <b>ACCEPTANCE: PASS 6/6</b>，
-    交付物与基准<b>一个字节未动</b>。<br>
-    <span class="src">出处：reference/research/runtime-slimming-acceptance.md §2/§5/§7</span></p>
-  </div>
+  <details class="deep rv">
+    <summary>深一层：三件需要人来拍板的事<span class="dsm">我们没有替你决定</span></summary>
+    <div class="dbody">
+      <p>这三件都是「有收益也有代价」的选择，不是技术上对错的问题，所以留给人：</p>
+      <div data-chart="pending"></div>
+      <p class="tiny">出处：reference/research/runtime-slimming-acceptance.md §2 / §5 / §7</p>
+    </div>
+  </details>
 </section>
 
-<!-- ============================== 11 附录 ============================== -->
-<section class="ch" id="ch11" data-n="11" data-title="附录">
-  <div class="kicker"><span class="n">11</span>附录</div>
-  <h2>术语与出处</h2>
-  <p class="lead">这一页面向「第一次读到这个项目的人」：每个术语一句话，重要数字都能指回落盘文件。</p>
+<!-- ============================== 09 怎么查 ============================== -->
+<section class="ch" id="ch9" data-n="09" data-title="我怎么自己查">
+  <div class="kicker"><span class="n">09</span>溯源</div>
+  <h2>我怎么自己查？</h2>
+  <p class="lead">这一页不是真源，<strong>仓库里的文件才是</strong>。下面这张表把术语翻译成人话，
+  下面这张地图告诉你每个数字该去哪个文件里翻。</p>
+
+  <div class="oneline rv">
+    <span class="lbl">记住这句</span>
+    这一页是<strong>汇报</strong>，不是<strong>真源</strong>：每个数字下面都写着它是从哪个文件里读出来的。
+    想自己复算，就顺着那行字去找那个文件。
+  </div>
 
   <div class="fig rv">
-    <div class="ttl"><span class="t">术语表（18 条）</span><span class="id">FIG 18</span></div>
-    <div data-chart="glossary"></div>
+    <div class="ttl"><span class="t">术语表：这一页用到的词</span><span class="id">图 13</span></div>
+    <p class="sub"><b>这一栏是给需要往下读的人准备的</b>：正文里我们尽量不用这些词，
+    但它们在证据文件里到处都在。</p>
+    <div class="figbox">
+      <div class="glossary">
+        <div class="g"><b>老师 / 教师</b><span>Kokoro 系 82M 的大模型：它念出来的声音是教材，也是读数的上限参照。</span></div>
+        <div class="g"><b>小模型</b><span>本项目做出来的 8M 模型，分两半：读文字的那半、把曲线变成声音的那半。</span></div>
+        <div class="g"><b>接班</b><span>直接从老师那里继承已经学会的那部分参数，而不是从零开始学。</span></div>
+        <div class="g"><b>音高曲线</b><span>每个音的音高随时间变化的曲线。声调就长在这条线上。</span></div>
+        <div class="g"><b>时长 / 能量</b><span>每个音念多久、每个音多响。这两条和音高一起，是模型的全部输出。</span></div>
+        <div class="g"><b>读错的字占比</b><span>把念出来的音频转成文字，和原文逐字比，看错几个。中文要一句一句算。</span></div>
+        <div class="g"><b>自然度打分</b><span>一个不看参考答案、只听声音就打分的无参考评分器。本栈里它只能当诊断读数。</span></div>
+        <div class="g"><b>波形距离</b><span>两条声音曲线对齐之后的平均距离，越小越像老师。只在同一个栈里可比。</span></div>
+        <div class="g"><b>音色相似度</b><span>小模型和老师的音色像不像，用说话人嵌入算，交付门是 ≥ 0.90。</span></div>
+        <div class="g"><b>比真人快 N 倍</b><span>合成 1 秒音频花 1/N 秒。35 倍就是念 10 秒只要 0.29 秒。</span></div>
+        <div class="g"><b>表外字</b><span>词表里没有的字或符号。必须当场报错，不能悄悄丢掉。</span></div>
+        <div class="g"><b>每个参数 1 字节</b><span>定点化存储：把参数取整成 −128…127，体积变成四分之一，代价是一点精度。</span></div>
+        <div class="g"><b>地板 / 刻度</b><span>测量本身的分辨率下限。差值比它小，就分不出来。</span></div>
+        <div class="g"><b>三值判决</b><span>通过 / 不通过 / 没测。「没测」不许折成任何一种结论。</span></div>
+        <div class="g"><b>试过但没成的路</b><span>做过并且有读数、但结论是「不值得继续」的方向。一条都不删。</span></div>
+        <div class="g"><b>三声 / 上声</b><span>普通话第三声。本项目最大的单点缺陷，也是唯一的硬胜利。</span></div>
+      </div>
+    </div>
   </div>
 
   <h3>数字去哪查</h3>
-  <ul>
-    <li><b>验收门的唯一权威</b>：<code>ROADMAP.md §4</code>；底层数据在 <code>out/eval/*/report.json</code>、<code>out/reports/*.json</code>、<code>baseline/*_manifest.json</code>。</li>
-    <li><b>证据索引</b>：<code>reference/research/README.md</code>——每条一句话结论 + 关键数字 + 复现命令。</li>
-    <li><b>方案主文档</b>：<code>reference/paradee_zh_en_feasibility_v2.md</code>（为什么这么做）。</li>
-    <li><b>怎么用</b>：<code>DEPLOY.md</code>（部署、接口、内存分解、常见错误）。</li>
-    <li><b>接手的地图</b>：<a href="../pipeline-deck/index.html">旧讲解站（8 页）</a>与 <code>reference/pipeline-deck/HANDOFF.md</code>。</li>
+  <ul class="rv">
+    <li><b>四个版本的验收读数</b>：<code>baseline/v1.0_manifest.json</code>、<code>baseline/v1.1_manifest.json</code>、
+    <code>baseline/v1.1.1_manifest.json</code>、<code>baseline/v1.2_manifest.json</code>（每一版都原样保留，不可原地覆盖）。</li>
+    <li><b>每一项研究结论</b>：<code>reference/research/</code> 目录，每个文件一句话结论 + 关键数字 + 复现命令，
+    索引见 <code>reference/research/README.md</code>。</li>
+    <li><b>当前进度与门</b>：仓库根目录 <code>ROADMAP.md</code>；<b>怎么部署</b>：<code>DEPLOY.md</code>。</li>
+    <li><b>这一页的数据层</b>：<code>reference/exp-report/assets/data.js</code>，每个数字都带 <code>src</code> 出处；
+    改数字必须先改证据文件，再改它，然后跑两个自检脚本。</li>
   </ul>
 
   <details class="deep rv">
-    <summary>深一层：复现这条主线的命令<span class="dsm">从零到交付</span></summary>
+    <summary>深一层：从零到交付，一条命令链<span class="dsm">可复现</span></summary>
     <div class="dbody">
       <div class="eq">export HF_HUB_OFFLINE=1<br>
-        PY=vendor/paradee/training/.venv/bin/python<br><br>
-        $PY scripts/make_configs.py<br>
-        $PY scripts/prepare_corpus.py --all<br>
-        bash scripts/run_m2_corpus.sh<br>
+        PY=vendor/paradee/training/.venv/bin/python<br>
+        $PY scripts/make_configs.py　　　　# 生成配置与词表映射（幂等）<br>
+        $PY scripts/prepare_corpus.py --all　　# 准备句源<br>
+        bash scripts/run_m2_corpus.sh　　　　 # 老师逐句合成语料（3.7 h）<br>
         $PY scripts/merge_teacher_shards.py --raw data/teacher_raw --out data/teacher<br>
-        bash scripts/run_m2_m3_chain.sh<br>
-        bash scripts/run_g1_then_m4.sh<br>
-        bash scripts/run_g3_eval.sh<br>
-        bash scripts/run_m6_export.sh</div>
-      <p>每一步都有契约：<code>m2_driver.log</code> 必须出现以 <code>done </code> 开头的行；
-      每个 checkpoint 的 step 会被断言；门不过就不许上位。</p>
-      <p class="tiny">出处：README.md「怎么跑一次」· scripts/run_m6_export.sh</p>
+        bash scripts/run_m2_m3_chain.sh　　　　# 训「读文字的那一半」<br>
+        bash scripts/run_g1_then_m4.sh　　　　　# 训「变成声音的那一半」<br>
+        bash scripts/run_g3_eval.sh　　　　　　 # 全指标评测<br>
+        bash scripts/run_m6_export.sh　　　　　 # 导出 → 体积门 → 金句 → 一致性 → 速度</div>
+      <p>每一步都有契约：日志里必须出现以 <code>done </code> 开头的行，每个检查点的步数会被断言，
+      <strong>门不过就不许上位</strong>。</p>
+      <p class="tiny">出处：README.md「怎么跑一次」· scripts/run_m6_export.sh · AGENTS.md §6.2</p>
     </div>
   </details>
+</section>
+
+<!-- ============================== 附录 ============================== -->
+<section class="ch" id="appx" data-n="A" data-title="完整证据附录">
+  <div class="kicker"><span class="n">A</span>附录</div>
+  <h2>完整证据附录</h2>
+  <p class="lead">给接手的人：下面这些是主线里引用过、但太密不适合放在正文里的原始读数。
+  每一项都指回落盘文件。</p>
+
+  <h3>八道验收门</h3>
+  <div class="fig"><div class="figbox"><div data-chart="gates"></div></div></div>
+
+  <h3>九条候选方案的区间</h3>
+  <p class="rv">每一条是一个候选在某个语言上的配对差值与 95% 区间；区间跨过 0 就是「看不出来」。
+    没有落盘区间的，画成菱形（只有点估计），不假装有区间。</p>
+  <div class="fig"><div class="figbox"><div data-chart="forest"></div></div></div>
+
+  <h3>六个候选的逐句差值（那把量错方向的尺子）</h3>
+  <div class="fig"><div class="figbox"><div data-chart="shift"></div></div></div>
+
+  <h3>两半谁更差：2×2 对调</h3>
+  <div class="fig"><div class="figbox"><div data-chart="attribution"></div></div></div>
+
+  <h3>六天，九个节点</h3>
+  <div class="fig"><div class="figbox"><div data-chart="timeline"></div></div></div>
+
+  <h3>语速分布（判分布，不判每一句）</h3>
+  <div class="fig"><div class="figbox"><div data-chart="rate"></div></div></div>
+
+  <h3>四个版本的完整明细</h3>
+  <div class="fig"><div class="figbox"><div data-chart="versionTable"></div></div></div>
+
+  <h3>比真人念快多少倍</h3>
+  <div class="fig"><div class="figbox"><div data-chart="rtf"></div></div></div>
+
+  <h3>声调的三套口径</h3>
+  <div class="fig"><div class="figbox"><div data-chart="tone"></div></div></div>
+
+  <h3>五把尺子各自的读法</h3>
+  <div class="fig"><div class="figbox"><div data-chart="rulers"></div></div></div>
+
+  <h3>试过但没成的路（22 条）</h3>
+  <div class="fig"><div class="figbox"><div data-chart="dead"></div></div></div>
+
+  <p class="tiny rv">全部出处：<code>baseline/*_manifest.json</code> · <code>out/eval/*/report.json</code> ·
+  <code>out/reports/*.json</code> · <code>reference/research/*.md</code> · <code>.tmp/bench/night/*_VERDICT.json</code></p>
 </section>
 
 </div><!-- /wrap -->
@@ -621,26 +894,28 @@
       <div>
         <h5>这一页</h5>
         <ul>
-          <li>自包含：HTML + CSS + JS 三个文件，<b>零外链、零 CDN、零 web font</b>，离线可读。</li>
-          <li>数据层 <code>assets/data.js</code> 是唯一真源：每个数字都带 <code>src</code> 出处。</li>
-          <li>图表由 <code>assets/report.js</code> 从数据层生成，不手写坐标。</li>
+          <li>自包含：HTML + CSS + JS 三个文件，<b>零外链、零 CDN、零网络字体</b>，离线双击就能读。</li>
+          <li>数据层 <code>assets/data.js</code> 是唯一真源，每个数字都带 <code>src</code> 出处。</li>
+          <li>所有图由 <code>assets/report.js</code> 从数据层生成，不手写坐标。</li>
+          <li>五张单线插画用 Plotter 技能绘制，源码在 <code>assets/fig/</code>，构建时内联。</li>
         </ul>
       </div>
       <div>
         <h5>同仓库的相关物</h5>
         <ul>
-          <li><a href="../pipeline-deck/index.html">pipeline-deck（旧讲解站，8 页）</a></li>
-          <li><a href="../../ROADMAP.md">ROADMAP.md</a>（目标 / 门 / 进度）</li>
-          <li><a href="../../DEPLOY.md">DEPLOY.md</a>（怎么部署）</li>
-          <li><a href="../research/README.md">reference/research/</a>（证据索引）</li>
+          <li><a href="../../ROADMAP.md">ROADMAP.md</a>（目标 / 验收门 / 进度）</li>
+          <li><a href="../../DEPLOY.md">DEPLOY.md</a>（怎么部署、怎么用）</li>
+          <li><a href="../research/README.md">reference/research/</a>（每条结论的证据索引）</li>
+          <li><a href="../pipeline-deck/index.html">pipeline-deck</a>（旧的讲解站，给接手人的地图）</li>
+          <li><a href="NARRATIVE.md">NARRATIVE.md</a>（这一页的叙事契约）</li>
         </ul>
       </div>
       <div>
         <h5>口径</h5>
         <ul>
-          <li>数据快照：2026-11-19 20:25。</li>
-          <li>本页是<b>汇报</b>，不是<b>真源</b>；真源是仓库里的证据文件。</li>
-          <li>改动数字必须先改证据文件，再改 <code>assets/data.js</code>。</li>
+          <li>数据快照：2026-11-19。</li>
+          <li>这一页是<b>汇报</b>，不是<b>真源</b>；真源是仓库里的证据文件。</li>
+          <li>改数字的顺序：证据文件 → <code>assets/data.js</code> → 两个自检脚本。</li>
         </ul>
       </div>
     </div>
@@ -654,5 +929,6 @@
 <div id="tip"></div>
 <script src="assets/data.js"></script>
 <script src="assets/report.js"></script>
+<script src="assets/charts_main.js"></script>
 </body>
 </html>

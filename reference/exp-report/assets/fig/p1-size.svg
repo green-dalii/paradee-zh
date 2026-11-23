@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" role="img" aria-label="交付件与可用空间的尺寸对照">
+  <g fill="none" stroke="currentColor" stroke-width="1">
+    <rect x="60" y="66" width="440" height="62"/>
+    <rect x="60" y="66" width="413.6" height="62" fill="currentColor" fill-opacity="0.055" stroke="none"/>
+    <g opacity="0.18">
+      <path d="M474 128 L486 116"/>
+      <path d="M480 128 L490 118"/>
+      <path d="M486 128 L494 120"/>
+      <path d="M492 128 L496 124"/>
+      <path d="M468 128 L474 122"/>
+    </g>
+    <path d="M473.6 66 L473.6 128" opacity="0.32"/>
+    <path d="M486.8 128 L486.8 146" stroke-dasharray="4 6" opacity="0.32"/>
+  </g>
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="60" y="56" fill-opacity="0.72">可用空间 9 MB</text>
+    <text x="60" y="102" fill-opacity="0.72">做出来的东西 8.46 MB</text>
+    <text x="486.8" y="160" fill-opacity="0.5" text-anchor="middle">0.54 MB</text>
+    <g stroke="currentColor" stroke-width="1" opacity="0.32" fill="none">
+      <path d="M60 166 L60 186"/>
+      <path d="M500 166 L500 186"/>
+      <path d="M60 176 L500 176"/>
+      <path d="M56 168 L64 184"/>
+      <path d="M496 168 L504 184"/>
+    </g>
+    <text x="280" y="204" fill-opacity="0.5" text-anchor="middle">9 MB（目标档）· 硬上限 10 MB</text>
+    <text x="60" y="244" fill-opacity="0.72">同样的零件，每个参数存 4 字节 = 34.78 MB</text>
+  </g>
+
+  <g fill="none" stroke="currentColor" stroke-width="1">
+    <rect x="60" y="254" width="440" height="44"/>
+    <rect x="60" y="254" width="113.8" height="44" fill="currentColor" fill-opacity="0.055" stroke="none"/>
+    <path d="M173.8 244 L173.8 310" stroke-dasharray="8 3 1 3" opacity="0.32"/>
+    <path d="M420 276 L474 276" stroke-dasharray="4 6" opacity="0.32"/>
+    <path d="M474 276 L466 271.5 L466 280.5 Z" fill="currentColor" stroke="none"/>
+  </g>
+  <g fill="currentColor" stroke="none" font-family="Cal Sans, PingFang SC, Hiragino Sans GB, sans-serif" font-size="11" font-weight="400">
+    <text x="117" y="281" fill-opacity="0.5" text-anchor="middle">9 MB</text>
+    <text x="300" y="281" fill-opacity="0.72" text-anchor="middle">装不下的部分</text>
+    <text x="60" y="344" fill-opacity="0.72">交付件每个参数只存 1 字节，所以塞得进去</text>
+    <text x="60" y="366" fill-opacity="0.5">剩下的 0.54 MB，是这个项目真正能自由发挥的全部空间</text>
+    <text x="60" y="388" fill-opacity="0.5">老师的参数量 8200 万（按 4 字节算要 328 MB），小模型的 790 万</text>
+  </g>
+</svg>

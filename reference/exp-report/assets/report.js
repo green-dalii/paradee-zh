@@ -25,12 +25,15 @@
     return (v && v.trim()) || fallback;
   }
   function syncColors() {
-    C.cy = cssVar("--cy", C.cy); C.am = cssVar("--am", C.am);
-    C.vi = cssVar("--vio", C.vi); C.gr = cssVar("--grn", C.gr);
+    C.cy = cssVar("--accent", C.cy); C.am = cssVar("--amber", C.am);
+    C.vi = cssVar("--violet", C.vi); C.gr = cssVar("--grn", C.gr);
     C.ro = cssVar("--rose", C.ro);
+    C.cyDim = cssVar("--accent-dim", C.cyDim); C.amDim = cssVar("--amber-dim", C.amDim);
+    C.viDim = cssVar("--violet-dim", C.viDim); C.grDim = cssVar("--grn-dim", C.grDim);
+    C.roDim = cssVar("--rose-dim", C.roDim);
     C.ink = cssVar("--ink", C.ink); C.ink2 = cssVar("--ink-2", C.ink2);
     C.ink3 = cssVar("--ink-3", C.ink3); C.ink4 = cssVar("--ink-4", C.ink4);
-    C.hair = cssVar("--hair", C.hair); C.hair2 = cssVar("--hair-2", C.hair2);
+    C.hair = cssVar("--line", C.hair); C.hair2 = cssVar("--line-2", C.hair2);
   }
 
   /* ---------------- SVG helpers ---------------- */
@@ -94,10 +97,10 @@
     var wText = pw * b.params.text / tot;
     o.push(E("g", { class: "hot", "data-tip": "文本端 4.232M（53.7%）：把文字变成逐帧特征 t_en" },
       R(px, 58, wText, 34, C.cy, { rx: 4 })));
-    o.push(T(px + wText / 2, 80, "4.232M", "val-t", { "text-anchor": "middle", fill: "#08131c", "font-weight": "700" }));
+    o.push(T(px + wText / 2, 80, "4.232M", "val-t", { "text-anchor": "middle", fill: "var(--on-accent)", "font-weight": "700" }));
     o.push(E("g", { class: "hot", "data-tip": "解码器 3.653M（46.3%）：把特征变成 24 kHz 波形" },
       R(px + wText, 58, pw - wText, 34, C.am, { rx: 4 })));
-    o.push(T(px + wText + (pw - wText) / 2, 80, "3.653M", "val-t", { "text-anchor": "middle", fill: "#1c1400", "font-weight": "700" }));
+    o.push(T(px + wText + (pw - wText) / 2, 80, "3.653M", "val-t", { "text-anchor": "middle", fill: "var(--on-amber)", "font-weight": "700" }));
     o.push(T(0, 110, "文本端 53.7%（上面：文字→特征）　解码器 46.3%（下面：特征→波形）", "lbl-t sm"));
 
     /* —— 右：体积尺（0 → 12 MB 一把尺子）—— */
@@ -114,7 +117,7 @@
     o.push(R(sx + w8, y0, g1 - (sx + w8), bh, C.grDim));
     o.push(R(g1, y0, g2 - g1, bh, C.hair2, { opacity: .8 }));
     o.push(R(g2, y0, sx + sw - g2, bh, C.roDim));
-    o.push(T(sx + w8 / 2, y0 + 20, "int8 8.46 MB（交付）", "val-t", { "text-anchor": "middle", fill: "#14091f", "font-weight": "700" }));
+    o.push(T(sx + w8 / 2, y0 + 20, "int8 8.46 MB（交付）", "val-t", { "text-anchor": "middle", fill: "var(--on-violet)", "font-weight": "700" }));
     /* 门线与标签 */
     o.push(L(g1, y0 - 16, g1, y0 + bh + 16, C.am, { "stroke-width": 1.4, "stroke-dasharray": "4 3" }));
     o.push(T(g1 - 8, y0 - 22, "9 MB 目标档", "lbl-t sm", { "text-anchor": "end", fill: C.am }));
@@ -131,40 +134,6 @@
   }
 
   /* ---------------- 2. 帧阶梯 ---------------- */
-  function chartLadder(el) {
-    var L2 = D.ladder, W = 1000, H = 372;
-    var o = [], y = 52, step = 52;
-    var clockX = 676, clockW = 196;
-    o.push(T(0, 34, "同一段音频，在两把时钟上各数一遍：时长按 25 ms 数，F0 按 12.5 ms 数", "lbl-t b"));
-    o.push(T(clockX, 34, "时间基准（刻度越密 = 采样越快）", "lbl-t sm", { fill: C.ink4 }));
-    L2.forEach(function (st, i) {
-      var fill = i < 2 ? C.cyDim : (i < 4 ? C.viDim : C.amDim);
-      var edge = i < 2 ? C.cy : (i < 4 ? C.vi : C.am);
-      o.push(R(0, y - 15, 34, 30, fill, { rx: 6 }));
-      o.push(T(0, y + 5, st.stage, "lbl-t b", { fill: edge }));
-      o.push(T(56, y + 5, st.unit, "val-t", { fill: C.ink2 }));
-      o.push(T(210, y + 5, st.note, "lbl-t sm", { fill: C.ink3 }));
-      /* 时间基准刻度 */
-      var n = st.rate === 40 ? 4 : (st.rate === 80 ? 8 : 0);
-      if (n) {
-        for (var k = 0; k <= n; k++) {
-          var x = clockX + k * (clockW / n);
-          var tall = (k % 2 === 0);
-          o.push(L(x, y - (tall ? 16 : 9), x, y + (tall ? 16 : 9), edge, { "stroke-width": tall ? 1.6 : 1, opacity: tall ? .95 : .55 }));
-        }
-        o.push(T(clockX + clockW + 10, y + 4, (st.rate === 40 ? "40 Hz" : "80 Hz"), "lbl-t sm", { fill: C.ink4 }));
-      } else {
-        o.push(T(clockX, y + 4, "24 kHz 采样", "lbl-t sm", { fill: C.ink4 }));
-      }
-      o.push(L(0, y + 24, 980, y + 24, C.hair));
-      y += step;
-    });
-    o.push(T(0, H - 76, "两把刻度换算系数固定为 2：把 40 fps 的曲线当 80 fps 用，取到的片段会错位一半 ——", "lbl-t sm"));
-    o.push(T(0, H - 54, "本项目实测踩过三次，每次症状都是「模型看起来变差」这种假结论。", "lbl-t sm", { fill: C.ink3 }));
-    o.push(T(0, H - 22, "出处：" + D.ladderSrc, "lbl-t sm", { fill: C.ink4 }));
-    el.innerHTML = svgWrap(W, H, o.join(""), "帧率阶梯");
-  }
-
   /* ---------------- 3. 语速分位尺 ---------------- */
   function chartRate(el) {
     var r = D.corpus.rate, W = 1000, H = 250;
@@ -291,8 +260,8 @@
     o.push(T(px, py - 14, "Shapley 归因（两半各占多少）", "lbl-t b"));
     o.push(R(px, py, pw * A.shapley.decoder / 100, bh, C.am, { rx: 5, class: "grow" }));
     o.push(R(px + pw * A.shapley.decoder / 100, py, pw * A.shapley.text / 100, bh, C.vi, { rx: 5, class: "grow" }));
-    o.push(T(px + pw * A.shapley.decoder / 200, py + 19, "解码器 52.2%", "val-t", { "text-anchor": "middle", fill: "#1c1400", "font-weight": "700" }));
-    o.push(T(px + pw * (A.shapley.decoder + A.shapley.text) / 200 + 8, py + 19, "文本端 47.8%", "val-t", { "text-anchor": "middle", fill: "#14091f", "font-weight": "700", "font-size": "11" }));
+    o.push(T(px + pw * A.shapley.decoder / 200, py + 19, "解码器 52.2%", "val-t", { "text-anchor": "middle", fill: "var(--on-amber)", "font-weight": "700" }));
+    o.push(T(px + pw * (A.shapley.decoder + A.shapley.text) / 200 + 8, py + 19, "文本端 47.8%", "val-t", { "text-anchor": "middle", fill: "var(--on-violet)", "font-weight": "700", "font-size": "11" }));
     o.push(T(px, py + 58, "只换解码器 +0.238，只换文本端 +0.204，", "lbl-t sm", { fill: C.ink2 }));
     o.push(T(px, py + 76, "相加 1.076 而实际只有 +0.759", "lbl-t sm", { fill: C.ink2 }));
     o.push(T(px, py + 100, "⇒ 交互项 −0.32（按 0.12 底噪重算约 −0.48）", "lbl-t sm", { fill: C.ro }));
@@ -627,15 +596,6 @@
   }
 
   /* ---------------- HTML 型图：术语表 ---------------- */
-  function chartGlossary(el) {
-    var h = '<div class="glossary">';
-    D.glossary.forEach(function (g) {
-      h += '<div class="g-item"><div class="g-term">' + g[0] + '</div><div class="g-def">' + g[1] + '</div></div>';
-    });
-    h += '</div>';
-    el.innerHTML = h;
-  }
-
   /* ---------------- HTML 型图：待拍板 ---------------- */
   function chartPending(el) {
     var h = '<div class="pending">';
@@ -659,49 +619,19 @@
   }
 
   /* ---------------- 英雄区：压缩动画 ---------------- */
-  function chartHero(el) {
-    var W = 1000, H = 300;
-    var o = [];
-    var stages = [
-      {t: "教师", s: "Kokoro 系 · 82M · fp32"},
-      {t: "蒸馏", s: "热启动两半 + 双教师语料"},
-      {t: "学生", s: "7.885M 参数"},
-      {t: "int8", s: "8,462,409 B"},
-      {t: "端侧", s: "35.3× 实时 · 中英混读"}
-    ];
-    var x = 0, y = 62, bw = 168, gap = 26;
-    stages.forEach(function (s, i) {
-      var c = i === 0 ? C.am : (i === 1 ? C.vi : (i === 4 ? C.gr : C.cy));
-      var fill = i === 0 ? C.amDim : (i === 4 ? C.grDim : C.cyDim);
-      o.push(R(x, y, bw, 66, fill, { rx: 10 }));
-      o.push(T(x + 16, y + 28, s.t, "lbl-t b", { fill: c, "font-size": "15" }));
-      o.push(T(x + 16, y + 48, s.s, "lbl-t sm", { fill: C.ink2 }));
-      if (i < stages.length - 1) {
-        o.push(L(x + bw, y + 33, x + bw + gap - 8, y + 33, C.hair2, { "stroke-width": 1.6, "stroke-dasharray": "3 4" }));
-        o.push(E("path", { d: "M" + (x + bw + gap - 8) + " " + (y + 28) + " L" + (x + bw + gap) + " " + (y + 33) + " L" + (x + bw + gap - 8) + " " + (y + 38) + " Z", fill: C.hair2 }));
-      }
-      x += bw + gap;
-    });
-    /* ratio */
-    o.push(T(0, 210, "体积压到 1/4.1（fp32 34.78 MB → int8 8.46 MB），参数量压到 1/10.4（82M → 7.885M）", "lbl-t"));
-    o.push(T(0, 232, "代价：三声读错率一度高达 26.5%，混读会丢英文词 —— 这些是后文要解决的全部问题。", "lbl-t sm", { fill: C.ink3 }));
-    o.push(T(0, 274, "口径：int8 只量化权重，Snake 参数保持 fp32；用 ConvSTFT；保留内部张量 /Clip_output_0（否则时间戳静默失效）。", "lbl-t sm", { fill: C.ink4 }));
-    el.innerHTML = svgWrap(W, H, o.join(""), "从教师到端侧模型");
-  }
-
   /* ---------------- 注册表 ---------------- */
   var CHARTS = {
-    hero: chartHero, budget: chartBudget, ladder: chartLadder, rate: chartRate,
+    budget: chartBudget, rate: chartRate,
     rulers: chartRulers, power: chartPower, attribution: chartAttribution, shift: chartShift,
     forest: chartForest, tone: chartTone, versions: chartVersions, gates: chartGates,
     memory: chartMemory, rtf: chartRTF, timeline: chartTimeline, lanes: chartLanes,
-    dead: chartDead, versionTable: chartVersionTable, glossary: chartGlossary,
-    pending: chartPending, runtime: chartRuntime
+    dead: chartDead, versionTable: chartVersionTable, pending: chartPending, runtime: chartRuntime
   };
 
   /* ---------------- 渲染 + 观察器 ---------------- */
   function renderHost(host) {
-    var fn = CHARTS[host.getAttribute("data-chart")];
+    var key = host.getAttribute("data-chart");
+    var fn = (window.RD_CHARTS && window.RD_CHARTS[key]) || CHARTS[key];
     if (!fn) { console.warn("unknown chart:", host.getAttribute("data-chart")); return; }
     try { fn(host); }
     catch (e) { console.error("chart failed:", host.getAttribute("data-chart"), e); }
