@@ -1,127 +1,135 @@
 #!/usr/bin/env python3
-"""自检：实验汇报页的结构与口径。
+"""reference/exp-report 的结构门：结构、来源、图表键、插画、脚本语法。
 
-检查项：
-  1. index.html 没有外链（http/https///cdn）
-  2. data-chart 的每个键都在 report.js 的 CHARTS 里注册
-  3. data.js 里的 src 指向的证据文件在仓库里确实存在
-  4. 章节 id 与 data-n 编号一致、无重复
-  5. assets 文件齐全、report.js 通过 node --check（若有 node）
-
-用法：python3 reference/exp-report/tools/check_report.py
+用法: python3 tools/check_report.py
+退出码 0 = 通过。
 """
+from __future__ import annotations
+
 import json
-import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-REPORT = os.path.dirname(HERE)
-ROOT = os.path.abspath(os.path.join(REPORT, "..", ".."))
+ROOT = Path(__file__).resolve().parents[1]
+REPO = ROOT.parents[1]
+HTML = ROOT / "index.html"
 
-fails, warns, oks = [], [], []
-
-
-def ok(msg):
-    oks.append(msg)
+results = []
 
 
-def warn(msg):
-    warns.append(msg)
+def ok(name, detail=""):
+    results.append(("PASS", name, detail))
 
 
-def fail(msg):
-    fails.append(msg)
+def warn(name, detail=""):
+    results.append(("WARN", name, detail))
 
 
-def read(p):
-    with open(p, encoding="utf-8") as f:
-        return f.read()
+def fail(name, detail=""):
+    results.append(("FAIL", name, detail))
 
 
-html = read(os.path.join(REPORT, "index.html"))
-js = read(os.path.join(REPORT, "assets", "report.js"))
-data = read(os.path.join(REPORT, "assets", "data.js"))
+html = HTML.read_text(encoding="utf-8")
 
-# ---- 1. 零外链 -------------------------------------------------------------
-ext = re.findall(r'(?:src|href)\s*=\s*["\'](https?:|//)[^"\']*', html)
+# 1. 零外链
+ext = re.findall(r'(?:href|src)="(https?://[^"]+)"', html)
 if ext:
-    fail("index.html 出现外链：%s" % ext[:5])
+    fail("index.html 无外链", str(ext[:5]))
 else:
     ok("index.html 无外链")
 
-# ---- 2. 图表键 -------------------------------------------------------------
-used = set(re.findall(r'data-chart="([a-zA-Z0-9_]+)"', html))
-block = re.search(r'var CHARTS\s*=\s*\{(.*?)\n\s*\};', js, re.S)
-registry = set(re.findall(r'([a-zA-Z0-9_]+)\s*:\s*chart[A-Za-z]+', block.group(1))) if block else set()
-missing = used - registry
-unused = registry - used
-if missing:
-    fail("未注册的图表键：%s" % sorted(missing))
+# 2. 章节 id 唯一
+ids = re.findall(r'<section[^>]*id="([^"]+)"', html)
+if len(ids) == len(set(ids)):
+    ok("章节 id 唯一", f"{len(ids)} 章")
 else:
-    ok("20 个图表键全部在 CHARTS 里注册（%d 个）" % len(used))
-if unused:
-    warn("注册了但页面没用的图表：%s" % sorted(unused))
+    fail("章节 id 唯一", str(ids))
 
-# ---- 3. data.js 的 src 指向真实文件 -----------------------------------------
-srcs = re.findall(r'src:\s*"([^"]+)"', data)
-missing_files = []
-for s in srcs:
-    # src 里可能混着节号与说明（"§4"、"（metrics.g3）"、"·" 分隔），只取第一个像路径的片段
-    m = re.search(r'[A-Za-z0-9_./-]+(?:/[A-Za-z0-9_.@-]+)+|[A-Za-z0-9_-]+\.(?:md|json|py|sh|html)', s)
-    if not m:
-        continue
-    first = m.group(0)
-    if "*" in first:
-        continue
-    if not os.path.exists(os.path.join(ROOT, first)):
-        missing_files.append(first)
-if missing_files:
-    fail("data.js 引用了不存在的证据文件：%s" % sorted(set(missing_files)))
-else:
-    ok("%d 处出处指向的文件都在仓库里" % len(srcs))
-
-# ---- 4. 章节 ---------------------------------------------------------------
-ids = re.findall(r'<section class="ch[^"]*" id="([a-z0-9]+)" data-n="(\d+)"', html)
-if len(ids) != len(set(i for i, _ in ids)):
-    fail("章节 id 有重复")
-else:
-    ok("%d 个章节 id 唯一" % len(ids))
-nums = [n for _, n in ids]
-if nums != sorted(nums):
-    warn("章节编号不是递增的：%s" % nums)
-
-# ---- 5. assets -------------------------------------------------------------
-for a in ("assets/report.css", "assets/report_extra.css", "assets/report.js", "assets/data.js"):
-    if os.path.exists(os.path.join(REPORT, a)):
-        ok("存在 %s" % a)
+# 3. 资产齐全
+for rel in ["assets/report.css", "assets/report.js", "assets/charts_main.js", "assets/data.js", "NARRATIVE.md"]:
+    if (ROOT / rel).exists():
+        ok(f"存在 {rel}")
     else:
-        fail("缺文件 %s" % a)
+        fail(f"存在 {rel}")
 
-node = None
-for cand in ("node", "/usr/bin/node"):
-    if subprocess.run(["which", cand], capture_output=True).returncode == 0:
-        node = cand
-        break
-if node:
-    r = subprocess.run([node, "--check", os.path.join(REPORT, "assets", "report.js")],
-                       capture_output=True, text=True)
+# 4. JS 语法
+for rel in ["assets/report.js", "assets/charts_main.js"]:
+    r = subprocess.run(["node", "--check", str(ROOT / rel)], capture_output=True, text=True)
     if r.returncode == 0:
-        ok("report.js 通过 node --check")
+        ok(f"{rel} 通过 node --check")
     else:
-        fail("report.js 语法错误：%s" % r.stderr.strip()[:300])
-else:
-    warn("没找到 node，跳过 JS 语法检查")
+        fail(f"{rel} 通过 node --check", r.stderr.strip()[:200])
 
-# ---- 输出 -----------------------------------------------------------------
+# 5. 图表键：页面用的 ⊆ 引擎注册的
+used = set(re.findall(r'data-chart="([^"]+)"', html))
+reg = set(re.findall(r'(\w+):\s*chart\w+', (ROOT / "assets" / "report.js").read_text(encoding="utf-8")))
+main = (ROOT / "assets" / "charts_main.js").read_text(encoding="utf-8")
+reg_main = set(re.findall(r'(\w+):\s*chart\w+', main.split("window.RD_CHARTS")[-1]))
+reg |= reg_main
+missing = sorted(used - reg)
+unused = sorted(reg - used)
+if missing:
+    fail("未注册的图表键", str(missing))
+else:
+    ok("页面用到的图表键都已注册", f"{len(used)} 个")
+if unused:
+    warn("注册了但页面没用", str(unused))
+else:
+    ok("没有闲置的图表注册")
+
+# 6. 出处指向的文件都在仓库里
+srcs = re.findall(r'<span class="src">([^<]+)</span>', html)
+paths = []
+for s in srcs:
+    for part in re.split(r"[\s·]+", s):
+        part = part.strip("，。;；、（）()")
+        if re.match(r"^[\w\-./]+\.(md|json|py|sh|js|html|ts|txt|yaml|yml)$", part):
+            paths.append(part)
+missing_files = sorted({p for p in paths if not (REPO / p).exists() and not (REPO / "reference" / p).exists()})
+if missing_files:
+    fail("出处文件都存在", str(missing_files))
+else:
+    ok("出处文件都存在", f"{len(set(paths))} 个路径")
+
+# 7. Plotter 插画：源文件 ↔ 内联进 index.html
+figs = sorted((ROOT / "assets" / "fig").glob("*.svg"))
+bad = []
+for f in figs:
+    svg = f.read_text(encoding="utf-8")
+    if 'viewBox="0 0 560 440"' not in svg:
+        bad.append(f"{f.name}: 画布不是 560×440")
+    if "currentColor" not in svg:
+        bad.append(f"{f.name}: 没有用 currentColor")
+    m = re.search(r'aria-label="([^"]*)"', svg)
+    if not m or m.group(1) not in html:
+        bad.append(f"{f.name}: 没有内联进 index.html")
+inline_n = html.count('class="plotfig"')
+if inline_n != len(figs):
+    bad.append(f"内联数量 {inline_n} ≠ 源文件 {len(figs)}")
+if re.search(r"<!--FIG:[a-z0-9\-]+-->", html):
+    bad.append("还有没内联的 <!--FIG:--> 标记（跑 tools/build_figs.py）")
+if bad:
+    fail("插画：源文件/内联一致", "; ".join(bad))
+else:
+    ok("插画：源文件/内联一致", f"{len(figs)} 张")
+
+# 8. 零 web font / 零 CDN
+if re.search(r'@import|<link[^>]+fonts\.', html):
+    fail("零网络字体")
+else:
+    ok("零网络字体")
+
+# 9. 结构门
+counts = {"PASS": 0, "WARN": 0, "FAIL": 0}
 print("=" * 62)
-for m in oks:
-    print("  PASS  " + m)
-for m in warns:
-    print("  WARN  " + m)
-for m in fails:
-    print("  FAIL  " + m)
+for kind, name, detail in results:
+    counts[kind] += 1
+    line = f"  {kind}  {name}"
+    if detail:
+        line += f" — {detail}"
+    print(line)
 print("=" * 62)
-print("PASS %d / WARN %d / FAIL %d" % (len(oks), len(warns), len(fails)))
-sys.exit(1 if fails else 0)
+print(f"PASS {counts['PASS']} / WARN {counts['WARN']} / FAIL {counts['FAIL']}")
+sys.exit(1 if counts["FAIL"] else 0)
