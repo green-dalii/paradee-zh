@@ -341,3 +341,22 @@ body.static .rv { opacity: 1 !important; transform: none !important; }
   .chart .grow { transform: none; transition: none; }
   [data-chart] .draw { stroke-dashoffset: 0; transition: none; }
 }
+
+/* ---------- 封面：四个问题 ---------- */
+.qlist {
+  display: grid; gap: 12px; margin: 34px 0 0;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+.qlist a {
+  display: block; padding: 14px 16px; text-decoration: none;
+  border: 1px solid var(--line); border-radius: var(--r);
+  background: var(--bg-card); border-bottom-width: 1px;
+}
+.qlist a:hover { border-color: var(--accent-dim); background: var(--accent-dim); }
+.qlist b { display: block; font-size: 14.5px; color: var(--ink); margin-bottom: 3px; }
+.qlist span { font-size: 12.5px; color: var(--ink-3); }
+
+
+.qlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 620px) { .qlist { grid-template-columns: 1fr; } }
+
