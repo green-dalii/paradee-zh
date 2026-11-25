@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html" class="on">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-19 10:45（第二十二轮续记）</span>
+  <span class="snap">数据快照 2026-11-25 20:40（第二十三轮）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -140,15 +140,19 @@
       <b>理由一句话</b>：剩下办法的预期收益只有<b>已测到的 0.02 分档</b>的 <b>0–2.4 倍</b>（这一档在 8 句里是混合结果、不稳定可辨，CI 宽到 [0.3 %, 52.7 %]），再打一发拿到"可交付的更好听声称"的成功率<b>中位 ≈5 %、最乐观 ≈30 %</b>。
       T4 仍跑，但只作<b>归因实验</b>，不作发布理由；重开此线要先给「预期可听幅度 ≥1.5× 阈值」的改动 + n=60 否决式听测。见 <a href="experiments.html#audibility">实验 · 可听性阈值</a>。
       <sup class="s">audibility-thresholds.md · ROADMAP 决策 #17/#18</sup></td></tr>
-    <tr style="background:#f2f6f2"><td><b>下一阶段 = 工程 / 产品面（底稿已交，未开工，待拍板）</b></td><td>模型已经不是瓶颈（合成 <b>0.03×</b> 音频、同句两次逐字节相同）；瓶颈全在模型外面，要点三句：<br>
+    <tr style="background:#f2f6f2"><td><b>下一阶段 = 工程 / 产品面（<span class="tag ok">第一件已落地</span>）</b></td><td>模型已经不是瓶颈（合成 <b>0.03×</b> 音频、同句两次逐字节相同）；瓶颈全在模型外面，要点三句：<br>
       <b>① 首次出声约 6 s</b>（其中 <b>5.2 s</b> 是中文前端白建 spacy/torch）；<b>② 句间 0.76–0.94 s 死气（占音频 19.8 %）</b>（长句中间还有 870 ms 静音）；<b>③ 贴 URL / emoji / 生僻字直接 OOV 崩</b>（29 条输入电池里 5 类硬报错）。<br>
-      <b>首选改动 = 惰性 <span class="mono">en_callable</span></b>：<b>5 行</b>，首次出声 <b>6.4 s → 2.4 s</b>、峰值内存 <b>953 MB → 589 MB</b>，而<b>音素串逐字不变</b>。排序：前端瘦身 → 长句接缝 + 句间死气 → 前端容错 + 发布自检（含一个已修的静默错：发布验收默认曾指向 v1.0）。
-      <b>未开工</b>：开工与否由用户拍板；本页只给判据与排序。<br>
+      <b>① 已完成（2026-11-20 合并）：惰性英文前端</b>——<b>纯中文峰值 953 → 567 MB</b>、算音素 <b>5.8 s → 1.3 s</b>，而<b>音素串逐字相同</b>（zh 12,000 / cs 4,000 / en 8,000 句全等），验收 <b>6/6 PASS</b>、金句 CER <b>6.32 %</b> 与 v1.2 不变、产物与基准<b>零改动</b>。
+      <b>待拍板</b>：要不要把它命名为 <b>v1.2.1</b>（只改部署代码、不动权重）。<br>
+      <b>② 已实现但默认关：多音字表裁剪</b>——把 pypinyin 的 411,957 条换成语料派生 <b>22,469</b> 条，再省 <b>195 MB</b>（567 → 372 MB）、算音素再快 1.7 倍，语料内读音<b>逐字相同</b>；<b>代价</b>是语料外新词的多音字会退回单字默认 ⇒ 要用户拍板才开。<br>
+      <b>③ 未采用：英文换 espeak</b>——中文零影响，但英文读音变了（cs 4,000 句里 1,975 句是真实音段变化）⇒ 属"改读音"，只留实验开关。<br>
+      <b>未开工</b>：长句接缝 + 句间死气、文本前端容错、发布自检（后者已修一个静默错：发布验收默认曾指向 v1.0）。<br>
       <b>另：运行时"蚂蚁心脏拖恐龙"的诊断成立</b>（用户 20:45 提问，§14）——我们只瘦了模型（330 MB → 8.46 MB），<b>前端一行没动</b>：
       实测模型只占进程内存 <b>1 %</b>、前端 <b>99 %</b>（英文栈 spacy+torch ≈330 MB、中文字典 ≈270 MB）。三条路线：
-      <b>A 惰性前端</b>（5 行，峰值 589 MB，已实测、零风险，建议先合并）/ <b>B 借 sherpa-onnx 前端</b>（估 100–250 MB，但我们的图是 voice 索引 + 图内选行、它要外部 style 向量 ⇒ 须先做一次"只导出不重训"的改造，再重跑符号表/读音金标/声调三套门）/
-      <b>C 自研薄 runner</b>（估 150–300 MB，自己维护前端）。<b>都未开工</b>，B/C 的内存是量级估计（未实测）。<br>
-      <sup class="s">reference/research/product-levers.md §0/§10/§4.3/§14 · .tmp/bench/lever2/product_probe*.json</sup></td></tr>
+      <b>A 惰性前端</b>（<b>已合并</b>：567 MB）/ <b>C2 多音字表裁剪</b>（<b>已实现、默认关</b>：372 MB；代价是语料外新词）/
+      <b>B 借 sherpa-onnx 前端</b>（估 100–250 MB，但我们的图是 voice 索引 + 图内选行、它要外部 style 向量 ⇒ 须先做一次"只导出不重训"的改造，再重跑符号表/读音金标/声调三套门）/
+      <b>C 自研薄 runner</b>（估 150–300 MB，自己维护前端）。B/C 的内存是量级估计（<b>未实测</b>）。<br>
+      <sup class="s">reference/research/product-levers.md §0/§10/§4.3/§14 · runtime-slimming-acceptance.md · .tmp/bench/lever2/{product_probe*,a_identity,c2_identity,final_matrix}.py</sup></td></tr>
   </table>
   <p class="hintline">浏览器 / WebGPU 那条部署线仍是"评估中"，见 <a href="#webgpu">本页 §WebGPU</a>（没有交付物、没有承诺）。</p>
 </section>
@@ -410,7 +414,7 @@
   <div class="pager"><a href="experiments.html">← 上一页 · <b>实验与判决</b></a><span class="sp"></span><a href="reference.html">下一页 · <b>参考</b> →</a></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-19 10:45（第二十二轮续记） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-25 20:40（第二十三轮） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

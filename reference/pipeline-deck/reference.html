@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html" class="on">参考</a></nav>
-  <span class="snap">数据快照 2026-11-19 10:45（第二十二轮续记）</span>
+  <span class="snap">数据快照 2026-11-25 20:40（第二十三轮）</span>
 </header>
 <div class="wrap">
   <div class="pagehead">
@@ -259,9 +259,11 @@
           <b>B 借 sherpa-onnx</b>（估 <b>100–250 MB</b>；但我们是 voice 索引、它是外部 style 向量 ⇒ 须先做"只导出不重训"改造 + 重跑符号表/读音金标/声调三套门）/ <b>C 自研 runner</b>（估 150–300 MB）。<b>B/C 内存是量级估计，未实测</b></td></tr>
       <tr><td><span class="mono">product-levers.md §0/§4.3/§10</span></td>
         <td><span class="mono">reference/research/product-levers.md</span> · 复现 <span class="mono">.tmp/bench/lever2/product_probe{,2,3,4,5,6}.py</span> 与同名 <span class="mono">.json</span></td>
-        <td><b>工程 / 产品面（未开工，待用户拍板）</b>：首次出声 <b>6.1–6.4 s</b>（其中 <b>5.2 s</b> 是中文前端白建 spacy/torch）、峰值 RSS <b>953 MB</b>；长句接缝 <b>870 ms</b> 静音、句间 <b>0.755–0.935 s</b> 死气（<b>占音频 19.8 %</b>）；
-          29 条输入电池 <b>5 类硬 ERR</b>（URL / emoji / 生僻字等）；首选改动 <b>惰性 <span class="mono">en_callable</span>（5 行：6.4 s→2.4 s、953→589 MB、音素串逐字不变）</b>；
-          另：发布验收默认路径曾指向 v1.0（已修，静默错）</td></tr>
+        <td><b>工程 / 产品面</b>（2026-11-20 第一件已落地）：<b>已合并的惰性英文前端</b>——纯中文峰值 <b>953 → 567 MB</b>、算音素 <b>5.8 → 1.3 s</b>、音素串<b>逐字相同</b>（zh 12,000 / cs 4,000 / en 8,000 句）、验收 <b>6/6 PASS</b>、产物零改动；<b>待拍板</b>是否命名为 v1.2.1。
+          <b>已实现但默认关</b>：多音字表裁剪（411,957 → 22,469 条）再省 <b>195 MB</b>（→372 MB）、语料内读音逐字相同，代价是语料外新词的多音字退化为单字默认。
+          <b>未采用</b>：英文换 espeak（改英文读音）。<br>
+          <b>仍待做</b>：长句接缝 <b>870 ms</b> 静音、句间 <b>0.755–0.935 s</b> 死气（<b>占音频 19.8 %</b>）、29 条输入电池里 <b>5 类硬 ERR</b>（URL / emoji / 生僻字等）。
+          另：发布验收默认路径曾指向 v1.0（已修，静默错）。</td></tr>
     </tbody>
   </table>
   <p class="hintline">口径提醒（全站通用）：<b>UTMOS 单句不可比</b>（均值地板 ±0.011）且<b>臂间不可排序</b>（±0.05 是<a class="term-l" href="#g-global">全局平移</a>）；<b>DTW 只在本栈内可比</b>；<b>en CER 是仪器 artifact</b>；<b>声调三套数必须一起报</b>；<b>8 句读数只能当体检</b>；<b>三声判错率的曲线侧与音频侧<a class="term-l" href="#g-twin">同名不同量</a></b>，不许互换或相乘；<b>RTF 只认门径口径</b>（1T 35.3× / 2T 53.2× / 4T 71.8×），<b>不同时点的读数不混用</b>。</p>
@@ -313,7 +315,7 @@
   <div class="pager"><a href="directions.html">← 上一页 · <b>方向</b></a><span class="sp"></span></div>
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（如 <span class="mono">ROADMAP §4</span> 指仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>。<br>
-  数据快照 2026-11-19 10:45（第二十二轮续记） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-25 20:40（第二十三轮） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>

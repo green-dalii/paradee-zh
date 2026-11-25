@@ -39,7 +39,10 @@ vendor/paradee/training/.venv/bin/python scripts/freeze_baseline.py --verify v1.
 | GPU | — | **不需要** | 纯 CPU；图里没有 CUDA kernel |
 
 > ⚠️ **为什么纯中文也要装 spacy + torch**：`scripts/paradee_zh.py` 的 `g2p()` 第一行就 `from misaki import en, espeak`，并且**立刻构造**英文 `en.G2P`（因为它要当 `zh` 的 `en_callable`）。所以**即使你只读中文**，进程也会把 spacy 和 torch 拉进来。这只是**多花钱**，不影响正确性（音素串与"用到才建"逐字相同，已实测）。
-> 已量化的省法（**尚未合并进仓库**，见 [product-levers §2](reference/research/product-levers.md)）：把 import 与构造都移进惰性 callable ⇒ **首次出声 6.4 s → 2.4 s、峰值内存 953 → 589 MB、纯中文不再导入 torch**。
+> **已经省掉了（2026-11-20 合并，v1.2 之后的部署代码改动）**：英文前端改成"用到才建"的惰性 callable ⇒
+> **纯中文峰值内存 953 → 567 MB、算音素 5.8 s → 1.3 s，且纯中文不再导入 torch**；音素串与原版**逐字相同**（zh 12,000 / cs 4,000 / en 8,000 句全等），验收 6/6 PASS。
+> 所以下面这条"纯中文也要装 spacy + torch"只剩**安装体积**的意义（依赖仍需存在），**进程内存不再付这笔钱**。
+> 详见 [runtime-slimming-acceptance](reference/research/runtime-slimming-acceptance.md)。
 
 <a id="sec3"></a>
 ## 3. 十行跑起来
@@ -102,8 +105,10 @@ wav, words = tts.with_timestamps("hello there", voice="af_heart")   # words = [(
 HF_HUB_OFFLINE=1 vendor/paradee/training/.venv/bin/python .tmp/bench/lever2/mem_breakdown.py
 ```
 
-**怎么降**：唯一的大头是"文本前端"。把英文栈改成"用到才建"后，纯中文场景实测 **589 MB、且不导入 torch**（**未合并**，见 [§2](#sec2) 的警告）。
-**首次出声**：全新进程 → 第一段音频 **约 6 s**（其中 5.2 s 花在 §3 第 3 步）；惰性化后 **约 2.4 s**。
+**已经降了多少（实测，2026-11-20 合并后）**：纯中文 **953 → 567 MB**（英文 330 MB 那笔不再付）、算音素 **5.8 s → 1.3 s**、纯中文不导入 torch，**音素串逐字相同**。
+**还能再降**：把 pypinyin 的 411,957 条多音字表裁剪到语料派生的 22,469 条（`scripts/large_pinyin_corpus.json`），再省 **195 MB**（→ **372 MB**）、算音素再快 1.7 倍；语料内读音逐字相同，**代价**是语料外新词的多音字退回单字默认 ⇒ 默认关（`PARADEE_ZH_REDUCED_PINYIN=1` 才开），要按场景决定。
+**首次出声**：全新进程 → 第一段音频 **约 6 s**（其中 5.2 s 花在 §3 第 3 步）；**合并惰性前端后约 2.4 s**（纯中文，已实测）。
+**混读注意**：中文会话里第一次遇到英文时才建英文前端，那一句会多 **1.5–3.5 s**；启动时预热一句含英文的文本即可。
 
 <a id="sec6"></a>
 ## 6. 常见错误与处理
@@ -145,4 +150,4 @@ bash scripts/verify_artifact.sh                               # 体积 / 金句 
 6. 本文的内存/启动数字在**机器非空载**时测的（纯 CPU 路径），绝对值按"量级"读；门禁口径的 RTF 必须空载测（`scripts/rtf_bench.py`）。
 7. **许可证**：上游代码 Apache-2.0；`phonemizer-fork` 是 GPL-3.0+、`espeakng-loader` 内含 espeak-ng（GPL-3）——**分发义务尚无结论**，商用前请自查（[product-levers §9](reference/research/product-levers.md) 与 §11 的未核实项）。
 
-> 本文读数来源：`.tmp/bench/lever2/mem_breakdown.{py,json}`（§5 表）、`product_probe5.json`（953/954 MB）、`product-levers.md §2/§3/§4`（启动、死气、容错）、`baseline/v1.2_manifest.json`（哈希与体积）。
+> 本文读数来源：`.tmp/bench/lever2/mem_breakdown.{py,json}`（§5 表）、`product_probe5.json`（953/954 MB）、`product-levers.md §2/§3/§4`（启动、死气、容错）、`runtime-slimming-acceptance.md`（A/C1/C2 的实测验收）、`baseline/v1.2_manifest.json`（哈希与体积）。
