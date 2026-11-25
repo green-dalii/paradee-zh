@@ -12,7 +12,7 @@ For each sentence in scripts/golden_zh_en.json:
 Exit code 0 only when everything passes. Designed to run in seconds so it can gate every export.
 
 usage:
-  python scripts/golden_check.py --onnx models/paradee_zh_en/paradee_int8.onnx
+  python scripts/golden_check.py --onnx models/paradee_zh_en_v1.2.1/paradee_int8.onnx
   python scripts/golden_check.py --onnx ... --with-asr      # adds CER / recall (needs the conda ai env)
 """
 import argparse, json, os, subprocess, sys, warnings
@@ -41,7 +41,7 @@ def train_time_phonemes(text, lang):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--onnx", default="models/paradee_zh_en/paradee_int8.onnx")
+    ap.add_argument("--onnx", default="models/paradee_zh_en_v1.2.1/paradee_int8.onnx")
     ap.add_argument("--config", default="data/config_zh.json")
     ap.add_argument("--out", default="out/golden")
     ap.add_argument("--with-asr", action="store_true")

@@ -121,7 +121,7 @@ def profile_ops(onnx, config, threads, top=18):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--onnx", default="models/paradee_zh_en/paradee_int8.onnx")
+    ap.add_argument("--onnx", default="models/paradee_zh_en_v1.2.1/paradee_int8.onnx")
     ap.add_argument("--config", default="data/config_zh.json")
     ap.add_argument("--threads", default="1,2,4")
     ap.add_argument("--reps", type=int, default=5)

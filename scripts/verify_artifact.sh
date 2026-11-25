@@ -29,7 +29,7 @@ AI=~/miniconda3/envs/ai/bin/python
 # (v1.0), so running release acceptance with no arguments silently verified the OLD model and printed
 # 6/6 PASS -- the "defaults are contracts" defect of AGENTS 6.2, found 2026-11-17 by the product-lever
 # scout. Bump this line in the same commit that freezes a new baseline; never leave it on an old version.
-ONNX=${ONNX:-models/paradee_zh_en_v1.2/paradee_int8.onnx}
+ONNX=${ONNX:-models/paradee_zh_en_v1.2.1/paradee_int8.onnx}
 CFG=${CFG:-data/config_zh.json}
 L=.tmp/logs
 OUT=${OUT:-out/accept}
