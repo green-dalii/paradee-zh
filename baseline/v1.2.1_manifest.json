@@ -1,0 +1,183 @@
+{
+ "baseline": "v1.2.1",
+ "frozen_at": "2026-11-25T23:32:04+08:00",
+ "git_commit": "be3dc5eeb770d7a41d3a42083b5e7bc41251d938",
+ "policy": "只读基准。v1.2.1 与 v1.2 的权重逐字节相同：本版本只改运行时（惰性英文前端 A + 接缝/死气拼接 + 前端容错），不产生任何新的模型候选。要改权重就新建版本号，禁止原地覆盖任何 v1.x 目录。",
+ "supersedes": "v1.2",
+ "weights_identical_to": {
+  "baseline": "v1.2",
+  "onnx_sha256": "1edd554dd60a1fd0f352efb56e0582bac007bf9e93d74405792336ad2013c9a3",
+  "config_sha256": "dc33abe55ee6e7a9ed558c9b99fb96619025d9e2827f691d0f748d883b88840f"
+ },
+ "provenance": {
+  "note": "v1.2.1 = v1.2 的权重 + 三件运行时改动，全部为纯运行时、零字节、不重训：(1) A 惰性英文前端（2026-11-20 合并 080ddcb，纯中文峰值 953->567 MB、算音素 5.8->1.3 s、音素串逐字相同）；(2) 接缝/句间死气拼接（只裁每段内侧边，句内缝隙 170 ms、句间 290 ms）：长句接缝 810->150 ms，5 句段落缝隙 170/780/820/780 -> 290/290/290/280 ms，死气 15.5 %->8.19 %，被丢弃区间最大帧 -41.37 dB、保留样本逐样本相同；(3) 前端容错 strict/tolerant 两档（strict 仍默认；tolerant 31/31 不崩、每次丢弃可查、24,000 句语料 0 句被改写）。P-J4 的 UTMOS 半边判 FAIL，但追查证明该仪器在本栈对静音时长单调（4 点扫描 r=+0.977，缝隙 159/290/570/800 ms 对应 MOS 2.9086/2.9461/2.9882/3.0079）⇒ 它奖励死气，不能当这条改动的判决器；同时撤回 P2「裁静音 = NO-GO」的读数（同一伪影）。判决权交给物理量（P-J1/J2）、不可截语音的证明（P-J3）与耳朵（P-J7，n=24 否决式）。",
+  "sources": {
+   "onnx": "models/paradee_zh_en_v1.2/paradee_int8.onnx (cp -c clone)",
+   "config": "models/paradee_zh_en_v1.2/config.json (cp -c clone)",
+   "runtime": "scripts/paradee_zh.py"
+  }
+ },
+ "files": [
+  {
+   "name": "paradee_int8.onnx",
+   "role": "交付产物 int8（与 v1.2 逐字节相同）",
+   "path": "models/paradee_zh_en_v1.2.1/paradee_int8.onnx",
+   "bytes": 8462409,
+   "sha256": "1edd554dd60a1fd0f352efb56e0582bac007bf9e93d74405792336ad2013c9a3"
+  },
+  {
+   "name": "config.json",
+   "role": "交付配置（voices 顺序 + 词表；与 v1.2 逐字节相同）",
+   "path": "models/paradee_zh_en_v1.2.1/config.json",
+   "bytes": 2502,
+   "sha256": "dc33abe55ee6e7a9ed558c9b99fb96619025d9e2827f691d0f748d883b88840f"
+  },
+  {
+   "name": "paradee_zh.py",
+   "role": "运行时（本版本唯一的交付性改动）",
+   "path": "scripts/paradee_zh.py",
+   "bytes": 46660,
+   "sha256": "770fb0e5f4732a50bd56546f799e28ebdafb32cf11012d4a494f91becfd1359c"
+  },
+  {
+   "name": "input_battery.py",
+   "role": "前端容错门（31 条输入 x strict/tolerant）",
+   "path": "scripts/input_battery.py",
+   "bytes": 10155,
+   "sha256": "291380e9d624dfd695ac06df9507cb7a6b07640689675d6850136a69d6915627"
+  },
+  {
+   "name": "golden_zh_en.json",
+   "role": "G4 金句集（34 句）",
+   "path": "scripts/golden_zh_en.json",
+   "bytes": 4519,
+   "sha256": "632fb4e0a3ca30db28933c409905d8f052f79d64149854f09307399b22907c60"
+  }
+ ],
+ "reports": [
+  {
+   "name": "golden_report.json",
+   "path": "out/golden/golden_report.json",
+   "bytes": 13358,
+   "sha256": "97acfb648a4e43b22d96d557c786f2351dd3011078817a09053faf358650801b"
+  },
+  {
+   "name": "g2p_consistency.json",
+   "path": "out/reports/g2p_consistency_v121.json",
+   "bytes": 3101,
+   "sha256": "ec224f04ef642279331dcc949e34741fe8019f732fb62a2ebf5ab646aed95ff0"
+  },
+  {
+   "name": "input_battery.json",
+   "path": "out/reports/input_battery.json",
+   "bytes": 11911,
+   "sha256": "9e330e97901d5f5beb92a3e62b6d5a2accde2ffcf1633dd8ed1585b8f0041942"
+  },
+  {
+   "name": "join_probe.json",
+   "path": "out/reports/join_probe.json",
+   "bytes": 2916,
+   "sha256": "3201b0d9110d4bfff0ac7754d00a455128d6803716d8024988ac619b81de1db3"
+  },
+  {
+   "name": "join_stats.json",
+   "path": "out/eval/v121_join/stats.json",
+   "bytes": 383,
+   "sha256": "915773b1ba039d04dae730148ed71ab9c1f71a7380d882b262ad15dbf589970c"
+  },
+  {
+   "name": "pause_sweep.json",
+   "path": "out/eval/v121_pause/sweep.json",
+   "bytes": 122,
+   "sha256": "496409e0fd18145c38c11b58b48bbc369fb4a46383ceecac18a64d0a00e57400"
+  }
+ ],
+ "metrics": {
+  "size_bytes": 8462409,
+  "acceptance": "verify_artifact.sh: ACCEPTANCE PASS 6/6 (size / G4 golden / G4 G2P / golden synthesis / CER / RTF)",
+  "golden": {
+   "sentences": 34,
+   "verdict": "PASS",
+   "zh_cer_pct": 6.32
+  },
+  "g2p_consistency": {
+   "zh": "113/113",
+   "en": "110/110",
+   "cs": "109/109",
+   "verdict": "PASS"
+  },
+  "rtf": {
+   "1t": 37.3,
+   "2t": 54.5,
+   "gate": "1T >= 25x, 2T >= 40x",
+   "verdict": "PASS"
+  },
+  "join": {
+   "seam_ms": {
+    "v12": 810.0,
+    "v121": 150.0
+   },
+   "sentence_gaps_ms": {
+    "v12": [
+     170.0,
+     780.0,
+     820.0,
+     780.0
+    ],
+    "v121": [
+     290.0,
+     290.0,
+     290.0,
+     280.0
+    ]
+   },
+   "dead_air_pct": {
+    "v12": 15.5,
+    "v121": 8.19
+   },
+   "discarded_max_frame_db": -41.37,
+   "kept_samples_identical": "7/7",
+   "utmos_delta": -0.0618,
+   "utmos_ci": [
+    -0.0702,
+    -0.0532
+   ],
+   "utmos_verdict": "FAIL (instrument invalid for this axis: r(gap,MOS)=+0.977)",
+   "cer_delta_pp": 0.3,
+   "cer_ci_pp": [
+    0.05,
+    0.57
+   ]
+  },
+  "pause_sweep": {
+   "gaps_ms": [
+    800,
+    570,
+    290,
+    159
+   ],
+   "mos": [
+    3.0079,
+    2.9882,
+    2.9461,
+    2.9086
+   ],
+   "r": 0.9767
+  },
+  "battery": {
+   "inputs": 31,
+   "fails": 0,
+   "corpus_sentences": 24000,
+   "corpus_changed": 0
+  },
+  "_sources": {
+   "golden_report.json": "out/golden/golden_report.json",
+   "g2p_consistency.json": "out/reports/g2p_consistency_v121.json",
+   "input_battery.json": "out/reports/input_battery.json",
+   "join_probe.json": "out/reports/join_probe.json",
+   "join_stats.json": "out/eval/v121_join/stats.json",
+   "pause_sweep.json": "out/eval/v121_pause/sweep.json"
+  }
+ },
+ "tool": "hand-written for v1.2.1 (freeze_baseline.py copies a candidate dir; this version has no new weights). Hash helper: .tmp/bench/lever2/freeze_v121.py"
+}

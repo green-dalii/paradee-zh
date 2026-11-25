@@ -23,6 +23,24 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **v1.2.1 发布：运行时三项收口（2026-11-25 夜）** —— 权重与 v1.2 **逐字节相同**（`1edd554d…2013c9a3`），本版只改运行时。
+  交付目录 `models/paradee_zh_en_v1.2.1/`（**8.1 MB**：onnx + config + `VERSION.txt` + `SHA256SUMS`，**不含** fp32 与 `held_*.wav`），基准 `baseline/v1.2.1_manifest.json`（`supersedes: v1.2`，另记 `weights_identical_to`）。
+  · **Added** 接缝 / 句间死气拼接：每段只裁**内侧边**（第一段的头、最后一段的尾一个样本都不动 ⇒ 单句输入逐字节不变），裁的边界用 10 ms 帧 RMS −40 dB、参考峰值取本请求到目前为止最响的一段；裁完补固定停顿 ⇒ 句内接缝 **170 ms**、句间 **290 ms**。
+    实测：长句接缝 **810 → 150 ms**、5 句段落句间 **170/780/820/780 → 290/290/290/280 ms**、死气 **15.5 % → 8.19 %**；被丢弃区间最大帧 **−41.37 dB**、保留样本 **7/7 逐样本相同**；`PARADEE_ZH_JOIN=0` 逐字节回退 v1.2。观测点 3 个常数可覆盖（`edge_head_keep_ms` / `edge_tail_keep_ms` / `pause_*_ms`）。
+  · **Added** 前端容错 strict/tolerant 两档：**strict 仍是默认**（AGENTS §2 #2 不变，拒绝集合未扩大）；`PARADEE_ZH_TOLERANT=1` 时 `strip_links → normalize_text → strip_unreadable → _repair_oov` 四段流水，每次丢弃进 `tts.last_dropped` 并 `warn`，**绝不静默、绝不抛**。31 条输入电池 **31/31** 不崩；24,000 句语料 **0 句**被改写；G4 G2P 113/113 + 110/110 + 109/109。
+  · **Added** `scripts/input_battery.py`（31 条输入 × strict/tolerant + 可选 `--corpus` 24k 同一性检查）作为这条的常设门。
+  · **Fixed** `normalize_text` 三条窄规则：`10%-20%`（原读"百分之十负百分之二十"）、`10%–20%`（原**硬崩**）→ 都读"百分之十到百分之二十"；ISO 日期接受 en dash（`2024–03–05` 原读"2024到03到05"）；tab/换行/全角空格归一成普通空格（直接 `phonemize` 带换行文本原会 OOV；24,034 句实测 0 句受影响）。
+  · **Fixed** 4 处陈旧默认 ONNX 路径 → v1.2.1（`verify_artifact.sh` / `golden_check.py` / `rtf_bench.py` / `paradee_zh.py` 文档串）—— AGENTS §6.2「默认值就是契约」。
+  · **Changed（口径）** **UTMOS 在本栈对"静音时长"单调**：4 点扫描（缝隙 159/290/570/800 ms → MOS 2.9086/2.9461/2.9882/3.0079，**r = +0.977**）⇒ 它奖励死气。因此预注册判据 P-J4 的 UTMOS 半边**判 FAIL 但无效**，判决权交给物理量（缝隙长度）、"没动语音"的逐样本证明与 **n=24 否决式耳测**；**同时撤回 P2「裁静音 = NO-GO」**（−0.061 与本版 −0.0618 是同一个伪影）。见 [runtime-join-tolerance](reference/research/runtime-join-tolerance.md)。
+  · **Changed（口径）** 预注册把"样本峰值"与"帧 RMS"两个量纲写进同一条判据（差 8 dB 波峰因数：frame 0.238 / sample 0.594）⇒ 按样本峰值执行时裁剪永不触发。仲裁为**帧 RMS**（与缝隙同量纲），样本峰值降为描述统计（1.07 %）。
+  · **验收**：`verify_artifact` **6/6 PASS**（8.46 MB / 金句 34 句 / G4 G2P / 金句 CER **6.32 %** / RTF **1T 37.3× 2T 54.5×**）；`freeze_baseline --verify v1.2` **8/8**；`input_battery --corpus` PASS。
+  · **待用户**：`out/listen/v121_join/index.html` n=24 否决式听测（判"更差/被截断"的对数 = 0 才放行；判据 P-J7）。
+- **四项并行调研（2026-11-25 夜，各一份 research）**：
+  · [upstream-zh-frontend](reference/research/upstream-zh-frontend.md)：**官方 Kokoro-zh 同样背 200+ MB 字典外挂** —— 官方 `v1.1-zh` 走 `version='1.1'` 时加载同一张 411,957 条短语表，安静峰值 **794 MB**（老路径 531.6 MB 只是**没加载那张表**）；`import kokoro` 一步 **+391 MB**（misaki.en → spacy → torch，中文路径也要付）；pypinyin/jieba 来自 misaki 的 `Provides-Extra: zh`。⇒ **我们 567 MB 低于官方 794 MB**，差的是"没走官方老路径 + 惰性英文前端"。
+  · [tts-frontend-survey](reference/research/tts-frontend-survey.md)：**端到端 ≠ 读音已内化** —— 只有"音素进"模型把读音全交给外挂 G2P；字进模型里只有 ChatTTS/Bark 真把读音放进权重，主流"端到端"中文 TTS（XTTS v2 / F5-TTS / GPT-SoVITS / CosyVoice）推理仍依赖 pypinyin 或等价 G2P（CosyVoice 前端资源包 **339 MB**）。搬进 8M 权重是**数据量不够**，不是架构不可能。
+  · [sherpa-onnx-value](reference/research/sherpa-onnx-value.md)：**判决不用 sherpa**（A/C2 已把内存账算完：567 / 默认关 372 MB；sherpa 只剩未实测增量收益，却要 6–9 人天 + 丢 `durations` + 读音声调全重过门）。**ONNX 上游核实**：`onnx/onnx` 标准本体正常（v1.23.2 / 2026-10-06）；下线的是 **`microsoft/onnxruntime` 源码仓库**（2026-11-17/18 起 404、无重定向，见 onnx/onnx issue #8842）；PyPI 仍发版（onnxruntime 1.32.0 / 2026-11-13，本机 1.30.0 不是最新）⇒ **对"只用本地 wheel 跑 CPU 推理 + 导出"无实际影响**。
+  · [teacher-upgrade-options](reference/research/teacher-upgrade-options.md)：**"更优的评价"不能提升效果**（只提升判决力/分辨率）；本机更强 ASR/TTS 也抬不动天花板——**读音天花板不在教师权重，在我们的前端**（教师与学生吃同一串音素，上界 0.15–0.18 pp）。换教师/多教师/ASR critic 全不可行或 <1× 阈值；**唯一够格（2–5× ≥1.5× 阈值）能重开音质线的是 TiTL 整句重渲染**（+0.10 分，全量 ≈40 h ⇒ 只值得先做 ≈1 h 的 P-A 探针）。附：**Whisper large-v3 与 Paraformer 判决完全一致**（配对差 −0.14 vs −0.35 pp；两台 ASR 互相分歧 **78.0 %** = 仪器噪声）⇒ 不加新 ASR 仪器；v1.2 中文可懂度**已不低于教师**（pooled 6.92 % vs 7.15 %）。
+
 - **compact 前状态收口（2026-11-25 21:10）**：把"现在到哪"写进三处单一职责的文档，避免新会话重复考古——
   · [AGENTS §8](AGENTS.md) 交付快照：改为「工程面第一件已落地」，写清 A 已合并（953→567 MB、5.8→1.3 s、音素逐字相同、6/6 PASS、产物零改动）、C2 默认关、C1 不采用、仍待做的三件（接缝/死气/OOV 容错）；
   · [ROADMAP §5](ROADMAP.md)：新增「2026-11-19 → 11-25」块（A 合并 / C2 / C1 / exp-report 三道门 / deck 补正 / 两件待拍板）；

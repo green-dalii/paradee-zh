@@ -1,12 +1,31 @@
 # baseline/ — 冻结的基准（只读）
 
-**当前基准：v1.2**（冻结于 2026-11-17 14:30，`baseline/v1.2_manifest.json`，**supersedes v1.1.1**）——
+**当前基准：v1.2.1**（冻结于 2026-11-25，`baseline/v1.2.1_manifest.json`，**supersedes v1.2**）——
+**权重与 v1.2 逐字节相同**（同一个 `1edd554d…` int8、同一个 `config.json`）；v1.2.1 只改**运行时**：
+惰性英文前端（A）+ 接缝/句间死气拼接（长句接缝 810→150 ms、句间 290 ms、死气 15.5→8.19 %）+ 前端容错 strict/tolerant。
+⇒ **它不产生新的模型候选**，所以 v1.2 仍是"权重质量"基准，v1.2.1 是"交付形态"基准。
+证词：[runtime-join-tolerance](../reference/research/runtime-join-tolerance.md)。
+
+**上一个（权重质量）基准：v1.2**（冻结于 2026-11-17 14:30，`baseline/v1.2_manifest.json`，**supersedes v1.1.1**）——
 **只换文本端权重**（三声修复语料 replan-v3 重训 2000 步 + onset 帧加权），解码器 / 音色 / 读音前端与 v1.1 完全相同。
 三声被判成四声（L0-v2 曲线侧）zh **17.90 → 5.79 %**（三口径同向）、音频侧 **2.28 → 0.97 %**、zh CER **8.44 %**、CAM++ 0.9445。
 **口径**：这是**读音正确率**基准，**不是"更好听"**（预注册可听性判据 2–3/8 未达到）→ [v12-release](../reference/research/v12-release.md)。
-**v1.0 / v1.1 / v1.1.1 全部完整保留、同样禁止覆盖。**
+**v1.0 / v1.1 / v1.1.1 / v1.2 全部完整保留、同样禁止覆盖。**
 
-## v1.2（冻结于 2026-11-17 14:30；**当前基准**）
+## v1.2.1（冻结于 2026-11-25；**当前基准**）
+
+| 文件 | 作用 | 字节 | sha256 |
+|---|---|---|---|
+| `models/paradee_zh_en_v1.2.1/paradee_int8.onnx` | 交付产物 int8（**与 v1.2 逐字节相同**） | **8,462,409** | `1edd554d…2013c9a3` |
+| `models/paradee_zh_en_v1.2.1/config.json` | 交付配置（与 v1.1 / v1.2 逐字节相同） | 2,502 | `dc33abe5…3b88840f` |
+| `scripts/paradee_zh.py` | **运行时（本版唯一的交付性改动）** | — | 见 manifest `files` |
+| `scripts/input_battery.py` | 前端容错门（31 条输入 × strict/tolerant + 24k 语料同一性） | — | 见 manifest `files` |
+
+本版不含 fp32、不含 `held_*.wav` ⇒ 交付目录 **8.1 MB**（对照 v1.2 目录 46 MB）。
+`verify_artifact.sh`：**ACCEPTANCE PASS 6/6**（体积 8.46 MB / 金句 34 句 / G4 G2P 113+110+109 / 金句合成 / 中文 CER 6.32 % / RTF 1T 37.3× 2T 54.5×）。
+接缝与死气、容错、以及 **UTMOS 在本栈对静音时长单调（r=+0.977）** 的口径教训：`baseline/v1.2.1_manifest.json` + [runtime-join-tolerance](../reference/research/runtime-join-tolerance.md)。
+
+## v1.2（冻结于 2026-11-17 14:30；**权重质量基准**，v1.2.1 的权重就是它）
 
 | 文件 | 作用 | 字节 | sha256 |
 |---|---|---|---|
@@ -62,7 +81,7 @@ CAM++ ratio 1.0216/1.0226/1.0238（raw vs 教师 zh **0.9493**）、混读英文
 
 完整哈希、训练来源、指标快照：`baseline/v1.0_manifest.json`。
 
-## v1.0 的基准指标（历史快照；**当前基准的数字看 §v1.2 / `baseline/v1.2_manifest.json`**）
+## v1.0 的基准指标（历史快照；**权重质量的数字看 §v1.2 / `baseline/v1.2_manifest.json`**）
 
 | 指标 | 值 | 出处 |
 |---|---|---|

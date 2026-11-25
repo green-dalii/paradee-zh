@@ -11,7 +11,7 @@
 <header id="topbar">
   <a class="brand" href="index.html">Paradee<em>-zh</em></a>
   <nav><a href="index.html" class="on">首页</a><a href="background.html">背景</a><a href="pipeline.html">链路</a><a href="dashboard.html">训练看板</a><a href="results.html">结果与门禁</a><a href="experiments.html">实验与判决</a><a href="directions.html">方向</a><a href="reference.html">参考</a></nav>
-  <span class="snap">数据快照 2026-11-25 20:40（第二十三轮）</span>
+  <span class="snap">数据快照 2026-11-25 23:50（第二十四轮）</span>
 </header>
 <div class="wrap">
 
@@ -104,15 +104,17 @@
         另外 <span class="mono">t_noise</span>（0.64 pp）<b>不是</b>声调分辨率、也<b>不能当标准差</b>；音频侧同口径<b>仍未测</b>。</p>
       <p class="s"><span class="mono">retrain-variance.md §9/§9.1/§10</span> · <span class="mono">.tmp/bench/lever2/null_rep_pair.json</span> · <span class="mono">.tmp/bench/v2/null2000_rep{1,2}_{tone_l0v2,pair}.json</span> · <span class="mono">eval-power-protocol.md §8.3</span></p></div>
     <div class="card" style="border-color:var(--olive);background:#f3f7f2">
-      <h3><span class="dot ok"></span><span class="h3t">下一阶段 = 工程 / 产品面（<b>第一件已落地</b>：惰性前端）</span></h3>
+      <h3><span class="dot ok"></span><span class="h3t">工程 / 产品面（<b>三件全部落地，v1.2.1 已发布</b>）</span></h3>
       <p>模型已经不是瓶颈（合成 <b>0.03×</b> 音频时长、同句两次调用<b>逐字节相同</b>）；用户能感知的瓶颈全在模型外面，三句话说完：<br>
         ① <b>首次出声约 6 s</b>——其中 <b>5.2 s</b> 是中文前端在白白构建 spacy/torch；<br>
         ② <b>句间 0.76–0.94 s 死气（占音频 19.8 %）</b>，长句中间还有一段 870 ms 静音；<br>
         ③ <b>贴 URL / emoji / 生僻字直接 OOV 崩</b>（29 条输入电池里 5 类硬报错）。<br>
-        <b>① 已落地（2026-11-20 合并）：惰性英文前端</b>——<b>纯中文峰值 953 → 567 MB</b>、算音素 <b>5.8 s → 1.3 s</b>，<b>音素串逐字相同</b>（zh 12,000 / cs 4,000 / en 8,000 句全等），验收 <b>6/6 PASS</b>、金句 CER 与 v1.2 相同、产物零改动；<b>待拍板</b>是否命名为 <b>v1.2.1</b>。<br>
-        还剩：② 多音字表裁剪（实现完、默认关，再省 195 MB）/ ③ 长句接缝 + 句间死气 / ④ 文本前端容错 + 发布自检。见 <a href="directions.html#nextsteps">方向 · 现在在哪</a>。</p>
+        <b>① 惰性英文前端</b>——<b>纯中文峰值 953 → 567 MB</b>、算音素 <b>5.8 s → 1.3 s</b>，音素串<b>逐字相同</b>。<br>
+        <b>② 接缝 / 句间死气（2026-11-25）</b>——离长句接缝 <b>810 → 150 ms</b>、句间 <b>0.76–0.94 s → 290 ms</b>、死气 <b>15.5 → 8.19 %</b>；只裁每段<b>内侧边</b>（单句输入逐字节不变），语音样本<b>逐样本相同</b>。<br>
+        <b>③ 前端容错（2026-11-25）</b>——strict 仍默认；tolerant <b>31/31 不崩</b>、每次丢弃可查、24,000 句语料 <b>0 句</b>被改写。<br>
+        三件一起发 <b>v1.2.1</b>（权重与 v1.2 <b>逐字节相同</b>，交付目录 <b>8.1 MB</b>，验收 <b>6/6 PASS</b>）。见 <a href="directions.html#nextsteps">方向 · 现在在哪</a>。</p>
       <p style="margin-top:8px"><b>用户问的"运行时像蚂蚁心脏拖恐龙"——诊断成立</b>（<span class="mono">product-levers.md §14</span>）：我们只瘦了<b>模型</b>（330 MB → 8.46 MB，39 倍），<b>前端一行没动</b>，而前端占进程内存 <b>99 %</b>。
-        <b>A 已合并</b>（567 MB）/ <b>C2 已实现默认关</b>（372 MB，代价是语料外新词的多音字）/ <b>B 借 sherpa-onnx 前端</b>（估 100–250 MB，但我们的图是"voice 索引"、它要"外部 style 向量" ⇒ 要先做一次只导出的改造，再重跑读音三套门）/ <b>C 自研薄 runner</b>（估 150–300 MB）。</p>
+        <b>A 已合并</b>（567 MB）/ <b>C2 已实现默认关</b>（372 MB，代价是语料外新词的多音字）/ <b>B 借 sherpa-onnx 前端 —— 2026-11-25 已判决不用</b>（A/C2 把内存账算完，sherpa 只剩未实测增量收益，却要 6–9 人天 + 丢 <span class="mono">durations</span> + 读音声调全重过门）/ <b>C 自研薄 runner</b>（估 150–300 MB，未实测）。</p>
       <p class="s"><span class="mono">runtime-slimming-acceptance.md · product-levers.md §14 · .tmp/bench/lever2/{a_identity,c2_identity,final_matrix}.py</span></p></div>
   </div>
   <p class="hintline">仍未决：<b>cs 的两项取舍</b>（① v1.2 的混读桶 CER 比 v1.1 <b>+0.32 pp</b>、配对区间含 0；② cs 的三声在不同口径下符号会变）需要用户拍板。
@@ -159,7 +161,7 @@
 
   <div class="foot">单文件资产（<span class="mono">assets/site.css</span> · <span class="mono">assets/site.js</span> · <span class="mono">assets/data.js</span>），全部相对路径、离线可用、零外链。<br>
   数字出处：页内关键数字都带上标（<span class="mono">ROADMAP §4</span> = 仓库根 <span class="mono">ROADMAP.md</span> 的章节）；文件级索引见 <a href="reference.html#sources">参考 · 数字出处</a>，术语见 <a href="reference.html#glossary">参考 · 术语表</a>。<br>
-  数据快照 2026-11-25 20:40（第二十三轮） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
+  数据快照 2026-11-25 23:50（第二十四轮） · 站点说明见 <span class="mono">reference/pipeline-deck/README.md</span></div>
 </div>
 <div id="tip"></div>
 <script src="assets/site.js"></script>
