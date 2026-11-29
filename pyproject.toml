@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paradee-zh"
+dynamic = ["version"]
+description = "8M bilingual (zh/en, in-sentence code-switching) TTS runtime for the Paradee-zh int8 ONNX model"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "the Paradee-zh authors" }]
+keywords = ["text-to-speech", "tts", "onnx", "kokoro", "paradee", "chinese", "code-switching"]
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = ["numpy>=2.0", "onnxruntime==1.30.0"]
+
+[project.optional-dependencies]
+# Text front end (Mandarin + in-sentence English). Without it the package still works
+# with `synth_phonemes()`; see release/README.md "Footprint and dependencies".
+zh = ["misaki==0.9.4", "pypinyin==0.55.0", "jieba==0.42.1"]
+en = ["spacy==3.8.16", "espeakng-loader==0.2.4"]
+dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/green-dalii/paradee-zh"
+Source = "https://github.com/green-dalii/paradee-zh"
+Issues = "https://github.com/green-dalii/paradee-zh/issues"
+
+[tool.setuptools]
+py-modules = ["paradee_zh"]
+package-dir = { "" = "scripts" }
+
+[tool.setuptools.dynamic]
+version = { attr = "paradee_zh.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]

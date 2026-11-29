@@ -38,6 +38,9 @@ import json, math, os, re, warnings, zlib
 import numpy as np
 import onnxruntime as ort
 
+# Keep in sync with the release tag and pyproject.toml (read dynamically by setuptools).
+__version__ = "1.2.1"
+
 SAMPLE_RATE = 24000
 MAX_PHONEMES = 510
 FRAME_HOP = 600              # samples per duration frame = 2 * vhead.FHOP (300); sum(durations) * FRAME_HOP == len(wave)
@@ -830,3 +833,68 @@ class ParadeeZhEn:
         per = total / max(len(chars), 1)
         step = 600 / 24000  # one frame in seconds
         return [(c, offset + k * per * step, offset + (k + 1) * per * step) for k, c in enumerate(chars)]
+
+# --------------------------------------------------------------------------------------------
+# Self-test: torch-free, model-free, front-end-only. Run by CI and by users who want a 2-second
+# sanity check before installing the 8 MB graph:
+#     python scripts/paradee_zh.py --selftest
+# It covers the pieces that regressions actually hit (normalisation gating, sentence split,
+# junction trim, noise determinism), not the neural path (self_check.py in the release does that).
+# --------------------------------------------------------------------------------------------
+def _selftest():
+    import sys as _sys
+
+    fails = []
+
+    def check(name, cond, detail=""):
+        if cond:
+            print(f"ok   {name}")
+        else:
+            fails.append(name)
+            print(f"FAIL {name} {detail}")
+
+    # 1. normalisation is language-gated: every rewrite emits Mandarin, so English must be untouched
+    en = "It costs $31 million and covers 2013 - 2015."
+    check("normalize en untouched", normalize_text(en, "en") == en)
+    zh = normalize_text("订单 1,280 元，2024-03-05 生效。", "zh")
+    check("normalize zh removes thousands separator", "," not in zh, zh)
+    check("normalize zh rewrites ISO date", "年" in zh and "-" not in zh.replace("负", ""), zh)
+    check("normalize zh currency symbol", normalize_text("价格 ￥99", "zh").endswith("元") or "元" in normalize_text("价格 ￥99", "zh"))
+
+    # 2. a decimal point is not a sentence end
+    sents = split_sentences("圆周率约等于 3.14。下一句。")
+    check("decimal is not a sentence break", len(sents) == 2 and "3.14" in sents[0], sents)
+
+    # 3. junction trim only touches silence: speech samples survive
+    sr = SAMPLE_RATE
+    silence = np.zeros(int(0.5 * sr), dtype=np.float32)
+    t = np.arange(int(0.4 * sr), dtype=np.float32) / sr
+    speech = (0.3 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+    piece = np.concatenate([silence, speech, silence])
+    kept, head_cut = trim_piece(piece, round(0.08 * sr), round(0.08 * sr), sample_rate=sr)
+    check("trim shortens both sides", len(kept) < len(piece), f"{len(kept)} vs {len(piece)}")
+    check("trim keeps the speech", np.array_equal(kept, piece[head_cut:head_cut + len(kept)]))
+    check("trim removes the leading silence", abs(float(np.abs(kept[:10]).max())) < 1e-3)
+
+    # 4. excitation noise: deterministic per request, different per seed
+    a = excitation_noise("ㄋㄧ2", 0, 1.0, 12)
+    b = excitation_noise("ㄋㄧ2", 0, 1.0, 12)
+    c = excitation_noise("ㄋㄧ2", 0, 1.0, 12, seed=7)
+    check("noise deterministic", np.array_equal(a, b))
+    check("noise seed changes waveform", not np.array_equal(a, c))
+    check("noise is standard normal", abs(float(a.mean())) < 0.2 and abs(float(a.std()) - 1.0) < 0.1)
+
+    if fails:
+        print(f"SELFTEST FAIL ({len(fails)}): {', '.join(fails)}")
+        return 1
+    print("SELFTEST PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys as _sys
+    if "--selftest" in _sys.argv:
+        _sys.exit(_selftest())
+    print("usage: python paradee_zh.py --selftest   (see release/self_check.py for the full check)")
+    _sys.exit(2)
+

@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this model, please cite it as below."
+title: "Paradee-zh: an 8M bilingual (Mandarin + English) TTS distilled from Kokoro-82M-v1.1-zh"
+type: software
+version: 1.2.1
+date-released: 2026-11-29
+license: Apache-2.0
+authors:
+  - name: "the Paradee-zh authors"
+repository-code: "https://github.com/green-dalii/paradee-zh"
+references:
+  - type: software
+    title: "Paradee: Distilling Kokoro-82M into an 8M-Parameter Single-Voice Text-to-Speech Model"
+    authors:
+      - family-names: Mahendrakar
+        given-names: Sahil
+    year: 2026
+    url: "https://github.com/sahilmahendrakar/paradee"
+  - type: software
+    title: "Kokoro-82M-v1.1-zh"
+    authors:
+      - name: "hexgrad"
+    year: 2025
+    url: "https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh"

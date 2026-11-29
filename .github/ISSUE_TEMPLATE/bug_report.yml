@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in the runtime, release package or evaluation is wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please include the output of `python self_check.py` (release package) or
+        `python scripts/paradee_zh.py --selftest` (repository), plus your onnxruntime version.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Expected vs actual, with the exact input text (or a minimal one).
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: OS, CPU, Python, onnxruntime, model version (VERSION.txt).
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction
+      description: Command or script that reproduces it.

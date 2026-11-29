@@ -1,0 +1,98 @@
+"""Release contract: files that must exist, model metadata, version and hygiene.
+
+These tests need no model weights and no front end, so CI runs them on every push.
+They are the cheapest possible defence against "we shipped a directory that is missing the
+license / has the wrong voice order / whose version drifted from the runtime".
+"""
+import json
+import os
+import re
+import tomllib
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONFIG = os.path.join(ROOT, "models", "paradee_zh_en_v1.2.1", "config.json")
+
+
+def test_root_release_files_exist():
+    for name in ("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md", "pyproject.toml",
+                 "reference/research/hf-release-readiness.md", "release/README.md",
+                 "release/example.py", "release/self_check.py", "release/requirements.txt",
+                 "release/samples.json", "scripts/build_hf_release.py",
+                 "scripts/asr_en_wer.py"):
+        assert os.path.exists(os.path.join(ROOT, name)), f"missing release file: {name}"
+
+
+def test_license_is_apache():
+    head = open(os.path.join(ROOT, "LICENSE"), encoding="utf-8").read(400)
+    assert "Apache License" in head and "Version 2.0" in head
+
+
+def test_package_version_matches_runtime():
+    py = tomllib.load(open(os.path.join(ROOT, "pyproject.toml"), "rb"))
+    assert py["project"]["name"] == "paradee-zh"
+    assert py["project"]["dynamic"] == ["version"]
+    sys_path = os.path.join(ROOT, "scripts")
+    import sys
+    sys.path.insert(0, sys_path)
+    import paradee_zh
+    assert paradee_zh.__version__ == "1.2.1"
+    assert py["project"]["dependencies"], "runtime dependencies must be declared"
+
+
+def test_config_vocab_and_voice_contract():
+    if not os.path.exists(CONFIG):
+        pytest.skip("config.json not present (artifacts are gitignored)")
+    cfg = json.load(open(CONFIG, encoding="utf-8"))
+    assert cfg["n_token"] == 178
+    assert len(cfg["vocab"]) == 171
+    ids = sorted(cfg["vocab"].values())
+    unused = sorted(set(range(cfg["n_token"])) - set(ids))
+    assert unused == [0, 8, 26, 27, 28, 29, 174], f"slot contract changed: {unused}"
+    assert cfg["voices"] == ["af_heart", "zf_023"]
+    assert cfg["languages"] == {"af_heart": "en-us", "zf_023": "zh"}
+    assert cfg["sample_rate"] == 24000
+    assert cfg["teacher"] == "hexgrad/Kokoro-82M-v1.1-zh"
+
+
+def test_card_front_matter():
+    text = open(os.path.join(ROOT, "release", "README.md"), encoding="utf-8").read()
+    assert text.startswith("---\n")
+    front = text.split("---\n", 2)[1]
+    for key in ("license: apache-2.0", "pipeline_tag: text-to-speech", "library_name: onnx",
+                "  - zh", "  - en", "base_model:"):
+        assert key in front, f"model card front matter missing {key!r}"
+
+
+def test_samples_manifest():
+    spec = json.load(open(os.path.join(ROOT, "release", "samples.json"), encoding="utf-8"))
+    assert spec["version"] == "1.2.1"
+    assert len(spec["items"]) >= 6
+    for it in spec["items"]:
+        assert re.fullmatch(r"[0-9a-f]{64}", it["sha256"]), it
+        assert it["file"].startswith("samples/")
+        assert it["voice"] in ("zf_023", "af_heart")
+
+
+def test_no_local_absolute_paths_in_tracked_docs():
+    """A public repo must not leak /Users/<name>; it also makes every command copy-pasteable."""
+    offenders = []
+    for dirpath, dirnames, names in os.walk(ROOT):
+        dirnames[:] = [d for d in dirnames if d not in
+                       (".git", "vendor", ".tmp", "out", "checkpoints", "models", "hf",
+                        "data", ".venvs", "__pycache__", "node_modules")]
+        for n in names:
+            if not n.endswith((".md", ".py", ".sh", ".toml", ".yml", ".yaml", ".cff")):
+                continue
+            p = os.path.join(dirpath, n)
+            try:
+                txt = open(p, encoding="utf-8", errors="ignore").read()
+            except OSError:
+                continue
+            # these two files contain the pattern by design (they are the checkers)
+            if n in ("test_contract.py", "check_release_hygiene.py"):
+                continue
+            if "/Users/" in txt or "/home/" in txt:
+                offenders.append(os.path.relpath(p, ROOT))
+    assert not offenders, f"absolute local paths in: {offenders}"

@@ -1,0 +1,14 @@
+# Runtime requirements for the released int8 ONNX model (v1.2.1).
+# Versions are the ones used for the published numbers; ONNX Runtime is pinned because
+# graph optimisation and kernel selection change both output values and RTF.
+numpy==2.5.3
+onnxruntime==1.30.0
+misaki==0.9.4
+pypinyin==0.55.0
+jieba==0.42.1
+# English front end (also pulled in as a dependency of misaki; listed explicitly):
+espeakng-loader==0.2.4
+spacy==3.8.16
+# torch: the Mandarin path does not import it (lazy English front end), but misaki's
+# English G2P imports torch through spaCy's pipeline in some installs (observed here).
+# It is therefore required if you synthesise English, and optional for Mandarin-only use.
