@@ -6,6 +6,7 @@
 
 | 文件 | 一句话结论 | 关键数字 | 复现 |
 |---|---|---|---|
+| [hf-release-readiness.md](hf-release-readiness.md) | **HF 发布就绪度审计（2026-11-29）**：模型 A- / 发布工程 D，逐维评分 + P0/P1/P2 清单与验收判据；本次已执行 R0 合规与可信层 | 发布就绪度 ≈40 %；跟踪文档 **381** 处指向 `.tmp/bench/`、**144** 处指向 `out/`（均不入库）；英文可懂度原无有效仪器 | `python3 scripts/check_release_hygiene.py`；`python scripts/build_hf_release.py`；`python scripts/asr_en_wer.py` |
 | [repo-audit.md](repo-audit.md) | 上游 Paradee 训练管线代码级审计（HEAD `af5ca1a`）：vhead 输入契约、`d` 张量没人读、`--mel-weight` 默认 45 | 8 处会白跑/静默错的默认值 | 读代码 + `vendor/paradee/` |
 | [kokoro-zh.md](kokoro-zh.md) | 教师内核：词表 178 槽位 / 171 符号，中英 105 个同 id；`/` = vocab id 7 | pad 行 norm **12.4**；105/171 同 id | `.venvs/g2p` 读快照 |
 | [unsloth.md](unsloth.md) | Unsloth/MLX 不能训这个 student（结论 + 三条理由） | 无 | 只读调研 |

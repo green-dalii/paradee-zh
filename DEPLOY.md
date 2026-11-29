@@ -149,6 +149,15 @@ bash scripts/verify_artifact.sh                               # 体积 / 金句 
 
 `verify_artifact.sh` 会先打印 `sha256` 前 16 位与字节数——**看那一行**再读 PASS/FAIL，否则你不知道它验的是哪个产物。
 
+**拿到发布目录时**（只有 `paradee_int8.onnx` + `config.json` + `paradee_zh.py` + 哈希清单）不用仓库也能自检：
+
+```bash
+python self_check.py        # sha256 → 加载 → 3 句合成 → 同请求逐字节一致 → OOV 抛错
+```
+
+模型卡（英文主 + 中文摘要）、样例音频与 `requirements.txt` 在 [release/](release/README.md)；发布目录由
+`python scripts/build_hf_release.py` 组装（不是手工拷贝）。
+
 <a id="sec8"></a>
 ## 8. 契约与已知限制（别踩）
 

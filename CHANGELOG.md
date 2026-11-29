@@ -23,6 +23,19 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **发布工程 R0（2026-11-29）—— 权重/运行时行为未改，只补"能发布"这件事**（审计与清单：[hf-release-readiness](reference/research/hf-release-readiness.md)）
+  · **Added** 根合规件：`LICENSE`（Apache-2.0，与上游 Paradee 同文本）、`NOTICE`（Paradee / Kokoro-82M-v1.1-zh / misaki / 语料文本来源）、`THIRD_PARTY_LICENSES.md`（逐组件版本/许可/是否随包分发；**GPL 链单列并要求法务结论**）、`CITATION.cff`、`SECURITY.md`。
+  · **Added** `release/`：HF model card（英文主 + 中文摘要，含评测表/占用/限制/许可/引用）、10 行 `example.py`、`self_check.py`（sha256 → 加载 → 3 句 → 确定性 → OOV）、`requirements.txt`、`samples.json`（6 条样例，文本+seed+sha256）。
+  · **Added** `scripts/build_hf_release.py`：组装发布目录（int8 + fp32 + config + tokens.txt + runtime + 卡片 + 许可 + samples），体积门 ≤9 MB、config sha256 对基准、样例 wav 哈希逐字节校验，并在 staging 里跑 `self_check.py`。实测 21 文件全哈希、self_check PASS、目录 **44.75 MB**（int8 8.46 + fp32 34.78 + 样例）。
+  · **Added** `scripts/asr_en_wer.py`：**英文可懂度的有效仪器**（Whisper large-v3 + 官方 EnglishTextNormalizer，语料级 WER + 逐句配对 CI）。此前所有"英文 CER"来自中文 ASR，不是英文可懂度。v1.2 held-out 200 句实测：学生 **3.31 %** vs 教师 **3.45 %**（v1.1 音频同法 3.28 / 3.45，两次一致）。
+  · **Added** 可安装运行时：`pyproject.toml`（py-modules 指向 `scripts/paradee_zh.py`，版本单一来源 `__version__ = "1.2.1"`；`pip install -e .` 实测可用）；`scripts/paradee_zh.py --selftest`（11 条前端自检：语言门控规范化、小数点切句、接缝裁剪不动语音、激励噪声确定性）。
+  · **Added** `tests/` 三层 + `.github/workflows/ci.yml`：契约（许可证/词表/卡片 front matter/样例哈希/绝对路径）、运行时（4 输入图/确定性/durations 对齐/OOV 抛错，缺 ONNX 显式 skip）、G2P 金标（6 条音素串 sha256，改前端必须先改语料门）。
+  · **Added** `scripts/check_doc_links.py`（从 gitignored 的 `.tmp/bench/` 迁入，CONTRIBUTING 的命令因此第一次真的可跑）、`scripts/check_release_hygiene.py`、`scripts/reproduce_key_numbers.py`（卡片数字三值复算：OK/MISMATCH/MISSING）。
+  · **Fixed** `AGENTS.md` 的 P4「修法（未做）」陈旧行（交付图自 2026-11-15 起已有 `noise` 输入）；CONTRIBUTING 的目录树与自查命令；13 个文档里 **16 处**本机绝对路径（泄露用户名且命令在他机不可用）。
+  · **Removed** 仓库内第三方论文 PDF 及其转写 MD（版权不明；改为上游仓库链接，副本移至 `.tmp/archive/` 不入库）。
+  · **Docs** 新增 [hf-release-readiness](reference/research/hf-release-readiness.md)（发布就绪度逐维评分 + P0/P1/P2 工作项）；README 文档地图与 research 索引同步；ROADMAP §5 增本段。
+  · **未做（P1/P2）**：英文 OOD 测试集与横向基线表、人耳 MOS、Gradio/静态 demo、sherpa 接入、多音色。
+
 - **v1.2.1 发布：运行时三项收口（2026-11-25 夜）** —— 权重与 v1.2 **逐字节相同**（`1edd554d…2013c9a3`），本版只改运行时。
   交付目录 `models/paradee_zh_en_v1.2.1/`（**8.1 MB**：onnx + config + `VERSION.txt` + `SHA256SUMS`，**不含** fp32 与 `held_*.wav`），基准 `baseline/v1.2.1_manifest.json`（`supersedes: v1.2`，另记 `weights_identical_to`）。
   · **Added** 接缝 / 句间死气拼接：每段只裁**内侧边**（第一段的头、最后一段的尾一个样本都不动 ⇒ 单句输入逐字节不变），裁的边界用 10 ms 帧 RMS −40 dB、参考峰值取本请求到目前为止最响的一段；裁完补固定停顿 ⇒ 句内接缝 **170 ms**、句间 **290 ms**。

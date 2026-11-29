@@ -8,6 +8,11 @@
 ```
 paradee-zh/
 ├── README.md ROADMAP.md AGENTS.md CHANGELOG.md CONTRIBUTING.md   ✅ 项目元文档（各有单一职责）
+├── LICENSE NOTICE THIRD_PARTY_LICENSES.md CITATION.cff SECURITY.md ✅ 发布合规件（Apache-2.0）
+├── pyproject.toml                 ✅ 可安装运行时包（`pip install -e .`）
+├── .github/workflows/ci.yml       ✅ 契约测试 + 前端自检 + 文档链接 + 发布卫生
+├── release/                       ✅ HuggingFace 发布源（model card / example / self_check / samples.json）
+├── tests/                         ✅ 契约、运行时、G2P 金标三层测试（缺产物时显式 skip）
 ├── reference/                     ✅ 方案与证据
 │   ├── paradee_zh_en_feasibility_v2.md    # 方案主文档（"为什么 + 细节"唯一来源）
 │   ├── paradee_zh_en_distillation_plan.md # 旧方案（历史，勘误见方案 §14）
@@ -35,13 +40,27 @@ paradee-zh/
 2. 改代码 → 跑该脚本的 `--selftest` / `--help`；改门禁必须能区分「通过」和「没测」。
 3. 按 [AGENTS §7](AGENTS.md#docs-discipline)：ROADMAP 状态 → CHANGELOG 一条 → 证据进 `reference/research/`（**只追加**）。
 4. commit：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事。
-5. 证据可复现：任何实测数字必须能指到一个脚本（`scripts/` 或 `.tmp/bench/`）。
+5. 证据可复现：任何实测数字必须能指到一个脚本。**公开脚本放 `scripts/`**；`.tmp/bench/` 只作内部探针，公开文档引用它时必须标注「内部探针，不入库」。发布相关数字用 `scripts/reproduce_key_numbers.py` 复算。
 
 ## 4. 提交前自查
 
 ```bash
-python3 .tmp/bench/check_doc_links.py            # 四件套 markdown 链接 / #anchor
+python3 scripts/check_doc_links.py               # 公开文档 markdown 链接 / #anchor
+python3 scripts/check_release_hygiene.py         # 许可证/绝对路径/体积/卡片 front matter
+python3 scripts/paradee_zh.py --selftest          # 前端 11 条（无需模型、无需 misaki）
+python -m pytest -q                               # 契约测试；缺 ONNX/misaki 的项显式 skip
 for f in scripts/*.sh; do bash -n "$f" || echo "SYNTAX $f"; done
 for f in scripts/*.py; do python3 "$f" --help >/dev/null || echo "HELP $f"; done   # 模块类脚本例外，见 AGENTS §5.0
 git status --porcelain   # 只应有你打算提交的文件
 ```
+
+## 5. 发布（HuggingFace）
+
+发布物是**构建出来**的，不是手抄的：
+
+```bash
+python scripts/build_hf_release.py          # 组装 + 校验 + 在 staging 里跑 self_check.py
+```
+
+源文件在 `release/`（model card、example、self_check、samples.json）。发布清单与判据见
+[reference/research/hf-release-readiness.md](reference/research/hf-release-readiness.md)。

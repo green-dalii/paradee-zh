@@ -88,7 +88,19 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-11-25 23:40）
+## 5. 当前进度（2026-11-29 18:40）
+
+### 2026-11-29：**发布工程 R0 落地（权重未动）**
+
+- 按 [HF 发布就绪度审计](reference/research/hf-release-readiness.md) 执行 P0：根 `LICENSE`/`NOTICE`/`THIRD_PARTY_LICENSES.md`、
+  `CITATION.cff`/`SECURITY.md`、HF model card（`release/README.md`）、`release/{example,self_check,requirements,samples.json}`、
+  一键构建 `scripts/build_hf_release.py`（staging 21 文件全哈希 + 自带 self_check PASS）。
+- **补齐英文可懂度仪器**：`scripts/asr_en_wer.py`（Whisper large-v3 + 官方 normalizer）→ 首次给出有效英文 WER（学生 vs 教师，同集配对）。
+- **可安装化**：`pyproject.toml`（`pip install -e .` 可用，`paradee_zh.__version__` 单一来源）；`tests/` 三层（契约 / 运行时 / G2P 金标）+ `.github/workflows/ci.yml`。
+- **卫生与漂移**：绝对路径 16 处清零；第三方论文 PDF 移出仓库；`AGENTS` 的 P4「未做」陈旧行改正；`CONTRIBUTING` 的检查命令从 `.tmp/bench` 迁入 `scripts/`。
+- ⚠️ 未做（P1/P2）：英文 OOD 测试集、横向基线表、人耳 MOS、Space/浏览器 demo、sherpa 接入。
+
+### 2026-11-25 夜：**v1.2.1 发布 —— 运行时三项收口**
 
 ### 2026-11-25 夜（最新）：**v1.2.1 发布 —— 运行时三项收口**
 

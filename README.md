@@ -21,6 +21,8 @@
 - `models/paradee_zh_en/`：交付 ONNX（int8 + fp32）与 `config.json`；`checkpoints/`：文本端 + 解码器 stage1/2（stage 3 已否证）。
 - `checkpoints/baseline_v1.{0,1,1.1,1.2}/` + `baseline/`：只读基准（权重 + 产物 + 报告 + 哈希 + 替换规则；**v1.0 / v1.1 / v1.1.1 / v1.2 都在，禁止原地覆盖**）；`out/eval/*/`：各门评测集与 `report.{md,json}`。
 - `out/listen/`、`out/voice_screen*/`：试听包与音色选型证据。
+- **发布**：`release/` 是 HuggingFace 发布源（model card / example / self-check / samples.json）；
+  `python scripts/build_hf_release.py` 在 `out/hf_release/` 组装出自检通过的发布目录（含 SHA256SUMS）。
 ## 怎么跑一次
 
 ```bash
@@ -61,7 +63,9 @@ wav, words = tts.with_timestamps("hello there", voice="en")            # 词级�
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（硬约束/环境/脚本/坑/纪律/最近 3 段状态） | 每次动手前 |
 | [DEPLOY.md](DEPLOY.md) | **部署与运行**：交付哪几个文件、依赖版本、十行最小示例、接口表、**内存为什么是 567 MB 而不是 8.46 MB**（实测分解）、七类常见错误、自检四连、契约与限制 | 拿到模型要接进自己程序时 |
 | [CHANGELOG.md](CHANGELOG.md) | **按版本**发生了什么（`0.0.1 → 0.1.0 → 0.2.0 → 0.3.0 → 0.4.0 → 1.0.0 → 1.1.0 → 1.1.1 → 1.2.0`，只追加） | 接手 / 复盘 |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查） | 加文件 / 提交前 |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查）+ 发布构建命令 | 加文件 / 提交前 |
+| [release/README.md](release/README.md) | **HuggingFace 模型卡**（英文主 + 中文摘要）：用法/接口/评测表/占用/限制/许可/引用 | 对外发布 / 第一次拿到模型 |
+| [reference/research/hf-release-readiness.md](reference/research/hf-release-readiness.md) | **发布就绪度审计**：模型/证据/打包/合规逐维评分 + P0/P1/P2 工作项与验收判据 | 发布前 / 排期 |
 | [reference/exp-report/index.html](reference/exp-report/index.html) | **实验汇报单页（读者视角重写版）**（11 章 · 13 主线图 · 5 张 Plotter 单线插画）：按**读者的问题顺序**讲这条蒸馏线——它是什么 → 为什么这么小 → 怎么变成声音 → 怎么学会 → 怎么知道学会了 → 变好了吗 → 试过但没成的路 → 交付了什么 → 接下来做什么；零外链离线可读，正文不用行话（`tools/lint_prose.py` 强制），数据层 `assets/data.js` 每条带落盘出处 | 想给别人讲清楚这个项目时看它 |
 | [reference/research/README.md](reference/research/README.md) | **证据索引**：每个数字的出处与复现命令 | 质疑某结论时 |
 | [reference/paradee_zh_en_feasibility_v2.md](reference/paradee_zh_en_feasibility_v2.md) | 为什么这么做（方案主文档，细节都在这里） | 设计 / 遇阻 |
