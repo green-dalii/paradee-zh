@@ -734,7 +734,7 @@ v1.1   PS: ㄋㄧ2ㄏㄠ3, ㄐ阴1ㄊ言1ㄊ言1ㄑㄧ4/ㄗㄣ3ㄇㄜ5阳4?
 ```
 
 也就是说：**连纯中文推理都起不来**，因为 `kokoro` 包把 `misaki[en]` 声明为硬依赖（`Requires-Dist: misaki[en]>=0.9.4`）。若做纯中文 distillation 且想摆脱 espeak，可绕开 `KPipeline`，直接用 `misaki.zh.ZHG2P(version='1.1')` + 自己的 vocab 查表（`misaki.zh` 只依赖 pypinyin/jieba/cn2an）。
-- 另一个坑：`misaki.en` 首次运行若缺 `en_core_web_sm`，会用 `spacy.cli.download()` **自动 pip 安装**；本机在 `CONDA_PREFIX` 存在时它把包装进了 miniconda3 而不是 venv（`Using Python 3.12.1 environment at: /Users/greener/miniconda3`）。建议预先显式安装到 venv：
+- 另一个坑：`misaki.en` 首次运行若缺 `en_core_web_sm`，会用 `spacy.cli.download()` **自动 pip 安装**；本机在 `CONDA_PREFIX` 存在时它把包装进了 miniconda3 而不是 venv（`Using Python 3.12.1 environment at: ~/miniconda3`）。建议预先显式安装到 venv：
 
 ```bash
 uv pip install --python .venvs/g2p/bin/python \
@@ -829,7 +829,7 @@ KPipeline('z') 传 300 汉字 → 单 chunk（阈值 400 字符）→ ps_len=510
 ## 11. 复现命令
 
 ```bash
-cd /Users/greener/project/paradee-zh
+cd <repo-root>
 uv venv .venvs/g2p --python 3.12
 uv pip install --python .venvs/g2p/bin/python kokoro soundfile "misaki[zh,en]" espeakng-loader
 # 需要英文 G2P（en_callable / lang_code='a'）时额外装 spacy 模型：

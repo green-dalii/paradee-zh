@@ -607,6 +607,6 @@ VDecoder(v2)   3.65M     bs16 seg64 fwd+bwd 222 ms/step
 | v1.3 发布权重 | `hf/paradee13/{text_side.pt,decoder.pt,config.json}` |
 | 两份教师 config | `hf/koko10_config.json`、`hf/koko11zh_config.json` |
 | 审计报告 | `reference/research/{repo-audit,kokoro-zh,unsloth,data-eval}.md` |
-| 论文（已转 MD） | `reference/Paradee- Distilling Kokoro-82M into an 8M-Parameter Single-Voice Text-to-Speech Model.pdf.md` |
+| 论文 | <https://github.com/sahilmahendrakar/paradee>（PDF/转写副本因版权不入库，见 `.tmp/archive/upstream-paper/`） |
 | 旧方案（已被本文取代） | `reference/paradee_zh_en_distillation_plan.md` |
 | 实测脚本 | `.tmp/bench/` |

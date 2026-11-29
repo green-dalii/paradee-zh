@@ -69,7 +69,7 @@ C −0.16 pp（2/35/3，\|Δ\| p90 2.1 pp）。→ T1 信号是自身噪声的�
 ## 复现
 
 ```bash
-cd /Users/greener/project/paradee-zh && export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 && PY=vendor/paradee/training/.venv/bin/python
+cd <repo-root> && export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=2 && PY=vendor/paradee/training/.venv/bin/python
 $PY scripts/g2p_reading.py --selftest        # 文本层契约（秒级）
 $PY .tmp/bench/reading_ab.py                 # 全量 120+40+40，≈7.5 min
 $PY .tmp/bench/reading_ab.py --n 2 --n-t2 40 --n-ctl 2 --scan-max 20 --montage 2 \

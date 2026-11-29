@@ -85,7 +85,7 @@ reference/pipeline-deck/
 
 ### `tools/build_figures.py` → F1 森林图 + F6 全局平移图
 ```bash
-cd /Users/greener/project/paradee-zh          # 仓库根
+cd <repo-root>          # 仓库根
 python3 reference/pipeline-deck/tools/build_figures.py
 ```
 - **F1**：读上面那 6 类判决 JSON（现含 `V7B_VERDICT.json` = 第八臂「边界层」、`V3B1_VERDICT.json` = 第九臂「D」），现算点/CI/颜色，生成 **一个** inline SVG + **图下的「读数摘要」段落**，

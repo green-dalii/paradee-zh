@@ -216,7 +216,7 @@ brew install whisper-cpp        # 实测 brew 有 whisper.cpp 1.9.5 bottled
 import mlx_whisper
 r = mlx_whisper.transcribe(
     "clip16k.wav",
-    path_or_hf_repo="/Users/greener/models/whisper-large-v3-mlx",  # 本地目录或 HF id
+    path_or_hf_repo="~/models/whisper-large-v3-mlx",  # 本地目录或 HF id
     language="en",            # 中文用 "zh"；**直接作为 kwarg 传**（其余 kwargs 会进 DecodingOptions）
     verbose=None,
 )

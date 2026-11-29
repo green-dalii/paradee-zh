@@ -239,7 +239,7 @@ ASR 常能听出意图字；而部署侧 64% 是**音节错**（见 [polyphone-a
 ## 9. 复现
 
 ```bash
-cd /Users/greener/project/paradee-zh
+cd <repo-root>
 export HF_HUB_OFFLINE=1
 
 # 帧率/形状常数（§2）：从真实语料分片的一条样本反推三档分辨率

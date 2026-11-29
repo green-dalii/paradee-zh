@@ -1,6 +1,6 @@
 # Paradee 训练管线代码级审计（repo audit）
 
-审计对象：`git clone --depth 1 https://github.com/sahilmahendrakar/paradee` → `/Users/greener/project/paradee-zh/vendor/paradee`
+审计对象：`git clone --depth 1 https://github.com/sahilmahendrakar/paradee` → `<repo-root>/vendor/paradee`
 克隆时间 2026-11-13，HEAD = `af5ca1a`（tag `v1.3`，2026-11-06）。
 所有行号均指该 checkout（脚本文件未被改动；`git status` 仅显示 `M training/uv.lock`，是并发执行 `uv sync` 造成的 lock 重写）。
 
@@ -42,7 +42,7 @@ training/scripts/*.py              17 个脚本，共 2,011 行（wc -l）
 
 ### 2.0 环境
 ```bash
-cd /Users/greener/project/paradee-zh/vendor/paradee/training
+cd vendor/paradee/training
 uv sync                       # training/README.md:10-11；锁 torch 2.14.0 / torchaudio 2.11.0
 # 若要和已发布 1.2 ONNX 字节级一致（README:111-115）：
 uv pip install torch==2.14.1 && # 之后所有 uv run 加 --no-sync

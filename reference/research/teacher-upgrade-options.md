@@ -299,7 +299,7 @@ Qwen3-TTS 是 **AR 语言模型 + 12 Hz 离散语音 token**。它没有逐帧 F
 ### 7.2 新增文件与复现命令
 
 ```bash
-cd /Users/greener/project/paradee-zh && export HF_HUB_OFFLINE=1
+cd <repo-root> && export HF_HUB_OFFLINE=1
 
 # 本次交叉 ASR 探针（§3.1）——只读，不改任何交付物
 python3 .tmp/bench/crossasr/build_manifest.py

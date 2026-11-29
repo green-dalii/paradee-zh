@@ -208,7 +208,7 @@
 ## 10. 复核命令
 
 ```bash
-cd /Users/greener/project/paradee-zh
+cd <repo-root>
 python3 reference/pipeline-deck/tools/build_data.py      # runs=20 points=1718
 python3 reference/pipeline-deck/tools/build_figures.py   # 9 臂 / 18 行 + F6
 ls -la reference/pipeline-deck/assets/{data.js,fig_forest.svg,fig_shift.svg}

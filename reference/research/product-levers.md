@@ -317,7 +317,7 @@ ONNX=${ONNX:-models/paradee_zh_en/paradee_int8.onnx}      # ← 这是 v1.0
 ## 12. 复现
 
 ```bash
-cd /Users/greener/project/paradee-zh
+cd <repo-root>
 export HF_HUB_OFFLINE=1
 PY=vendor/paradee/training/.venv/bin/python
 $PY .tmp/bench/lever2/product_probe.py    # 冷启动/单句/确定性/语速/时间戳/长句/29 条前端电池

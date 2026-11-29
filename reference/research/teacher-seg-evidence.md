@@ -149,7 +149,7 @@ $PY scripts/g2p_patch.py --selftest           # 契约（现在 15 个固定 cas
 ## 复现
 
 ```bash
-cd /Users/greener/project/paradee-zh
+cd <repo-root>
 export HF_HUB_OFFLINE=1
 PY=vendor/paradee/training/.venv/bin/python
 $PY .tmp/bench/seg_probe.py --n 2000 --audit      # CPU 55 s，打印汇总表

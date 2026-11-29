@@ -391,4 +391,4 @@ MPS 上要预留的现实预期：
 19. PyTorch MPS backend（fallback 环境变量）— https://pytorch.org/docs/stable/notes/mps.html
 20. ONNX Runtime quantization（weight-only int8 / per-channel）— https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html
 21. 本项目内部文档：`reference/paradee_zh_en_distillation_plan.md`（§4 训练硬件 M4 Pro+MPS、§6 语料、§7 两半解耦、§9 ONNX/int8、§11 避坑）— 同目录
-22. 本项目内部文档：`reference/Paradee- Distilling Kokoro-82M into an 8M-Parameter Single-Voice Text-to-Speech Model.pdf.md`
+22. 上游论文原始 PDF 及其转写 MD 已按发布合规移出仓库（`.tmp/archive/upstream-paper/`，不入库）；在线阅读：<https://github.com/sahilmahendrakar/paradee>

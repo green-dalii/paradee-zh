@@ -149,7 +149,7 @@ kokoro 0.9.4
 **复现命令**：
 
 ```bash
-cd /Users/greener/project/paradee-zh
+cd <repo-root>
 export HF_HUB_OFFLINE=1
 PY=vendor/paradee/training/.venv/bin/python
 $PY .tmp/bench/upstream_zh_kpipeline_probe.py

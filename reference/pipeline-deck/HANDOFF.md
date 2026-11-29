@@ -260,7 +260,7 @@ reference.html     OK    OK    4         4       0
 ## 5. 自检方法（本轮全绿；下一轮照跑）
 
 ```bash
-cd /Users/greener/project/paradee-zh
+cd <repo-root>
 python3 .tmp/bench/deck/linkcheck.py          # → "8 pages, 0 bad links"（exit 0）
 python3 .tmp/bench/deck/check_sidebar.py      # → "8 pages, 45 h2 collectable (min per page = 3), 0 bad"（exit 0）
 cd reference/pipeline-deck
@@ -281,7 +281,7 @@ EOF
 **几何复算（活 1 的坐标不是手估的，这是复现脚本）**：
 
 ```bash
-cd /Users/greener/project/paradee-zh
+cd <repo-root>
 python3 - <<'EOF'
 # 反解 x = a + b*rate：x1 = 「+1 帧」读数（率小、靠左）、x2 = 「−1 帧」读数（率大、靠右）
 p1=(5.39,279.7); p2=(34.83,824.4)                      # v1.1·zh 的两端点
