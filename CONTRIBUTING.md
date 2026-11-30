@@ -12,6 +12,7 @@ paradee-zh/
 ├── pyproject.toml                 ✅ 可安装运行时包（`pip install -e .`）
 ├── .github/workflows/ci.yml       ✅ 契约测试 + 前端自检 + 文档链接 + 发布卫生
 ├── release/                       ✅ HuggingFace 发布源（model card / example / self_check / samples.json）
+├── demo/                          ✅ 浏览器演示（ORT Web wasm，预音素化；构建产物在 out/demo/）
 ├── tests/                         ✅ 契约、运行时、G2P 金标三层测试（缺产物时显式 skip）
 ├── reference/                     ✅ 方案与证据
 │   ├── paradee_zh_en_feasibility_v2.md    # 方案主文档（"为什么 + 细节"唯一来源）

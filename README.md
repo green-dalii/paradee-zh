@@ -61,6 +61,7 @@ wav, words = tts.with_timestamps("hello there", voice="en")            # 词级�
 |---|---|---|
 | [ROADMAP.md](ROADMAP.md) | 目标/阶段/**验收门**/当前进度/待决策/下一步 | 每次开工 |
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（硬约束/环境/脚本/坑/纪律/最近 3 段状态） | 每次动手前 |
+| [demo/README.md](demo/README.md) | **浏览器演示**：8.46 MB 模型在访客浏览器里跑（ORT Web / wasm，预音素化句子，`--verify` 逐块断言 `durations` 与 Python 逐元素相同） | 想不装环境就听一段时 |
 | [DEPLOY.md](DEPLOY.md) | **部署与运行**：交付哪几个文件、依赖版本、十行最小示例、接口表、**内存为什么是 567 MB 而不是 8.46 MB**（实测分解）、七类常见错误、自检四连、契约与限制 | 拿到模型要接进自己程序时 |
 | [CHANGELOG.md](CHANGELOG.md) | **按版本**发生了什么（`0.0.1 → 0.1.0 → 0.2.0 → 0.3.0 → 0.4.0 → 1.0.0 → 1.1.0 → 1.1.1 → 1.2.0`，只追加） | 接手 / 复盘 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查）+ 发布构建命令 | 加文件 / 提交前 |

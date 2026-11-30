@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paradee-zh 浏览器演示 · 8.46 MB 中英双语 TTS</title>
+<style>
+  :root { --ink:#1b2430; --sub:#5b6b7c; --line:#dfe5ec; --bg:#fbfcfd; --accent:#2f6f8f; --ok:#2f7d4f; --warn:#8a5a12; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 20px 60px; background:var(--bg); color:var(--ink);
+         font:15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif; }
+  main { max-width:860px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 6px; letter-spacing:.01em; }
+  .lead { color:var(--sub); margin:0 0 22px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:0 0 14px; }
+  .note { border-left:3px solid var(--warn); background:#fdf9f2; }
+  .note h2 { color:var(--warn); }
+  h2 { font-size:14px; margin:0 0 8px; letter-spacing:.02em; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; }
+  button { font:inherit; padding:8px 13px; border:1px solid var(--line); background:#fff; border-radius:8px;
+           cursor:pointer; color:var(--ink); text-align:left; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button:disabled { opacity:.5; cursor:progress; }
+  button .tag { display:block; font-size:11px; color:var(--sub); margin-top:2px; }
+  #status { font-size:13px; color:var(--sub); min-height:20px; }
+  #status.ok { color:var(--ok); } #status.err { color:#a33; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td { border-bottom:1px solid var(--line); padding:5px 8px; }
+  td:first-child { color:var(--sub); width:38%; }
+  code { background:#f1f4f8; padding:1px 5px; border-radius:4px; font-size:12px; }
+  label.sw { display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--sub); }
+  #wave { width:100%; height:70px; display:block; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  footer { color:var(--sub); font-size:12px; margin-top:22px; }
+</style>
+
+<main>
+  <h1>Paradee-zh · 8.46 MB 中英双语 TTS</h1>
+  <p class="lead">模型在你的浏览器里跑（ONNX Runtime Web / WebAssembly）。没有服务器、没有 API、没有上传。
+     点一句话听合成结果；页面会显示它在你这台机器上用了多少毫秒。</p>
+
+  <div class="card note">
+    <h2>这个演示故意只做了一半</h2>
+    <p>真实部署的「文字 → 音素」这一步需要中文读音词典（多音字短语表 411,957 条，约 217 MB）和一个分词器，
+       浏览器里没有。所以这里的每句话都<b>预先算好了音素</b>，页面只负责「音素 → 波形」。
+       要输入任意文字，请用 Python 运行时（<code>scripts/paradee_zh.py</code>）。</p>
+  </div>
+
+  <div class="card">
+    <h2>挑一句话</h2>
+    <div class="row" id="list"></div>
+  </div>
+
+  <div class="card">
+    <h2>结果</h2>
+    <div id="status">正在加载模型（8.46 MB）…</div>
+    <table id="stats" hidden>
+      <tr><td>输入 token 数（含首尾 pad）</td><td id="s-tok">–</td></tr>
+      <tr><td>合成耗时</td><td id="s-ms">–</td></tr>
+      <tr><td>音频时长</td><td id="s-dur">–</td></tr>
+      <tr><td>实时率（音频 / 耗时）</td><td id="s-rtf">–</td></tr>
+      <tr><td>切块数（>1 才有接缝）</td><td id="s-chunks">–</td></tr>
+    </table>
+    <p><canvas id="wave" width="1600" height="140"></canvas></p>
+    <label class="sw"><input type="checkbox" id="nojoin"> 关掉接缝处理（听 v1.2 的原始拼接）</label>
+  </div>
+
+  <footer>
+    模型：<span id="ver">–</span> · 采样率 24 kHz · int8 权重 8,462,409 B · 许可证与限制见仓库
+    <code>release/README.md</code> 与 <code>DEPLOY.md</code>。
+    同一句话重复播放<b>逐字节相同</b>（激励噪声由固定 seed 生成）。
+  </footer>
+</main>
+
+<script src="./ort/ort.wasm.min.js"></script>
+<script type="module" src="./app.js"></script>

@@ -1,0 +1,173 @@
+// Pure helpers shared by the browser demo and the Node verifier.
+// NO DOM, NO ort import here — so `node --input-type=module` can import it.
+//
+// Everything below mirrors scripts/paradee_zh.py. Python is the source of truth; this file exists
+// because the browser cannot run the Mandarin front end (17 MB of pypinyin/jieba tables), so the demo
+// ships PRE-PHONEMISED sentences and only re-implements the graph-facing part.
+
+export const SAMPLE_RATE = 24000;
+export const FRAME_HOP = 600;          // samples per duration frame (2 * vhead.FHOP)
+export const MAX_PHONEMES = 510;       // scripts/paradee_zh.py MAX_PHONEMES
+export const NOISE_SEED = 20261115;    // PARADEE_ZH_NOISE_SEED default
+export const NOISE_FRAMES_PER_TOKEN = 4.0;
+export const NOISE_MIN_FRAMES = 32;
+// join (v1.2.1): same constants as the Python runtime
+export const EDGE_HEAD_KEEP_MS = 50;
+export const EDGE_TAIL_KEEP_MS = 120;
+export const PAUSE_SEAM_MS = 0;
+export const PAUSE_SENTENCE_MS = 120;
+export const SILENCE_DB = -40.0;
+export const SILENCE_FRAME = 240;      // 10 ms at 24 kHz
+export const FADE_MS = 5;
+
+// ---------------------------------------------------------------- tokenisation
+export function idsFromPhonemes(ps, vocab) {
+  const bad = [...new Set([...ps].filter((c) => !(c in vocab)))];
+  if (bad.length) throw new Error(`phonemes ${bad.join('')} are not in the vocabulary`);
+  return [0, ...[...ps].map((c) => vocab[c]), 0];
+}
+
+// ---------------------------------------------------------------- excitation
+// Deterministic per (phonemes, voiceRow, speed): same request -> same audio, like the Python side.
+// The STREAM differs from numpy's PCG64 (so the waveform is not byte-identical to Python), but the
+// distribution is the one the model was trained with (iid standard normal).
+function crc32(str) {
+  let c, crc = 0xffffffff;
+  for (let i = 0; i < str.length; i++) {
+    c = (crc ^ str.charCodeAt(i)) & 0xff;
+    for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
+    crc = (crc >>> 8) ^ c;
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function excitationNoise(phonemes, voiceRow, speed, nTokens, seed = NOISE_SEED) {
+  const frames =
+    Math.ceil((NOISE_FRAMES_PER_TOKEN * Math.max(nTokens, 1)) / Math.max(speed, 0.25)) + NOISE_MIN_FRAMES;
+  const n = frames * FRAME_HOP;
+  const mix = (crc32(phonemes) ^ (seed >>> 0) ^ (voiceRow * 2654435761) ^ Math.round(speed * 1000)) >>> 0;
+  const rnd = mulberry32(mix);
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i += 2) {                 // Box-Muller, two at a time
+    const u1 = Math.max(rnd(), 1e-12), u2 = rnd();
+    const r = Math.sqrt(-2 * Math.log(u1));
+    const th = 2 * Math.PI * u2;
+    out[i] = r * Math.cos(th);
+    if (i + 1 < n) out[i + 1] = r * Math.sin(th);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- chunking
+// Same rule as ParadeeZhEn._split: cut at a space, else at a Mandarin "/", else hard cut.
+export function splitPhonemes(ps, max = MAX_PHONEMES) {
+  const out = [];
+  let s = ps;
+  while (s.length > max) {
+    let cut = s.lastIndexOf(' ', max - 1);
+    if (cut < Math.floor(max / 3)) cut = s.lastIndexOf('/', max - 1);
+    if (cut < Math.floor(max / 3)) cut = max;
+    out.push(s.slice(0, cut));
+    s = s.slice(cut).replace(/^[ /]+/, '');
+  }
+  if (s) out.push(s);
+  return out;
+}
+
+// ---------------------------------------------------------------- join (v1.2.1)
+function frameRms(x, from, to) {                   // x[from:to], 10 ms frames
+  const frame = SILENCE_FRAME;
+  const n = Math.floor((to - from) / frame);
+  const e = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let acc = 0;
+    const base = from + i * frame;
+    for (let k = 0; k < frame; k++) { const v = x[base + k]; acc += v * v; }
+    e[i] = Math.sqrt(acc / frame);
+  }
+  return e;
+}
+
+function audibleBounds(x, refPeak) {
+  const e = frameRms(x, 0, x.length);
+  if (!e.length) return [0, x.length, 0];
+  let peak = 0;
+  for (let i = 0; i < e.length; i++) if (e[i] > peak) peak = e[i];
+  const ref = Math.max(peak, refPeak || 0);
+  if (ref <= 0) return [0, 0, peak];
+  const thr = ref * Math.pow(10, SILENCE_DB / 20);
+  let first = -1, last = -1;
+  for (let i = 0; i < e.length; i++) {
+    if (e[i] > thr) { if (first < 0) first = i; last = i; }
+  }
+  if (first < 0) return [0, 0, peak];
+  return [first * SILENCE_FRAME, (last + 1) * SILENCE_FRAME, peak];
+}
+
+// Trim one piece's inner edges. keepHead/keepTail = samples to keep beyond the last audible frame,
+// or null to leave that side untouched (first / last piece of a request).
+export function trimPiece(x, keepHead, keepTail, refPeak) {
+  const [a, b, peak] = audibleBounds(x, refPeak);
+  if (b <= a) return [new Float32Array(0), x.length, peak];
+  const n = x.length;
+  let headCut = keepHead == null ? 0 : Math.max(0, a - Math.round(keepHead));
+  let tailCut = keepTail == null ? 0 : Math.max(0, n - b - Math.round(keepTail));
+  const kept = x.slice(headCut, tailCut ? n - tailCut : n);
+  const fade = Math.max(1, Math.round((FADE_MS * SAMPLE_RATE) / 1000));
+  if (headCut && kept.length > fade)
+    for (let i = 0; i < fade; i++) kept[i] *= i / (fade - 1);
+  if (tailCut && kept.length > fade)
+    for (let i = 0; i < fade; i++) kept[kept.length - fade + i] *= 1 - i / (fade - 1);
+  return [kept, headCut, peak];
+}
+
+// Collect pieces into one buffer, applying the same junction policy as ParadeeZhEn._join_piece.
+// `pieces` = array of Float32Array; `lastOfSentence` = bool per piece (true when the piece ends a sentence).
+export function joinPieces(pieces, lastOfSentence, enabled = true) {
+  if (!enabled) {
+    const total = pieces.reduce((s, p) => s + p.length, 0);
+    const out = new Float32Array(total);
+    let o = 0;
+    for (const p of pieces) { out.set(p, o); o += p.length; }
+    return out;
+  }
+  const chunks = [];
+  let peakSeen = 0;
+  for (let i = 0; i < pieces.length; i++) {
+    const isFirst = i === 0, isLast = i === pieces.length - 1;
+    let piece = pieces[i];
+    if (isFirst && isLast) { chunks.push(piece); continue; }
+    const keepHead = isFirst ? null : (EDGE_HEAD_KEEP_MS * SAMPLE_RATE) / 1000;
+    const keepTail = isLast ? null : (EDGE_TAIL_KEEP_MS * SAMPLE_RATE) / 1000;
+    const [kept, , peak] = trimPiece(piece, keepHead, keepTail, peakSeen);
+    peakSeen = Math.max(peakSeen, peak);
+    if (isLast) { chunks.push(kept); continue; }
+    const ms = lastOfSentence[i] ? PAUSE_SENTENCE_MS : PAUSE_SEAM_MS;
+    const pad = Math.round((ms * SAMPLE_RATE) / 1000);
+    const withPad = new Float32Array(kept.length + pad);
+    withPad.set(kept, 0);
+    chunks.push(withPad);
+  }
+  const total = chunks.reduce((s, p) => s + p.length, 0);
+  const out = new Float32Array(total);
+  let o = 0;
+  for (const p of chunks) { out.set(p, o); o += p.length; }
+  return out;
+}
+
+// ---------------------------------------------------------------- misc
+export function synthTimeMs(t0, t1) { return t1 - t0; }
+
+export function rtf(audioSamples, ms) {
+  const audioS = audioSamples / SAMPLE_RATE;
+  return audioS / (ms / 1000);
+}
