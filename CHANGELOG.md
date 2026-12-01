@@ -23,6 +23,18 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **浏览器演示支持「任意中文输入」（2026-12-01 晚，决策 #22，用户拍板）** —— `scripts/browser_g2p/g2p.mjs` 接进 `demo/`：预置句与任意文字**共用同一个合成函数**，JS G2P 与 6.43 MB gzip 词典**懒加载**（首屏 `/g2p/` 请求 0，首屏 gzip 只 +3.7 KB）。
+  · **英文段明确拒绝**：`g2p.mjs` 把拉丁段替换成 `<EN:…>` 桩，页面检测到桩就显示「浏览器端暂不支持英文段，请用 Python 运行时」并**不合成**——不允许静默乱读。
+  · **实测**（Chrome/Tabbit，1 wasm 线程）：词典首载 **4.4 s**（HTTP 缓存 1.1–1.6 s）、G2P **p50 ≈1 ms**、任意文字合成 **367–387 ms**（预热）、JS 堆词典后 154 MB；首屏模型加载 588–812 ms（接入前 852 ms）。
+  · **`build_web_demo.py --verify` 5 项 PASS**：p1 7/7 预置句逐字符（5/5 纯中文与真实 `sentences.json` 全等）、p2 英文/空/超长拒绝、p3 固定用例（`12,500`+`2026-08-14`）与 Python 全等、p4 体积 == `sizes.total_shipped_full`（**0 B 偏差**，只有一套短语表）、p5 既有 9 条 chunk 断言不回归。
+  · **改动了 `g2p.mjs` 的加载器**（唯一超出"只加导出"的地方）：原文件顶层 `import "node:fs"` 使浏览器根本无法 import；现在 Node 内建模块在 `typeof process` 守卫下动态 import，浏览器走 `createG2PBrowser()`。算法函数零改动，`check_parity.py` 仍 **198/198 PASS**。
+
+- **横向表第 2 轮 + 体积四列（P1-3 续，2026-12-01 晚）** —— 用户三点质疑全部成立后重做：① 新增 **MeloTTS-Chinese + MeloTTS-English-v3**（51.85 M / MIT / 44.1 kHz）与 **PrimeTTS v2.1**（37.9 M / Apache-2.0 / 16 kHz / 中英混读 + 实体规范化）；② Kokoro 行标签改为 `v1.1-zh (zf_023) + v1.0 (af_heart)`（旧标签会被读成纯 v1.0，而 v1.0 不会中文）；③ Piper 参数量 **15.65 M**（旧表把 63 MB 字节数当成了参数量）；④ 只支持英文的系统按用户要求**一律不进表**（phonon-31m 等）。
+  · **体积改四列**（参数 / 权重 / 运行时 / 安装），`scripts/bench_size.py` 统一测量、`sizes.json` 可复测（`--check` 漂移即失败）：我们 **权重 8.1 MiB、运行时 138.5 MiB、安装 908 MiB**；安装不是最小（Piper 268.9），其中 **566 MiB 是 `misaki[en]` 拉进来的 torch**，中文路径不 import ⇒ README/模型卡改成"权重 8.46 MB / 安装 908 MB"两个口径。
+  · **结果**：zh CER 1.36 / 2.34 / 10.35 / 6.24 / 8.88 %（ours/Kokoro/Piper/MeloTTS/PrimeTTS）；en WER 0.16 / **0.08** / 0.23 / 0.85 / 3.81 %；cs CER **3.70** / 4.40 / n-a / 13.05 / 10.73 %、英文词召回 **0.877** / 0.864 / n-a / 0.633 / 0.724；RTF 47.0× / 8.5× / 39.0× / 5.3× / 17.2×。
+  · **核心文本仍不如教师**（1.58 vs 1.13 %），但比同量级选手好 2.4–4.8 倍（MeloTTS 3.86 %、PrimeTTS 7.65 %）；聚合第一仍来自运行时规范化（数字/容错类 0.59 % vs 6.6–17.0 %）。
+  · **预注册**：[public-benchmark-candidates](reference/research/public-benchmark-candidates.md)（跑数前落盘，含两处适配器偏差与中止规则）；结果 §8 → [public-benchmark](reference/research/public-benchmark.md)。阶段 B（ZONOS3-Mini + Qwen3-TTS）未开跑。
+
 - **基线记录修正（2026-12-01）** —— `baseline/v1.2.1_manifest.json` 里 `scripts/paradee_zh.py` 的哈希是 v1.2.1 冻结时的旧值；发布后 `2551361`（HF 发布包）给该文件加了 `__version__` 与 `_selftest()`（**纯新增**，不碰合成路径），于是 `freeze_baseline --verify v1.2.1` 一直 FAIL。已按"只改记录、不动产物"重钉该文件的 sha256/字节数并写入 manifest 的 `corrections`；**权重与 config 的哈希一个没动**，`--verify v1.2` 仍 PASS。
 
 - **浏览器端中文 G2P：实测逐字符 100 %（2026-12-01，决策 #21）** —— 把 `normalize_text → cn2an → jieba.posseg → tone_sandhi → pypinyin → 儿化 → ZH_MAP` **逐行照抄成纯 JS**（无 npm、无网络），在 **16,589 句上句子级 exact match 100.00 %**（zh 12,000 + cs 4,000 + 金句 26 + 电池 31 + 语料外 532）；另用**公开评测集 198 句**（在移植之后撰写、从未参与调参）独立复核 **198/198**，风险上界 Clopper-Pearson 95 % **0.0187 %**。

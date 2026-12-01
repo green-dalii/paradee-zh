@@ -91,7 +91,7 @@ teacher, never seen in training. Same instrument on both arms.
 | UTMOS22 zh ↑ | 3.57 | 3.95 |
 | Speaker similarity vs teacher (CAM++) ↑ | 0.9445 | — |
 
-**A horizontal table on a fixed public set** — this model vs Kokoro-82M vs Piper, same machine,
+**A horizontal table on a fixed public set** — this model vs Kokoro (v1.1-zh + v1.0), Piper, MeloTTS and PrimeTTS v2.1, same machine,
 same sentences, same instruments — is in [release/benchmarks](release/benchmarks/README.md).
 That table is the honest answer to "why not use one of them", and it also lists what it does
 not measure.

@@ -126,7 +126,7 @@ This release does **not** report a listening-panel score, and none should be inf
 - We chose to declare the gap instead of manufacturing a number. A listener study is tracked as
   P1-6 in `reference/research/hf-release-readiness.md`.
 
-**A horizontal table now exists**: this model vs Kokoro-82M vs Piper, on a fixed public 400-sentence
+**A horizontal table now exists**: this model vs Kokoro (v1.1-zh + v1.0), Piper, MeloTTS and PrimeTTS v2.1, on a fixed public 400-sentence
 set, same machine and same instruments. Both the sentence list and the rendered table ship with
 this model: [`benchmarks/README.md`](benchmarks/README.md). It also states what it does not measure.
 
@@ -134,7 +134,7 @@ this model: [`benchmarks/README.md`](benchmarks/README.md). It also states what 
 
 | Item | Value |
 |---|---|
-| Model file | 8.46 MB (fp32 reference: 34.78 MB) |
+| Model file | 8.46 MB weights (fp32 reference: 34.78 MB). **Runtime** (weights + G2P data + ONNX Runtime) is 138.5 MiB; a fresh `.[zh,en]` **install** is 908 MiB, 566 MiB of which is torch pulled in by the English front end. Quote the column you mean. |
 | Peak RSS, Mandarin-only | **567 MB** (dictionary-dominated; the graph itself is ~59 MB) |
 | First audio (cold process) | ~2.4 s |
 | Real-time factor | 35.3× on 1 CPU thread (M1 Pro, onnxruntime 1.30.0) |
