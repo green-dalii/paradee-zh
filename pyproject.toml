@@ -20,8 +20,14 @@ dependencies = ["numpy>=2.0", "onnxruntime==1.30.0"]
 [project.optional-dependencies]
 # Text front end (Mandarin + in-sentence English). Without it the package still works
 # with `synth_phonemes()`; see release/README.md "Footprint and dependencies".
-zh = ["misaki==0.9.4", "pypinyin==0.55.0", "jieba==0.42.1"]
-en = ["spacy==3.8.16", "espeakng-loader==0.2.4"]
+#
+# `misaki`'s Mandarin and English dependencies live in ITS extras: misaki/zh.py imports
+# `cn2an` and misaki/zh_frontend.py imports `pypinyin_dict` at module level, and
+# misaki/en.py imports `num2words`. Installing bare `misaki` therefore passes
+# `import paradee_zh` (the front end is lazy) and then fails on the first synthesis --
+# measured 2026-12-01. Hence `misaki[zh]` / `misaki[en]`, not `misaki`.
+zh = ["misaki[zh]==0.9.4", "pypinyin==0.55.0", "jieba==0.42.1"]
+en = ["misaki[en]==0.9.4", "spacy==3.8.16", "espeakng-loader==0.2.4"]
 dev = ["pytest>=8"]
 
 [project.urls]

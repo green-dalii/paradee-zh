@@ -7,7 +7,11 @@ on:
 
 jobs:
   contract:
-    name: contract + front-end self-test (py${{ matrix.python }})
+    # No text front end here on purpose: this job proves the graph/runtime contract works with
+    # `onnxruntime + numpy` alone. The tests that need misaki/cn2an SKIP here and are hard-failed
+    # by the `frontend` job below (PARADEE_ZH_REQUIRE_FRONTEND=1), so "skipped" is never mistaken
+    # for "green".
+    name: contract (no front end, py${{ matrix.python }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -18,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - name: Install (runtime deps only; the text front end is optional)
+      - name: Install (runtime deps only)
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
@@ -30,3 +34,35 @@ jobs:
         run: python scripts/check_doc_links.py
       - name: Release hygiene
         run: python scripts/check_release_hygiene.py
+
+  frontend:
+    # The other half of the contract: with the real front end installed, the G2P/golden/benchmark
+    # tests must RUN, not skip. `PARADEE_ZH_REQUIRE_FRONTEND=1` turns every importorskip into a
+    # failure, which is the point (see AGENTS.md "silent pass" discipline).
+    name: front end (zh+en, py3.12)
+    runs-on: ubuntu-latest
+    env:
+      PARADEE_ZH_REQUIRE_FRONTEND: "1"
+      HF_HUB_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (with text front end)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[zh,en,dev]"
+          python -m spacy download en_core_web_sm
+      - name: The front end really is usable (install smoke, not just import)
+        run: |
+          python - <<'PY'
+          import paradee_zh
+          tts = paradee_zh.ParadeeZhEn.phonemize_only("data/config_zh.json")
+          zh, _ = tts.phonemize("今天天气很好。", "zh")
+          en, _ = tts.phonemize("hello there", "af_heart")
+          assert zh and en, (zh, en)
+          print("zh", zh[:40]); print("en", en[:40])
+          PY
+      - name: Tests that need the front end (must not skip)
+        run: python -m pytest -q -rs

@@ -73,18 +73,36 @@ def main():
     print(f"ok  load: voices={tts.voices} sample_rate={tts.sample_rate} "
           f"version={__import__('paradee_zh').__version__}")
 
+    # The pip extras install spaCy itself but NOT its English model, and misaki tries to fetch
+    # that model at first use (`spacy.cli.download`) -- which in a pip-less venv (uv, conda, a
+    # locked-down runner) dies with an unrelated "no virtual environment" message from uv.
+    # Check it up front and say what to install, instead of letting the downloader speak.
+    en_hint = ("python -m spacy download en_core_web_sm   "
+               "(or pip install https://github.com/explosion/spacy-models/releases/download/"
+               "en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl)")
+    try:
+        import spacy.util
+        have_en_model = bool(spacy.util.is_package("en_core_web_sm"))
+    except Exception:                                   # noqa: BLE001
+        have_en_model = False
+    if not have_en_model:
+        print("SKIP en/mixed: the spaCy English model is not installed. Install it with:")
+        print("      " + en_hint)
+        print("    (Mandarin still works; a SKIP is not a PASS.)")
+
     cases = [
         ("zh", "今天天气很好，我们一起去公园散步吧。", "zf_023"),
         ("mixed", "这个 PR 我下午再 review 一下。", "zf_023"),
         ("en", "The quick brown fox jumps over the lazy dog.", "af_heart"),
     ]
     for name, text, voice in cases:
+        if not have_en_model and name in ("en", "mixed"):
+            continue
         try:
             wav = tts(text, voice=voice)
         except Exception as e:  # front end missing is the common cause; say so, don't hide it
-            if name == "en" and type(e).__name__ in ("ModuleNotFoundError", "ImportError"):
-                print(f"SKIP en: English front end not installed ({e}); "
-                      f"pip install spacy==3.8.16 espeakng-loader==0.2.4")
+            if name in ("en", "mixed") and type(e).__name__ in ("ModuleNotFoundError", "ImportError"):
+                print(f"SKIP {name}: English front end not installed ({e}); {en_hint}")
                 continue
             raise SystemExit(f"FAIL: {name} synthesis raised {type(e).__name__}: {e}")
         dur = len(wav) / tts.sample_rate
@@ -107,7 +125,7 @@ def main():
     else:
         raise SystemExit("FAIL: unreadable input did not raise OOVError")
 
-    print("SELF-CHECK PASS")
+    print("SELF-CHECK PASS" if have_en_model else "SELF-CHECK PASS (Mandarin only; en/mixed SKIPPED)")
 
 
 if __name__ == "__main__":
