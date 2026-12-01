@@ -1,5 +1,7 @@
 # CONTRIBUTING — 目录结构与贡献流程
 
+**中文** ｜ [English](CONTRIBUTING.md)
+
 > **单一职责：仓库长什么样、一次改动怎么进仓库。**
 > 文档纪律的权威 → [AGENTS §7](AGENTS.md#docs-discipline) ｜ 硬约束 → [AGENTS §2](AGENTS.md#invariants) ｜ 数字出处 → [research 索引](reference/research/README.md)
 
@@ -7,8 +9,13 @@
 
 ```
 paradee-zh/
-├── README.md ROADMAP.md AGENTS.md CHANGELOG.md CONTRIBUTING.md   ✅ 项目元文档（各有单一职责）
-├── LICENSE NOTICE THIRD_PARTY_LICENSES.md CITATION.cff SECURITY.md ✅ 发布合规件（Apache-2.0）
+├── README.md（英，默认）/ README.zh-CN.md（中）                ✅ 对外首页（互链）
+├── ROADMAP.md AGENTS.md CHANGELOG.md                            ✅ 内部工程记录（中文）
+├── CONTRIBUTING.md（英）/ CONTRIBUTING.zh-CN.md（中）            ✅ 贡献指南
+├── CODE_OF_CONDUCT.md SUPPORT.md SECURITY.md                    ✅ 社区健康件
+├── docs/README.md + docs/en/{quickstart,api,deployment,faq}.md  ✅ 用户文档（英文）
+├── configs/config_zh.json                                       ✅ 规范 config（测试/CI 用；data/ 里是生成的工作副本）
+├── LICENSE NOTICE THIRD_PARTY_LICENSES.md CITATION.cff          ✅ 发布合规件（Apache-2.0）
 ├── pyproject.toml                 ✅ 可安装运行时包（`pip install -e .`）
 ├── .github/workflows/ci.yml       ✅ 契约测试 + 前端自检 + 文档链接 + 发布卫生
 ├── release/                       ✅ HuggingFace 发布源（model card / example / self_check / samples.json）

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Usage questions and support
+    url: https://github.com/green-dalii/paradee-zh/blob/main/SUPPORT.md
+    about: Read SUPPORT.md before opening an issue.
+  - name: Security reports
+    url: https://github.com/green-dalii/paradee-zh/security/advisories/new
+    about: Report security issues privately, not in a public issue.

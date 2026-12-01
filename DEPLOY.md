@@ -1,5 +1,7 @@
 # DEPLOY.md — 部署与运行说明
 
+**中文** ｜ [English: docs/en/deployment.md](docs/en/deployment.md)
+
 > **只回答一件事：拿到交付文件后，怎么把它跑起来、它吃什么参数、它会占多少内存、出错时看哪里。**
 > 为什么这样做 / 训练怎么复现 → [README](README.md) 与 [AGENTS](AGENTS.md)；数字出处 → [research 索引](reference/research/README.md)。
 > 本文每个数字都有落盘出处；新增读数与复现命令见文末 [§8](#sec8)。

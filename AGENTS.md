@@ -42,8 +42,12 @@
 
 | 路径 | 职责 | 是否入库 |
 |---|---|---|
-| `README.md` / `ROADMAP.md` / `AGENTS.md` / `CHANGELOG.md` / `CONTRIBUTING.md` | 项目元文档（各有单一职责） | ✅ |
-| `DEPLOY.md` | **部署与运行说明**（交付文件/依赖/最小示例/接口/内存分解/常见错误/自检/契约） | ✅ |
+| `README.md`（**英文默认**）/ `README.zh-CN.md`（中文） | 对外首页：是什么/快速开始/评测/文档地图/许可 | ✅ |
+| `ROADMAP.md` / `AGENTS.md` / `CHANGELOG.md` | 内部工程记录（中文，唯一权威） | ✅ |
+| `CONTRIBUTING.md`（英）/ `CONTRIBUTING.zh-CN.md`（中）、`CODE_OF_CONDUCT.md`、`SUPPORT.md`、`SECURITY.md` | 贡献/社区/安全 | ✅ |
+| `docs/README.md` + `docs/en/{quickstart,api,deployment,faq}.md` | **用户文档（英文）**：索引/5 分钟上手/API/部署/FAQ | ✅ |
+| `DEPLOY.md` | **部署与运行说明（中文）**，英文对应件 = `docs/en/deployment.md` | ✅ |
+| `configs/config_zh.json` | **入库的规范 config**（2502 B）：词表/音色/teacher；测试与 CI 的 config 来源（`data/config_zh.json` 仍是训练期生成的工作副本） | ✅ |
 | `reference/paradee_zh_en_feasibility_v2.md` | 方案主文档（唯一"为什么 + 细节"来源） | ✅ |
 | `reference/research/*.md` | 证据：索引见 [research/README.md](reference/research/README.md)（每条一句话结论 + 关键数字 + 复现入口；M0/M1/G0/静默通过/口径/负结果/读音/音色/链路解剖/收益上界…） | ✅ |
 | `reference/paradee_zh_en_distillation_plan.md` | 旧方案（历史，勘误见方案 §14） | ✅ |
@@ -262,6 +266,7 @@ G0b 判 **p5/p95 是否落在分桶带内**：zh 实测 p5/p50/p95 = 3.87/4.32/4
 3. **方案主文档不轻易改**；确需变更决策时，改 [ROADMAP.md](ROADMAP.md) 的「关键决策」并在此留痕，而不是散落各处。
 4. **commit**：`<type>: <scope> - <summary>`，type ∈ `docs|feat|fix|data|eval|chore`；一次 commit 只做一件事；提交前 `git status` 确认没带进 `data/ checkpoints/ hf/ vendor/ models/ out/`。
 5. **证据可复现**：任何实测数字必须能指向一个脚本（`.tmp/bench/` 或 `scripts/`）。
+6. **文档语言策略（2026-12-01 起）**：面向第一次来的用户的文档**默认英文**（`README.md` / `docs/en/*` / `CONTRIBUTING.md` / `release/README.md` / `CODE_OF_CONDUCT.md` / `SUPPORT.md`）；中文对应件用 `.zh-CN.md` 后缀（`README.zh-CN.md` / `CONTRIBUTING.zh-CN.md`）或 `DEPLOY.md`，并在英文件里互链。内部工程文档（ROADMAP / AGENTS / CHANGELOG / `reference/`）**保持中文**、只链接不复制。新增或改名的用户文档必须同步 `docs/README.md` 与 `scripts/check_doc_links.py`，由 `scripts/check_docs_i18n.py` 在 CI 验（它是唯一的默认语言门）。
 
 <a id="agent-hygiene"></a>
 ### 7.6 Subagent 上下文卫生（2026-11-16 起；**2026-11-17 已废止"自报 ctx%"**）

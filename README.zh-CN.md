@@ -2,7 +2,7 @@
 
 > 在本机（Apple M1 Pro / 32 GB）用 Paradee 的两半解耦蒸馏，把 Kokoro 系教师蒸馏成 **8M 参数、int8 单文件 8.46 MB、中英双语（含句内混读）** 的端侧 TTS。
 >
-> **English**: [README.en.md](README.en.md) · [quickstart](docs/en/quickstart.md) · [API](docs/en/api.md) · [FAQ](docs/en/faq.md)
+> **English**: [README.md](README.md) ｜ 中文文档：[部署](DEPLOY.md) · [贡献](CONTRIBUTING.zh-CN.md) · [文档索引](docs/README.md)
 
 | 项 | 值 |
 |---|---|
@@ -61,14 +61,15 @@ wav, words = tts.with_timestamps("hello there", voice="en")            # 词级�
 
 | 文件 | 只回答 | 何时读 |
 |---|---|---|
-| [README.en.md](README.en.md) + [docs/en/](docs/en/) | **英文入口**：5 分钟 quickstart、API 参考、FAQ（面向第一次来的英文读者；中文文档仍是内部权威） | 对外介绍 / 英文用户 |
+| [README.md](README.md) + [docs/en/](docs/en/) | **英文默认入口**：5 分钟 quickstart、API、部署、FAQ（面向国际读者；`README.md` 是默认首页，本文件是中文版） | 对外介绍 / 英文用户 |
+| [docs/README.md](docs/README.md) | **文档总索引**：用户文档（英）与工程文档（中）分流，一次找齐 | 第一次读 / 找不到某份文档时 |
 | [release/benchmarks/README.md](release/benchmarks/README.md) | **固定公开评测集**（400 句，原创、Apache-2.0）+ **横向基线表**（本模型 / Kokoro 教师组合 / Piper / MeloTTS / PrimeTTS 同机同集，含**参数·权重·运行时·安装**四列体积）+ 测量契约 | 回答"为什么不用 Kokoro/Piper/MeloTTS"时 |
 | [ROADMAP.md](ROADMAP.md) | 目标/阶段/**验收门**/当前进度/待决策/下一步 | 每次开工 |
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（硬约束/环境/脚本/坑/纪律/最近 3 段状态） | 每次动手前 |
 | [demo/README.md](demo/README.md) | **浏览器演示**：8.46 MB 模型在访客浏览器里跑（ORT Web / wasm）；点预置句，或**输入任意中文**（JS G2P 懒加载，+6.43 MB gzip；英文段明确拒绝）；`--verify` 逐块断言 `durations` 与 Python 逐元素相同 | 想不装环境就听一段时 |
 | [DEPLOY.md](DEPLOY.md) | **部署与运行**：交付哪几个文件、依赖版本、十行最小示例、接口表、**内存为什么是 567 MB 而不是 8.46 MB**（实测分解）、七类常见错误、自检四连、契约与限制 | 拿到模型要接进自己程序时 |
 | [CHANGELOG.md](CHANGELOG.md) | **按版本**发生了什么（`0.0.1 → 0.1.0 → 0.2.0 → 0.3.0 → 0.4.0 → 1.0.0 → 1.1.0 → 1.1.1 → 1.2.0`，只追加） | 接手 / 复盘 |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查）+ 发布构建命令 | 加文件 / 提交前 |
+| [CONTRIBUTING.md](CONTRIBUTING.md)（英）/ [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)（中） | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查）+ 发布构建命令 | 加文件 / 提交前 |
 | [release/README.md](release/README.md) | **HuggingFace 模型卡**（英文主 + 中文摘要）：用法/接口/评测表/占用/限制/许可/引用 | 对外发布 / 第一次拿到模型 |
 | [reference/research/hf-release-readiness.md](reference/research/hf-release-readiness.md) | **发布就绪度审计**：模型/证据/打包/合规逐维评分 + P0/P1/P2 工作项与验收判据 | 发布前 / 排期 |
 | [reference/exp-report/index.html](reference/exp-report/index.html) | **实验汇报单页（读者视角重写版）**（11 章 · 13 主线图 · 5 张 Plotter 单线插画）：按**读者的问题顺序**讲这条蒸馏线——它是什么 → 为什么这么小 → 怎么变成声音 → 怎么学会 → 怎么知道学会了 → 变好了吗 → 试过但没成的路 → 交付了什么 → 接下来做什么；零外链离线可读，正文不用行话（`tools/lint_prose.py` 强制），数据层 `assets/data.js` 每条带落盘出处 | 想给别人讲清楚这个项目时看它 |

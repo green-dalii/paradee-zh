@@ -23,6 +23,12 @@ TEXT_EXT = (".md", ".py", ".sh", ".toml", ".yml", ".yaml", ".cff", ".json", ".tx
 SKIP_DIRS = {".git", "vendor", ".tmp", "out", "checkpoints", "models", "hf", "data",
              ".venvs", "__pycache__", "node_modules", "reference/exp-report/node_modules"}
 MANDATORY = ["LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md", "pyproject.toml",
+             "README.md", "README.zh-CN.md",
+             "CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md",
+             "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md",
+             "docs/README.md", "docs/en/quickstart.md", "docs/en/api.md",
+             "docs/en/faq.md", "docs/en/deployment.md",
+             "configs/config_zh.json", "configs/README.md",
              "release/README.md", "release/example.py", "release/self_check.py",
              "release/samples.json", "scripts/build_hf_release.py", "scripts/asr_en_wer.py",
              "scripts/paradee_zh.py", "tests/test_contract.py"]
@@ -70,6 +76,11 @@ def main():
     ok("no /Users or /home absolute paths", not leaks, str(leaks[:5]))
     ok("no junk files tracked", not junk, str(junk[:5]))
     ok("no tracked file > 2 MB", not big, str(big[:5]))
+
+    readme = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
+    ok("README.md is the English default", "](README.zh-CN.md)" in readme and "README.en.md" not in readme)
+    ok("README has quickstart/evaluation/license", all(s in readme for s in
+       ("## Quickstart", "## Evaluation", "## License and citation")))
 
     card = open(os.path.join(ROOT, "release", "README.md"), encoding="utf-8").read()
     front = card.split("---\n", 2)[1] if card.startswith("---\n") else ""

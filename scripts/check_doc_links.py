@@ -16,10 +16,12 @@ import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT = [
-    "README.md", "README.en.md", "ROADMAP.md", "AGENTS.md", "CHANGELOG.md", "CONTRIBUTING.md",
-    "DEPLOY.md",
+    "README.md", "README.zh-CN.md", "ROADMAP.md", "AGENTS.md", "CHANGELOG.md",
+    "CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md", "DEPLOY.md",
+    "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md",
     # user-facing docs (English layer + release + benchmark + demo)
-    "docs/en/quickstart.md", "docs/en/api.md", "docs/en/faq.md",
+    "docs/README.md", "docs/en/quickstart.md", "docs/en/api.md", "docs/en/faq.md",
+    "docs/en/deployment.md",
     "release/README.md", "release/benchmarks/README.md", "demo/README.md",
     "scripts/browser_g2p/README.md",
     # evidence index + the two docs that carry published numbers

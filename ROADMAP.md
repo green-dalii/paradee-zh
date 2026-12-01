@@ -88,7 +88,15 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-01 18:00）
+## 5. 当前进度（2026-12-01 20:40）
+
+### 2026-12-01 晚（分支 `docs/en-default`）：**文档国际化 —— 默认语言改英文**
+
+- `README.md` 改英文默认 + `README.zh-CN.md` 中文版互链；`CONTRIBUTING.md` 英文 + `CONTRIBUTING.zh-CN.md`；`DEPLOY.md` 中文 + 新英文 `docs/en/deployment.md`。
+- 新增 `docs/README.md` 文档总索引、`CODE_OF_CONDUCT.md`、`SUPPORT.md`、PR / feature-request 模板；`pyproject` 补 `readme` 与 Documentation URL。
+- 新门 `scripts/check_docs_i18n.py`（默认语言 / 互链 / 必需文档）进 CI；`check_doc_links.py` 覆盖 25 文件、`check_release_hygiene.py` 覆盖双入口。
+- `configs/config_zh.json` 入库（2502 B 规范 config）：CI 与前端测试不再依赖 gitignored 的 `data/config_zh.json`（`voices.py` 加 fallback，`tests/test_docs.py` 锁契约）。
+- 隔离方式：独立 worktree + 分支，未触碰 `main` 上正在进行的 benchmark/demo 会话。
 
 ### 2026-12-01 晚：**演示支持任意中文输入 + 横向表第 2 轮（都不动权重）**
 

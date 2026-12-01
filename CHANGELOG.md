@@ -23,6 +23,15 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **文档国际化收口（2026-12-01，分支 `docs/en-default`）—— 默认语言改为英文**
+  · **Changed** `README.md` 现在是**英文默认首页**，中文版迁到 `README.zh-CN.md`（互链）；`README.en.md` 退役（避免双入口漂移）。
+  · **Changed** `CONTRIBUTING.md` 改为英文默认 + `CONTRIBUTING.zh-CN.md` 中文版；`DEPLOY.md` 保留中文并在页首链到新的英文 `docs/en/deployment.md`。
+  · **Added** `docs/README.md`（文档总索引：用户文档英文 / 工程文档中文分流）、`docs/en/deployment.md`（DEPLOY 的英文对应件：文件、依赖、内存分解、错误表、契约）。
+  · **Added** 社区健康件：`CODE_OF_CONDUCT.md`（Contributor Covenant 2.1）、`SUPPORT.md`、`.github/PULL_REQUEST_TEMPLATE.md`、`.github/ISSUE_TEMPLATE/{config.yml,feature_request.yml}`。
+  · **Added** `scripts/check_docs_i18n.py`：默认语言门（英中互链、必需文档存在、英文 README 章节、退役入口不回流），CI 新步骤；`check_doc_links.py` 覆盖面 18 → 24 文件；`check_release_hygiene.py` 的必需清单包含英中双份入口。
+  · **Changed** `pyproject.toml`：`readme = "README.md"` + Documentation URL；`AGENTS §7` 增加文档语言策略（对外默认英文、内部工程文档保持中文、改名必须同步索引与链接门）。
+  · **Why**：原仓库是"中文默认 + 英文侧门"，对国际开源读者与 HuggingFace 访问者是错误默认，且两套入口会漂移；现在默认英文、中文可见、内部记录不迁移（500+ 相对链接与发布脚本引用它们，迁移是纯格式收益）。
+
 - **浏览器演示支持「任意中文输入」（2026-12-01 晚，决策 #22，用户拍板）** —— `scripts/browser_g2p/g2p.mjs` 接进 `demo/`：预置句与任意文字**共用同一个合成函数**，JS G2P 与 6.43 MB gzip 词典**懒加载**（首屏 `/g2p/` 请求 0，首屏 gzip 只 +3.7 KB）。
   · **英文段明确拒绝**：`g2p.mjs` 把拉丁段替换成 `<EN:…>` 桩，页面检测到桩就显示「浏览器端暂不支持英文段，请用 Python 运行时」并**不合成**——不允许静默乱读。
   · **实测**（Chrome/Tabbit，1 wasm 线程）：词典首载 **4.4 s**（HTTP 缓存 1.1–1.6 s）、G2P **p50 ≈1 ms**、任意文字合成 **367–387 ms**（预热）、JS 堆词典后 154 MB；首屏模型加载 588–812 ms（接入前 852 ms）。
