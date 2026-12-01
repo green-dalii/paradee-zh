@@ -7,6 +7,8 @@
 | 文件 | 一句话结论 | 关键数字 | 复现 |
 |---|---|---|---|
 | [hf-release-readiness.md](hf-release-readiness.md) | **HF 发布就绪度审计（2026-11-29）**：模型 A- / 发布工程 D，逐维评分 + P0/P1/P2 清单与验收判据；本次已执行 R0 合规与可信层 | 发布就绪度 ≈40 %；跟踪文档 **381** 处指向 `.tmp/bench/`、**144** 处指向 `out/`（均不入库）；英文可懂度原无有效仪器 | `python3 scripts/check_release_hygiene.py`；`python scripts/build_hf_release.py`；`python scripts/asr_en_wer.py` |
+| [public-benchmark.md](public-benchmark.md) | **公开评测集 + 横向基线（P1-3）**：400 句原创固定清单（Apache-2.0）+ 本模型/Kokoro-82M/Piper 同机同集表；核心发现是**参考文本必须做 `normalize_text → cn2an` 两步**（只做 cn2an 会把 `$12,500` 变成"十二,五百"，方向会反），以及**模型质量与前端能力必须分开报** | 修正参考后 zh CER：本模型 **1.36 %** / Kokoro **2.34 %** / Piper **10.35 %**；按"核心文本"拆开则 Kokoro 略优（1.13 vs 1.58）——**聚合优势 100 % 来自运行时数字规范化**（number 类 0.12 vs 7.45 %） | `python scripts/public_bench.py synth/report/publish`；`pytest tests/test_benchmarks.py` |
+| [browser-g2p-port.md](browser-g2p-port.md) | **浏览器端中文 G2P 实测**：照抄同算法+同词表的 JS 移植**逐字符 100 %**（推翻 2026-11-16「到不了 100 %」的旧估）；代价是数据体积，不是算法 | 16,589 句 **100.00 %**（独立复核 198/198）；数据 **6.43 MB gzip / 4.71 brotli**（裁剪 3.38 / 2.66）；去 jieba **12.10 %**；加载 0.99 s；每句 p50 0.244 ms | `python scripts/browser_g2p/build_data.py`；`python scripts/browser_g2p/check_parity.py` |
 | [repo-audit.md](repo-audit.md) | 上游 Paradee 训练管线代码级审计（HEAD `af5ca1a`）：vhead 输入契约、`d` 张量没人读、`--mel-weight` 默认 45 | 8 处会白跑/静默错的默认值 | 读代码 + `vendor/paradee/` |
 | [kokoro-zh.md](kokoro-zh.md) | 教师内核：词表 178 槽位 / 171 符号，中英 105 个同 id；`/` = vocab id 7 | pad 行 norm **12.4**；105/171 同 id | `.venvs/g2p` 读快照 |
 | [unsloth.md](unsloth.md) | Unsloth/MLX 不能训这个 student（结论 + 三条理由） | 无 | 只读调研 |
