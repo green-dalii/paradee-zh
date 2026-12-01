@@ -91,9 +91,11 @@ python scripts/build_web_demo.py && python3 -m http.server -d out/demo 8000
 # open http://127.0.0.1:8000/    (HTTP, not file://)
 ```
 
-The demo takes **pre-phonemised text** on purpose; a JavaScript port of the Chinese G2P
-reproduces the Python phonemes character for character on 16,589 sentences
-([assessment](reference/research/browser-g2p-port.md)). See [demo/README.md](demo/README.md).
+Presets use **pre-phonemised text** on purpose. Typed text goes through two JavaScript G2P ports:
+the Chinese one reproduces the Python phonemes **character for character** (16,589 sentences), the
+English one is a measured approximation — **99.5 % character accuracy** on our corpus, because
+spaCy's neural tokenizer/tagger have no JS equivalent ([assessment](reference/research/browser-g2p-port.md)).
+Tables load on demand: 6.43 MB gzip for Chinese, 2.58 MB gzip for English. See [demo/README.md](demo/README.md).
 
 ## Evaluation
 

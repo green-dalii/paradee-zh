@@ -41,23 +41,25 @@
 <main>
   <h1>Paradee-zh · 8.46 MB 中英双语 TTS</h1>
   <p class="lead">模型在你的浏览器里跑（ONNX Runtime Web / WebAssembly）。没有服务器、没有 API、没有上传。
-     点一句话听合成结果，或者自己输入任意中文；页面会显示它在你这台机器上用了多少毫秒。</p>
+     点一句话听合成结果，或者自己输入任意中英文（句内混读也可以）；页面会显示它在你这台机器上用了多少毫秒。</p>
 
   <div class="card note">
-    <h2>中文 G2P 也在浏览器里，但英文段还不支持</h2>
-    <p>「文字 → 音素」的中文链路已经移植成纯 JS（<code>scripts/browser_g2p/g2p.mjs</code>，与 Python
-       运行时逐字符一致，见 <code>reference/research/browser-g2p-port.md</code>）。它依赖的读音词典有
-       <b>6.43 MB gzip</b>，所以<b>只在你第一次点「合成」时才下载</b>；预置句仍用预先算好的音素，
-       首屏不增加任何下载。英文链路没有移植（需要 spaCy，没有等价的 JS 实现），
-       含英文段的文字会被<b>明确拒绝</b>，请改用 Python 运行时 <code>scripts/paradee_zh.py</code>。</p>
+    <h2>中英两个 G2P 都在浏览器里</h2>
+    <p>「文字 → 音素」两条链路都移植成了纯 JS：中文 <code>scripts/browser_g2p/g2p.mjs</code>（与 Python
+       运行时<b>逐字符一致</b>），英文 <code>scripts/browser_g2p/en_g2p.mjs</code>（misaki.en 的移植；
+       spaCy 的分词/词性标注用规则近似，公开语料上 <b>99.5% 字符一致</b>，见
+       <code>reference/research/browser-g2p-port.md</code>）。词表<b>按需下载</b>：纯中文 6.43 MB、
+       纯英文 2.6 MB、句内混读两份都要（gzip）。预置句仍用预先算好的音素，首屏不增加任何下载。</p>
   </div>
 
   <div class="card">
-    <h2>输入任意中文</h2>
+    <h2>输入任意中英文</h2>
     <textarea id="text" spellcheck="false">订单金额是 12,500 元，2026-08-14 前付清。</textarea>
-    <p class="hint">支持数字 / 货币 / 千分位 / ISO 日期 / 电话 / 符号（走 Python 运行时同一套
-       <code>normalize_text</code> + <code>cn2an</code> 规则）。首次合成会下载中文词典
-       （gzip 6.43 MB；冷启动约 4 s，浏览器缓存命中约 1 s；词典在 JS 堆里约 150 MB）。</p>
+    <p class="hint">中文支持数字 / 货币 / 千分位 / ISO 日期 / 电话 / 符号（走 Python 运行时同一套
+       <code>normalize_text</code> + <code>cn2an</code> 规则）；英文支持数字、货币、缩写、编号。
+       首次合成会按需下载词表：纯中文 gzip 6.43 MB（冷启动约 4 s，缓存命中约 1 s，JS 堆约 150 MB），
+       纯英文 gzip 2.6 MB。试试：<code>这个 PR 我下午再 review 一下。</code> /
+       <code>Hello! 帮我 check 一下 latency。</code></p>
     <p><button class="primary" id="go">合成这句话</button>
        <span class="hint">（Ctrl/Cmd + Enter 也可以）</span></p>
   </div>
@@ -85,7 +87,8 @@
 
   <footer>
     模型：<span id="ver">–</span> · 采样率 24 kHz · int8 权重 8,462,409 B。<b>页面 gzip 传输</b>：首屏约 10.86 MB；
-    任意文字额外 <b>+6.45 MB</b>（词典全量表 6.43 MB + JS G2P，首次输入时才下载）·
+    任意文字额外 <b>+6.45 MB</b>（中文全量词典 6.43 MB + JS G2P）或 <b>+2.58 MB</b>（英文词表），
+    按输入语言<b>按需下载</b>；句内混读两份都下载 ·
     许可证与限制见仓库 <code>release/README.md</code> 与 <code>DEPLOY.md</code>。
     同一句话重复播放<b>逐字节相同</b>（激励噪声由固定 seed 生成）。以上 gzip 数字假设服务端压缩；本机的 <code>python -m http.server</code> 不压缩。
   </footer>

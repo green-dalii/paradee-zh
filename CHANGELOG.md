@@ -23,6 +23,15 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **浏览器 demo 能读中英文了（2026-12-02 凌晨）—— 两条 G2P 链路都在浏览器里**
+  · **Fixed** 页面漏掉运行时的 `normalize_text` 层（`prenorm` 默认 false）：`12,500 元` 曾被读成「十二、五百元」、`2026-08-14` 读成「二千零二十六负八负十四」。现在 `g2p.mjs` 导出 `PAGE_OPTS = { prenorm: true }`，`createG2PBrowser()` 默认套用，`--verify` 也改用同一个对象（此前手写，与页面不同步）。
+  · **Added** `scripts/browser_g2p/en_g2p.mjs`：`misaki.en` 的 JS 移植（`Lexicon` / `apply_stress` / `-s -ed -ing` / 缩写拼读 / 货币 / `retokenize` / `resolve_tokens` / `num2words` 逐行移植；spaCy 的分词器与词性标注器换成规则版）。
+  · **Added** `build_en_data.py`：构建期导出 `en_g2p.json`（lexicon 178,815 + 预计算 espeak 回退 135,993 + 字母表），**9,680,040 B → 2,575,693 B gzip**；`check_en_parity.py` 是公开门。
+  · **Measured**（n=300 → 465 行）：整句完全相同 **86.24 %**、字符精度 **99.6569 %**；纯英文 80.13 % / **99.5077 %**、中英混读 98.69 % / **99.9613 %**、`misses=0`。`--verify` 的 3 条英文/混读预置句字符精度 **1.0000**。
+  · **Changed** 页面按语言**按需下载**（中文 6.43 MB / 英文 2.58 MB gzip，混读两份）；含汉字用中文音色、纯英文用英文音色（与 `resolve_voice()` 语义一致）；`<EN:…>` 桩不再产生。
+  · **Rejected** espeak-ng wasm：与 Python 默认在 100 句上**逐句相同 0/100、字符精度 92.24 %**（改英文读音），且 GPL-3.0 与"发布件不打包 espeak"的口径冲突。
+  · **Gate**：`tests/test_en_g2p.py`；`tests/test_demo_g2p.py` 的 p2 从"英文必须被拒绝"改为"英文必须被读出"。
+
 - **仓库结构收敛（2026-12-01 深夜）—— 位置、冗余与依赖口径**
   · **Added** `scripts/check_repo_structure.py` + CI 步骤：根目录文件 allowlist、`docs/` 与根文档必须进 `docs/README.md` 索引、
     `scripts/` 只允许代码与白名单运行期数据、`tests/fixtures/` 只放数据、`docs/zh-CN/` 与 `docs/en/` 必须成对。

@@ -3,10 +3,11 @@
 `scripts/build_web_demo.py --verify` (Node, deterministic) is what proves:
 
   * the shipped JS G2P reproduces the Python phoneme strings character for character on the
-    presets and on a fixed number/currency/date sentence (PARITY);
-  * English input is refused (a `<EN:…>` stub), never silently synthesised (STUB);
-  * the shipped dictionary equals the one size claim, `data/sizes.json total_shipped_full`,
-    and carries one phrase table, not two (BUDGET);
+    Han-only presets and on a fixed number/currency/date sentence (PARITY);
+  * English and code-switched input is READ (no `<EN:…>` stub) with >= 0.99 character accuracy
+    against the Python phonemes (EN-READ, PARITY);
+  * the shipped dictionaries equal the size claims -- `data/sizes.json total_shipped_full` for the
+    Mandarin bundle and `data/sizes_en.json` for the English one -- with one phrase table (BUDGET);
   * the pre-existing 9 chunk assertions still hold (CHUNK).
 
 This test is the cheap wrapper around that command: it fails when a PASS line is missing or the
@@ -51,6 +52,9 @@ def test_demo_verify_passes():
           "misaki/cn2an missing: the Python reference of the G2P parity check cannot be built")
     _need(os.path.exists(MODEL), f"shipped ONNX model missing ({MODEL})")
     _need(os.path.isdir(G2P_DATA), f"G2P data missing ({G2P_DATA}); run scripts/browser_g2p/build_data.py")
+    _need(os.path.exists(os.path.join(G2P_DATA, "en_g2p.json"))
+          and os.path.exists(os.path.join(G2P_DATA, "sizes_en.json")),
+          f"English G2P data missing ({G2P_DATA}); run scripts/browser_g2p/build_en_data.py")
     _need(os.path.isdir(ORT), f"onnxruntime-web missing ({ORT}); the Node verifier needs it")
 
     proc = subprocess.run([sys.executable, BUILD, "--verify"],
@@ -67,7 +71,7 @@ def test_demo_verify_passes():
         out += "\n[note] reran --verify once after a macOS recursive_mutex fork flake\n"
     assert proc.returncode == 0, f"build_web_demo.py --verify failed:\n{out[-4000:]}"
     # The lines the gate exists for; a missing PASS line is a failed check, not a skipped one.
-    for needle in ("PASS p1 PARITY", "PASS p2 STUB", "PASS p3 PARITY",
+    for needle in ("PASS p1 PARITY", "PASS p2 EN-READ", "PASS p3 PARITY",
                    "PASS p4 BUDGET", "PASS p5 CHUNK", "VERIFY PASS"):
         assert needle in out, f"missing '{needle}' in --verify output:\n{out[-4000:]}"
     assert "FAIL " not in out, f"--verify printed a FAIL line:\n{out[-4000:]}"
@@ -79,3 +83,8 @@ def test_demo_verify_passes():
     total = sum(v["gzip"] for v in manifest["files"].values())
     assert abs(total - sizes["total_shipped_full"]["gzip"]) <= 1024
     assert manifest["bundle"] == "full" and "pinyin_pruned.json" not in manifest["files"]
+    sizes_en = json.load(open(os.path.join(G2P_DATA, "sizes_en.json"), encoding="utf-8"))
+    en = manifest["en"]["files"]["en_g2p.json"]
+    assert en["gzip"] == sizes_en["en_g2p.json"]["gzip"]
+    assert en["bytes"] == sizes_en["en_g2p.json"]["bytes"]
+    assert manifest["en"]["totals"]["gzip"] == sizes_en["en_g2p.json"]["gzip"]

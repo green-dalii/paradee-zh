@@ -162,3 +162,72 @@ $PY .tmp/bench/browser_g2p/parity.py          # ≈2 min，写 parity.json / dif
 | `scripts/browser_g2p/check_parity.py` | 一致性门：Python vs JS，逐字符，exit 0/1 |
 | `scripts/browser_g2p/README.md` | 用法、数据体积、已知缺口、数据许可 |
 | `.tmp/bench/browser_g2p/` | 全量台架（`parity.py`、`parity.json`、`diff_cases.jsonl`、REPORT 原文） |
+
+---
+
+## 9. 英文链路（2026-12-01 追加）：不是逐字符，但可测、可门禁
+
+**结论**：`scripts/browser_g2p/en_g2p.mjs` 把 `misaki.en` 的英文前端移植到纯 JS。它**不是逐字符**
+——spaCy 的分词器与词性标注器是神经网络件，没有等价 JS 实现——但差异可测量、可门禁：
+
+| 口径（n=300 → 465 行） | 整句完全相同 | 字符精度 |
+|---|---|---|
+| 全部 | **86.24 %** | **99.6569 %** |
+| 纯英文行（en 语料 312 行） | 80.13 % | 99.5077 % |
+| 中英混读行（cs 语料 153 行） | 98.69 % | 99.9613 % |
+| 表外词被静默丢弃 | **0**（`misses=0`） | — |
+| 音素字符不在交付词表 | **0**（195 行 / 17,766 字符；另测 600 行 / 58,458 字符也是 0） | AGENTS #2 的硬约束 |
+
+demo 的 `--verify` 还直接拿三条预置英文/混读句（Python 预先算好的音素）比对：**字符精度 1.0000**。
+
+### 9.1 为什么不用 espeak-ng wasm（更省事的那条路）
+
+浏览器里跑 espeak 只需要一个 wasm 包，但它解决不了问题：
+
+* **音素不一样**：`PARADEE_ZH_EN_BACKEND=espeak` 与 Python 默认（lexicon + spaCy）在 100 句上
+  **逐句相同 0/100、Levenshtein 字符精度 92.24 %** —— 改的是英文读音本身（`during` 多一个 ɹ、
+  `has` 读 həz、`officers` 元音不同、`before` 重音位置错）。模型的英文音素是照 lexicon 路径训的。
+* **许可证**：espeak-ng 是 **GPL-3.0**，发布件的一贯口径是"用户自己 pip 装、我们不打包"
+  （[docs/zh-CN/deployment.md §许可](../../docs/zh-CN/deployment.md)）。往 demo 里塞 GPL wasm 会推翻这条口径。
+
+对照：我们的 JS 移植在英文行上是 **99.51 %**（vs espeak-only 92.24 %），所以"移植 lexicon + 规则分词/词性"
+比"整个换 espeak"更接近 Python，也避开许可证问题。
+
+### 9.2 三层做法
+
+1. **词表**：misaki 的 `us_gold` + `us_silver`（**不预展开** `grow_dictionary`，移植端加载时重建）→ 178,815 条。
+2. **OOV**：把 lexicon 覆盖不到的词（`/usr/share/dict/words` 237k + 语料 + 文档 + 评测集）在**构建期**
+   过一遍 `EspeakFallback`，结果写成表 → 135,993 条。浏览器里没有 espeak，但这批词的音素与 Python 一致。
+3. **算法**：`Lexicon`（special case / `-s -ed -ing` / `get_NNP` 缩写拼读 / 货币 / `apply_stress`）、
+   `merge_tokens` / `retokenize` / `resolve_tokens` / `ɾ→T` / `ʔ→t`、`num2words`（cardinal/ordinal/year/float）
+   逐行移植；只有分词器与词性标注器换成规则版（唯一近似处）。
+
+体积：`en_g2p.json` **9,680,040 B → 2,575,693 B gzip**（26.6 %）；只在文本含拉丁字母时下载，
+纯中文不下载。页面首屏不变（10.87 MB gzip）。
+
+### 9.3 已知不精确（写死，不藏）
+
+* **规则分词器 vs spaCy**：contractions / initials（`U.S.`）/ ordinal（`17th`）/ 数字所有格（`1996's`）/
+  `hit.311` / 连字符 / 引号方向都已覆盖；仍有稀有形态差异（`C++`、`AT&T` 之类被拆开后再合并，
+  多数在下游 `merge_tokens` 里复原）。
+* **规则词性 vs spaCy**：残留差异集中在**同形异读词**（`close` / `consist` / `record`）与**弱读虚词**
+  （`that` 作 DT/IN、`the` 后接元音）。99.5 % 里那 0.5 % 主要来自这里。
+* **spaCy 的 markdown-link 注释**（方括号词后面跟圆括号数值，如 词 + `(0.5)`，用来标重音/音素）被接受但忽略；输入里几乎不会出现。
+* **表外生词**按字母拼读，并记进 `engine.stats.miss`（页面 `console.warn` + `window.__demo.last.enMiss`）；
+  本测集 `misses=0`。
+* **Unicode**：`unicodedata.normalize('NFKC')` 与 Unicode 数字未完整移植（ASCII 文本不受影响）。
+
+### 9.4 复现
+
+```bash
+export HF_HUB_OFFLINE=1
+PY=vendor/paradee/training/.venv/bin/python
+
+$PY scripts/browser_g2p/build_en_data.py             # ≈5 s；写 data/en_g2p.json + sizes_en.json
+$PY scripts/browser_g2p/check_en_parity.py --n 300   # 公开门：字符精度 ≥99.5 % 且整句 ≥80 %
+$PY scripts/build_web_demo.py --verify               # 页面路径：p1/p2 现在覆盖英文与混读
+tests/test_en_g2p.py                                 # 同一门 + 词表体积自检
+```
+
+台架：`.tmp/bench/en_g2p/`（`probe_tagger.py` 量词性近似代价、`backend_lev.py` 量 espeak-only 对照、
+`probe_tok.py` 量分词器 vs spaCy）。

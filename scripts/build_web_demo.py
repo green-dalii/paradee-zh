@@ -42,8 +42,12 @@ ORT_SRC = ".tmp/bench/browser/node_modules/onnxruntime-web/dist"
 ORT_FILES = ["ort.wasm.min.js", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]
 
 G2P_SRC = os.path.join(HERE, "browser_g2p", "g2p.mjs")
+EN_MODULE_SRC = os.path.join(HERE, "browser_g2p", "en_g2p.mjs")
 G2P_DATA_SRC = os.path.join(HERE, "browser_g2p", "data")
 SIZES_JSON = os.path.join(G2P_DATA_SRC, "sizes.json")
+EN_DATA_NAME = "en_g2p.json"                       # the English bundle: one file
+EN_DATA_SRC = os.path.join(G2P_DATA_SRC, EN_DATA_NAME)
+SIZES_EN_JSON = os.path.join(G2P_DATA_SRC, "sizes_en.json")
 # Exactly the six files `total_shipped_full` counts: full phrase table, never the pruned one.
 G2P_DATA_FILES = ["py_numeric.json", "pinyin_chars.json", "pinyin_phrases.json",
                   "jieba_dict.json", "posseg_model.json", "finalseg_model.json"]
@@ -112,6 +116,11 @@ def check_g2p_data():
         raise SystemExit(f"missing {os.path.relpath(SIZES_JSON, ROOT)}; rerun build_data.py")
     if not os.path.exists(G2P_SRC):
         raise SystemExit(f"missing {os.path.relpath(G2P_SRC, ROOT)}")
+    for f, hint in ((EN_MODULE_SRC, "shipped in scripts/browser_g2p/"),
+                    (EN_DATA_SRC, "regenerate with scripts/browser_g2p/build_en_data.py"),
+                    (SIZES_EN_JSON, "regenerate with scripts/browser_g2p/build_en_data.py")):
+        if not os.path.exists(f):
+            raise SystemExit(f"missing {os.path.relpath(f, ROOT)} ({hint})")
 
 
 def build_g2p(out):
@@ -129,6 +138,20 @@ def build_g2p(out):
         files[f] = file_entry(os.path.join(dst, "data", f))
     shutil.copy2(G2P_SRC, os.path.join(dst, "g2p.mjs"))
     module = file_entry(os.path.join(dst, "g2p.mjs"))
+    # English bundle: same directory, one module + one JSON table.
+    shutil.copy2(EN_MODULE_SRC, os.path.join(dst, "en_g2p.mjs"))
+    shutil.copy2(EN_DATA_SRC, os.path.join(dst, "data", EN_DATA_NAME))
+    en_module = file_entry(os.path.join(dst, "en_g2p.mjs"))
+    en_files = {EN_DATA_NAME: file_entry(os.path.join(dst, "data", EN_DATA_NAME))}
+    sizes_en = json.load(open(SIZES_EN_JSON, encoding="utf-8"))
+    want_en = sizes_en[EN_DATA_NAME]
+    if (en_files[EN_DATA_NAME]["gzip"] != want_en["gzip"]
+            or en_files[EN_DATA_NAME]["bytes"] != want_en["bytes"]):
+        raise SystemExit(
+            f"{EN_DATA_NAME} does not match data/sizes_en.json: built {en_files[EN_DATA_NAME]}, "
+            f"sizes_en {want_en}; rerun scripts/browser_g2p/build_en_data.py")
+    en_total_bytes = sum(v["bytes"] for v in en_files.values())
+    en_total_gzip = sum(v["gzip"] for v in en_files.values())
 
     # The single size claim: the six full-table files, gzip. Refuse to drift silently.
     want = sizes["total_shipped_full"]
@@ -161,11 +184,20 @@ def build_g2p(out):
         "module": dict(file=os.path.basename("g2p.mjs"), **module),
         "sizes_json": {"total_shipped_full": want,
                        "source": os.path.relpath(SIZES_JSON, ROOT)},
+        "en": {
+            "module": dict(file="en_g2p.mjs", **en_module),
+            "files": en_files,
+            "totals": {"bytes": en_total_bytes, "gzip": en_total_gzip},
+            "sizes_json": {"source": os.path.relpath(SIZES_EN_JSON, ROOT),
+                           "stats": sizes_en.get("stats", {})},
+        },
     }
     with open(os.path.join(dst, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1)
     print(f"  g2p: {len(files)} files + g2p.mjs -> {total_bytes/1e6:.2f} MB on disk, "
           f"{total_gzip/1e6:.2f} MB gzip (== sizes.total_shipped_full)")
+    print(f"  en : 1 file + en_g2p.mjs -> {en_total_bytes/1e6:.2f} MB on disk, "
+          f"{en_total_gzip/1e6:.2f} MB gzip (== sizes_en)")
     return manifest
 
 
@@ -254,8 +286,10 @@ def main():
                        ["index.html", "app.js", "core.mjs", "sentences.json", "config.json",
                         "paradee_int8.onnx"] + ["ort/" + f for f in ORT_FILES])
     print(f"built {A.out}  ({total/1e6:.1f} MB on disk, {len(rows)} sentences)")
+    zh_extra = manifest['totals']['gzip'] + manifest['module']['gzip']
+    en_extra = manifest['en']['totals']['gzip'] + manifest['en']['module']['gzip']
     print(f"  first screen (gzip): {first_screen/1e6:.2f} MB   "
-          f"arbitrary-text extra (gzip): {(manifest['totals']['gzip'] + manifest['module']['gzip'])/1e6:.2f} MB")
+          f"arbitrary-text extra (gzip): zh {zh_extra/1e6:.2f} MB / en {en_extra/1e6:.2f} MB")
     print(f"serve:  python3 -m http.server -d {A.out} 8000   ->  http://localhost:8000/")
 
     if A.verify:
@@ -269,7 +303,8 @@ def main():
                   open(ref, "w", encoding="utf-8"), ensure_ascii=False)
         ver = os.path.join(bench, "verify_demo.mjs")
         open(ver, "w", encoding="utf-8").write(VERIFY_JS)
-        r = subprocess.run(["node", ver, out, ref, SIZES_JSON], capture_output=True, text=True)
+        r = subprocess.run(["node", ver, out, ref, SIZES_JSON, SIZES_EN_JSON],
+                           capture_output=True, text=True)
         print(r.stdout[-8000:])
         if r.returncode != 0:
             print(r.stderr[-3000:], file=sys.stderr)
@@ -283,10 +318,10 @@ def gz(path):
 
 
 # Node verifier -- five deterministic items, each printing PASS/FAIL:
-#   p1 PARITY  preset sentences: shipped JS G2P == Python phonemes, char for char
-#   p2 STUB    Latin input must be REFUSED (English stub), not synthesised
+#   p1 PARITY  preset sentences: Han rows char-exact, English/mixed rows char-accuracy >= 0.99
+#   p2 EN-READ English is READ (no <EN:...> stub); empty/over-long input still refused
 #   p3 PARITY  fixed number/currency/date sentence: JS == Python two-step reference
-#   p4 BUDGET  g2p/manifest.json gzip total == sizes.json total_shipped_full; one phrase table
+#   p4 BUDGET  zh gzip == sizes.json total_shipped_full AND en gzip == sizes_en.json; one phrase table
 #   p5 CHUNK   the pre-existing 9 chunk assertions (durations element-wise + length identity)
 VERIFY_JS = r"""
 import { readFileSync, readdirSync } from 'node:fs';
@@ -297,12 +332,28 @@ import * as ort from 'onnxruntime-web';
 const dir = resolve(process.argv[2]);
 const ref = JSON.parse(readFileSync(process.argv[3], 'utf8'));
 const sizes = JSON.parse(readFileSync(process.argv[4], 'utf8'));
+const sizesEn = JSON.parse(readFileSync(process.argv[5], 'utf8'));
 const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 let fails = 0;
 const check = (id, tag, ok, detail) => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${id} ${tag} ${detail}`);
   if (!ok) fails++;
 };
+// Character accuracy (Levenshtein) for the English rows: the JS port is a measured approximation,
+// so those rows are judged by accuracy, not by equality. Han-only rows stay char-exact.
+const charAcc = (a, b) => {
+  if (a === b) return 1;
+  const la = a.length, lb = b.length;
+  let prev = Array.from({ length: lb + 1 }, (_, j) => j);
+  for (let i = 1; i <= la; i++) {
+    const cur = [i];
+    for (let j = 1; j <= lb; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+      prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return 1 - prev[lb] / Math.max(la, lb, 1);
+};
+const EN_MIN_ACC = 0.99;
 const firstDiff = (a, b) => {
   let i = 0;
   while (i < Math.min(a.length, b.length) && a[i] === b[i]) i++;
@@ -324,40 +375,61 @@ console.log(`INFO g2p_load ${loadMs} ms, rss ${rssMb.toFixed(0)} MB, ` +
 const stubEn = (en) => '<EN:' + en + '>';
 
 // ---- p1: preset parity ------------------------------------------------------------------
+// Han-only rows must be character-for-character; English and code-switched rows are judged by
+// character accuracy against the Python phonemes (misaki.en needs spaCy, which has no JS port).
 const S = JSON.parse(readFileSync(dir + '/sentences.json', 'utf8'));
-let nP = 0, okP = 0, nS = 0, okS = 0, nH = 0, okH = 0;
+const enMod = await import(pathToFileURL(dir + '/g2p/en_g2p.mjs').href);
+const en = enMod.createEnG2P({});
+const enCallable = (run) => en.g2p(run);
+const pagePhonemes = (row) => {
+  if (row.lang === 'en') return en.g2p(row.text);           // pure English -> English front end
+  if (/[A-Za-z]/.test(row.text)) return engine.g2p(row.text, enCallable);   // mixed -> zh + en
+  return engine.g2p(row.text);                             // Han only
+};
+let nHan = 0, okHan = 0, nLat = 0, latAcc = 0, stubs = 0;
 const tG = performance.now();
 for (const row of S.sentences) {
-  const js = engine.g2p(row.text, stubEn);
-  const seam = row.python_chunks.length > 1;
-  const same = js === row.ps_stub;
-  if (seam) { nS++; if (same) okS++; } else { nP++; if (same) okP++; }
-  if (!/[A-Za-z]/.test(row.text)) { nH++; if (js === row.ps) okH++; }
-  if (!same) console.log(`  DIFF ${row.label}: ${firstDiff(row.ps_stub, js)}`);
+  const js = pagePhonemes(row);
+  if (js.includes('<EN:')) stubs++;
+  if (!/[A-Za-z]/.test(row.text)) {
+    nHan++;
+    if (js === row.ps) okHan++;
+    else console.log(`  DIFF ${row.label}: ${firstDiff(row.ps, js)}`);
+  } else {
+    nLat++;
+    const acc = charAcc(row.ps, js);
+    latAcc += acc;
+    if (acc < EN_MIN_ACC) console.log(`  DIFF ${row.label}: acc ${acc.toFixed(4)} ${firstDiff(row.ps, js)}`);
+  }
 }
 const g2pMs = Math.round(performance.now() - tG);
-check('p1', 'PARITY',
-  nP === 7 && okP === 7 && nS === 1 && okS === 1,
-  `preset_g2p ${okP}/${nP} non-seam + ${okS}/${nS} seam char-exact vs Python ` +
-  `(stub-en reference for the 3 Latin rows); ${okH}/${nH} Han-only also == real sentences.json ps`);
+const latAccAvg = nLat ? latAcc / nLat : 1;
+check('p1', 'PARITY', nHan === S.sentences.length - nLat && okHan === nHan && stubs === 0
+  && nLat === 3 && latAccAvg >= EN_MIN_ACC,
+  `han ${okHan}/${nHan} char-exact; latin ${nLat} rows mean char-accuracy ${latAccAvg.toFixed(4)} ` +
+  `(gate ${EN_MIN_ACC}); english stubs ${stubs}`);
 
-// ---- p2: English must be refused, never synthesised -------------------------------------
-const latin = ['帮我 check 一下 latency。', '这个 PR 我下午再 review 一下。', 'Hello there. 你好。'];
-let refused = 0;
+// ---- p2: English must be READ, not refused; empty/over-long still refused -----------------
+const latin = ['帮我 check 一下 latency。', '这个 PR 我下午再 review 一下。', 'Hello there. 你好。',
+               'Hello there. This is a test.'];
+let read = 0, p2stub = 0;
 for (const t of latin) {
-  const g = core.checkPhonemes(engine.g2p(t, stubEn));
-  if (!g.ok && g.kind === 'english') refused++;
-  else console.log(`  NOT-REFUSED ${JSON.stringify(t)} -> ${JSON.stringify(g)}`);
+  const ps = (/[\u4e00-\u9fff]/.test(t)) ? engine.g2p(t, enCallable) : en.g2p(t);
+  if (!ps.includes('<EN:')) p2stub++;
+  else console.log(`  STUBBED ${JSON.stringify(t)} -> ${JSON.stringify(ps)}`);
+  const g = core.checkPhonemes(ps);
+  if (g.ok && g.phonemes === ps) read++;
+  else console.log(`  NOT-READ ${JSON.stringify(t)} -> ${JSON.stringify(ps)}`);
 }
-const empty = core.checkPhonemes(engine.g2p('   ', stubEn));
+const empty = core.checkPhonemes(engine.g2p('   '));
 const over = core.checkPhonemes('ㄓ'.repeat(core.MAX_INPUT_PHONEMES + 1));
 const textEmpty = core.checkInputText('   ');
 const textOver = core.checkInputText('字'.repeat(core.MAX_INPUT_CHARS + 1));
-check('p2', 'STUB',
-  refused === latin.length && !empty.ok && empty.kind === 'empty' &&
+check('p2', 'EN-READ',
+  read === latin.length && p2stub === latin.length && !empty.ok && empty.kind === 'empty' &&
   !over.ok && over.kind === 'too_long' &&
   !textEmpty.ok && textEmpty.kind === 'empty' && !textOver.ok && textOver.kind === 'too_long',
-  `english_refusal ${refused}/${latin.length}; empty=${empty.kind}; ` +
+  `english_read ${read}/${latin.length} (stubs ${p2stub}); empty=${empty.kind}; ` +
   `phonemes>${core.MAX_INPUT_PHONEMES}=${over.kind}; text>${core.MAX_INPUT_CHARS}=${textOver.kind}`);
 
 // ---- p3: fixed number / currency / date sentence ----------------------------------------
@@ -366,7 +438,7 @@ check('p3', 'PARITY', jsFixed === ref.fixed_ps,
   `fixed_case ${jsFixed === ref.fixed_ps ? 'char-exact' : firstDiff(ref.fixed_ps, jsFixed)} ` +
   `vs Python [${ref.python_steps.join(' -> ')}]`);
 
-// ---- p4: one size claim, one phrase table -----------------------------------------------
+// ---- p4: two size claims, one phrase table ----------------------------------------------
 const man = JSON.parse(readFileSync(dir + '/g2p/manifest.json', 'utf8'));
 const files = Object.keys(man.files).sort(byName);
 const want = sizes['total_shipped_full'];
@@ -375,17 +447,25 @@ const byteSum = files.reduce((a, f) => a + man.files[f].bytes, 0);
 const expectFiles = ['finalseg_model.json', 'jieba_dict.json', 'pinyin_chars.json',
                      'pinyin_phrases.json', 'posseg_model.json', 'py_numeric.json'];
 const onDisk = readdirSync(dir + '/g2p/data').sort(byName);
-const setOk = files.join(',') === expectFiles.join(',') && onDisk.join(',') === expectFiles.join(',')
+const enData = man.en.files['en_g2p.json'];
+const wantEn = sizesEn['en_g2p.json'];
+const enBytes = Object.values(man.en.files).reduce((a, v) => a + v.bytes, 0);
+const enGzip = Object.values(man.en.files).reduce((a, v) => a + v.gzip, 0);
+const setOk = files.join(',') === expectFiles.join(',')
+  && onDisk.join(',') === [...expectFiles, 'en_g2p.json'].sort(byName).join(',')
   && !files.includes('pinyin_pruned.json');
 const perFile = files.every((f) => man.files[f].gzip === sizes.files[f].gzip
   && man.files[f].bytes === sizes.files[f].bytes);
 const budgetOk = Math.abs(gzipSum - want.gzip) <= 1024 && byteSum === want.bytes
   && man.bundle === 'full' && man.phrase_table === 'pinyin_phrases.json'
   && man.phrase_entries === sizes.full_phrase_entries;
-check('p4', 'BUDGET', setOk && perFile && budgetOk,
-  `manifest_gzip ${gzipSum} B vs sizes.total_shipped_full ${want.gzip} B ` +
-  `(delta ${gzipSum - want.gzip} B, tolerance 1024 B); ${files.length} files on disk and in ` +
-  `manifest, one phrase table ${man.phrase_entries} entries, pruned absent`);
+const enOk = enData.gzip === wantEn.gzip && enData.bytes === wantEn.bytes
+  && man.en.totals.gzip === enGzip && man.en.totals.bytes === enBytes;
+check('p4', 'BUDGET', setOk && perFile && budgetOk && enOk,
+  `zh_gzip ${gzipSum} B vs sizes ${want.gzip} B (delta ${gzipSum - want.gzip} B); ` +
+  `en_gzip ${enGzip} B vs sizes_en ${wantEn.gzip} B (delta ${enGzip - wantEn.gzip} B); ` +
+  `${files.length} zh files + en_g2p.json in manifest and on disk, ` +
+  `phrase table ${man.phrase_entries} entries, pruned absent`);
 
 // ---- p5: the pre-existing chunk contract (regressions forbidden) ------------------------
 const cfg = JSON.parse(readFileSync(dir + '/config.json', 'utf8'));

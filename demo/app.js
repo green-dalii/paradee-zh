@@ -1,7 +1,9 @@
 // Browser demo glue:
 //   * preset buttons  -> phonemes already in sentences.json (Python-computed), synthesised here;
-//   * arbitrary text  -> the Chinese G2P (./g2p/g2p.mjs + its dictionary) is imported and fetched
-//                        LAZILY on the first click, then both paths go through the SAME synth code.
+//   * arbitrary text  -> Chinese and/or English G2P (./g2p/g2p.mjs + ./g2p/en_g2p.mjs) imported and
+//                        fetched LAZILY on the first click, then both paths go through the SAME
+//                        synth code. Chinese text loads the 6.4 MB Mandarin tables; Latin text
+//                        loads the 2.6 MB English table; mixed text loads both.
 // All graph-facing logic lives in core.mjs so the same code can be verified head-less in Node
 // (scripts/build_web_demo.py --verify); the input gates live there too, so the page and the
 // verifier refuse English with one implementation.
@@ -20,22 +22,24 @@ const setStatus = (msg, cls = '', kind = '') => {
 };
 
 // Diagnostics for the browser acceptance check (and devtools): last synthesis facts.
-const demo = { loaded: false, g2pReady: false, last: null, errors: 0 };
+const demo = { loaded: false, g2pReady: false, enReady: false, last: null, errors: 0 };
 window.__demo = demo;
 
 let session = null, vocab = null, voices = null, sentences = null, audioCtx = null;
 let g2pEngine = null, g2pPromise = null, g2pLoadMs = 0;
+let enEngine = null, enPromise = null, enLoadMs = 0, enBytes = 0;
 
 // ------------------------------------------------------------------ lazy browser G2P
-// Nothing below this line runs on first paint: no import, no fetch. The 6.43 MB gzip dictionary
-// only exists on the wire after the user asks for arbitrary text.
-async function ensureG2P() {
+// Nothing below this line runs on first paint: no import, no fetch. The Mandarin dictionary
+// (6.43 MB gzip) and the English table (2.6 MB gzip) only exist on the wire after the user asks
+// for arbitrary text -- and only the one the text needs.
+async function ensureZhG2P() {
   if (g2pEngine) return g2pEngine;
   if (!g2pPromise) {
     g2pPromise = (async () => {
       const t0 = performance.now();
       const mod = await import('./g2p/g2p.mjs');
-      const { engine } = await mod.createG2PBrowser();   // fetch + parse + trie build
+      const { engine } = await mod.createG2PBrowser();   // fetch + parse + trie build (prenorm on)
       g2pLoadMs = Math.round(performance.now() - t0);
       g2pEngine = engine;
       demo.g2pReady = true;
@@ -45,8 +49,32 @@ async function ensureG2P() {
   return g2pPromise;
 }
 
+async function ensureEnG2P() {
+  if (enEngine) return enEngine;
+  if (!enPromise) {
+    enPromise = (async () => {
+      const t0 = performance.now();
+      const mod = await import('./g2p/en_g2p.mjs');
+      const built = await mod.createEnG2PBrowser();
+      enLoadMs = Math.round(performance.now() - t0);
+      enBytes = built.dataBytes;
+      enEngine = built.engine;
+      demo.enReady = true;
+      return enEngine;
+    })().catch((e) => { enPromise = null; throw e; });
+  }
+  return enPromise;
+}
+
+const hasHan = (t) => /[\u3400-\u9fff]/.test(t);
+const hasLatin = (t) => /[A-Za-z]/.test(t);
+
 function zhVoice() {
   return voices.find((v) => v.startsWith('zf_')) || voices[0];
+}
+
+function enVoice() {
+  return voices.find((v) => v.startsWith('af_')) || voices[0];
 }
 
 // ------------------------------------------------------------------ boot
@@ -178,29 +206,46 @@ async function runText(btn) {
   const gate = checkInputText($('text').value);
   if (!gate.ok) { showError(gate); return; }
 
-  const alreadyReady = demo.g2pReady;
+  // Which front ends does this text need? Mirrors the runtime: a Mandarin voice for anything with
+  // Han characters (English inside is read by the English front end), an English voice otherwise.
+  const latin = hasLatin(gate.text), han = hasHan(gate.text);
+  const mode = (!han && latin) ? 'en' : 'zh';
+  const needEn = latin;                       // zh+en uses the English front end for its Latin runs
+  const needZh = mode === 'zh';
+
   btn.disabled = true;
   try {
-    // 1) dictionary (lazy, once)
-    let engine;
+    // 1) dictionaries (lazy, once per language)
+    let zh = null, en = null;
+    const wait = [];
+    if (needZh && !demo.g2pReady) wait.push('中文 6.43 MB');
+    if (needEn && !demo.enReady) wait.push('英文 2.6 MB');
+    setStatus(wait.length ? `正在下载 G2P 词表（首次：${wait.join(' + ')} gzip）…` : '合成中…');
     try {
-      setStatus(demo.g2pReady ? '合成中…' : '正在下载中文 G2P 词典（首次，gzip 6.43 MB）…');
-      engine = await ensureG2P();
+      const jobs = [];
+      if (needZh) jobs.push(ensureZhG2P().then((e) => { zh = e; }));
+      if (needEn) jobs.push(ensureEnG2P().then((e) => { en = e; }));
+      await Promise.all(jobs);
     } catch (e) {
       console.error(e);
       showError({ kind: 'dict',
-        message: `词典加载失败：${e.message}。请确认 out/demo/g2p/ 已由 scripts/build_web_demo.py ` +
+        message: `词表加载失败：${e.message}。请确认 out/demo/g2p/ 已由 scripts/build_web_demo.py ` +
                  '完整生成，并且本页是通过 HTTP 打开的。' });
       return;
     }
-    const loadMs = alreadyReady ? 0 : g2pLoadMs;   // first call only: fetch + parse + trie build
+    // Only the tables that were missing before this click count as load time.
+    const loadMs = (needZh && zh && g2pLoadMs && !demo.zhWarm ? g2pLoadMs : 0)
+                 + (needEn && en && enLoadMs && !demo.enWarm ? enLoadMs : 0);
+    demo.zhWarm = demo.zhWarm || needZh;
+    demo.enWarm = demo.enWarm || needEn;
 
-    // 2) text -> phonemes, with the stub refusal checked before tokenisation
+    // 2) text -> phonemes, with the runtime's normalize layer already on (see g2p.mjs PAGE_OPTS)
     let g2pMs = 0;
     let ps;
     try {
       const tG = performance.now();
-      ps = engine.g2p(gate.text, (en) => `<EN:${en}>`);
+      if (mode === 'en') ps = en.g2p(gate.text);
+      else ps = zh.g2p(gate.text, (run) => en.g2p(run));
       g2pMs = performance.now() - tG;
     } catch (e) {
       console.error(e);
@@ -209,21 +254,34 @@ async function runText(btn) {
     }
     const okPs = checkPhonemes(ps);
     if (!okPs.ok) { showError(okPs); return; }
+    if (en && en.stats.miss.length) {
+      console.warn('English G2P: no phonemes for', en.stats.miss);
+    }
 
     // 3) phonemes -> waveform (same function the preset buttons use)
     setStatus('合成中…');
+    const voice = mode === 'en' ? enVoice() : zhVoice();
     const tS = performance.now();
-    const { merged, tokens, chunks } = await synthesise(okPs.phonemes, zhVoice(), 1.0);
+    const { merged, tokens, chunks } = await synthesise(okPs.phonemes, voice, 1.0);
     const synthMs = performance.now() - tS;
     const label = gate.text.length > 24 ? gate.text.slice(0, 24) + '…' : gate.text;
+    const dictNote = loadMs > 0
+      ? `${Math.round(loadMs)} ms（${[needZh ? '中文 6.43 MB' : '', needEn ? '英文 2.6 MB' : '']
+          .filter(Boolean).join(' + ')}，仅首次）`
+      : '0 ms（已缓存）';
     present(merged, tokens, chunks, synthMs, label, {
-      dict: loadMs > 0 ? `${Math.round(loadMs)} ms（gzip 6.43 MB，仅首次）` : '0 ms（已缓存）',
-      dictLabel: loadMs > 0 ? `${Math.round(loadMs)} ms` : '0 ms（已缓存）',
+      dict: dictNote,
+      dictLabel: dictNote,
       g2p: `${g2pMs.toFixed(1)} ms`,
       dictMs: loadMs, g2pMs,
     });
     demo.last.psLength = okPs.length;
     demo.last.text = gate.text;
+    demo.last.mode = mode;
+    demo.last.voice = voice;
+    demo.last.enFallback = en ? en.stats.fallback : 0;
+    demo.last.enApprox = en ? en.stats.approx : 0;
+    demo.last.enMiss = en ? en.stats.miss.slice() : [];
   } catch (e) {
     showError({ kind: 'synth', message: `合成失败：${e.message}` });
     console.error(e);
