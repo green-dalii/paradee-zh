@@ -108,6 +108,11 @@
   安装 **908 MiB 不是最小**——566 MiB 是 `misaki[en]` 拉进来的 torch，中文路径不 import（README 已写清三个口径）。
   预注册与中止规则见 [public-benchmark-candidates](reference/research/public-benchmark-candidates.md)；
   结果见 [public-benchmark §8](reference/research/public-benchmark.md)。
+- **英文前端不再拖 torch（体积修正）**：`misaki[en]` → `spacy-curated-transformers` → `curated-transformers`
+  → torch **566 MiB**；而运行时只 `import spacy`（`en_core_web_sm` 是 tok2vec 管线），torch 从未被用到。
+  默认 `en` extra 改成直接列依赖（`en-full` 保留重栈）⇒ `.[zh,en]` 全新安装 **963 MB → 348 MB**，
+  纯中文 **203 MB**；证据：torch 不在环境里时 24 句（zh/en/cs）音频**逐字节相同**、英文 WER 仍 0.16 %。
+  横向表的「安装」列随之 **908 → 374.7 MiB**。
 - **阶段 B 未开跑**：ZONOS3-Mini（1.11 GB CPU 包）与 Qwen3-TTS-0.6B（2.33 GB），待本轮收口后再动。
 
 ### 2026-12-01：**发布工程 P1 收口 + 浏览器 G2P 评估（都不动权重）**
