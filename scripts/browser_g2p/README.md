@@ -1,9 +1,11 @@
 # browser_g2p — the Chinese G2P of this project, ported to plain JavaScript
 
-**Status: an assessed prototype, not a shipped component.** The browser demo still takes
-pre-phonemised sentences. This directory exists so that the claim
-"a JS port reproduces the Python phonemes character for character" is **testable**, not so that
-the demo can grow a text box tomorrow. The decision and the numbers are in
+**Status: shipped in the browser demo (2026-12-01, decision #22).** `demo/` imports `g2p.mjs`
+lazily on the first arbitrary-text click and fetches the six data files; the preset buttons keep
+using Python-computed phonemes. The 6.43 MB gzip dictionary is the whole cost, and the English
+stub (`<EN:…>`) is refused by the page instead of being read wrong. This directory remains the
+place where the claim "a JS port reproduces the Python phonemes character for character" is
+**testable** — `check_parity.py` is the public gate. Numbers and the decision record are in
 [reference/research/browser-g2p-port.md](../../reference/research/browser-g2p-port.md).
 
 ## What it does

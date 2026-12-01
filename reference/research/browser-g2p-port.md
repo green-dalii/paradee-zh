@@ -23,6 +23,11 @@
 **一句话**：**同算法 + 同词表 ⇒ 一致是构造性质**，不是"对齐"出来的。任何换掉 jieba/pypinyin
 词表的方案（含 `jieba-wasm`、`pinyin-pro`、`Intl.Segmenter`）都拿不到这个数——这就是选型边界。
 
+> **2026-12-01 晚补充（决策 #22）**：用户拍板把「任意文字输入」做进演示。落地后 `demo/` 走
+> `createG2PBrowser()` 懒加载（首屏零 `/g2p/` 请求，首次点击才拉 6.43 MB gzip）；预置句路径不变；
+> 英文段检测到 `<EN:…>` 桩即拒绝。`scripts/build_web_demo.py --verify` 的 p1/p3/p4 三项把
+> "7/7 预置句逐字符 + 固定用例与 Python 全等 + 体积 == sizes.json" 固化成门。
+
 ## 1. 这推翻了 2026-11-16 的旧结论（并解释了为什么）
 
 [browser-deployment](browser-deployment.md) §7 当时记的是"纯 JS 复刻 15–25 人日，**到不了 100%**"，

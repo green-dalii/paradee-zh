@@ -1,9 +1,9 @@
 // Pure helpers shared by the browser demo and the Node verifier.
 // NO DOM, NO ort import here — so `node --input-type=module` can import it.
 //
-// Everything below mirrors scripts/paradee_zh.py. Python is the source of truth; this file exists
-// because the browser cannot run the Mandarin front end (17 MB of pypinyin/jieba tables), so the demo
-// ships PRE-PHONEMISED sentences and only re-implements the graph-facing part.
+// Everything below mirrors scripts/paradee_zh.py. Python is the source of truth. The pre-phonemised
+// preset buttons and the arbitrary-text path (scripts/browser_g2p/g2p.mjs, loaded on demand) both
+// end in the same synth steps below; only where the phoneme string comes from differs.
 
 export const SAMPLE_RATE = 24000;
 export const FRAME_HOP = 600;          // samples per duration frame (2 * vhead.FHOP)
@@ -19,6 +19,43 @@ export const PAUSE_SENTENCE_MS = 120;
 export const SILENCE_DB = -40.0;
 export const SILENCE_FRAME = 240;      // 10 ms at 24 kHz
 export const FADE_MS = 5;
+
+// ---------------------------------------------------------------- arbitrary-text gate
+// The browser G2P (scripts/browser_g2p/g2p.mjs) is the Mandarin chain only: Latin runs come back as
+// `<EN:…>` stubs. A stub is a REFUSAL, never something to synthesise — reading it would either throw
+// in idsFromPhonemes or, worse, silently say nothing. Both the page and the Node verifier call
+// `checkPhonemes()`, so the refusal is one implementation, not a page-only guard.
+export const MAX_INPUT_CHARS = 1000;      // early guard, before the 6.43 MB dictionary is fetched
+export const MAX_INPUT_PHONEMES = 1200;   // ~80 s of audio; longer input is refused, not truncated
+const EN_STUB_RE = /<EN:[^>]*>/;
+
+// Text-side checks (no dictionary needed): empty input and absurdly long input.
+export function checkInputText(text) {
+  const t = String(text == null ? "" : text).trim();
+  if (!t) return { ok: false, kind: "empty", message: "请输入要合成的内容（不能为空）。" };
+  const n = [...t].length;
+  if (n > MAX_INPUT_CHARS)
+    return { ok: false, kind: "too_long",
+             message: `输入过长（${n} 字 > ${MAX_INPUT_CHARS} 字），请缩短后再试。` };
+  return { ok: true, text: t };
+}
+
+// Phoneme-side checks: English stub, empty reading, over-long reading.
+export function checkPhonemes(ps) {
+  const s = String(ps == null ? "" : ps);
+  const stub = s.match(EN_STUB_RE);
+  if (stub) {
+    return { ok: false, kind: "english", stub: stub[0],
+             message: `这段文字含英文段（${stub[0]}），浏览器端暂不支持英文——G2P 只移植了中文链路。` +
+                      "请改用 Python 运行时（scripts/paradee_zh.py）合成。" };
+  }
+  if (!s.trim()) return { ok: false, kind: "empty", message: "这段文字没有可读的中文音节。" };
+  const n = [...s].length;
+  if (n > MAX_INPUT_PHONEMES)
+    return { ok: false, kind: "too_long",
+             message: `音素过长（${n} > ${MAX_INPUT_PHONEMES}），请缩短输入。` };
+  return { ok: true, phonemes: s, length: n };
+}
 
 // ---------------------------------------------------------------- tokenisation
 export function idsFromPhonemes(ps, vocab) {
@@ -166,6 +203,15 @@ export function joinPieces(pieces, lastOfSentence, enabled = true) {
 
 // ---------------------------------------------------------------- misc
 export function synthTimeMs(t0, t1) { return t1 - t0; }
+
+// FNV-1a over the waveform bytes: lets the browser check prove that the same request twice in one
+// session is byte-identical (the excitation noise is seeded), without shipping a wav to disk.
+export function waveFnv1a(x) {
+  const u = new Uint8Array(x.buffer, x.byteOffset, x.byteLength);
+  let h = 0x811c9dc5 >>> 0;
+  for (let i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h >>> 0;
+}
 
 export function rtf(audioSamples, ms) {
   const audioS = audioSamples / SAMPLE_RATE;

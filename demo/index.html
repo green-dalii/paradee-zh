@@ -21,6 +21,12 @@
   button:hover { border-color:var(--accent); color:var(--accent); }
   button:disabled { opacity:.5; cursor:progress; }
   button .tag { display:block; font-size:11px; color:var(--sub); margin-top:2px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; padding:9px 18px; }
+  button.primary:hover { color:#fff; filter:brightness(1.06); }
+  textarea { width:100%; min-height:74px; resize:vertical; font:15px/1.6 inherit; color:var(--ink);
+             border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:#fff; }
+  textarea:focus { outline:2px solid #cfe2ec; border-color:var(--accent); }
+  .hint { color:var(--sub); font-size:12px; margin:8px 0 0; }
   #status { font-size:13px; color:var(--sub); min-height:20px; }
   #status.ok { color:var(--ok); } #status.err { color:#a33; }
   table { border-collapse:collapse; width:100%; font-size:13px; }
@@ -35,17 +41,29 @@
 <main>
   <h1>Paradee-zh · 8.46 MB 中英双语 TTS</h1>
   <p class="lead">模型在你的浏览器里跑（ONNX Runtime Web / WebAssembly）。没有服务器、没有 API、没有上传。
-     点一句话听合成结果；页面会显示它在你这台机器上用了多少毫秒。</p>
+     点一句话听合成结果，或者自己输入任意中文；页面会显示它在你这台机器上用了多少毫秒。</p>
 
   <div class="card note">
-    <h2>这个演示故意只做了一半</h2>
-    <p>真实部署的「文字 → 音素」这一步需要中文读音词典（多音字短语表 411,957 条，约 217 MB）和一个分词器，
-       浏览器里没有。所以这里的每句话都<b>预先算好了音素</b>，页面只负责「音素 → 波形」。
-       要输入任意文字，请用 Python 运行时（<code>scripts/paradee_zh.py</code>）。</p>
+    <h2>中文 G2P 也在浏览器里，但英文段还不支持</h2>
+    <p>「文字 → 音素」的中文链路已经移植成纯 JS（<code>scripts/browser_g2p/g2p.mjs</code>，与 Python
+       运行时逐字符一致，见 <code>reference/research/browser-g2p-port.md</code>）。它依赖的读音词典有
+       <b>6.43 MB gzip</b>，所以<b>只在你第一次点「合成」时才下载</b>；预置句仍用预先算好的音素，
+       首屏不增加任何下载。英文链路没有移植（需要 spaCy，没有等价的 JS 实现），
+       含英文段的文字会被<b>明确拒绝</b>，请改用 Python 运行时 <code>scripts/paradee_zh.py</code>。</p>
   </div>
 
   <div class="card">
-    <h2>挑一句话</h2>
+    <h2>输入任意中文</h2>
+    <textarea id="text" spellcheck="false">订单金额是 12,500 元，2026-08-14 前付清。</textarea>
+    <p class="hint">支持数字 / 货币 / 千分位 / ISO 日期 / 电话 / 符号（走 Python 运行时同一套
+       <code>normalize_text</code> + <code>cn2an</code> 规则）。首次合成会下载中文词典
+       （gzip 6.43 MB；冷启动约 4 s，浏览器缓存命中约 1 s；词典在 JS 堆里约 150 MB）。</p>
+    <p><button class="primary" id="go">合成这句话</button>
+       <span class="hint">（Ctrl/Cmd + Enter 也可以）</span></p>
+  </div>
+
+  <div class="card">
+    <h2>或者挑一句预置句（音素已预先算好，不需要下载词典）</h2>
     <div class="row" id="list"></div>
   </div>
 
@@ -53,10 +71,12 @@
     <h2>结果</h2>
     <div id="status">正在加载模型（8.46 MB）…</div>
     <table id="stats" hidden>
+      <tr><td>词典加载（首次才下载）</td><td id="s-dict">–</td></tr>
+      <tr><td>G2P（文字 → 音素）</td><td id="s-g2p">–</td></tr>
+      <tr><td>合成耗时（音素 → 波形）</td><td id="s-ms">–</td></tr>
       <tr><td>输入 token 数（含首尾 pad）</td><td id="s-tok">–</td></tr>
-      <tr><td>合成耗时</td><td id="s-ms">–</td></tr>
       <tr><td>音频时长</td><td id="s-dur">–</td></tr>
-      <tr><td>实时率（音频 / 耗时）</td><td id="s-rtf">–</td></tr>
+      <tr><td>实时率（音频 / 合成耗时）</td><td id="s-rtf">–</td></tr>
       <tr><td>切块数（>1 才有接缝）</td><td id="s-chunks">–</td></tr>
     </table>
     <p><canvas id="wave" width="1600" height="140"></canvas></p>
@@ -64,9 +84,10 @@
   </div>
 
   <footer>
-    模型：<span id="ver">–</span> · 采样率 24 kHz · int8 权重 8,462,409 B · 许可证与限制见仓库
-    <code>release/README.md</code> 与 <code>DEPLOY.md</code>。
-    同一句话重复播放<b>逐字节相同</b>（激励噪声由固定 seed 生成）。
+    模型：<span id="ver">–</span> · 采样率 24 kHz · int8 权重 8,462,409 B。<b>页面 gzip 传输</b>：首屏约 10.86 MB；
+    任意文字额外 <b>+6.45 MB</b>（词典全量表 6.43 MB + JS G2P，首次输入时才下载）·
+    许可证与限制见仓库 <code>release/README.md</code> 与 <code>DEPLOY.md</code>。
+    同一句话重复播放<b>逐字节相同</b>（激励噪声由固定 seed 生成）。以上 gzip 数字假设服务端压缩；本机的 <code>python -m http.server</code> 不压缩。
   </footer>
 </main>
 

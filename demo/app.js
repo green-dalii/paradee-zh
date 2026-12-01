@@ -1,17 +1,55 @@
-// Browser demo glue: load the int8 graph with ORT Web (wasm), synthesise the pre-phonemised
-// sentences from sentences.json, play them. All graph-facing logic lives in core.mjs so the same
-// code can be verified head-less in Node (scripts/build_web_demo.py --verify).
+// Browser demo glue:
+//   * preset buttons  -> phonemes already in sentences.json (Python-computed), synthesised here;
+//   * arbitrary text  -> the Chinese G2P (./g2p/g2p.mjs + its dictionary) is imported and fetched
+//                        LAZILY on the first click, then both paths go through the SAME synth code.
+// All graph-facing logic lives in core.mjs so the same code can be verified head-less in Node
+// (scripts/build_web_demo.py --verify); the input gates live there too, so the page and the
+// verifier refuse English with one implementation.
 import {
   idsFromPhonemes, excitationNoise, splitPhonemes, joinPieces, rtf, SAMPLE_RATE, FRAME_HOP,
+  checkInputText, checkPhonemes, waveFnv1a,
 } from './core.mjs';
 
 const $ = (id) => document.getElementById(id);
 const status = $('status');
 
-const setStatus = (msg, cls = '') => { status.textContent = msg; status.className = cls; };
+const setStatus = (msg, cls = '', kind = '') => {
+  status.textContent = msg;
+  status.className = cls;
+  status.dataset.kind = kind;
+};
+
+// Diagnostics for the browser acceptance check (and devtools): last synthesis facts.
+const demo = { loaded: false, g2pReady: false, last: null, errors: 0 };
+window.__demo = demo;
 
 let session = null, vocab = null, voices = null, sentences = null, audioCtx = null;
+let g2pEngine = null, g2pPromise = null, g2pLoadMs = 0;
 
+// ------------------------------------------------------------------ lazy browser G2P
+// Nothing below this line runs on first paint: no import, no fetch. The 6.43 MB gzip dictionary
+// only exists on the wire after the user asks for arbitrary text.
+async function ensureG2P() {
+  if (g2pEngine) return g2pEngine;
+  if (!g2pPromise) {
+    g2pPromise = (async () => {
+      const t0 = performance.now();
+      const mod = await import('./g2p/g2p.mjs');
+      const { engine } = await mod.createG2PBrowser();   // fetch + parse + trie build
+      g2pLoadMs = Math.round(performance.now() - t0);
+      g2pEngine = engine;
+      demo.g2pReady = true;
+      return engine;
+    })().catch((e) => { g2pPromise = null; throw e; });
+  }
+  return g2pPromise;
+}
+
+function zhVoice() {
+  return voices.find((v) => v.startsWith('zf_')) || voices[0];
+}
+
+// ------------------------------------------------------------------ boot
 async function boot() {
   try {
     const [cfg, sents] = await Promise.all([
@@ -34,36 +72,44 @@ async function boot() {
       graphOptimizationLevel: 'all',
     });
     const loadMs = Math.round(performance.now() - t0);
-    setStatus(`模型已加载（${loadMs} ms，${ort.env.wasm.numThreads} 线程）。挑一句话。`, 'ok');
+    demo.loaded = true;
+    demo.modelLoadMs = loadMs;
+    setStatus(`模型已加载（${loadMs} ms，${ort.env.wasm.numThreads} 线程）。挑一句话，或输入任意中文。`, 'ok');
 
     const list = $('list');
     for (const s of sentences) {
       const b = document.createElement('button');
       const tag = [s.lang, s.note].filter(Boolean).join(' · ');
       b.innerHTML = `${s.label}<span class="tag">${tag}</span>`;
-      b.onclick = () => run(s, b);
+      b.onclick = () => runPreset(s, b);
       list.appendChild(b);
     }
     $('stats').hidden = false;
+    $('go').onclick = () => runText($('go'));
+    $('text').addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); runText($('go')); }
+    });
   } catch (e) {
-    setStatus(`加载失败：${e.message}。这个页面要通过 HTTP 打开（wasm 不能用 file://）。`, 'err');
+    setStatus(`加载失败：${e.message}。这个页面要通过 HTTP 打开（wasm 不能用 file://）。`, 'err', 'load');
     console.error(e);
   }
 }
 
-async function synth(s) {
-  const voiceRow = Math.max(0, voices.indexOf(s.voice));
-  const chunks = splitPhonemes(s.ps);
+// ------------------------------------------------------------------ shared synthesis path
+// Both entry points end here: phonemes in, waveform out. Preset and typed text differ only in
+// where `ps` came from, so the seam handling / playback / determinism are literally the same code.
+async function synthesise(ps, voice, speed) {
+  const voiceRow = Math.max(0, voices.indexOf(voice));
+  const chunks = splitPhonemes(ps);
   const pieces = [];
-  const lastOfSentence = [];
   let tokens = 0;
   for (const cp of chunks) {
     const ids = idsFromPhonemes(cp, vocab);
     tokens += ids.length;
-    const noise = excitationNoise(cp, voiceRow, 1.0, ids.length);
+    const noise = excitationNoise(cp, voiceRow, speed, ids.length);
     const feed = {
       input_ids: new ort.Tensor('int64', BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
-      speed: new ort.Tensor('float32', Float32Array.from([s.speed || 1.0]), [1]),
+      speed: new ort.Tensor('float32', Float32Array.from([speed]), [1]),
       noise: new ort.Tensor('float32', noise, [1, noise.length]),
     };
     if (voices.length > 1) {
@@ -72,47 +118,131 @@ async function synth(s) {
     const out = await session.run(feed);
     const wave = out[session.outputNames[0]].data;          // Float32Array
     pieces.push(wave instanceof Float32Array ? wave : new Float32Array(wave));
-    lastOfSentence.push(true);                             // one sentence per request here
   }
   const join = !$('nojoin').checked;
-  const merged = joinPieces(pieces, lastOfSentence, join);
+  const merged = joinPieces(pieces, pieces.map(() => true), join);
   return { merged, tokens, chunks: chunks.length };
 }
 
-async function run(s, btn) {
+function present(merged, tokens, chunks, synthMs, label, phases) {
+  const dur = merged.length / SAMPLE_RATE;
+  $('s-dict').textContent = phases.dict;
+  $('s-g2p').textContent = phases.g2p;
+  $('s-ms').textContent = `${Math.round(synthMs)} ms`;
+  $('s-tok').textContent = `${tokens} 帧输入`;
+  $('s-dur').textContent = `${dur.toFixed(2)} s（${merged.length} 样本 @ ${SAMPLE_RATE} Hz）`;
+  $('s-rtf').textContent = `${rtf(merged.length, synthMs).toFixed(1)}×`;
+  $('s-chunks').textContent = String(chunks);
+  drawWave(merged);
+  play(merged);
+  const bits = [];
+  if (phases.dictLabel) bits.push(`词典加载 ${phases.dictLabel}`);   // typed text only
+  if (phases.g2pMs > 0) bits.push(`G2P ${Math.round(phases.g2pMs)} ms`);
+  bits.push(`合成 ${Math.round(synthMs)} ms`);
+  setStatus(`已播放：${label}（${bits.join(' · ')}）`, 'ok');
+  demo.last = {
+    label, kind: 'ok', tokens, chunks, samples: merged.length,
+    durationS: dur, synthMs: Math.round(synthMs),
+    dictMs: Math.round(phases.dictMs || 0), g2pMs: Math.round(phases.g2pMs || 0),
+    waveHash: waveFnv1a(merged), audioState: audioCtx ? audioCtx.state : 'none',
+  };
+  return demo.last;
+}
+
+function showError(err) {
+  demo.errors += 1;
+  demo.last = { kind: err.kind || 'error', error: err.message, dictMs: g2pLoadMs || 0 };
+  setStatus(err.message, 'err', err.kind || 'error');
+}
+
+// ------------------------------------------------------------------ preset sentence
+async function runPreset(s, btn) {
   btn.disabled = true;
   try {
     setStatus('合成中…');
     const t0 = performance.now();
-    const { merged, tokens, chunks } = await synth(s);
+    const { merged, tokens, chunks } = await synthesise(s.ps, s.voice, s.speed || 1.0);
     const ms = performance.now() - t0;
-
-    const dur = merged.length / SAMPLE_RATE;
-    $('s-tok').textContent = `${tokens} 帧输入`;
-    $('s-ms').textContent = `${Math.round(ms)} ms`;
-    $('s-dur').textContent = `${dur.toFixed(2)} s（${merged.length} 样本 @ ${SAMPLE_RATE} Hz）`;
-    $('s-rtf').textContent = `${rtf(merged.length, ms).toFixed(1)}×`;
-    $('s-chunks').textContent = String(chunks);
-
-    drawWave(merged);
-    play(merged);
-    setStatus(`已播放：${s.label.replace(/<[^>]+>/g, '')}`, 'ok');
+    present(merged, tokens, chunks, ms, s.label.replace(/<[^>]+>/g, ''),
+            { dict: '—（预置音素）', g2p: '—（预置音素）', dictMs: 0, g2pMs: 0 });
   } catch (e) {
-    setStatus(`合成失败：${e.message}`, 'err');
+    showError({ kind: 'synth', message: `合成失败：${e.message}` });
     console.error(e);
   } finally {
     btn.disabled = false;
   }
 }
 
+// ------------------------------------------------------------------ arbitrary Chinese text
+async function runText(btn) {
+  const gate = checkInputText($('text').value);
+  if (!gate.ok) { showError(gate); return; }
+
+  const alreadyReady = demo.g2pReady;
+  btn.disabled = true;
+  try {
+    // 1) dictionary (lazy, once)
+    let engine;
+    try {
+      setStatus(demo.g2pReady ? '合成中…' : '正在下载中文 G2P 词典（首次，gzip 6.43 MB）…');
+      engine = await ensureG2P();
+    } catch (e) {
+      console.error(e);
+      showError({ kind: 'dict',
+        message: `词典加载失败：${e.message}。请确认 out/demo/g2p/ 已由 scripts/build_web_demo.py ` +
+                 '完整生成，并且本页是通过 HTTP 打开的。' });
+      return;
+    }
+    const loadMs = alreadyReady ? 0 : g2pLoadMs;   // first call only: fetch + parse + trie build
+
+    // 2) text -> phonemes, with the stub refusal checked before tokenisation
+    let g2pMs = 0;
+    let ps;
+    try {
+      const tG = performance.now();
+      ps = engine.g2p(gate.text, (en) => `<EN:${en}>`);
+      g2pMs = performance.now() - tG;
+    } catch (e) {
+      console.error(e);
+      showError({ kind: 'g2p', message: `G2P 失败：${e.message}` });
+      return;
+    }
+    const okPs = checkPhonemes(ps);
+    if (!okPs.ok) { showError(okPs); return; }
+
+    // 3) phonemes -> waveform (same function the preset buttons use)
+    setStatus('合成中…');
+    const tS = performance.now();
+    const { merged, tokens, chunks } = await synthesise(okPs.phonemes, zhVoice(), 1.0);
+    const synthMs = performance.now() - tS;
+    const label = gate.text.length > 24 ? gate.text.slice(0, 24) + '…' : gate.text;
+    present(merged, tokens, chunks, synthMs, label, {
+      dict: loadMs > 0 ? `${Math.round(loadMs)} ms（gzip 6.43 MB，仅首次）` : '0 ms（已缓存）',
+      dictLabel: loadMs > 0 ? `${Math.round(loadMs)} ms` : '0 ms（已缓存）',
+      g2p: `${g2pMs.toFixed(1)} ms`,
+      dictMs: loadMs, g2pMs,
+    });
+    demo.last.psLength = okPs.length;
+    demo.last.text = gate.text;
+  } catch (e) {
+    showError({ kind: 'synth', message: `合成失败：${e.message}` });
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ------------------------------------------------------------------ playback / drawing
 function play(x) {
   audioCtx = audioCtx || new AudioContext();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
   const buf = audioCtx.createBuffer(1, x.length, SAMPLE_RATE);
   buf.copyToChannel(x, 0);
   const src = audioCtx.createBufferSource();
   src.buffer = buf;
   src.connect(audioCtx.destination);
   src.start();
+  return true;
 }
 
 function drawWave(x) {

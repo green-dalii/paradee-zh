@@ -17,12 +17,26 @@
 // input : JSON array of strings, or of objects with a "text" field
 // output: {"results":[{text, ps, norm_text, segs?}], "load_ms":..., "n":...}
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+// Data access is the only environment-specific part. Node reads ./data with fs, a browser fetches
+// it (createG2PBrowser below). The builtins are imported with top-level await *behind* the Node
+// guard, so a browser importing this module never has to resolve a "node:" specifier. No algorithm
+// below this block is environment-aware; the JS port is identical in both runtimes.
+const NODE = await (async () => {
+  const isNode = typeof process !== "undefined" && !!process.versions && !!process.versions.node;
+  if (!isNode) return null;
+  const fs = (await import("node:fs")).default;
+  const path = (await import("node:path")).default;
+  const { fileURLToPath } = await import("node:url");
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  return { fs, path, fileURLToPath, DATA: path.join(here, "data") };
+})();
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DATA = path.join(HERE, "data");
+// The six files a full bundle ships (data/sizes.json `total_shipped_full`); the pruned phrase table
+// is the alternative and is never shipped alongside the full one.
+export const G2P_DATA_FILES = [
+  "py_numeric.json", "pinyin_chars.json", "pinyin_phrases.json",
+  "jieba_dict.json", "posseg_model.json", "finalseg_model.json",
+];
 const UNK = "❓";
 const MIN_FLOAT = -3.14e100;
 
@@ -1158,12 +1172,25 @@ export function createG2P(opts = {}) {
   const prenorm = opts.prenorm === true;
   const useErhua = opts.erhua !== false;   // runtime layer: scripts/paradee_zh.normalize_text              // "full" | "han" (的汉+标点 tier：无数字/拉丁)
 
+  // `opts.data` (parsed JSON, keyed by file name) is how a browser supplies the tables; Node falls
+  // back to reading ./data. The keys are the same files either way, so the engine is identical.
+  const data = opts.data || null;
   const loadBreakdown = [];
   const loadJson = (f) => {
     const t = performance.now();
-    const txt = fs.readFileSync(path.join(DATA, f), "utf8");
-    const obj = JSON.parse(txt);
-    loadBreakdown.push({ file: f, bytes: txt.length, ms: performance.now() - t });
+    let obj, bytes;
+    if (data) {
+      obj = data[f];
+      if (!obj) throw new Error(`missing G2P data ${f}: pass it in createG2P({data}) ` +
+                                "or fetch it with createG2PBrowser()");
+      bytes = opts.dataBytes ? (opts.dataBytes[f] || 0) : 0;
+    } else {
+      if (!NODE) throw new Error("no data loader: Node builtins unavailable and opts.data not given");
+      const txt = NODE.fs.readFileSync(NODE.path.join(NODE.DATA, f), "utf8");
+      obj = JSON.parse(txt);
+      bytes = txt.length;
+    }
+    loadBreakdown.push({ file: f, bytes, ms: performance.now() - t });
     return obj;
   };
   setNumericRanges(loadJson("py_numeric.json"));
@@ -1232,7 +1259,7 @@ export function createG2P(opts = {}) {
 
   const loadMs = performance.now() - t0;
   loadBreakdown.push({ file: "TOTAL", bytes: 0, ms: loadMs,
-                       rss_mb: process.memoryUsage ? process.memoryUsage().rss / 1e6 : null });
+                       rss_mb: (typeof process !== "undefined" && process.memoryUsage) ? process.memoryUsage().rss / 1e6 : null });
   const load_breakdown = loadBreakdown;
 
   function g2p(text, enCallable = null) {
@@ -1259,8 +1286,42 @@ export function createG2P(opts = {}) {
   return { g2p, loadMs, load_breakdown, fe, jieba, pt, opts: { useJieba, useSandhi, useCn2an, useErhua: useErhua, usePruned, prenorm, tier, segMode, posConst } };
 }
 
+// ------------------------------------------------------------------ browser entry points
+// A browser cannot read ./data with fs, so it fetches the same six files and hands the parsed
+// objects to the very same createG2P(). Nothing about the engine changes; only where bytes come
+// from. Measured on the demo: 6.43 MB gzip total, ~0.9-1.6 s to fetch+parse on a local server.
+export async function fetchG2PData(baseUrl = new URL("./data/", import.meta.url),
+                                   files = G2P_DATA_FILES) {
+  const data = {}, dataBytes = {};
+  for (const f of files) {                       // sequential: keeps the status line honest
+    const url = new URL(f, baseUrl);
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`G2P data ${f}: HTTP ${r.status} ${r.statusText}`);
+    const buf = await r.arrayBuffer();
+    dataBytes[f] = buf.byteLength;
+    data[f] = JSON.parse(new TextDecoder().decode(buf));
+    await new Promise((r2) => setTimeout(r2, 0));  // let the page paint between 1-9 MB parses
+  }
+  return { data, dataBytes };
+}
+
+// Returns { engine, loadMs, dataBytes, load_breakdown } — loadMs = fetch + parse + trie build.
+export async function createG2PBrowser(opts = {}) {
+  const t0 = performance.now();
+  const { data, dataBytes } = await fetchG2PData(opts.dataUrl, opts.files || G2P_DATA_FILES);
+  const fetchMs = performance.now() - t0;
+  const engine = createG2P({ ...opts, data, dataBytes });
+  return {
+    engine,
+    loadMs: performance.now() - t0,
+    fetchMs,
+    dataBytes: Object.values(dataBytes).reduce((a, b) => a + b, 0),
+    load_breakdown: engine.load_breakdown,
+  };
+}
+
 // ------------------------------------------------------------------ CLI
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+if (NODE && process.argv[1] && NODE.fileURLToPath(import.meta.url) === NODE.path.resolve(process.argv[1])) {
   const argv = process.argv.slice(2);
   const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
   const flag = (k) => argv.includes(k);
@@ -1280,7 +1341,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     seg: flag("--seg-chars") ? "char" : (flag("--no-jieba") ? "pinyin" : "jieba"),
     posConst: arg("--pos-const", null),
   });
-  const raw = JSON.parse(fs.readFileSync(inFile === "-" ? 0 : inFile, "utf8"));
+  const raw = JSON.parse(NODE.fs.readFileSync(inFile === "-" ? 0 : inFile, "utf8"));
   const texts = raw.map((x) => (typeof x === "string" ? x : x.text));
   const results = [];
   const t0 = performance.now();
@@ -1322,7 +1383,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
     opts: engine.opts,
     memory: process.memoryUsage ? process.memoryUsage() : null,
   };
-  if (outFile) fs.writeFileSync(outFile, JSON.stringify(out));
+  if (outFile) NODE.fs.writeFileSync(outFile, JSON.stringify(out));
   else process.stdout.write(JSON.stringify(out));
   if (timing) process.stderr.write(`load ${engine.loadMs.toFixed(0)} ms, ${out.per_sentence_ms.toFixed(3)} ms/sentence\n`);
 }
