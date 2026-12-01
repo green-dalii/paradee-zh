@@ -95,8 +95,16 @@ $PIPER_ENV/bin/python scripts/public_bench.py synth --system piper --set $SET \
   --piper-zh $PIPER_VOICES/zh_CN-huayan-medium.onnx \
   --piper-en $PIPER_VOICES/en_US-lessac-medium.onnx
 
-# 4) score all three and render the table
-$PY scripts/public_bench.py report --dir $OUT --out $OUT
+# 4) MeloTTS (needs its own venv with torch; see below), CN + EN checkpoints
+$MELO_ENV/bin/python scripts/public_bench.py synth --system melotts --set $SET --out $OUT/melotts
+
+# 5) PrimeTTS v2.1 (needs its own venv; see below), zh-TW + en + code-mix, ONNX CPU
+$PRIME_ENV/bin/python scripts/public_bench.py synth --system primetts21 --set $SET \
+  --out $OUT/primetts21
+
+# 6) measure the four size columns, then score everything and render the table
+$PY scripts/bench_size.py
+$PY scripts/public_bench.py report --dir $OUT --out $OUT --systems ours,kokoro82m,piper,melotts,primetts21
 ```
 
 Piper needs two voices from `rhasspy/piper-voices` (`zh_CN-huayan-medium`, 63.2 MB;
@@ -117,6 +125,59 @@ done
 
 `piper-tts` 1.8 does not publish wheels for every Python; 3.11 is known to work. `cn2an` is needed
 only because the shared manifest step writes `ref_norm` (AGENTS.md #12) — it is not used by Piper.
+
+MeloTTS needs its own Python 3.10 venv (its stack predates 3.11), `setuptools<81` for
+`librosa==0.9.1`'s `pkg_resources`, the `unidic` dictionary, and both language checkpoints:
+
+```bash
+export MELO_ENV=$HOME/.cache/paradee-bench/melotts
+uv venv --python 3.10 "$MELO_ENV/venv"
+V=$MELO_ENV/venv/bin/python
+uv pip install --python $V "numpy<2" "torch==2.2.2" "torchaudio==2.2.2" "setuptools<81"
+uv pip install --python $V txtsplit cached_path "transformers==4.27.4" "num2words==0.5.12" \
+  unidic_lite==1.0.8 unidic==1.1.0 mecab-python3==1.0.9 pykakasi==2.2.1 fugashi g2p_en==2.1.0 \
+  anyascii jamo "gruut[de,es,fr]==2.2.3" g2pkk "librosa==0.9.1" pydub eng_to_ipa "inflect==7.0.0" \
+  unidecode "pypinyin==0.50.0" "cn2an==0.5.22" "jieba==0.42.1" langid tqdm loguru onnxruntime
+uv pip install --python $V --no-deps "git+https://github.com/myshell-ai/MeloTTS.git"
+$V -m unidic download                      # 526 MB dictionary the JA module imports at load time
+hf download myshell-ai/MeloTTS-Chinese checkpoint.pth config.json
+hf download myshell-ai/MeloTTS-English-v3 checkpoint.pth config.json
+```
+
+PrimeTTS needs `onnxruntime`, `g2pw` (which imports torch), `g2p_en`, `cn2an`, `inflect`, and
+NLTK's `cmudict` / tagger data. Its g2pw model is ~600 MB and lands **in the current working
+directory** by default; the adapter points it at the cache instead:
+
+```bash
+export PRIME_ENV=$HOME/.cache/paradee-bench/primetts
+uv venv --python 3.12 "$PRIME_ENV/venv"
+uv pip install --python "$PRIME_ENV/venv/bin/python" numpy soundfile onnxruntime cn2an inflect \
+  g2pw g2p_en torch
+hf download Luigi/PrimeTTS v21_mbistft_16k/primetts_v21_3voice.onnx v21_mbistft_16k/meta.json \
+  --include "scripts/*"
+# NLTK data (cmudict, averaged_perceptron_tagger_eng) is fetched from
+# raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages into
+# ~/.cache/paradee-bench/nltk_data; NLTK's own downloader is blocked in this sandbox (SSRF guard).
+```
+
+Both adapters record their exact version in `stats.json`; `frontend` and `checkpoints` are printed
+in the "what exactly ran" table in `BENCHMARKS.md`.
+
+### Size columns (four, measured the same way for every row)
+
+`BENCHMARKS.md` prints `params | weights | runtime | install`:
+
+| column | meaning |
+|---|---|
+| params | weight tensors; MoE systems also note active parameters |
+| weights | the model files on disk |
+| **runtime** | weights + required front-end data (dictionaries, speaker embeddings) + inference engine library — the files that must exist on the device to synthesise one sentence |
+| **install** | a fresh venv with the system's documented install, plus the model files |
+
+`scripts/bench_size.py` measures them and writes `release/benchmarks/sizes.json`
+(`--check` re-measures and fails on drift). **Our `8.46 MB` is the weights column**: the shipped
+runtime adds ONNX Runtime and the G2P data (~138 MiB total), and the documented `.[zh,en]` install
+is ~0.9 GiB because the English front end pulls torch. Quote the column you mean.
 
 ### How to read the Mandarin numbers
 

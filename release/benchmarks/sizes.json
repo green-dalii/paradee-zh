@@ -1,0 +1,60 @@
+{
+ "measured_at": "2026-12-01T17:36:38",
+ "method": "params = count or model card; weights = model files; runtime = weights + required front-end data + inference engine library; install = fresh venv + models. Strict: a missing required path aborts instead of reporting 0.",
+ "systems": {
+  "ours": {
+   "params_m": 7.885,
+   "params_source": "model card (7.885 M)",
+   "weights_bytes": 8462409,
+   "frontend_bytes": 58656121,
+   "runtime_bytes": 145275611,
+   "install_bytes": 952068877,
+   "engine_bytes": 78157081,
+   "frontend_missing_optional": []
+  },
+  "kokoro82m": {
+   "params_m": 82.0,
+   "params_source": "model card (82 M)",
+   "weights_bytes": 654460082,
+   "frontend_bytes": 34901482,
+   "runtime_bytes": 1250061295,
+   "install_bytes": 1493357170,
+   "engine_bytes": 560699731,
+   "frontend_missing_optional": [
+    "en_core_web_sm"
+   ]
+  },
+  "piper": {
+   "params_m": 15.65,
+   "params_source": "sum(onnx initializers), measured 2026-12-01",
+   "weights_bytes": 126402588,
+   "frontend_bytes": 46105410,
+   "runtime_bytes": 255725490,
+   "install_bytes": 281990490,
+   "engine_bytes": 83217492,
+   "frontend_missing_optional": [
+    "espeakng_loader"
+   ]
+  },
+  "melotts": {
+   "params_m": 51.851,
+   "params_source": "sum(p.numel()) of the ZH checkpoint, read from stats.json",
+   "weights_bytes": 415373042,
+   "frontend_bytes": 1991491428,
+   "runtime_bytes": 2664663761,
+   "install_bytes": 3999807748,
+   "engine_bytes": 257799291,
+   "frontend_missing_optional": []
+  },
+  "primetts21": {
+   "params_m": 37.9,
+   "params_source": "model card (37.9 M deploy)",
+   "weights_bytes": 116947806,
+   "frontend_bytes": 699234980,
+   "runtime_bytes": 1475561306,
+   "install_bytes": 1673128746,
+   "engine_bytes": 659378520,
+   "frontend_missing_optional": []
+  }
+ }
+}

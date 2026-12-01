@@ -69,7 +69,20 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
 LANGS = ("zh", "en", "cs")
-SYSTEMS = ("ours", "kokoro82m", "piper")
+SYSTEMS = ("ours", "kokoro82m", "piper", "melotts", "primetts21")
+
+# documented checkpoint identity, printed in the "what exactly ran" table. A row labelled only
+# "Kokoro-82M" would be read as the stock v1.0 checkpoint -- which cannot speak Chinese at all.
+CHECKPOINTS = {
+    "ours": ["models/paradee_zh_en_v1.2.1/paradee_int8.onnx"],
+    "kokoro82m": ["hexgrad/Kokoro-82M-v1.1-zh (zh, cs; voice zf_023)",
+                  "hexgrad/Kokoro-82M (en; voice af_heart)"],
+    "piper": ["rhasspy/piper-voices zh_CN-huayan-medium",
+              "rhasspy/piper-voices en_US-lessac-medium"],
+    "melotts": ["myshell-ai/MeloTTS-Chinese (checkpoint.pth)",
+                "myshell-ai/MeloTTS-English-v3 (checkpoint.pth)"],
+    "primetts21": ["Luigi/PrimeTTS v21_mbistft_16k/primetts_v21_3voice.onnx (sid=0 Xinran)"],
+}
 
 # what each system cannot do, stated once. The table prints this instead of a fake number.
 UNSUPPORTED = {
@@ -266,6 +279,9 @@ def run_ours(rows, out, A):
     stats.update(load_s=round(load_s, 2), threads=A.threads, model=os.path.relpath(model, ROOT),
                  model_bytes=os.path.getsize(model), sample_rate=sr,
                  artifact="int8 ONNX, 4 inputs (deterministic noise), v1.2.1",
+                 deterministic=True,
+                 frontend="runtime G2P: normalize_text + cn2an + jieba.posseg + pypinyin large table; "
+                          "en = misaki G2P + espeak fallback",
                  rss_note="bilingual process: the English front end (spaCy + torch) is built on the "
                           "first English-containing sentence; a Mandarin-only deployment peaks at 567 MB")
     return stats
@@ -304,7 +320,7 @@ def run_kokoro(rows, out, A):
 
     stats = synth_loop(rows, out, synth_one, sr, "kokoro82m")
     stats.update(load_s=round(load_s, 2), threads=None, sample_rate=sr,
-                 artifact="Kokoro-82M fp32 (upstream pip package), zh=v1.1-zh + en=v1.0",
+                 artifact="Kokoro-82M fp32: zh/cs = Kokoro-82M-v1.1-zh (voice zf_023), en = Kokoro-82M v1.0 (voice af_heart)",
                  frontend="misaki ZHG2P v1.1 + spacy en_callable (same front end as ours)",
                  rss_note="both pipelines resident (zh 82M + en 82M) plus torch and spaCy")
     return stats
@@ -344,7 +360,7 @@ def run_piper(rows, out, A):
     stats.update(load_s=round(load_s, 2), threads=None, sample_rate=sr,
                  voices=[os.path.basename(A.piper_zh), os.path.basename(A.piper_en)],
                  voice_bytes=[os.path.getsize(A.piper_zh), os.path.getsize(A.piper_en)],
-                 artifact="Piper VITS fp32 onnx (piper-tts %s)" % _piper_version(),
+                 artifact="Piper VITS fp32 onnx (piper-tts %s), zh_CN-huayan-medium + en_US-lessac-medium, espeak-ng front end" % _piper_version(),
                  rss_note="one voice per language, no torch",
                  unsupported=UNSUPPORTED["piper"])
     return stats
@@ -356,6 +372,145 @@ def _piper_version():
         return md.version("piper-tts")
     except Exception:                                    # noqa: BLE001
         return "?"
+
+
+def _hf_snapshot(repo_id, required=()):
+    """Locate a downloaded HF snapshot without importing huggingface_hub in the bench venv.
+
+    Model files live in the Hugging Face default cache (HF_HOME/hub). The bench never copies
+    weights into the repo; this only resolves the path for the adapter.
+    """
+    import glob
+    hub = os.path.join(os.path.expanduser(os.environ.get("HF_HOME") or "~/.cache/huggingface"), "hub")
+    slug = "models--" + repo_id.replace("/", "--")
+    for snap in reversed(sorted(glob.glob(os.path.join(hub, slug, "snapshots", "*")))):
+        if all(os.path.exists(os.path.join(snap, r)) for r in required):
+            return snap
+    raise SystemExit(f"{repo_id} not found under {hub}; run the download commands in "
+                     f"release/benchmarks/README.md first")
+
+
+def _size_info(system, stats):
+    """Merge the measured size table (release/benchmarks/sizes.json) into a stats dict.
+
+    Four columns, all re-measurable with `scripts/bench_size.py`: params, weights, runtime
+    (weights + required front-end data + engine library), install (fresh venv + models).
+    """
+    path = os.path.join(ROOT, "release", "benchmarks", "sizes.json")
+    if os.path.exists(path):
+        sn = (json.load(open(path, encoding="utf-8")).get("systems") or {}).get(system) or {}
+        for k in ("params_m", "weights_bytes", "runtime_bytes", "install_bytes"):
+            if sn.get(k) is not None:
+                stats[k] = sn[k]
+    stats.setdefault("license", {"ours": "Apache-2.0", "kokoro82m": "Apache-2.0",
+                                 "piper": "engine MIT, zh voice dataset unknown",
+                                 "melotts": "MIT", "primetts21": "Apache-2.0"}.get(system, ""))
+    stats["checkpoints"] = CHECKPOINTS.get(system, [])
+    return stats
+
+
+def run_melotts(rows, out, A):
+    """MeloTTS (VITS + BERT prosody), 44.1 kHz, one checkpoint per language.
+
+    Two runtime-config deviations, both recorded in public-benchmark-candidates.md §3.7:
+      * MPS detection is disabled. melo's BERT branch hardcodes "use MPS when available" and then
+        crashes against device='cpu' (`Placeholder storage has not been allocated on MPS device`).
+      * speaker ids come from each checkpoint's own config (ZH / EN-US).
+    """
+    import numpy as np
+    import soundfile as sf
+    import torch
+    torch.backends.mps.is_available = lambda: False
+    from melo.api import TTS
+
+    t0 = time.time()
+    zh = TTS(language="ZH", device="cpu")
+    en = TTS(language="EN", device="cpu")
+    load_s = time.time() - t0
+    models = {"zh": zh, "en": en, "cs": zh}
+    spk = {"zh": "ZH", "en": "EN-US", "cs": "ZH"}
+    sr = int(zh.hps.data.sampling_rate)
+    params = int(sum(p.numel() for p in zh.parameters()))
+    tmp = os.path.join(out, "wav", "_tmp_melo.wav")
+    os.makedirs(os.path.dirname(tmp), exist_ok=True)
+
+    def synth_one(r):
+        m = models[r["lang"]]
+        m.tts_to_file(r["text"], m.hps.data.spk2id[spk[r["lang"]]], tmp)
+        wav, sr_ = sf.read(tmp, dtype="float32")
+        if sr_ != sr:
+            raise RuntimeError(f"read {sr_} Hz but config said {sr}")
+        return np.asarray(wav, dtype="float32")
+
+    stats = synth_loop(rows, out, synth_one, sr, "melotts")
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    stats.update(load_s=round(load_s, 2), threads=None, sample_rate=sr,
+                 params_m=round(params / 1e6, 3), params_source="sum(p.numel())",
+                 artifact="MeloTTS VITS fp32 (torch), CN + EN checkpoints, 44.1 kHz",
+                 frontend="melo text front end + BERT prosody (multilingual-uncased / bert-base-uncased)",
+                 rss_note="two VITS checkpoints + two BERT prosody models + torch resident",
+                 deterministic=False)
+    return stats
+
+
+def run_primetts(rows, out, A):
+    """PrimeTTS v2.1: zh-TW + English + in-sentence code-mix, ONNX CPU, 16 kHz.
+
+    Documented deviation: g2pw's DataLoader workers default to 2, which on macOS spawns a process
+    pool per call (measured 8.0 s/sentence). `num_workers=0` keeps the same model and the same
+    batch semantics; measured 20-190 ms/sentence. Output identity is checked before publishing.
+    """
+    import numpy as np
+    import onnxruntime as ort
+
+    snap = A.primetts_dir or _hf_snapshot("Luigi/PrimeTTS",
+                                          ("v21_mbistft_16k/primetts_v21_3voice.onnx",))
+    # g2pw downloads its 600 MB model into the CURRENT DIRECTORY by default; keep all bench
+    # artifacts in the cache instead of dropping a stray directory into the repo.
+    os.environ.setdefault("NLTK_DATA", os.path.expanduser("~/.cache/paradee-bench/nltk_data"))
+    g2pw_dir = os.path.expanduser("~/.cache/paradee-bench/primetts/G2PWModel")
+    sys.path.insert(0, os.path.join(snap, "scripts"))
+    import frontend_bopomofo as F
+
+    t0 = time.time()
+    if os.path.isdir(g2pw_dir):
+        from g2pw import G2PWConverter
+        from g2p_en import G2p
+        F._g2pw = G2PWConverter(model_dir=g2pw_dir + "/")
+        F._g2pen = G2p()
+    else:
+        F._lazy()
+        F._g2pw.model_dir = g2pw_dir + "/"      # recorded; the model stays where the user put it
+    F._g2pw.num_workers = 0
+    onnx_path = os.path.join(snap, "v21_mbistft_16k", "primetts_v21_3voice.onnx")
+    sess = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
+    load_s = time.time() - t0
+    sr = 16000
+    blank = lambda s: np.array([[0] + [v for x in s for v in (x, 0)]], np.int64)  # noqa: E731
+
+    def synth_one(r):
+        o = F.text_to_ids(r["text"])
+        if not o["phone_ids"]:
+            raise RuntimeError("frontend produced no phones")
+        wav = sess.run(None, {
+            "x": blank(o["phone_ids"]), "tone": blank(o["tone_ids"]), "lang": blank(o["lang_ids"]),
+            "x_lengths": np.array([2 * len(o["phone_ids"]) + 1], np.int64),
+            "sid": np.array([0], np.int64),
+            "noise_scale": np.array([0.667], np.float32),
+            "length_scale": np.array([1.0], np.float32)})[0]
+        return np.asarray(wav, dtype="float32").reshape(-1)
+
+    stats = synth_loop(rows, out, synth_one, sr, "primetts21")
+    stats.update(load_s=round(load_s, 2), threads=None, sample_rate=sr,
+                 model="hf://Luigi/PrimeTTS/v21_mbistft_16k/primetts_v21_3voice.onnx",
+                 model_bytes=os.path.getsize(onnx_path),
+                 params_m=37.9, params_source="model card (37.9 M deploy)",
+                 artifact="PrimeTTS v2.1 MB-iSTFT-VITS fp32 onnx, zh-TW + en + code-mix, 16 kHz",
+                 frontend="g2pw bopomofo (bert-base-chinese, num_workers=0) + g2p_en arpabet + text_norm",
+                 rss_note="ONNX session + g2pw BERT (torch) + g2p_en; smoke peak ~1.9 GB",
+                 deterministic=False)
+    return stats
 
 
 # --------------------------------------------------------------------------------- report
@@ -416,6 +571,14 @@ def _run(cmd, label):
     return ok, dt
 
 
+def _fresh(out_path, man_path):
+    """True when an instrument output is newer than the manifest it was computed from."""
+    try:
+        return os.path.getmtime(out_path) >= os.path.getmtime(man_path)
+    except OSError:
+        return False
+
+
 def run_report(A):
     import numpy as np
 
@@ -456,8 +619,10 @@ def run_report(A):
         sub = os.path.join(d, "manifest_zh.jsonl")
         if _subset(rows, ("zh",), sub):
             out = os.path.join(d, "cer_zh.json")
-            ok, _ = _run([asr_py, "scripts/asr_zh_cer.py", "--manifest", sub, "--out", out,
-                          "--group-key", "lang"], f"{s}:zh-cer")
+            ok = bool(A.reuse and _fresh(out, man))
+            if not ok:
+                ok, _ = _run([asr_py, "scripts/asr_zh_cer.py", "--manifest", sub, "--out", out,
+                              "--group-key", "lang"], f"{s}:zh-cer")
             if not ok:
                 res["instrument_errors"].append("zh-cer")
             if ok and os.path.exists(out):
@@ -469,8 +634,10 @@ def run_report(A):
         sub = os.path.join(d, "manifest_en.jsonl")
         if _subset(rows, ("en",), sub):
             out = os.path.join(d, "wer_en.json")
-            ok, _ = _run([asr_py, "scripts/asr_en_wer.py", "--manifest", sub, "--bucket", "en",
-                          "--which", "student", "--out", out], f"{s}:en-wer")
+            ok = bool(A.reuse and _fresh(out, man))
+            if not ok:
+                ok, _ = _run([asr_py, "scripts/asr_en_wer.py", "--manifest", sub, "--bucket", "en",
+                              "--which", "student", "--out", out], f"{s}:en-wer")
             if not ok:
                 res["instrument_errors"].append("en-wer")
             if ok and os.path.exists(out):
@@ -493,8 +660,10 @@ def run_report(A):
         sub = os.path.join(d, "manifest_cs.jsonl")
         if _subset(rows, ("cs",), sub):
             out = os.path.join(d, "cs.json")
-            ok, _ = _run([asr_py, "scripts/whisper_cs.py", "--manifest", sub, "--out", out,
-                          "--group-key", "lang"], f"{s}:cs")
+            ok = bool(A.reuse and _fresh(out, man))
+            if not ok:
+                ok, _ = _run([asr_py, "scripts/whisper_cs.py", "--manifest", sub, "--out", out,
+                              "--group-key", "lang"], f"{s}:cs")
             if not ok:
                 res["instrument_errors"].append("cs")
             if ok and os.path.exists(out):
@@ -503,8 +672,10 @@ def run_report(A):
                 res["cs_by_category"] = _by_cat(payload["rows"], "cer")
         # ---- UTMOS (relative only; this instrument is monotone in silence, see DEPLOY.md)
         out = os.path.join(d, "utmos.json")
-        ok, _ = _run([sys.executable, "scripts/utmos_score.py", "--manifest", okman,
-                      "--out", out, "--group-key", "lang"], f"{s}:utmos")
+        ok = bool(A.reuse and _fresh(out, man))
+        if not ok:
+            ok, _ = _run([sys.executable, "scripts/utmos_score.py", "--manifest", okman,
+                          "--out", out, "--group-key", "lang"], f"{s}:utmos")
         if not ok:
             res["instrument_errors"].append("utmos")
         if ok and os.path.exists(out):
@@ -535,6 +706,19 @@ def _pct(x, n=None, total=None, nd=2):
     return txt
 
 
+PARAMS_FALLBACK = {"ours": 7.885, "kokoro82m": 82.0, "piper": 15.65,
+                   "melotts": 49.5, "primetts21": 37.9}
+
+
+def _mib(b):
+    return "n/a" if not b else f"{b / 2**20:.1f}"
+
+
+def _params(st):
+    p = st.get("params_m") or PARAMS_FALLBACK.get(st.get("system"))
+    return f"{p:g} M" if p else "n/a"
+
+
 def render_md(t):
     L = ["# Horizontal benchmark", "",
          f"generated {t['generated_at']} by `scripts/public_bench.py report`; "
@@ -546,9 +730,9 @@ def render_md(t):
          "between systems. RTF excludes model load and needs an idle machine.", "",
          "Machine load (1-min average) during each render: " + _loads(t) + ".",
          "",
-         "| system | artifact | params | size (MiB) | zh CER ↓ | en WER ↓ | cs CER ↓ | cs EN-term recall ↑ | "
-         "UTMOS zh | UTMOS en | load s | RTF ↑ | peak RSS |",
-         "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         "| system | artifact | params | weights MiB | runtime MiB | install MiB | zh CER ↓ | en WER ↓ | "
+         "cs CER ↓ | cs EN-term recall ↑ | UTMOS zh | UTMOS en | load s | RTF ↑ | peak RSS |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for s, r in t["systems"].items():
         st = r.get("stats") or {}
         cer = (r.get("zh_cer") or {}).get("cer_mean")
@@ -556,20 +740,16 @@ def render_md(t):
         cs = r.get("cs") or {}
         ut = r.get("utmos") or {}
         art = st.get("artifact", "")
-        if s == "piper":
-            size = (st.get("voice_bytes") or [None])[0]
-        else:
-            size = st.get("model_bytes")
         nzh = (r.get("zh_cer") or {}).get("n")
         nzh_t = (r.get("by_lang") or {}).get("zh", {}).get("n")
         nen = (r.get("en_wer") or {}).get("n")
         nen_t = (r.get("by_lang") or {}).get("en", {}).get("n")
         ncs = (r.get("cs") or {}).get("n")
         ncs_t = (r.get("by_lang") or {}).get("cs", {}).get("n")
-        L.append("| {s} | {art} | {p} | {b} | {cer} | {wer} | {cs} | {rec} | {uz} | {ue} | {load} | {rtf} | {rss} |".format(
-            s=s, art=art,
-            p={"ours": "7.885 M", "kokoro82m": "82 M", "piper": "~63 M/voice"}.get(s, "?"),
-            b=("n/a" if not size else f"{size/2**20:.1f}" + ("/voice" if s == "piper" else "")),
+        L.append("| {s} | {art} | {p} | {w} | {rt} | {ins} | {cer} | {wer} | {cs} | {rec} | {uz} | {ue} | {load} | {rtf} | {rss} |".format(
+            s=s, art=art, p=_params(st),
+            w=_mib(st.get("weights_bytes")), rt=_mib(st.get("runtime_bytes")),
+            ins=_mib(st.get("install_bytes")),
             cer=_pct(cer, nzh, nzh_t), wer=_pct(wer, nen, nen_t),
             cs=_pct(cs.get("cer_mean"), ncs, ncs_t),
             rec=("n/a" if cs.get("latin_recall_mean") is None else f"{cs['latin_recall_mean']:.3f}"),
@@ -597,6 +777,20 @@ def render_md(t):
                 "n/a" if not c else f"{100.0 * c['cer_mean']:.2f} % ({c['n']})",
                 "n/a" if not f_ else f"{100.0 * f_['cer_mean']:.2f} % ({f_['n']})"))
         L += ["", FRONTEND_WHY]
+    # exact identity of every row: a table without checkpoints invites the "is that the stock
+    # model?" confusion that the first version of this table shipped with.
+    ident = [(s_, st_) for s_, st_ in
+             ((s_, (r.get("stats") or {})) for s_, r in t["systems"].items())
+             if st_.get("checkpoints")]
+    if ident:
+        L += ["", "## What exactly ran (checkpoint, licence, front end)", "",
+              "| system | checkpoints | licence | deterministic | front end |",
+              "|---|---|---|---|---|"]
+        for s_, st_ in ident:
+            L.append("| {} | {} | {} | {} | {} |".format(
+                s_, "<br>".join(st_["checkpoints"]), st_.get("license") or "n/a",
+                {True: "yes", False: "no"}.get(st_.get("deterministic"), "n/s"),
+                st_.get("frontend") or "n/s"))
     notes = [(s, (r.get("stats") or {}).get("rss_note")) for s, r in t["systems"].items()
              if (r.get("stats") or {}).get("rss_note")]
     if notes:
@@ -730,12 +924,16 @@ def main():
     s.add_argument("--model", default="")
     s.add_argument("--piper-zh", default="")
     s.add_argument("--piper-en", default="")
+    s.add_argument("--primetts-dir", default="",
+                   help="PrimeTTS snapshot dir (default: Hugging Face cache)")
 
     r = sub.add_parser("report")
     r.add_argument("--dir", required=True)
     r.add_argument("--systems", default="")
     r.add_argument("--out", default="")
     r.add_argument("--asr-python", default=os.path.expanduser("~/miniconda3/envs/ai/bin/python"))
+    r.add_argument("--reuse", action="store_true",
+                   help="reuse instrument outputs newer than the manifest instead of re-running ASR/UTMOS")
 
     pub = sub.add_parser("publish")
     pub.add_argument("--dir", required=True, help="output of `report` (out/bench/p13)")
@@ -745,8 +943,9 @@ def main():
     if A.cmd == "synth":
         rows = add_refs(load_set(A.set, A.limit))
         os.makedirs(A.out, exist_ok=True)
-        fn = {"ours": run_ours, "kokoro82m": run_kokoro, "piper": run_piper}[A.system]
-        stats = fn(rows, A.out, A)
+        fn = {"ours": run_ours, "kokoro82m": run_kokoro, "piper": run_piper,
+              "melotts": run_melotts, "primetts21": run_primetts}[A.system]
+        stats = _size_info(A.system, fn(rows, A.out, A))
         stats["set"] = os.path.relpath(A.set, ROOT)
         stats["set_sha256"] = sha256(A.set)
         json.dump(stats, open(os.path.join(A.out, "stats.json"), "w"), indent=1, ensure_ascii=False)

@@ -214,3 +214,80 @@ $PY scripts/public_bench.py publish --dir $OUT --out release/benchmarks
 | `release/benchmarks/results/*.jsonl` | 逐句结果（id/类别/转写/分数） |
 | `scripts/public_bench.py` | harness（synth / report / publish） |
 | `tests/test_benchmarks.py` | 防漂移（sha256、计数、参考文本规则、音素包络、探针仍被拒绝） |
+
+---
+
+## 8. 第 2 轮：新增 MeloTTS 与 PrimeTTS v2.1（2026-12-01 晚）
+
+### 8.1 为什么有第 2 轮
+
+第 1 轮只有三行，用户三点质疑全部成立（逐条见
+[public-benchmark-candidates](public-benchmark-candidates.md) §0）：Piper 不是"小体积双语 TTS"
+（中文只有一个音色、espeak 前端、训练数据许可 Unknown）、Kokoro 那行是**两个 checkpoint 的组合**
+（v1.1-zh + v1.0，标签写成 "Kokoro-82M" 会被读成纯 v1.0）、只支持英文的系统没有比较意义。
+
+本轮改动：
+
+1. 新增 **MeloTTS-Chinese + MeloTTS-English-v3**（≈52 M，MIT，44.1 kHz，官方称中文模型支持中英混读）。
+2. 新增 **PrimeTTS v2.1**（37.9 M，Apache-2.0，16 kHz，中文台湾腔 + 英文 + 句内混读 + 实体规范化）。
+3. 表格改成**四列体积**：参数 / 权重 / 运行时 / 安装（定义与测量脚本见
+   `release/benchmarks/README.md` 与 `scripts/bench_size.py`）。
+4. 修正两处旧错：Piper 参数量 **15.65 M**（旧表把字节数 63 MB 当成了参数量）、
+   Kokoro 行标签写清 `v1.1-zh (zf_023) + v1.0 (af_heart)`。
+
+### 8.2 结果（同一 400 句、同一仪器）
+
+| 系统 | 参数 | 权重 | 运行时 | 安装 | zh CER | en WER | cs CER | cs 英文召回 | RTF | 峰值 RSS |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **本模型 int8** | 7.885 M | **8.1 MiB** | **138.5 MiB** | 908 MiB | **1.36 %** | 0.16 % | **3.70 %** | **0.877** | 47.0× | 1570 MB |
+| Kokoro（教师组合） | 82 M | 624.1 | 1192.2 | 1424 | 2.34 % | **0.08 %** | 4.40 % | 0.864 | 8.5× | 4120 MB |
+| Piper（VITS + espeak） | 15.65 M | 120.5 | 243.9 | **268.9** | 10.35 % | 0.23 % | n/a | n/a | 39.0× | 768 MB |
+| MeloTTS（CN+EN） | 51.851 M | 396.1 | 2541.2 | 3814 | 6.24 % | 0.85 % | 13.05 % | 0.633 | 5.3× | 5166 MB |
+| PrimeTTS v2.1 | 37.9 M | 111.5 | 1407.2 | 1596 | 8.88 % | 3.81 % | 10.73 % | 0.724 | 17.2× | 1988 MB |
+
+核心文本 vs 前端类（中文行）：
+
+| 系统 | 核心文本 CER（156） | 数字 + 容错 CER（44） |
+|---|---|---|
+| 本模型 | 1.58 % | **0.59 %** |
+| Kokoro | **1.13 %** | 6.63 % |
+| Piper | 8.46 % | 17.04 % |
+| MeloTTS | 3.86 % | 14.68 % |
+| PrimeTTS | 7.65 % | 13.24 % |
+
+### 8.3 读出来的四件事
+
+1. **8 M 的模型仍然不如 82 M 教师（核心文本 1.58 % vs 1.13 %），但比同量级选手好**：
+   MeloTTS 是 52 M（6.5×）、PrimeTTS 是 37.9 M（4.8×），核心文本 CER 分别是我们的 2.4× 与 4.8×。
+2. **聚合第一名的来源仍是前端**：我们的数字/容错类 0.59 %，其余系统 6.6–17.0 %；这一栏是运行时
+   规范化的功劳，不是声学模型（第 1 轮已用拆分表说明，本轮四个系统同向复现）。
+3. **"能读"与"读对"是两件事**：MeloTTS 与 PrimeTTS 都自称支持中英混读，但混读 CER 是
+   13.05 % / 10.73 %、英文词召回 0.633 / 0.724，而我们是 3.70 % / 0.877。混读不是"支持就行"。
+4. **PrimeTTS 的英文短板**：en WER **3.81 %**（我们的 24 倍），说明它的 zh-TW 前端 + 中英混合
+   训练对纯英文句不友好；它自己的模型卡宣称 held-out CER 0.059，在我们的集上是 8.88 %——
+   跨语料、跨口音的绝对 CER 不可直接搬用。
+
+### 8.4 体积：三个数字必须分开说
+
+- **权重**：我们 8.1 MiB，是第二小（PrimeTTS 111.5）的 **1/14**，是 Piper 单音色的 **1/15**。
+- **运行时**（权重 + 必需前端数据 + 推理引擎）：我们 138.5 MiB，仍最小；Piper 243.9、
+  PrimeTTS 1407（g2pw 的 600 MB 多音字模型 + torch）、Kokoro 1192、MeloTTS 2541（两份 BERT）。
+- **安装**（全新 venv）：我们 **908 MiB，并不是最小**——268.9 MiB 的 Piper 更小。
+  原因是 `.[zh,en]` 里 `misaki[en]` 拉进了 **566 MiB 的 torch**，而中文路径根本不 import 它
+  （英文前端惰性）。这条要写进 README：**"权重 8.46 MB" 与 "安装 908 MB" 是两个数**，
+  只写前者会被合理质疑。
+
+### 8.5 口径与限制（本轮新增）
+
+- MeloTTS 渲染时机器负载 **13.65**（1 分钟均值），它的 RTF 5.3× 是**保守下限**；PrimeTTS 渲染时
+  负载 5.46。所有 RTF 只在本表内横向比较。
+- MeloTTS 与 PrimeTTS 都是随机系统（VITS 采样），每句只渲染一次，未挑样本。
+- 两处适配器偏差（`num_workers=0`、关 MPS 检测）已在
+  [candidates §3.7](public-benchmark-candidates.md) 预注册，只改运行配置、不改算法。
+  PrimeTTS 默认 `num_workers=2` 在 macOS 上 8.0 s/句，改 0 后 20–190 ms/句。
+- 台湾腔：PrimeTTS 用 zh-TW 音色读简体普通话文本，两岸读音差会计入 CER（这是它 8.88 % 的一部分）。
+
+### 8.6 下一轮（阶段 B，未开跑）
+
+ZONOS3-Mini（100 M 激活 MoE，CPU 包 1.11 GB）与 Qwen3-TTS-0.6B（0.9 B，2.33 GB）。
+预注册与中止规则见 [candidates](public-benchmark-candidates.md) §4。

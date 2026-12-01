@@ -26,6 +26,7 @@ DEFAULT = [
     "reference/research/README.md",
     "reference/research/hf-release-readiness.md",
     "reference/research/public-benchmark.md",
+    "reference/research/public-benchmark-candidates.md",
     "reference/research/browser-g2p-port.md",
 ]
 

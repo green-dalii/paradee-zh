@@ -180,3 +180,61 @@ def test_unreadable_probe_is_refused_in_strict_mode():
         except paradee_zh.OOVError:
             pass
     assert not accepted, f"strict mode accepted {accepted}; update the probe and the docs"
+
+
+# --------------------------------------------------------------------- published table contracts
+SIZES = os.path.join(BENCH, "sizes.json")
+TABLE = os.path.join(BENCH, "table.json")
+
+
+def test_every_published_system_has_a_size_row():
+    """The table has one row per system; the size table must cover the same set.
+
+    A missing size row means the reader compares our weights against someone else's install.
+    """
+    sizes = json.load(open(SIZES, encoding="utf-8"))["systems"]
+    table = json.load(open(TABLE, encoding="utf-8"))["systems"]
+    assert set(sizes) == set(table), f"size rows {sorted(sizes)} != table rows {sorted(table)}"
+
+
+def test_size_columns_are_ordered():
+    """weights <= runtime <= install, and params is a positive number.
+
+    A runtime smaller than the weights is a measurement bug (it cannot be), and an install
+    smaller than the runtime means the venv was not counted.
+    """
+    for name, s in json.load(open(SIZES, encoding="utf-8"))["systems"].items():
+        assert s["params_m"] and s["params_m"] > 0, name
+        assert s["weights_bytes"] > 0, name
+        assert s["weights_bytes"] <= s["runtime_bytes"] <= s["install_bytes"], (
+            name, s["weights_bytes"], s["runtime_bytes"], s["install_bytes"])
+        assert s["weights_bytes"] <= s["install_bytes"], name
+
+
+def test_table_rows_name_their_checkpoints_and_licence():
+    """No anonymous competitor rows.
+
+    The first version of the table called a two-checkpoint composite "Kokoro-82M"; a reader who
+    benchmarks the stock v1.0 checkpoint on Chinese gets a different answer. Every row must name
+    the checkpoint(s) it ran and its licence.
+    """
+    systems = json.load(open(TABLE, encoding="utf-8"))["systems"]
+    for name, r in systems.items():
+        st = r.get("stats") or {}
+        assert st.get("checkpoints"), f"{name}: no checkpoint identity"
+        assert st.get("license"), f"{name}: no licence"
+        assert st.get("artifact"), f"{name}: no artifact string"
+    assert "v1.1-zh" in " ".join(systems["kokoro82m"]["stats"]["checkpoints"]), (
+        "the Kokoro row must say v1.1-zh; plain 'Kokoro-82M' reads as v1.0, which cannot speak Chinese")
+    md = open(os.path.join(BENCH, "BENCHMARKS.md"), encoding="utf-8").read()
+    for name in systems:
+        assert name in md, f"{name} missing from BENCHMARKS.md"
+
+
+def test_published_paths_have_no_home_directories():
+    """The released table and size file are public artifacts; no absolute home paths."""
+    needles = ["/" + "Users/", "/" + "home/"]
+    for p in (TABLE, SIZES):
+        txt = open(p, encoding="utf-8").read()
+        hits = [n for n in needles if n in txt]
+        assert not hits, f"{p} leaks a home directory: {hits}"
