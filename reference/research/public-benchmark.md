@@ -239,7 +239,7 @@ $PY scripts/public_bench.py publish --dir $OUT --out release/benchmarks
 
 | 系统 | 参数 | 权重 | 运行时 | 安装 | zh CER | en WER | cs CER | cs 英文召回 | RTF | 峰值 RSS |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **本模型 int8** | 7.885 M | **8.1 MiB** | **138.5 MiB** | 908 MiB | **1.36 %** | 0.16 % | **3.70 %** | **0.877** | 47.0× | 1570 MB |
+| **本模型 int8** | 7.885 M | **8.1 MiB** | **138.8 MiB** | 374.7 MiB | **1.36 %** | 0.16 % | **3.70 %** | **0.877** | 47.0× | 1570 MB |
 | Kokoro（教师组合） | 82 M | 624.1 | 1192.2 | 1424 | 2.34 % | **0.08 %** | 4.40 % | 0.864 | 8.5× | 4120 MB |
 | Piper（VITS + espeak） | 15.65 M | 120.5 | 243.9 | **268.9** | 10.35 % | 0.23 % | n/a | n/a | 39.0× | 768 MB |
 | MeloTTS（CN+EN） | 51.851 M | 396.1 | 2541.2 | 3814 | 6.24 % | 0.85 % | 13.05 % | 0.633 | 5.3× | 5166 MB |
@@ -272,10 +272,13 @@ $PY scripts/public_bench.py publish --dir $OUT --out release/benchmarks
 - **权重**：我们 8.1 MiB，是第二小（PrimeTTS 111.5）的 **1/14**，是 Piper 单音色的 **1/15**。
 - **运行时**（权重 + 必需前端数据 + 推理引擎）：我们 138.5 MiB，仍最小；Piper 243.9、
   PrimeTTS 1407（g2pw 的 600 MB 多音字模型 + torch）、Kokoro 1192、MeloTTS 2541（两份 BERT）。
-- **安装**（全新 venv）：我们 **908 MiB，并不是最小**——268.9 MiB 的 Piper 更小。
-  原因是 `.[zh,en]` 里 `misaki[en]` 拉进了 **566 MiB 的 torch**，而中文路径根本不 import 它
-  （英文前端惰性）。这条要写进 README：**"权重 8.46 MB" 与 "安装 908 MB" 是两个数**，
-  只写前者会被合理质疑。
+- **安装**（全新 venv）：我们 **374.7 MiB**，仍不是最小——**268.9 MiB 的 Piper 更小**。
+  第一版量出 908 MiB，原因查清了：`misaki[en]` → `spacy-curated-transformers` →
+  `curated-transformers` → **torch 566 MiB**；而运行时只 `import spacy`（`en_core_web_sm`
+  是 tok2vec 管线，不是 transformer 管线），torch 从未被用到。2026-12-01 把默认 `en` extra
+  改成直接列 `[en]` 的依赖、不装 torch（证据：torch 不在环境里时，24 句 zh/en/cs 音频**逐字节相同**，
+  英文 WER 仍 0.16 %）；`en-full` 保留重栈。**"权重 8.46 MB / 运行时 138.8 MiB / 安装 374.7 MiB
+  / 纯中文 203 MB"是四个数**，只写第一个会被合理质疑。
 
 ### 8.5 口径与限制（本轮新增）
 

@@ -28,7 +28,14 @@ dependencies = ["numpy>=2.0", "onnxruntime==1.30.0"]
 # `import paradee_zh` (the front end is lazy) and then fails on the first synthesis --
 # measured 2026-12-01. Hence `misaki[zh]` / `misaki[en]`, not `misaki`.
 zh = ["misaki[zh]==0.9.4", "pypinyin==0.55.0", "jieba==0.42.1"]
-en = ["misaki[en]==0.9.4", "spacy==3.8.16", "espeakng-loader==0.2.4"]
+# NOTE: `misaki[en]` pulls `spacy-curated-transformers` -> `curated-transformers` -> torch
+# (566 MiB). The runtime never uses a transformer pipeline: en_core_web_sm is a tok2vec model and
+# misaki/en.py only imports spacy. Measured 2026-12-01: with torch absent, 24 sentences (zh/en/cs)
+# produce byte-identical audio and all three paths import zero torch. So the default `en` extra
+# names the [en] dependencies itself and leaves torch out; `en-full` keeps the heavy stack.
+en = ["misaki==0.9.4", "spacy==3.8.16", "espeakng-loader==0.2.4", "num2words==0.5.14",
+      "phonemizer-fork==3.3.2"]
+en-full = ["misaki[en]==0.9.4", "spacy==3.8.16", "espeakng-loader==0.2.4"]
 dev = ["pytest>=8"]
 
 [project.urls]

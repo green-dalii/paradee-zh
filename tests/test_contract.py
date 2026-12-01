@@ -96,3 +96,19 @@ def test_no_local_absolute_paths_in_tracked_docs():
             if "/Users/" in txt or "/home/" in txt:
                 offenders.append(os.path.relpath(p, ROOT))
     assert not offenders, f"absolute local paths in: {offenders}"
+
+def test_default_en_extra_is_torch_free():
+    """`en` must not pull torch (it did until 2026-12-01: 566 MiB, never imported).
+
+    The runtime only imports spaCy (`en_core_web_sm` is a tok2vec pipeline). If a future edit
+    switches the extra back to `misaki[en]`, `spacy-curated-transformers` -> curated-transformers
+    -> torch comes back. The heavy stack is `en-full`, by design.
+    """
+    import tomllib
+    with open(os.path.join(ROOT, "pyproject.toml"), "rb") as f:
+        extra = tomllib.load(f)["project"]["optional-dependencies"]
+    en = " ".join(extra["en"]).lower()
+    assert "misaki[en]" not in en, "the en extra must not use misaki[en] (pulls torch)"
+    assert "spacy-curated-transformers" not in en, "torch comes back through spacy-curated-transformers"
+    assert "torch" not in en, "the default en extra must stay torch-free; use en-full for the heavy stack"
+    assert any("misaki[en]" in d.lower() for d in extra["en-full"]), "en-full must keep the heavy stack"

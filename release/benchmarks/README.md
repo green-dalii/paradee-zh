@@ -176,8 +176,12 @@ in the "what exactly ran" table in `BENCHMARKS.md`.
 
 `scripts/bench_size.py` measures them and writes `release/benchmarks/sizes.json`
 (`--check` re-measures and fails on drift). **Our `8.46 MB` is the weights column**: the shipped
-runtime adds ONNX Runtime and the G2P data (~138 MiB total), and the documented `.[zh,en]` install
-is ~0.9 GiB because the English front end pulls torch. Quote the column you mean.
+runtime adds ONNX Runtime and the G2P data (**138.8 MiB**), and a fresh `.[zh,en]` install is
+**374.7 MiB** (Mandarin-only: **203 MB**). Until 2026-12-01 that install was 908 MiB because
+`misaki[en]` pulled torch (566 MiB) through `spacy-curated-transformers`; the runtime never
+imports it, and 24 sentences (zh/en/cs) are byte-identical without it, so the default extra no
+longer installs torch (`pip install -e ".[zh,en-full]"` restores the heavy stack). Quote the
+column you mean.
 
 ### How to read the Mandarin numbers
 
