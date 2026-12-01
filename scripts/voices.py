@@ -20,7 +20,11 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ZH_CFG = os.path.join(ROOT, "data", "config_zh.json")
+_DATA_CFG = os.path.join(ROOT, "data", "config_zh.json")
+_TRACKED_CFG = os.path.join(ROOT, "configs", "config_zh.json")
+# The training pipeline generates data/config_zh.json; a public checkout / CI only has the
+# tracked canonical copy (configs/README.md). They are byte-identical by contract.
+ZH_CFG = _DATA_CFG if os.path.exists(_DATA_CFG) else _TRACKED_CFG
 EN_CFG = os.path.join(ROOT, "data", "config_en.json")
 
 # the two teacher repos. keyed by corpus bucket, because "cs" (Chinese sentences carrying English

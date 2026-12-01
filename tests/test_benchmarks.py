@@ -121,13 +121,13 @@ def test_reference_uses_the_runtime_normaliser():
             assert not re.search(r"[0-9]", r["ref_norm"]), (r["id"], r["ref"], r["ref_norm"])
 
 
-def test_phoneme_envelope_if_front_end_available():
+def test_phoneme_envelope_if_front_end_available(config_path):
     """The meta claims max 157 phonemes and zero rows over 250 (no chunking). Re-measure it."""
     need("misaki")
     import paradee_zh
     import voices
     meta = json.load(open(META, encoding="utf-8"))
-    tts = paradee_zh.ParadeeZhEn.phonemize_only(os.path.join(ROOT, "data", "config_zh.json"))
+    tts = paradee_zh.ParadeeZhEn.phonemize_only(config_path)
     lens = []
     for r in _rows(SET):
         ps, _ = tts.phonemize(r["text"], voices.voice_for_lang(r["lang"]))
@@ -166,12 +166,12 @@ def test_design_rules_hold():
     assert erhua and all("儿" in r["text"] for r in erhua)
 
 
-def test_unreadable_probe_is_refused_in_strict_mode():
+def test_unreadable_probe_is_refused_in_strict_mode(config_path):
     """If strict mode starts accepting these, the published policy statement is wrong."""
     need("misaki")
     import paradee_zh
     import voices
-    tts = paradee_zh.ParadeeZhEn.phonemize_only(os.path.join(ROOT, "data", "config_zh.json"))
+    tts = paradee_zh.ParadeeZhEn.phonemize_only(config_path)
     accepted = []
     for r in _rows(PROBE):
         try:

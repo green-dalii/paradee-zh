@@ -24,16 +24,16 @@ GOLDEN = [
 
 
 @pytest.mark.parametrize("name,text,voice,want", GOLDEN)
-def test_golden_phonemes(model_dir, name, text, voice, want):
+def test_golden_phonemes(config_path, name, text, voice, want):
     import paradee_zh
-    tts = paradee_zh.ParadeeZhEn.phonemize_only(model_dir + "/config.json")
+    tts = paradee_zh.ParadeeZhEn.phonemize_only(config_path)
     ps, _ = tts.phonemize(text, voice)
     got = hashlib.sha256(ps.encode()).hexdigest()
     assert got == want, f"{name}: phonemes changed: {ps!r}"
 
 
-def test_oov_input_raises(model_dir):
+def test_oov_input_raises(config_path):
     import paradee_zh
-    tts = paradee_zh.ParadeeZhEn.phonemize_only(model_dir + "/config.json")
+    tts = paradee_zh.ParadeeZhEn.phonemize_only(config_path)
     with pytest.raises(paradee_zh.OOVError):
         tts.phonemize("好的👍", "zf_023")
