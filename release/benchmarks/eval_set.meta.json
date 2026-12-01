@@ -1,0 +1,53 @@
+{
+ "name": "paradee-zh public eval set",
+ "version": 1,
+ "created": "2026-12-01",
+ "license": "Apache-2.0",
+ "provenance": "sentences authored for this release (not sampled from any corpus or website)",
+ "n": 400,
+ "counts": {
+  "cs/cs1": 40,
+  "cs/cs2": 28,
+  "cs/cs3": 22,
+  "cs/cs_term": 10,
+  "en/decl": 30,
+  "en/list": 15,
+  "en/long": 10,
+  "en/number_spelled": 10,
+  "en/question": 20,
+  "en/quote": 15,
+  "zh/dialogue": 30,
+  "zh/erhua": 11,
+  "zh/long": 21,
+  "zh/news": 40,
+  "zh/number": 32,
+  "zh/polyphone": 21,
+  "zh/proper": 21,
+  "zh/short": 12,
+  "zh/tolerant": 12
+ },
+ "sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
+ "probe_sha256": "08d6be1d78fc7228503c8d4aa1d57ae66a0ca3b6e16284020b23725f92384d55",
+ "probe": {
+  "n": 4,
+  "why": "strict mode refuses these by design (URL / e-mail / underscore token / '#' id); they are a policy probe, not quality rows"
+ },
+ "phoneme_len": {
+  "min": 11,
+  "p50": 68,
+  "p95": 126,
+  "max": 157,
+  "over_250": 0,
+  "over_510": 0,
+  "percentile_method": "higher"
+ },
+ "validated_with": "scripts/paradee_zh.py phonemize (strict), data/config_zh.json",
+ "design_rules": {
+  "long_chars": [
+   30,
+   48
+  ],
+  "polyphone_chars": "为行长重还差了得地着 at least one per row",
+  "erhua_rows_contain": "儿"
+ }
+}

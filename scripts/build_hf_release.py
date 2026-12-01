@@ -129,6 +129,31 @@ def build(args):
         ("THIRD_PARTY_LICENSES.md", os.path.join(ROOT, "THIRD_PARTY_LICENSES.md")),
     ]:
         copy(src, staging, name)
+
+    # the published benchmark set + its rendered table travel with the model: a reader who
+    # downloads the weights can re-run the same 400 sentences instead of trusting a screenshot.
+    bench_src = os.path.join(ROOT, "release", "benchmarks")
+    if os.path.isdir(bench_src):
+        bdir = os.path.join(staging, "benchmarks")
+        os.makedirs(bdir, exist_ok=True)
+        for name in ("README.md", "eval_set.jsonl", "eval_set.meta.json", "unreadable_probe.jsonl",
+                     "BENCHMARKS.md", "table.json"):
+            src = os.path.join(bench_src, name)
+            if os.path.exists(src):
+                copy(src, bdir, name)
+                print(f"ok  benchmarks/{name}")
+            elif name in ("BENCHMARKS.md", "table.json"):
+                print(f"WARN benchmarks/{name} not rendered yet (run public_bench.py report)")
+        # per-utterance scores: the README promises "every published number is traceable to one
+        # sentence", so the rows travel with the model (the audio does not)
+        res_src = os.path.join(bench_src, "results")
+        if os.path.isdir(res_src):
+            rdir = os.path.join(bdir, "results")
+            os.makedirs(rdir, exist_ok=True)
+            for name in sorted(os.listdir(res_src)):
+                if name.endswith(".jsonl"):
+                    copy(os.path.join(res_src, name), rdir, name)
+            print(f"ok  benchmarks/results/ ({len(os.listdir(rdir))} files)")
     write_tokens(config, staging)
 
     # samples: regenerate from the STAGED runtime and assert the recorded bytes
@@ -146,6 +171,12 @@ def build(args):
         if got != item["sha256"]:
             raise SystemExit(f"sample drift for {item['id']}: {got} != {item['sha256']} "
                              f"(runtime/ORT changed? regenerate release/samples.json deliberately)")
+        # the same bytes are committed under release/samples/ so the model card's links work on
+        # GitHub too; a mismatch means one of the two was regenerated without the other.
+        committed = os.path.join(ROOT, "release", "samples", os.path.basename(item["file"]))
+        if os.path.exists(committed) and sha256(committed) != got:
+            raise SystemExit(f"committed sample {committed} drifted from the regenerated audio; "
+                             f"copy it again from the staging dir")
         print(f"ok  sample {item['id']}: {len(wav)/tts.sample_rate:.2f}s sha={got[:12]}")
 
     version_txt = f"""paradee-zh v{VERSION} ({RELEASE_DATE})

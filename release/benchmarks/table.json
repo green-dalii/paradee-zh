@@ -1,0 +1,649 @@
+{
+ "generated_at": "2026-12-01T10:39:55",
+ "bench_dir": "out/bench/p13",
+ "set": "release/benchmarks/eval_set.jsonl",
+ "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
+ "asr_python": "conda env 'ai' (sherpa-onnx Paraformer-zh + mlx Whisper large-v3)",
+ "systems": {
+  "ours": {
+   "n": 400,
+   "n_scored": 400,
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    }
+   },
+   "stats": {
+    "system": "ours",
+    "n": 400,
+    "n_ok": 400,
+    "n_err": 0,
+    "audio_s": 2063.67,
+    "wall_s": 43.92,
+    "rtf_batch": 46.99,
+    "t_wall_incl_load_s": 44.35,
+    "peak_rss_mb": 1570.2,
+    "load_avg_1m": 4.72,
+    "platform": "darwin",
+    "python": "3.12.9",
+    "load_s": 0.26,
+    "threads": 2,
+    "model": "models/paradee_zh_en_v1.2.1/paradee_int8.onnx",
+    "model_bytes": 8462409,
+    "sample_rate": 24000,
+    "artifact": "int8 ONNX, 4 inputs (deterministic noise), v1.2.1",
+    "rss_note": "bilingual process: the English front end (spaCy + torch) is built on the first English-containing sentence; a Mandarin-only deployment peaks at 567 MB",
+    "set": "release/benchmarks/eval_set.jsonl",
+    "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f"
+   },
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.0136,
+    "cer_median": 0.0,
+    "cer_p90": 0.0556,
+    "perfect": 163,
+    "worst": 0.1667
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0215,
+     "p90": 0.0601
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.0928,
+     "p90": 0.1538
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0034,
+     "p90": 0.0227
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.0054,
+     "p90": 0.0335
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.0012,
+     "p90": 0.0
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.0127,
+     "p90": 0.0625
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0114,
+     "p90": 0.0526
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.0183,
+     "p90": 0.0473
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.0158
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.0059
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.005
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.01
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.001554001554001554,
+    "mean_utterance_wer": 0.0015000000000000002,
+    "ci95_corpus_wer": [
+     0.0,
+     0.003937007874015748
+    ],
+    "ref_words": 1287,
+    "n": 100
+   },
+   "cs": {
+    "n": 100,
+    "cer_mean": 0.037,
+    "cer_p90": 0.1255,
+    "cer_ok": 82,
+    "latin_rows": 99,
+    "latin_recall_mean": 0.8771,
+    "latin_recall_full": 80,
+    "missed_terms": [
+     [
+      "baseline"
+     ],
+     [
+      "readme"
+     ],
+     [
+      "debug"
+     ],
+     [
+      "cer"
+     ],
+     [
+      "bug",
+      "cache"
+     ],
+     [
+      "docker"
+     ],
+     [
+      "voice"
+     ],
+     [
+      "cache"
+     ],
+     [
+      "default"
+     ],
+     [
+      "main"
+     ]
+    ],
+    "pass": false
+   },
+   "cs_by_category": {
+    "cs1": {
+     "n": 40,
+     "mean": 0.0421,
+     "p90": 0.18
+    },
+    "cs2": {
+     "n": 28,
+     "mean": 0.0399,
+     "p90": 0.1153
+    },
+    "cs3": {
+     "n": 22,
+     "mean": 0.0189,
+     "p90": 0.0683
+    },
+    "cs_term": {
+     "n": 10,
+     "mean": 0.0486,
+     "p90": 0.1255
+    }
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 3.5939,
+     "mos_median": 3.6018,
+     "mos_min": 2.8145,
+     "mos_max": 4.1792
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 4.3268,
+     "mos_median": 4.4054,
+     "mos_min": 3.8225,
+     "mos_max": 4.4993
+    },
+    "cs": {
+     "n": 100,
+     "mos_mean": 3.8157,
+     "mos_median": 3.8308,
+     "mos_min": 3.0528,
+     "mos_max": 4.359
+    }
+   }
+  },
+  "kokoro82m": {
+   "n": 400,
+   "n_scored": 400,
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    }
+   },
+   "stats": {
+    "system": "kokoro82m",
+    "n": 400,
+    "n_ok": 400,
+    "n_err": 0,
+    "audio_s": 2179.5,
+    "wall_s": 256.94,
+    "rtf_batch": 8.48,
+    "t_wall_incl_load_s": 257.39,
+    "peak_rss_mb": 4119.7,
+    "load_avg_1m": 7.17,
+    "platform": "darwin",
+    "python": "3.12.9",
+    "load_s": 3.18,
+    "threads": null,
+    "sample_rate": 24000,
+    "artifact": "Kokoro-82M fp32 (upstream pip package), zh=v1.1-zh + en=v1.0",
+    "frontend": "misaki ZHG2P v1.1 + spacy en_callable (same front end as ours)",
+    "rss_note": "both pipelines resident (zh 82M + en 82M) plus torch and spaCy",
+    "set": "release/benchmarks/eval_set.jsonl",
+    "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f"
+   },
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.0234,
+    "cer_median": 0.0,
+    "cer_p90": 0.0769,
+    "perfect": 146,
+    "worst": 0.3333
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0109,
+     "p90": 0.0559
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.0589,
+     "p90": 0.0769
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0046,
+     "p90": 0.0227
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.0044,
+     "p90": 0.0306
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.0745,
+     "p90": 0.1916
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.0127,
+     "p90": 0.0625
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0118,
+     "p90": 0.0625
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.0445,
+     "p90": 0.1205
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.0113
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.0663
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.0
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.01
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.000777000777000777,
+    "mean_utterance_wer": 0.001,
+    "ci95_corpus_wer": [
+     0.0,
+     0.0023962619808306704
+    ],
+    "ref_words": 1287,
+    "n": 100
+   },
+   "cs": {
+    "n": 100,
+    "cer_mean": 0.044,
+    "cer_p90": 0.1491,
+    "cer_ok": 78,
+    "latin_rows": 99,
+    "latin_recall_mean": 0.8636,
+    "latin_recall_full": 79,
+    "missed_terms": [
+     [
+      "model"
+     ],
+     [
+      "feature"
+     ],
+     [
+      "readme"
+     ],
+     [
+      "batch"
+     ],
+     [
+      "version"
+     ],
+     [
+      "checkpoint"
+     ],
+     [
+      "log"
+     ],
+     [
+      "cer"
+     ],
+     [
+      "timeout"
+     ],
+     [
+      "dataset"
+     ]
+    ],
+    "pass": false
+   },
+   "cs_by_category": {
+    "cs1": {
+     "n": 40,
+     "mean": 0.043,
+     "p90": 0.1674
+    },
+    "cs2": {
+     "n": 28,
+     "mean": 0.0419,
+     "p90": 0.1153
+    },
+    "cs3": {
+     "n": 22,
+     "mean": 0.0333,
+     "p90": 0.1146
+    },
+    "cs_term": {
+     "n": 10,
+     "mean": 0.0776,
+     "p90": 0.1634
+    }
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 4.0118,
+     "mos_median": 4.0296,
+     "mos_min": 3.1219,
+     "mos_max": 4.4142
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 4.5088,
+     "mos_median": 4.5108,
+     "mos_min": 4.4428,
+     "mos_max": 4.5432
+    },
+    "cs": {
+     "n": 100,
+     "mos_mean": 4.1584,
+     "mos_median": 4.1776,
+     "mos_min": 3.4925,
+     "mos_max": 4.4262
+    }
+   }
+  },
+  "piper": {
+   "n": 400,
+   "n_scored": 300,
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 0,
+     "err": [
+      "RuntimeError: unsupported: Piper has no code-switched zh+en voice",
+      "RuntimeError: unsupported: Piper has no code-switched zh+en voice",
+      "RuntimeError: unsupported: Piper has no code-switched zh+en voice",
+      "RuntimeError: unsupported: Piper has no code-switched zh+en voice",
+      "RuntimeError: unsupported: Piper has no code-switched zh+en voice"
+     ]
+    }
+   },
+   "stats": {
+    "system": "piper",
+    "n": 400,
+    "n_ok": 300,
+    "n_err": 100,
+    "audio_s": 1324.71,
+    "wall_s": 33.93,
+    "rtf_batch": 39.04,
+    "t_wall_incl_load_s": 34.1,
+    "peak_rss_mb": 767.9,
+    "load_avg_1m": 5.35,
+    "platform": "darwin",
+    "python": "3.11.12",
+    "load_s": 0.39,
+    "threads": null,
+    "sample_rate": 22050,
+    "voices": [
+     "zh_CN-huayan-medium.onnx",
+     "en_US-lessac-medium.onnx"
+    ],
+    "voice_bytes": [
+     63201294,
+     63201294
+    ],
+    "artifact": "Piper VITS fp32 onnx (piper-tts 1.8.0)",
+    "rss_note": "one voice per language, no torch",
+    "unsupported": {
+     "cs": "Piper has no code-switched zh+en voice; a Chinese voice reads English letters as pinyin, which is not the capability under test."
+    },
+    "set": "release/benchmarks/eval_set.jsonl",
+    "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f"
+   },
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.1035,
+    "cer_median": 0.0741,
+    "cer_p90": 0.2597,
+    "perfect": 58,
+    "worst": 0.7692
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0906,
+     "p90": 0.27
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.233,
+     "p90": 0.4667
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0983,
+     "p90": 0.186
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.0775,
+     "p90": 0.2007
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.1657,
+     "p90": 0.2898
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.0635,
+     "p90": 0.2
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0583,
+     "p90": 0.15
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0167,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.183,
+     "p90": 0.3285
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.0846
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.1704
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0056
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.0
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.01
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0036
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.002331002331002331,
+    "mean_utterance_wer": 0.0025476190476190473,
+    "ci95_corpus_wer": [
+     0.0,
+     0.005413766434648105
+    ],
+    "ref_words": 1287,
+    "n": 100
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 3.7356,
+     "mos_median": 3.7419,
+     "mos_min": 2.7817,
+     "mos_max": 4.2688
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 4.3364,
+     "mos_median": 4.4222,
+     "mos_min": 3.7193,
+     "mos_max": 4.5224
+    }
+   }
+  }
+ }
+}

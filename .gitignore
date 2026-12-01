@@ -25,7 +25,12 @@ out/
 *.wav
 *.npy
 *.npz
-!scripts/corpus_build/deltas_zh_zf023.npz   # 42 KB: judge_v2.py --compare 的输入（唯一入库的 npz）
+# 42 KB: judge_v2.py --compare 的输入（唯一入库的 npz）。注意：gitignore 不支持行尾注释，
+# 反选规则必须单独一行，否则 `!path  # 注释` 会被当成一个不匹配的模式（2026-12-01 踩到）。
+!scripts/corpus_build/deltas_zh_zf023.npz
+# 6 条样例音频（1.3 MB）入库：模型卡的 samples/ 链接在 GitHub 上也要能点开。
+# 由 scripts/build_hf_release.py 重建，并与入库字节逐字节比对。
+!release/samples/*.wav
 
 # ---- 实验与临时 ----
 .tmp/
