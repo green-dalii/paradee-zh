@@ -56,6 +56,15 @@ def test_demo_verify_passes():
     proc = subprocess.run([sys.executable, BUILD, "--verify"],
                           cwd=ROOT, capture_output=True, text=True, timeout=900)
     out = proc.stdout + proc.stderr
+    # One known macOS fork flake: libc++abi "recursive_mutex lock failed" when the child is
+    # started right after another process initialised ORT's thread pool (observed once, 2026-12-01;
+    # two clean re-runs passed). Retry exactly once, and only for that signature -- a real
+    # verification failure still fails twice.
+    if proc.returncode != 0 and "recursive_mutex lock failed" in out:
+        proc = subprocess.run([sys.executable, BUILD, "--verify"],
+                              cwd=ROOT, capture_output=True, text=True, timeout=900)
+        out = proc.stdout + proc.stderr
+        out += "\n[note] reran --verify once after a macOS recursive_mutex fork flake\n"
     assert proc.returncode == 0, f"build_web_demo.py --verify failed:\n{out[-4000:]}"
     # The lines the gate exists for; a missing PASS line is a failed check, not a skipped one.
     for needle in ("PASS p1 PARITY", "PASS p2 STUB", "PASS p3 PARITY",
