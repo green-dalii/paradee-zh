@@ -313,7 +313,10 @@ const firstDiff = (a, b) => {
 const core = await import(pathToFileURL(dir + '/core.mjs').href);
 const g2pMod = await import(pathToFileURL(dir + '/g2p/g2p.mjs').href);
 const tLoad = performance.now();
-const engine = g2pMod.createG2P({ prenorm: true });   // the exact call the page makes (after fetch)
+// The page calls createG2PBrowser(), which applies g2pMod.PAGE_OPTS; use the same object here so a
+// page-side option change cannot pass this gate while breaking the page (the 2026-12-01 bug: the
+// page ran without prenorm and read "12,500 元" as 十二、五百).
+const engine = g2pMod.createG2P({ ...g2pMod.PAGE_OPTS });
 const loadMs = Math.round(performance.now() - tLoad);
 const rssMb = process.memoryUsage ? process.memoryUsage().rss / 1e6 : 0;
 console.log(`INFO g2p_load ${loadMs} ms, rss ${rssMb.toFixed(0)} MB, ` +

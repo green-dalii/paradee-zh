@@ -23,6 +23,11 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **Demo 页面漏掉运行时 normalize 层（2026-12-01 修）—— 数字/日期被逐字硬读**
+  · **Fixed** 页面走 `createG2PBrowser()` 时 `prenorm` 默认 `false`，于是跳过 `normalize_text(text, "zh")`：`12,500 元` 读成「十二、五百元」、`2026-08-14` 读成「二千零二十六负八负十四」。Python 运行时 `tts()` 是**先 normalize 再 G2P**，所以这是页面独有的错读（同一个 G2P 引擎、少了一层运行时前端）。
+  · **Fix** `scripts/browser_g2p/g2p.mjs` 新增 `PAGE_OPTS = { prenorm: true }`，`createG2PBrowser()` 默认套用；`scripts/build_web_demo.py --verify` 改用**同一个对象**（此前手写 `{ prenorm: true }`，与页面不同步 ⇒ 门是绿的、页面是错的）。
+  · **Evidence** `订单金额是 12,500 元，2026-08-14 前付清。` 与 Python（`normalize_text` → `cn2an.transform` → `misaki.zh.ZHG2P`）**逐字符相同**：`…一万二千五百元，二零二六年八月十四日…`；`--verify` **5/5 PASS**（p3 仍是这句）。
+
 - **文档国际化收口（2026-12-01，分支 `docs/en-default`）—— 默认语言改为英文**
   · **Changed** `README.md` 现在是**英文默认首页**，中文版迁到 `README.zh-CN.md`（互链）；`README.en.md` 退役（避免双入口漂移）。
   · **Changed** `CONTRIBUTING.md` 改为英文默认 + `CONTRIBUTING.zh-CN.md` 中文版；`DEPLOY.md` 保留中文并在页首链到新的英文 `docs/en/deployment.md`。

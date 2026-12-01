@@ -1305,12 +1305,19 @@ export async function fetchG2PData(baseUrl = new URL("./data/", import.meta.url)
   return { data, dataBytes };
 }
 
+// The page must run the SAME front end as `scripts/paradee_zh.py`: `tts()` calls
+// `normalize_text(text, "zh")` before the G2P, so the browser has to do it too (`prenorm`).
+// Without it "12,500 元" is read 十二、五百 and "2026-08-14" is read 二千零二十六负八负十四 -- a
+// wrong reading, not a cosmetic difference. Keep the flag here, in one place, so the page and
+// `scripts/build_web_demo.py --verify` cannot drift apart again.
+export const PAGE_OPTS = { prenorm: true };
+
 // Returns { engine, loadMs, dataBytes, load_breakdown } — loadMs = fetch + parse + trie build.
 export async function createG2PBrowser(opts = {}) {
   const t0 = performance.now();
   const { data, dataBytes } = await fetchG2PData(opts.dataUrl, opts.files || G2P_DATA_FILES);
   const fetchMs = performance.now() - t0;
-  const engine = createG2P({ ...opts, data, dataBytes });
+  const engine = createG2P({ ...PAGE_OPTS, ...opts, data, dataBytes });
   return {
     engine,
     loadMs: performance.now() - t0,
