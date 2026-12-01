@@ -36,8 +36,10 @@
    "name": "paradee_zh.py",
    "role": "运行时（本版本唯一的交付性改动）",
    "path": "scripts/paradee_zh.py",
-   "bytes": 46660,
-   "sha256": "770fb0e5f4732a50bd56546f799e28ebdafb32cf11012d4a494f91becfd1359c"
+   "bytes": 49924,
+   "sha256": "27e3e35bb12ded621a4a4e59626733ad31bf794b4eed993d1bf82a5d5b00ffce",
+   "repinned_at": "2026-12-01",
+   "repin_reason": "commit 2551361 (HF release) added __version__ and _selftest() to this file after v1.2.1 was frozen; additive, no synthesis-path change. The old hash 770fb0e5f473 made `freeze_baseline --verify v1.2.1` fail on a shipped runtime."
   },
   {
    "name": "input_battery.py",
@@ -179,5 +181,12 @@
    "pause_sweep.json": "out/eval/v121_pause/sweep.json"
   }
  },
- "tool": "hand-written for v1.2.1 (freeze_baseline.py copies a candidate dir; this version has no new weights). Hash helper: .tmp/bench/lever2/freeze_v121.py"
+ "tool": "hand-written for v1.2.1 (freeze_baseline.py copies a candidate dir; this version has no new weights). Hash helper: .tmp/bench/lever2/freeze_v121.py",
+ "corrections": [
+  {
+   "at": "2026-12-01",
+   "what": "re-pinned scripts/paradee_zh.py hash",
+   "why": "the recorded hash predated commit 2551361 (__version__ + _selftest, additive); weights and config untouched, so v1.2.1 artifacts are unchanged"
+  }
+ ]
 }
