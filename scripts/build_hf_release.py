@@ -137,7 +137,7 @@ def build(args):
         bdir = os.path.join(staging, "benchmarks")
         os.makedirs(bdir, exist_ok=True)
         for name in ("README.md", "eval_set.jsonl", "eval_set.meta.json", "unreadable_probe.jsonl",
-                     "BENCHMARKS.md", "table.json"):
+                     "BENCHMARKS.md", "table.json", "sizes.json"):
             src = os.path.join(bench_src, name)
             if os.path.exists(src):
                 copy(src, bdir, name)
