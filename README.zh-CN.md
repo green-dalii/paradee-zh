@@ -2,7 +2,7 @@
 
 > 在本机（Apple M1 Pro / 32 GB）用 Paradee 的两半解耦蒸馏，把 Kokoro 系教师蒸馏成 **8M 参数、int8 单文件 8.46 MB、中英双语（含句内混读）** 的端侧 TTS。
 >
-> **English**: [README.md](README.md) ｜ 中文文档：[部署](DEPLOY.md) · [贡献](CONTRIBUTING.zh-CN.md) · [文档索引](docs/README.md)
+> **English**: [README.md](README.md) ｜ 中文文档：[部署](docs/zh-CN/deployment.md) · [贡献](CONTRIBUTING.zh-CN.md) · [文档索引](docs/README.md)
 
 | 项 | 值 |
 |---|---|
@@ -55,7 +55,7 @@ tts("这个 PR 我下午再 review 一下。", voice="zh")                      
 wav, words = tts.with_timestamps("hello there", voice="en")            # 词级时间戳
 ```
 
-运行期依赖 `onnxruntime` + `misaki` + **`torch`**（misaki 英文 G2P 经 spacy 间接 import）+ `espeakng-loader`；**不需要 GPU**。**完整部署说明（依赖版本、接口表、内存分解、常见错误、自检、契约）→ [DEPLOY.md](DEPLOY.md)**。重建环境（上游 clone、`uv sync`、评测权重）→ [AGENTS §4](AGENTS.md#env)。
+运行期依赖 `onnxruntime` + `misaki` + `spacy`（英文 G2P）+ `espeakng-loader`；**不需要 torch、不需要 GPU**（默认 `.[zh,en]` 不装 torch，英文路径也用不到；`en-full` 才保留重栈）。**完整部署说明（依赖版本、接口表、内存分解、常见错误、自检、契约）→ [docs/zh-CN/deployment.md](docs/zh-CN/deployment.md)**。重建环境（上游 clone、`uv sync`、评测权重）→ [AGENTS §4](AGENTS.md#env)。
 
 ## 文档地图（每份只有一个职责；动手前必读 [硬约束](AGENTS.md#invariants) / [脚本清单](AGENTS.md#scripts-list) / [坑](AGENTS.md#pitfalls)）
 
@@ -67,7 +67,7 @@ wav, words = tts.with_timestamps("hello there", voice="en")            # 词级�
 | [ROADMAP.md](ROADMAP.md) | 目标/阶段/**验收门**/当前进度/待决策/下一步 | 每次开工 |
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（硬约束/环境/脚本/坑/纪律/最近 3 段状态） | 每次动手前 |
 | [demo/README.md](demo/README.md) | **浏览器演示**：8.46 MB 模型在访客浏览器里跑（ORT Web / wasm）；点预置句，或**输入任意中文**（JS G2P 懒加载，+6.43 MB gzip；英文段明确拒绝）；`--verify` 逐块断言 `durations` 与 Python 逐元素相同 | 想不装环境就听一段时 |
-| [DEPLOY.md](DEPLOY.md) | **部署与运行**：交付哪几个文件、依赖版本、十行最小示例、接口表、**内存为什么是 567 MB 而不是 8.46 MB**（实测分解）、七类常见错误、自检四连、契约与限制 | 拿到模型要接进自己程序时 |
+| [docs/zh-CN/deployment.md](docs/zh-CN/deployment.md) | **部署与运行**：交付哪几个文件、依赖版本、十行最小示例、接口表、**内存为什么是 567 MB 而不是 8.46 MB**（实测分解）、七类常见错误、自检四连、契约与限制 | 拿到模型要接进自己程序时 |
 | [CHANGELOG.md](CHANGELOG.md) | **按版本**发生了什么（`0.0.1 → 0.1.0 → 0.2.0 → 0.3.0 → 0.4.0 → 1.0.0 → 1.1.0 → 1.1.1 → 1.2.0`，只追加） | 接手 / 复盘 |
 | [CONTRIBUTING.md](CONTRIBUTING.md)（英）/ [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)（中） | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查）+ 发布构建命令 | 加文件 / 提交前 |
 | [release/README.md](release/README.md) | **HuggingFace 模型卡**（英文主 + 中文摘要）：用法/接口/评测表/占用/限制/许可/引用 | 对外发布 / 第一次拿到模型 |

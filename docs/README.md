@@ -21,7 +21,7 @@ behind them. Start with [README.md](../README.md) if you have not read it yet.
 |---|---|---|
 | [README.md](../README.md) / [README.zh-CN.md](../README.zh-CN.md) | EN / ZH | overview, quickstart, evaluation |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) / [CONTRIBUTING.zh-CN.md](../CONTRIBUTING.zh-CN.md) | EN / ZH | layout, rules, pre-flight checks, release build |
-| [DEPLOY.md](../DEPLOY.md) | ZH | Chinese counterpart of the deployment guide |
+| [docs/zh-CN/deployment.md](zh-CN/deployment.md) | ZH | Chinese counterpart of the deployment guide |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | EN | community standards |
 | [SECURITY.md](../SECURITY.md) · [SUPPORT.md](../SUPPORT.md) | EN | vulnerability reports · where to ask |
 | [CITATION.cff](../CITATION.cff) | — | how to cite |
@@ -45,8 +45,8 @@ duplicating them.
 ## How documentation is maintained
 
 - **English is the default** for documents a first-time user reads; Chinese counterparts use the
-  `.zh-CN.md` suffix (or `DEPLOY.md` for the deployment guide) and are linked from the English
-  document.
+  `.zh-CN.md` suffix (`README.zh-CN.md`, `CONTRIBUTING.zh-CN.md`) or live under `docs/zh-CN/`, and
+  are linked from the English document (and back).
 - **Internal engineering documents stay Chinese** and are linked, not duplicated.
 - Links and anchors are checked by `scripts/check_doc_links.py`; the English/Chinese pair and the
   required-document set are checked by `scripts/check_docs_i18n.py`. Both run in CI.

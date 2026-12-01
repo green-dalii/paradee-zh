@@ -1,9 +1,9 @@
-# DEPLOY.md — 部署与运行说明
+# 部署与运行说明（中文）
 
-**中文** ｜ [English: docs/en/deployment.md](docs/en/deployment.md)
+**中文** ｜ [English](../en/deployment.md)
 
 > **只回答一件事：拿到交付文件后，怎么把它跑起来、它吃什么参数、它会占多少内存、出错时看哪里。**
-> 为什么这样做 / 训练怎么复现 → [README](README.md) 与 [AGENTS](AGENTS.md)；数字出处 → [research 索引](reference/research/README.md)。
+> 为什么这样做 / 训练怎么复现 → [README](../../README.md) 与 [AGENTS](../../AGENTS.md)；数字出处 → [research 索引](../../reference/research/README.md)。
 > 本文每个数字都有落盘出处；新增读数与复现命令见文末 [§8](#sec8)。
 
 <a id="sec1"></a>
@@ -36,15 +36,16 @@ vendor/paradee/training/.venv/bin/python scripts/freeze_baseline.py --verify v1.
 | `misaki` | **0.9.4** | 必需 | 中文 G2P（`misaki.zh`）与英文 G2P（`misaki.en`） |
 | `pypinyin` / `jieba` | 0.55.0 / 0.42.1 | 必需 | 中文前端；`jieba` 首次会建前缀词典（缓存到临时目录，≈0.4 s） |
 | `espeakng-loader` | — | **必需** | 英文 `en_callable` 的回退音素化；wheel 自带 `espeak-ng` 的 dylib |
-| `spacy` | 3.8.16 | **现状必需** | 见下面那条警告 |
-| `torch` | 2.14.0 | **现状必需（间接）** | ditto |
+| `spacy` | 3.8.16 | 英文路径必需 | 英文 G2P；纯中文时惰性构造，不付它的内存 |
+| `torch` | — | **不需要** | 默认 `.[zh,en]` 不装；只有 `en-full` 保留这份重栈。运行时从未 import 它 |
 | GPU | — | **不需要** | 纯 CPU；图里没有 CUDA kernel |
 
-> ⚠️ **为什么纯中文也要装 spacy + torch**：`scripts/paradee_zh.py` 的 `g2p()` 第一行就 `from misaki import en, espeak`，并且**立刻构造**英文 `en.G2P`（因为它要当 `zh` 的 `en_callable`）。所以**即使你只读中文**，进程也会把 spacy 和 torch 拉进来。这只是**多花钱**，不影响正确性（音素串与"用到才建"逐字相同，已实测）。
-> **已经省掉了（2026-11-20 合并，v1.2.1 起随包发布）**：英文前端改成"用到才建"的惰性 callable ⇒
+> **依赖口径（2026-12-01 修正）**：旧版 `.[zh,en]` 会因为 `misaki[en]` 间接装上 torch（566 MB）；
+> 默认 `en` extra 现在直接列依赖，**不装 torch**，`.[zh,en]` 全新安装 **963 MB → 348 MB**；
+> `en-full` 才保留 `misaki[en]` 重栈。运行时也从不在纯中文路径 import torch。
+> **惰性英文前端（v1.2.1 起）**：英文 `en.G2P` 改成"用到才建"的 callable ⇒
 > **纯中文峰值内存 953 → 567 MB、算音素 5.8 s → 1.3 s，且纯中文不再导入 torch**；音素串与原版**逐字相同**（zh 12,000 / cs 4,000 / en 8,000 句全等），验收 6/6 PASS。
-> 所以下面这条"纯中文也要装 spacy + torch"只剩**安装体积**的意义（依赖仍需存在），**进程内存不再付这笔钱**。
-> 详见 [runtime-slimming-acceptance](reference/research/runtime-slimming-acceptance.md)。
+> 详见 [runtime-slimming-acceptance](../../reference/research/runtime-slimming-acceptance.md)。
 
 <a id="sec3"></a>
 ## 3. 十行跑起来
@@ -130,7 +131,7 @@ HF_HUB_OFFLINE=1 vendor/paradee/training/.venv/bin/python .tmp/bench/lever2/mem_
 | `10%-20%` / `10%–20%` / `2024–03–05` 读错 | v1.2.1 **已修**（`normalize_text` 的 `_PCT_RANGE` + ISO 日期接受 en dash） | 无需处理；若还错请报路径与版本 |
 | 长句听起来"抢拍"或缺字 | 单段音素超过 **510** 会被静默截断；>250 已超出训练分布 | 用 `stream()`（内部按 ≤510 分块）或自己按标点切句；训练分布是 **≤250 音素** |
 | 英文单词被读成乱码 / 被丢掉 | 中文路径没传 `en_callable`（自己拿 `ZHG2P` 裸构造就会） | 用 `ParadeeZhEn`，不要自己拼 G2P |
-| `spacy` 报 `E050` | `misaki` 的模型进了 conda 而非 venv | 见 [AGENTS §4](AGENTS.md#env) |
+| `spacy` 报 `E050` | `misaki` 的模型进了 conda 而非 venv | 见 [AGENTS §4](../../AGENTS.md#env) |
 | `huggingface_hub` 报 `FileMetadataError` | 环境里设了镜像端点 | `export HF_HUB_OFFLINE=1`（教师权重已本地缓存） |
 | `import espeakng_loader` 失败 | 缺 dylib（系统没装 espeak-ng） | 装 `espeakng-loader` wheel，**不要**另装系统包 |
 | 退出时偶发 `libc++abi: recursive_mutex lock failed` | 2026-11-17 见过 **1 次**（同一进程先中文再英文，且脚本用 stdin 喂入） | **未能复现**（3/3 次 exit=0）。若遇到：把调用拆成"纯中文"与"含英文"两个进程；有稳定复现请记录命令与版本 |
@@ -157,7 +158,7 @@ bash scripts/verify_artifact.sh                               # 体积 / 金句 
 python self_check.py        # sha256 → 加载 → 3 句合成 → 同请求逐字节一致 → OOV 抛错
 ```
 
-模型卡（英文主 + 中文摘要）、样例音频与 `requirements.txt` 在 [release/](release/README.md)；发布目录由
+模型卡（英文主 + 中文摘要）、样例音频与 `requirements.txt` 在 [release/](../../release/README.md)；发布目录由
 `python scripts/build_hf_release.py` 组装（不是手工拷贝）。
 
 <a id="sec8"></a>
@@ -166,11 +167,11 @@ python self_check.py        # sha256 → 加载 → 3 句合成 → 同请求逐
 1. **确定性契约**：同一 `onnx` 文件 + 同一 `threads` + 同一 `PARADEE_ZH_NOISE_SEED` + 同一 onnxruntime 版本 ⇒ **同一句逐字节相同**（实测两次调用 `max|Δ| = 0`）。换 `threads` 会变，但 `threads=1` vs `4` 的差只有 `9.4e-5 = 0.001×RMS`（不可听）。换噪声 seed 的差是 `0.1735 = 2.74×RMS`（**可听**，别在同一次对比里换）。
 2. **中文时间戳是"按音素占比摊到字"，不是强制对齐**：首个时间戳比真正出声早 **约 90 ms**；英文是词级（`misaki` tokens），实测准（0.25 vs 0.26 s），但覆盖率只有 67.6 %。对外不要当逐字对齐卖。
 3. **静音的契约（v1.2.1 有变）**：单句首尾静音是教师遗产（头 ≈0.24 s / 尾 ≈0.77 s），**不动**；多句/长句的**内侧**接缝会被裁成固定停顿（句内 170 ms、句间 290 ms）。任何"按总时长推算字数"的逻辑要按 `JOIN` 开关重算（实测段落总时长 −7.8 %）。
-4. **不要用 UTMOS 判"接缝/静音"类改动**：实测该仪器在本栈对静音时长**单调**（缝隙 159/290/570/800 ms → MOS 2.9086/2.9461/2.9882/3.0079，r = +0.977）⇒ 它奖励死气。见 [runtime-join-tolerance §3.2](reference/research/runtime-join-tolerance.md)。
+4. **不要用 UTMOS 判"接缝/静音"类改动**：实测该仪器在本栈对静音时长**单调**（缝隙 159/290/570/800 ms → MOS 2.9086/2.9461/2.9882/3.0079，r = +0.977）⇒ 它奖励死气。见 [runtime-join-tolerance §3.2](../../reference/research/runtime-join-tolerance.md)。
 5. **`speed≠1` 未做 CER 复核**（训练只覆盖 1.0）。
 6. **上限**：单段 ≤510 音素（硬截断），建议 ≤250。
 7. 本文的内存/启动数字在**机器非空载**时测的（纯 CPU 路径），绝对值按"量级"读；门禁口径的 RTF 必须空载测（`scripts/rtf_bench.py`）。
 8. **tolerant 的边界**：它**不保证读对**，只保证"不崩 + 每次丢弃可查"。丢字会改变那句话的意思（这是产品取舍，不是 bug）。中文语料的 24,000 句实测**一句都不会被它改写**。
-9. **许可证**：上游代码 Apache-2.0；`phonemizer-fork` 是 GPL-3.0+、`espeakng-loader` 内含 espeak-ng（GPL-3）——**分发义务尚无结论**，商用前请自查（[product-levers §9](reference/research/product-levers.md) 与 §11 的未核实项）。
+9. **许可证**：上游代码 Apache-2.0；`phonemizer-fork` 是 GPL-3.0+、`espeakng-loader` 内含 espeak-ng（GPL-3）——**分发义务尚无结论**，商用前请自查（[product-levers §9](../../reference/research/product-levers.md) 与 §11 的未核实项）。
 
 > 本文读数来源：`.tmp/bench/lever2/mem_breakdown.{py,json}`（§5 表）、`product_probe5.json`（953/954 MB）、`product-levers.md §2/§3/§4`（启动、死气、容错）、`runtime-slimming-acceptance.md`（A/C1/C2 的实测验收）、**`runtime-join-tolerance.md`（v1.2.1 的接缝/死气/容错验收 + UTMOS 单调性）**、`baseline/v1.2.1_manifest.json`（v1.2.1 哈希与体积）。

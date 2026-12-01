@@ -49,7 +49,7 @@ CPU only, with bilingual code-switching handled as a first-class case.
 - **Not better-sounding than its teacher.** A pure distillation student cannot exceed it; Mandarin
   naturalness stays ~0.38 MOS below the teacher.
 - **Not measured by human listeners.** There is no MOS panel (deliberate, documented in the
-  [model card](release/README.md#limitations) and [FAQ](docs/en/faq.md#is-there-a-human-mos)).
+  [model card](release/README.md#bias-risks-and-limitations) and [FAQ](docs/en/faq.md#is-there-a-human-mos)).
 
 ## Quickstart
 
@@ -155,7 +155,7 @@ the same self-check a user runs after downloading. The model card is
 | [ROADMAP.md](ROADMAP.md) | goals, gates, current state, next steps |
 | [AGENTS.md](AGENTS.md) | hard constraints and working rules for this repository |
 | [CHANGELOG.md](CHANGELOG.md) | what changed in every version |
-| [DEPLOY.md](DEPLOY.md) | deployment details (Chinese counterpart of `docs/en/deployment.md`) |
+| [docs/zh-CN/deployment.md](docs/zh-CN/deployment.md) | deployment details (Chinese counterpart of `docs/en/deployment.md`) |
 | [reference/research/](reference/research/README.md) | every measured number, with its source |
 
 ## Repository layout

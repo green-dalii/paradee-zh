@@ -5,24 +5,57 @@ language:
   - en
 library_name: onnx
 pipeline_tag: text-to-speech
+pretty_name: Paradee-zh 8M — bilingual (Mandarin + English) TTS
 base_model:
   - hexgrad/Kokoro-82M-v1.1-zh
   - sahilmahendrakar/Paradee-8M-v1.3
 tags:
   - text-to-speech
+  - tts
   - onnx
   - int8
+  - quantized
   - kokoro
   - paradee
   - distillation
   - code-switching
+  - bilingual
+  - mandarin
+  - chinese
+  - english
   - edge
   - tiny
+  - cpu
 metrics:
   - cer
   - wer
   - utmos
   - speaker-similarity
+model-index:
+  - name: Paradee-zh-8M-v1.2.1
+    results:
+      - task:
+          type: text-to-speech
+          name: Text-to-Speech
+        dataset:
+          name: Paradee-zh held-out set (200 Mandarin / 200 English / 200 code-switch)
+          type: paradee-zh-heldout-600
+        metrics:
+          - type: cer
+            value: 8.49
+            name: Mandarin CER ↓ (Paraformer-zh)
+          - type: wer
+            value: 3.31
+            name: English WER ↓ (Whisper large-v3)
+          - type: cer
+            value: 3.79
+            name: Code-switch CER ↓ (Whisper large-v3)
+          - type: speaker-similarity
+            value: 0.9445
+            name: Speaker similarity vs teacher ↑ (CAM++)
+          - type: utmos
+            value: 3.57
+            name: UTMOS22 zh ↑ (relative only)
 ---
 
 # Paradee-zh — 8M bilingual TTS (Mandarin + English, in-sentence code-switching)
@@ -40,6 +73,39 @@ durations / F0 / energy / phoneme features, a decoder turns them into 24 kHz aud
   in-sentence English (code-switching).
 - **License**: Apache-2.0 for the weights and the runtime; see NOTICE and
   THIRD_PARTY_LICENSES.md for upstream attribution and the GPL note.
+
+## Resources
+
+| What | Where |
+|---|---|
+| Source, issues, contribution guide | https://github.com/green-dalii/paradee-zh |
+| User documentation (quickstart, API, deployment, FAQ) | https://github.com/green-dalii/paradee-zh/tree/main/docs |
+| Fixed public benchmark (400 sentences + per-utterance scores) | [benchmarks/README.md](benchmarks/README.md) · https://github.com/green-dalii/paradee-zh/tree/main/release/benchmarks |
+| Runnable example and post-download self-check | [example.py](example.py) · [self_check.py](self_check.py) |
+| Frozen number manifests (sha256-pinned) | https://github.com/green-dalii/paradee-zh/tree/main/baseline |
+| How to cite | [CITATION.cff](https://github.com/green-dalii/paradee-zh/blob/main/CITATION.cff) |
+
+## Model Details
+
+- **Model type**: pure distillation student of Kokoro-82M-v1.1-zh on the two-half architecture of
+  Paradee-8M — a *text side* predicts durations, F0, energy and phoneme features, a *decoder*
+  (iSTFT head) turns them into a waveform. Both halves were hot-started from Paradee-8M-v1.3 and
+  fine-tuned on teacher audio.
+- **Parameters / size**: 7.885 M parameters; `paradee_int8.onnx` is 8,462,409 B. Weight-only int8
+  (`DequantizeLinear`); Snake activation parameters stay fp32; ONNX opset 17. An fp32 reference
+  graph ships alongside (`paradee_fp32.onnx`, 34.78 MB) for A/B.
+- **Inputs / outputs**: token ids (178-slot vocabulary, 171 symbols), speed, voice id, and an
+  explicit excitation-noise tensor (this is what makes output deterministic). Output is 24 kHz mono
+  `float32`.
+- **Voices**: `zf_023` (Mandarin) and `af_heart` (English); the Mandarin voice also reads
+  in-sentence English. Two fixed voices — no speaker embedding, no cloning.
+- **Languages**: Mandarin, English, and Mandarin↔English code-switching inside one sentence.
+- **Runtime**: `paradee_zh.py` (single file, onnxruntime + numpy); the text front end
+  (pypinyin/jieba/misaki; spaCy for English) is a pip dependency, not part of the graph.
+- **License**: Apache-2.0 for weights and runtime; upstream attribution in
+  [NOTICE](https://github.com/green-dalii/paradee-zh/blob/main/NOTICE), and the GPL-family front-end
+  note in [THIRD_PARTY_LICENSES.md](https://github.com/green-dalii/paradee-zh/blob/main/THIRD_PARTY_LICENSES.md)
+  (both files also ship in this model repository).
 
 ## Samples
 
@@ -160,7 +226,45 @@ the training corpus.
 - Quantization: weight-only int8 (`DequantizeLinear`), Snake parameters kept fp32; measured
   quality delta vs fp32 is inside the measurement noise floor (±0.011 UTMOS).
 
-## Limitations
+## Uses
+
+**Direct use**
+
+- On-device / edge speech output where one CPU thread matters (35–37× real time), including
+  offline apps, screen readers, prompts and bilingual narration that mixes Chinese and English
+  inside a sentence.
+- Batch generation and A/B testing where determinism (same request → byte-identical audio) and a
+  single 8.46 MB file matter.
+
+**Downstream use**
+
+- Wrapping the runtime behind an HTTP/CLI service; feeding pre-computed phonemes to
+  `synth_phonemes()` when the text front end is too heavy for the target device.
+
+**Out of scope**
+
+- Voice cloning, speaker adaptation, multi-speaker dialogue or identity impersonation (two fixed
+  voices only, no speaker embedding).
+- Emotional control, singing, whispering, and long-form audiobook prosody: sentences beyond ~250
+  phonemes leave the training distribution.
+- Languages other than Mandarin and English. Code-switching is zh↔en only.
+- Safety-critical announcements without human review: the model is an 8M distillation student, not
+  a verified broadcast system, and the text front end can still mis-read unusual input.
+
+## Bias, risks, and limitations
+
+**Bias and provenance.** The voices are Kokoro-82M voices, not recordings of a specific person;
+the training audio is entirely teacher-synthesized. Mandarin text came from Wikipedia
+(CC BY-SA 4.0) and English from Paradee's WikiText-derived list, so topic and register skew toward
+encyclopedic/news prose; dialect, accented Mandarin, colloquial or domain-specific text are
+under-represented. The code-switch bucket is small and authored for this project, so mixed-script
+terminology coverage is narrower than the CER suggests.
+
+**Risk of misuse.** A fixed-voice, CPU-fast TTS lowers the cost of synthetic speech. The two fixed
+voices limit impersonation, but no watermark or provenance signal is embedded; downstream
+deployments should add disclosure appropriate to their jurisdiction.
+
+**Known limitations** (measured, not speculation):
 
 - **Two voices only**, one per language. No voice cloning, no zero-shot speaker adaptation,
   no multi-speaker dialogue.
@@ -213,6 +317,12 @@ meaningful. Changing the seed changes the waveform (audibly) but stays determini
   year   = {2026}
 }
 ```
+
+## Model card contact
+
+Open an issue at https://github.com/green-dalii/paradee-zh/issues for problems with the card, the
+runtime or the published numbers. Security-sensitive reports go through the private advisory
+channel described in [SECURITY.md](https://github.com/green-dalii/paradee-zh/blob/main/SECURITY.md).
 
 ## Version
 

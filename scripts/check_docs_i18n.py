@@ -28,7 +28,8 @@ REQUIRED = [
     "docs/README.md", "docs/en/quickstart.md", "docs/en/api.md",
     "docs/en/faq.md", "docs/en/deployment.md",
     "release/README.md", "release/benchmarks/README.md",
-    "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md", "DEPLOY.md",
+    "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md",
+    "DEPLOY.md", "docs/zh-CN/deployment.md",
     "LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md", "CITATION.cff",
 ]
 README_SECTIONS = ["## Quickstart", "## Evaluation", "## Documentation",
@@ -57,6 +58,16 @@ def main():
         ok(f"{en} links to {zh}", f"]({zh})" in a)
         ok(f"{zh} links to {en}", f"]({en})" in b)
         ok(f"{en} is English default", "README.en.md" not in a)
+
+    # deployment guide: English and Chinese live in parallel directories and link to each other
+    en_dep, zh_dep = "docs/en/deployment.md", "docs/zh-CN/deployment.md"
+    if os.path.exists(os.path.join(ROOT, en_dep)) and os.path.exists(os.path.join(ROOT, zh_dep)):
+        ok(f"{en_dep} links to {zh_dep}", "zh-CN/deployment.md" in read(en_dep))
+        ok(f"{zh_dep} links to {en_dep}", "../en/deployment.md" in read(zh_dep))
+    # the retired root-level filename must stay a pointer, not a second copy
+    if os.path.exists(os.path.join(ROOT, "DEPLOY.md")):
+        ok("DEPLOY.md points at docs/zh-CN/deployment.md",
+           "docs/zh-CN/deployment.md" in read("DEPLOY.md"))
 
     readme = read("README.md")
     for sec in README_SECTIONS:

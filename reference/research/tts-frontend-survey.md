@@ -105,7 +105,7 @@
 
 **文件**
 - 本文是唯一新增文件：`reference/research/tts-frontend-survey.md`。未改任何已有文件，未 git add/commit。
-- 本地数字来源：[DEPLOY.md](../../DEPLOY.md) §5（567 MB 分解）、[runtime-slimming-plan.md](runtime-slimming-plan.md)（217 MB / 110 MB）、[runtime-slimming-acceptance.md](runtime-slimming-acceptance.md)（C2 411,957→22,469）、[kokoro-zh.md](kokoro-zh.md)（178/171）。
+- 本地数字来源：[docs/zh-CN/deployment.md](../../docs/zh-CN/deployment.md) §5（567 MB 分解）、[runtime-slimming-plan.md](runtime-slimming-plan.md)（217 MB / 110 MB）、[runtime-slimming-acceptance.md](runtime-slimming-acceptance.md)（C2 411,957→22,469）、[kokoro-zh.md](kokoro-zh.md)（178/171）。
 
 **复现**（外部事实都是公开文件，直接读）
 ```bash

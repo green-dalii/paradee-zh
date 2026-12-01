@@ -133,7 +133,7 @@ The demo runs the same int8 graph in onnxruntime-web (WebAssembly). It accepts
 | `huggingface_hub` raises `FileMetadataError` | a mirror endpoint is set in the environment | `export HF_HUB_OFFLINE=1` |
 | `import espeakng_loader` fails | system espeak-ng missing | install the `espeakng-loader` wheel; do **not** install a system package |
 
-More: [DEPLOY.md §6](../../DEPLOY.md) (Chinese) and [FAQ](faq.md).
+More: [deployment §6](../zh-CN/deployment.md#sec6) (Chinese) and [FAQ](faq.md).
 
 ## Next
 

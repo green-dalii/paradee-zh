@@ -27,7 +27,7 @@ MANDATORY = ["LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md", "pyproject.toml",
              "CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md",
              "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md",
              "docs/README.md", "docs/en/quickstart.md", "docs/en/api.md",
-             "docs/en/faq.md", "docs/en/deployment.md",
+             "docs/en/faq.md", "docs/en/deployment.md", "docs/zh-CN/deployment.md",
              "configs/config_zh.json", "configs/README.md",
              "release/README.md", "release/example.py", "release/self_check.py",
              "release/samples.json", "scripts/build_hf_release.py", "scripts/asr_en_wer.py",
@@ -87,6 +87,23 @@ def main():
     for key in ("license: apache-2.0", "language:", "library_name: onnx",
                 "pipeline_tag: text-to-speech", "base_model:"):
         ok(f"card front matter {key}", key in front)
+    # Parse the card metadata when PyYAML is available (dev extra); a malformed model-index would
+    # upload fine as text but break the Hub's rendered metrics, so grep is not enough.
+    try:
+        import yaml
+    except ImportError:
+        ok("card front matter parses as YAML", "model-index:" in front,
+           "pyyaml missing; install .[dev] to parse")
+    else:
+        try:
+            meta = yaml.safe_load(front)
+        except Exception as exc:  # noqa: BLE001 - report, do not crash the gate
+            ok("card front matter parses as YAML", False, str(exc)[:120])
+        else:
+            ok("card front matter parses as YAML", isinstance(meta, dict))
+            ok("card has model-index results",
+               bool(meta.get("model-index") and meta["model-index"][0].get("results")),
+               "add model-index so the Hub renders the evaluation table")
 
     spec = json.load(open(os.path.join(ROOT, "release", "samples.json"), encoding="utf-8"))
     ok("samples >= 6", len(spec.get("items", [])) >= 6)

@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """g2p_b1.py -- B1: a default-OFF reading layer for the Mandarin G2P (zero size, no retrain).
 
-WHAT IT FIXES (measured on the gold in scripts/g2p_b1_gold.jsonl: 518 rows / 340 sentences,
+WHAT IT FIXES (measured on the gold in tests/fixtures/g2p_b1_gold.jsonl: 518 rows / 340 sentences,
 515 scoreable -- 3 rows cannot be attributed to a single syllable)
   1. `tone_sandhi` over-neutralisation -- misaki's `_neural_sandhi` sets tone 5 on the last
      syllable of ANY word ending in 地/得 (`林地` -> di5, `获得` -> de5), on `must_neural` words
@@ -14,7 +14,7 @@ WHAT IT FIXES (measured on the gold in scripts/g2p_b1_gold.jsonl: 518 rows / 340
   3. three breaks introduced by the R8 layer (`g2p_reading.enable`): the single-character 为 flip
      reads the preposition 为 as wéi in `为避车线` (table entry), `共为…出场` / `只为找寻`
      (previous word is an adverb -> restore wèi).
-  4. the phrase supplement `scripts/g2p_b1_phrases.json` (18 entries), loaded after the front end.
+  4. the phrase supplement `tests/fixtures/g2p_b1_phrases.json` (18 entries), loaded after the front end.
 
 HOW IT INSTALLS (order is load-bearing)
   `install(target)` wraps the front end object in place and THEN loads the phrase table.
@@ -48,8 +48,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-PHRASES = os.path.join(HERE, "g2p_b1_phrases.json")
-GOLD = os.path.join(HERE, "g2p_b1_gold.jsonl")
+# Golden sets live with the other test fixtures (they are data, not code); see tests/fixtures/README.md.
+FIXTURES = os.path.join(ROOT, "tests", "fixtures")
+PHRASES = os.path.join(FIXTURES, "g2p_b1_phrases.json")
+GOLD = os.path.join(FIXTURES, "g2p_b1_gold.jsonl")
 ENV_SWITCH = "PARADEE_B1"
 
 # --------------------------------------------------------------------------- switch

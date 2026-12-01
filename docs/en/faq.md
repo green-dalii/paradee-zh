@@ -8,7 +8,9 @@ Short answers, with the number that backs each one. If a claim here conflicts wi
 The **weights** are 8,462,409 B. The **runtime** is not small: a Mandarin-only process peaks at
 **567 MB** of RSS. The model is ~59 MB of that; the rest is Python, onnxruntime's arena, and the
 Chinese front end (pypinyin's 411,957-entry polyphone table plus the jieba dictionary, ~270 MB).
-An English-containing sentence additionally pulls in spaCy and torch (≈330 MB, lazily).
+An English-containing sentence additionally builds the English front end lazily (spaCy and
+espeak-ng); the default `.[zh,en]` extra no longer installs torch, so that stack is no longer part
+of the footprint (the `en-full` extra keeps it for comparison).
 
 If 567 MB is too much:
 

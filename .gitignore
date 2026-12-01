@@ -37,6 +37,9 @@ out/
 *.log
 logs/
 
+# ---- Agent 工作树（git worktree 会在仓库内建一份完整 checkout；不忽略会看起来像"根目录文档重复"）----
+.agents/
+
 # ---- 编辑器 ----
 .idea/
 .vscode/

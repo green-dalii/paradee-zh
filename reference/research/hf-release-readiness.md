@@ -1,7 +1,7 @@
 # HF 发布就绪度审计（第一性原理版，2026-11-29）
 
 > 单一职责：**以「高标准开源项目 + HuggingFace 优秀模型」为尺子，审计本项目当前质量，并给出发布前要做的优化/提升/补充工作清单与验收标准。**
-> 不重复已有结论：训练/模型细节看 [ROADMAP](../../ROADMAP.md)、[research 索引](README.md)；部署看 [DEPLOY](../../DEPLOY.md)。
+> 不重复已有结论：训练/模型细节看 [ROADMAP](../../ROADMAP.md)、[research 索引](README.md)；部署看 [docs/zh-CN/deployment.md](../../docs/zh-CN/deployment.md)。
 > 本文所有事实均在 2026-11-29 现场核对（命令见 §10）；**未核实项在文中显式标注**，不写成结论。
 
 ---

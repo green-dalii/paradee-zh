@@ -19,11 +19,12 @@ redo work that is already measured or already rejected.
 ## Repository layout
 
 ```
-paradee_zh.py        runtime (single file; onnxruntime only)    release/    HF release source + model card
-scripts/             training, evaluation, export, release      docs/en/    user documentation (English)
-tests/               contract / runtime / G2P golden tests      demo/       browser demo (ORT Web wasm)
-configs/             tracked canonical config_zh.json           reference/  plan, research, evidence
-baseline/            frozen artifact manifests (hash-locked)    docs/README.md  documentation index
+scripts/paradee_zh.py  runtime (single file; onnxruntime only)  release/    HF release source + model card
+scripts/             training, evaluation, export, release    docs/en/    user documentation (English)
+tests/               contract / runtime / G2P golden tests    docs/zh-CN/ Chinese user documentation
+tests/fixtures/      data-only golden inputs                 demo/       browser demo (ORT Web wasm)
+configs/             tracked canonical config_zh.json         reference/  plan, research, evidence
+baseline/            frozen artifact manifests (hash-locked)  docs/README.md  documentation index
 ```
 
 Weights, corpora, evaluation outputs and virtualenvs are **not** tracked (`.gitignore`).
@@ -66,6 +67,7 @@ Run these before pushing (CI runs the same set):
 python scripts/check_doc_links.py                 # every relative link and anchor
 python scripts/check_docs_i18n.py                 # EN default + zh-CN parity, required docs exist
 python scripts/check_release_hygiene.py           # license, no absolute paths, sizes, card front matter
+python scripts/check_repo_structure.py            # root allowlist, docs index, fixtures placement
 python scripts/paradee_zh.py --selftest            # 11 front-end checks
 python -m pytest -q                                # tests
 ```
@@ -92,7 +94,8 @@ python scripts/reproduce_key_numbers.py            # recompute the model card/RE
   `docs/README.md`, `docs/en/*`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SUPPORT.md`,
   `release/README.md`.
 - **Chinese counterparts** use the `.zh-CN.md` suffix (`README.zh-CN.md`,
-  `CONTRIBUTING.zh-CN.md`, `DEPLOY.md`) and are linked from the English document.
+  `CONTRIBUTING.zh-CN.md`) or live under `docs/zh-CN/` (`docs/zh-CN/deployment.md`); they are
+  linked from the English document and vice versa.
 - **Internal engineering docs stay Chinese** (`ROADMAP.md`, `AGENTS.md`, `CHANGELOG.md`,
   `reference/`): they are the authoritative record and are linked, not duplicated.
 

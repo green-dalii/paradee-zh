@@ -31,6 +31,37 @@ def test_required_public_docs_exist():
         assert os.path.exists(os.path.join(ROOT, rel)), rel
 
 
+def test_fixtures_live_with_the_tests():
+    # data-only golden inputs belong in tests/fixtures/, not next to the tools
+    for rel in ("tests/fixtures/g2p_b1_gold.jsonl", "tests/fixtures/g2p_b1_phrases.json",
+                "tests/fixtures/README.md"):
+        assert os.path.exists(os.path.join(ROOT, rel)), rel
+    assert not os.path.exists(os.path.join(ROOT, "scripts", "g2p_b1_gold.jsonl"))
+    assert not os.path.exists(os.path.join(ROOT, "scripts", "g2p_b1_phrases.json"))
+
+
+def test_deployment_guides_are_parallel_and_root_name_is_a_pointer():
+    en = os.path.join(ROOT, "docs", "en", "deployment.md")
+    zh = os.path.join(ROOT, "docs", "zh-CN", "deployment.md")
+    assert os.path.exists(en) and os.path.exists(zh)
+    assert "../zh-CN/deployment.md" in read("docs/en/deployment.md")
+    stub = read("DEPLOY.md")
+    assert "docs/zh-CN/deployment.md" in stub and len(stub) < 1000, "DEPLOY.md must stay a pointer"
+
+
+def test_scripts_readme_documents_the_layout():
+    text = read("scripts/README.md")
+    assert "large_pinyin_corpus.json" in text  # shipped runtime data stays beside the runtime
+    assert "tests/fixtures" in text
+
+
+def test_model_card_has_hub_metadata():
+    card = read("release/README.md")
+    front = card.split("---\n", 2)[1]
+    for key in ("pretty_name:", "model-index:", "pipeline_tag: text-to-speech", "license: apache-2.0"):
+        assert key in front, key
+
+
 def test_tracked_config_matches_model_contract():
     cfg = json.load(open(os.path.join(ROOT, "configs", "config_zh.json"), encoding="utf-8"))
     assert cfg["n_token"] == 178

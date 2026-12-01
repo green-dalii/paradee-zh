@@ -23,6 +23,27 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **仓库结构收敛（2026-12-01 深夜）—— 位置、冗余与依赖口径**
+  · **Added** `scripts/check_repo_structure.py` + CI 步骤：根目录文件 allowlist、`docs/` 与根文档必须进 `docs/README.md` 索引、
+    `scripts/` 只允许代码与白名单运行期数据、`tests/fixtures/` 只放数据、`docs/zh-CN/` 与 `docs/en/` 必须成对。
+  · **Changed** 中文部署文档归位：`DEPLOY.md` → `docs/zh-CN/deployment.md`；根目录 `DEPLOY.md` 变成 2 行转向存根（旧链接不失效），
+    `check_docs_i18n.py` 新增英中部署文档互链 + 存根指向检查。
+  · **Changed** 测试夹具与代码分开：`scripts/g2p_b1_{gold.jsonl,phrases.json}` → `tests/fixtures/`（附 README）；
+    `scripts/golden_zh_en.json` 留原处（冻结基准输入，sha256 在 `baseline/v1.2.1_manifest.json`）。
+  · **Added** `scripts/README.md`：说明运行时模块为什么在 `scripts/`、哪些是随包数据、哪些是工具/门禁/驱动。
+  · **Fixed** 依赖口径与 24630b3 对齐：默认 `.[zh,en]` 不装 torch 后，`README.zh-CN.md` / `docs/zh-CN/deployment.md` /
+    `docs/en/faq.md` / `docs/en/deployment.md` 仍写"运行期需要 torch / 英文句拉进 spacy+torch ≈330 MB"，已改为
+    "torch 不需要（`en-full` 才保留）"；纯中文 567 MB 的读数不变。
+  · **Changed** 模型卡按 HF 标准补齐（`release/README.md`）：`pretty_name` + `model-index`（Hub 渲染评测表）、Resources 表、
+    Model Details、Uses、Bias, risks, and limitations、Model card contact；数字未改。`check_release_hygiene.py` 在 `.[dev]` 下
+    用 PyYAML 真解析 front matter，坏的 `model-index` 不再能上传后才发现。
+  · **Chore** `.gitignore` 加 `.agents/`（worktree 会在仓库内建完整 checkout，看起来像根目录文档重复）；
+    清掉未跟踪的 `.DS_Store` / `.pytest_cache` / `egg-info`。
+  · **Why**：用户问根目录与 `.agents` 下为何有重复元文档——`.agents/worktrees/` 是同一仓库的 git worktree（已随分支合并删除），
+    但审计确认了三处真问题（`DEPLOY.md` 与 `docs/` 体系不一致、测试数据混在 `scripts/`、依赖口径未跟进体积修正），因此加门防回退。
+
+- **Demo 页面漏掉运行时 normalize 层（2026-12-01 修）—— 数字/日期被逐字硬读**
+
 - **Demo 页面漏掉运行时 normalize 层（2026-12-01 修）—— 数字/日期被逐字硬读**
   · **Fixed** 页面走 `createG2PBrowser()` 时 `prenorm` 默认 `false`，于是跳过 `normalize_text(text, "zh")`：`12,500 元` 读成「十二、五百元」、`2026-08-14` 读成「二千零二十六负八负十四」。Python 运行时 `tts()` 是**先 normalize 再 G2P**，所以这是页面独有的错读（同一个 G2P 引擎、少了一层运行时前端）。
   · **Fix** `scripts/browser_g2p/g2p.mjs` 新增 `PAGE_OPTS = { prenorm: true }`，`createG2PBrowser()` 默认套用；`scripts/build_web_demo.py --verify` 改用**同一个对象**（此前手写 `{ prenorm: true }`，与页面不同步 ⇒ 门是绿的、页面是错的）。

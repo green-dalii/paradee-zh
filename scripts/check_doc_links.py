@@ -17,7 +17,7 @@ import unicodedata
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT = [
     "README.md", "README.zh-CN.md", "ROADMAP.md", "AGENTS.md", "CHANGELOG.md",
-    "CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md", "DEPLOY.md",
+    "CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md", "DEPLOY.md", "docs/zh-CN/deployment.md",
     "CODE_OF_CONDUCT.md", "SUPPORT.md", "SECURITY.md",
     # user-facing docs (English layer + release + benchmark + demo)
     "docs/README.md", "docs/en/quickstart.md", "docs/en/api.md", "docs/en/faq.md",

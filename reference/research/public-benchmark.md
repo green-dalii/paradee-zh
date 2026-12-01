@@ -2,7 +2,7 @@
 
 > 单一职责：回答「**每个系统在同一批固定句子上、同一台机器、同一套仪器下，各自是什么数**」，
 > 以及「**这张表能说明什么、不能说明什么**」。
-> 不重复模型卡（[release/README](../../release/README.md)）、不重复部署（[DEPLOY](../../DEPLOY.md)）、
+> 不重复模型卡（[release/README](../../release/README.md)）、不重复部署（[deployment](../../docs/zh-CN/deployment.md)）、
 > 不重复内部门禁（[ROADMAP §4](../../ROADMAP.md#gates)）。
 > 交付物：`release/benchmarks/`（公开句表 + 渲染表 + 逐句结果）、`scripts/public_bench.py`（harness）、
 > `tests/test_benchmarks.py`（防漂移）。

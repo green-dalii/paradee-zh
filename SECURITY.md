@@ -6,7 +6,7 @@ This repository ships a model and a Python runtime; it has no server component.
   leaks data) by opening a private security advisory on GitHub.
 - **Out of scope**: the model producing wrong or offensive speech for a given input, and
   content-policy questions. Those are model limitations, documented in
-  [release/README.md](release/README.md#limitations).
+  [release/README.md](release/README.md#bias-risks-and-limitations).
 - **Do not** attach model files or corpus audio to reports.
 
 The runtime parses untrusted text: it must not execute code, read files, or reach the

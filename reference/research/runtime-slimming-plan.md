@@ -1,7 +1,7 @@
 # 运行时瘦身改造评估方案：A（惰性前端）/ B（sherpa-onnx）/ C（自研薄 runner）（2026-11-18）
 
 > 触发：用户 2026-11-17 问「运行时也太大了吧，像蚂蚁心脏拖恐龙身躯」。本文把三条路线的**范围、收益、成本、风险、选择条件**摆出来，供拍板。
-> 只写有据可依的数字；凡未测的一律标「未实测」。地址：本文借 `product-levers.md §14`、`sherpa-onnx-feasibility.md`、`DEPLOY.md §5`。
+> 只写有据可依的数字；凡未测的一律标「未实测」。地址：本文借 `product-levers.md §14`、`sherpa-onnx-feasibility.md`、`docs/zh-CN/deployment.md §5`。
 
 ## 1. 现状账目（单进程实测，`.tmp/bench/lever2/mem_breakdown.py`、`product_probe*.json`）
 

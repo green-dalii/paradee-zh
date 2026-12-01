@@ -1,7 +1,7 @@
 # Deployment guide
 
 How to run the released model, what it costs in memory, and where to look when something fails.
-Chinese original: [DEPLOY.md](../../DEPLOY.md). API details: [api.md](api.md).
+Chinese counterpart: [../zh-CN/deployment.md](../zh-CN/deployment.md). API details: [api.md](api.md).
 
 ## 1. Files you need
 
@@ -35,7 +35,7 @@ raises `OOVError` instead of silently producing a hole.
 | `pypinyin` / `jieba` | 0.55.0 / 0.42.1 | yes (Mandarin front end) |
 | `espeakng-loader` | 0.2.4 | yes (English fallback phonemisation; ships its own espeak-ng library) |
 | `spacy` + `en_core_web_sm` | 3.8.16 | English only; the spaCy model must be downloaded separately |
-| `torch` | 2.14.0 | only if the English G2P path imports it; the Mandarin path is torch-free |
+| `torch` | — | **not required**; the default `.[zh,en]` extra does not install it (`en-full` keeps the stack) |
 | GPU | — | not needed (pure CPU graph) |
 
 The English front end is **lazy**: a Mandarin-only process does not build it, so it does not pay the

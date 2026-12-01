@@ -90,9 +90,38 @@
 <a id="now"></a>
 ## 5. 当前进度（2026-12-01 20:40）
 
+### 2026-12-01 深夜：**仓库结构收敛 —— 位置、冗余与文档一致性**
+
+- **新门 `scripts/check_repo_structure.py`（进 CI）**：根目录 allowlist（新根文件必须有意识加进去）、
+  `docs/` 与根文档必须出现在 `docs/README.md` 索引、`scripts/` 只允许代码与白名单运行期数据、
+  `tests/fixtures/` 只放数据、`docs/zh-CN/` 与 `docs/en/` 必须成对同构。动机：项目把"文档随手放根目录"
+  变成了默认行为，靠自觉挡不住，改成门。
+- **中文部署文档归位**：`DEPLOY.md` → `docs/zh-CN/deployment.md`；根目录只留一个指向新路径的 2 行存根
+  （旧书签/issue/Release note 里的链接不失效）。`check_docs_i18n.py` 新增强制项：英文/中文部署文档互链 + 存根必须指向新路径。
+- **夹具与代码分开**：`scripts/g2p_b1_gold.jsonl`、`scripts/g2p_b1_phrases.json` → `tests/fixtures/`
+  （新增 `tests/fixtures/README.md` 说明来源与用途）。`scripts/golden_zh_en.json` **留原处**：它是冻结基准输入
+  （sha256 记在 `baseline/v1.2.1_manifest.json`），跟着 `verify_artifact.sh` 一起发。
+- **新增 `scripts/README.md`**：把"为什么运行时模块在 scripts/、哪些是随包数据、哪些是工具/门禁/驱动"写清楚；
+  数据白名单只保留 `golden_zh_en.json` 与 `large_pinyin_corpus.json`（后者必须与 `paradee_zh.py` 同目录）。
+- **修正依赖口径（与 24630b3 对齐）**：默认 `.[zh,en]` 不再安装 torch 后，`README.zh-CN.md`、
+  `docs/zh-CN/deployment.md`、`docs/en/faq.md`、`docs/en/deployment.md` 仍写"运行期需要 torch / 英文句会拉进
+  spacy+torch ≈330 MB"——已改成"torch 不需要（`en-full` 才保留）"，纯中文 567 MB 的说法不变。
+- **模型卡按 HF 标准补齐**：`release/README.md` 增加 `pretty_name` / `model-index`（Hub 上直接渲染评测表）、
+  Resources 表（仓库/文档/评测/自检/基准/引用）、Model Details（结构、参数、量化、I/O、音色、确定性）、
+  Uses（直接/下游/越界）、Bias, risks, and limitations（合并原 Limitations，补数据来源偏差与误用风险）、
+  Model card contact；体积/评测数字一个没改。`check_release_hygiene.py` 在 `.[dev]` 下用 PyYAML 真解析 front matter
+  （grep 不够：坏的 `model-index` 能上传但 Hub 渲染不出来）。
+- **清理**：`.gitignore` 加 `.agents/`（git worktree 会在仓库内建完整 checkout，看起来像"根目录文档重复"）；
+  删掉未跟踪的 `.DS_Store` / `.pytest_cache` / `egg-info`。
+- **为什么**：用户问"根目录和 `.agents` 下为什么有重复的项目元文档"。核实：`.agents/worktrees/` 是**同一个仓库的
+  git worktree**（不是副本，已随分支合并删除）；但审计同时确认了三处真问题——根目录 `DEPLOY.md` 与 `docs/` 体系
+  不一致、测试数据混在 `scripts/`、以及依赖口径与体积修正不同步。根目录 17 个文件（README/LICENSE/
+  CHANGELOG/CONTRIBUTING/CODE_OF_CONDUCT/SECURITY/SUPPORT/CITATION/NOTICE/AGENTS/ROADMAP）是 GitHub 与 agent 约定，
+  保留不动。
+
 ### 2026-12-01 晚（分支 `docs/en-default`）：**文档国际化 —— 默认语言改英文**
 
-- `README.md` 改英文默认 + `README.zh-CN.md` 中文版互链；`CONTRIBUTING.md` 英文 + `CONTRIBUTING.zh-CN.md`；`DEPLOY.md` 中文 + 新英文 `docs/en/deployment.md`。
+- `README.md` 改英文默认 + `README.zh-CN.md` 中文版互链；`CONTRIBUTING.md` 英文 + `CONTRIBUTING.zh-CN.md`；`DEPLOY.md` 中文（2026-12-01 移到 `docs/zh-CN/deployment.md`）+ 新英文 `docs/en/deployment.md`。
 - 新增 `docs/README.md` 文档总索引、`CODE_OF_CONDUCT.md`、`SUPPORT.md`、PR / feature-request 模板；`pyproject` 补 `readme` 与 Documentation URL。
 - 新门 `scripts/check_docs_i18n.py`（默认语言 / 互链 / 必需文档）进 CI；`check_doc_links.py` 覆盖 25 文件、`check_release_hygiene.py` 覆盖双入口。
 - `configs/config_zh.json` 入库（2502 B 规范 config）：CI 与前端测试不再依赖 gitignored 的 `data/config_zh.json`（`voices.py` 加 fallback，`tests/test_docs.py` 锁契约）。
