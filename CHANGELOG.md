@@ -23,6 +23,24 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **基线记录修正（2026-12-01）** —— `baseline/v1.2.1_manifest.json` 里 `scripts/paradee_zh.py` 的哈希是 v1.2.1 冻结时的旧值；发布后 `2551361`（HF 发布包）给该文件加了 `__version__` 与 `_selftest()`（**纯新增**，不碰合成路径），于是 `freeze_baseline --verify v1.2.1` 一直 FAIL。已按"只改记录、不动产物"重钉该文件的 sha256/字节数并写入 manifest 的 `corrections`；**权重与 config 的哈希一个没动**，`--verify v1.2` 仍 PASS。
+
+- **浏览器端中文 G2P：实测逐字符 100 %（2026-12-01，决策 #21）** —— 把 `normalize_text → cn2an → jieba.posseg → tone_sandhi → pypinyin → 儿化 → ZH_MAP` **逐行照抄成纯 JS**（无 npm、无网络），在 **16,589 句上句子级 exact match 100.00 %**（zh 12,000 + cs 4,000 + 金句 26 + 电池 31 + 语料外 532）；另用**公开评测集 198 句**（在移植之后撰写、从未参与调参）独立复核 **198/198**，风险上界 Clopper-Pearson 95 % **0.0187 %**。
+  · **推翻了 2026-11-16「纯 JS 到不了 100 %、15–25 人日」的旧结论**：旧估走"换 JS 词表近似"（外部最好样本 87.2 %），本次是"同算法 + 同词表" ⇒ 一致是**构造性质**。消融复现了旧量级的归因：去 jieba **12.10 %**、保留分词去词性 **92.45 %**。
+  · **代价在数据不在算法**：全量短语表 **6.43 MB gzip / 4.71 brotli**（裁剪表 3.38 / 2.66，代价语料外 0.117 % 音素字符静默错读）；Node 加载 **0.99 s**、每句 p50 **0.244 ms**；内存 404–625 MB（原型级，需改 typed-array trie）。
+  · **「只做汉字+标点」不是精简档**：省 **0 字节**（cn2an 是纯代码零数据），却让 **31.1 %** 的句子读错。
+  · **默认路径不变**（演示仍预音素化）：给页面加"任意文字"输入 = 下载量 +6.4 MB（`out/demo` 原始 22 MB ⇒ +29 %；gzip 传输约 10.9 ⇒ 17.3 MB，+59 %）且英文段无法逐字一致 ⇒ 产品决定，待拍板。门：`python scripts/browser_g2p/check_parity.py`（198 句，exit 0/1）。证据 → [browser-g2p-port](reference/research/browser-g2p-port.md)
+
+- **公开评测集 + 横向基线（P1-3，2026-12-01）** —— `release/benchmarks/`：**400 句原创固定清单**（Apache-2.0；zh 200 / en 100 / cs 100，含数字/货币/日期/时刻/区间/多音字/儿化/容错格式）+ 4 条 strict 拒绝探针 + **逐句结果**；`scripts/public_bench.py` 三子命令（`synth` / `report` / `publish`）。
+  · **抓到一个会反转结论的 bug**：参考文本只做 `cn2an` 不够，原始用户文本必须先过运行时的 `normalize_text`。错口径下 `$12,500` → "十二,五百"、`2026-08-14` → "二千零二十六负八负十四"，**读对的系统反被判错**（zh CER：ours 2.75 %→**1.36 %**；Kokoro 离线重算 1.26 %→2.51 %（最终重渲那轮 2.34 %，差 0.17 pp 是它每次渲染的随机性；我们逐字节确定，两轮都是 1.36 %））。三个例子进 `tests/test_benchmarks.py`。
+  · **结果（同机同集同仪器）**：zh CER ours **1.36 %** / Kokoro-82M **2.34 %** / Piper **10.35 %**；en WER 0.16 / 0.08 / 0.23 %；cs CER 3.70 / 4.40 / n/a、英文词召回 0.877 / 0.864；RTF 47.0× / 8.5× / 39.0×；峰值 RSS 1570 / 4120 / 768 MB。
+  · **必须一起读的拆分**：核心文本（156 句）ours 1.58 % vs Kokoro **1.13 %** ⇒ **模型本身仍不如教师**；聚合反超 100 % 来自运行时把数字/货币/日期规范化（number 类 0.12 % vs 7.45 % vs 16.57 %）。表里单列「模型 vs 前端」，不把运行时功劳记成"模型更好听"。
+  · **防漂移**：`check_doc_links.py` 覆盖 8 → **18 个文件**（顺手发现模型卡 6 个样例 wav 在 GitHub 是死链 ⇒ 样例入库 1.3 MB，`build_hf_release.py` 增加「入库样例 vs 重建音频逐字节一致」断言）。
+  · **提交前过了一轮对抗式审核**（`.tmp/bench/review/FINDINGS.md`，24 条：1 BLOCKER / 3 HIGH / 10 MEDIUM / 10 LOW），修掉的头几条都改变行为：① **BLOCKER** —— 文档里的 `pip install -e ".[zh,en]"` 装不出能跑的运行时（`misaki` 的 `cn2an`/`pypinyin-dict`/`num2words` 在它自己的 extra 里，裸装 `misaki` 能 import 但第一条合成就 `ModuleNotFoundError`）⇒ `pyproject` 改 `misaki[zh]` / `misaki[en]`、`release/requirements.txt` 补齐、CI 加一个装前端的 job 并用 `PARADEE_ZH_REQUIRE_FRONTEND=1` 把 `importorskip` 变成硬失败；**并且实测补出第二层**：pip 装不了 spaCy 的语种模型，缺 `en_core_web_sm` 时 misaki 会在首次英文合成时自己下载，在没有 pip 的 venv（uv/conda/CI）里报的是 uv 的无关错误 ⇒ 文档与 `release/self_check.py` 都显式要求 `python -m spacy download en_core_web_sm`，CI 前端 job 也装它。**验证方式**：全新建 `uv venv` → `pip install -e ".[zh,en,dev]"` + 装模型 → `self_check.py` 全绿（30 文件哈希、中/混/英三句、确定性、OOV）；② **HIGH** —— 表里部分渲染（2/4 句）会被折叠成"更好的"头条 CER ⇒ 现在每格带 `(scored/rendered)`、缺数据标 `!INCOMPLETE` 并单列警告；③ **HIGH** —— `table.json` 会带出开发机家目录路径（提交后 hygiene 必红）⇒ 发布件只存逻辑名；④ 请求了但没渲染的系统直接报错，不再静默少一行。
+  · 证据 → [public-benchmark](reference/research/public-benchmark.md)
+
+- **英文文档层（P1-4）+ 无人耳 MOS 显式声明（P1-6，2026-12-01）** —— `README.en.md` + `docs/en/{quickstart,api,faq}.md`（英文入口，中文文档仍是内部权威）；模型卡新增 **"There is no human MOS (deliberate)"** 小节与 Limitations 一条，FAQ 同步说明"内部小样本只用于否决，不构成评分"。**内部文档不搬 `docs/internal/`**：500+ 相对链接与 `build_hf_release.py`/`reproduce_key_numbers.py` 都引用它们，搬迁是纯格式收益、破坏面大 ⇒ 改为在英文文档表里显式分流。顺带修正 README 里过期的「自然度差 0.22 MOS」（实测 **0.38**：3.57 vs 3.95）。
+
 - **浏览器演示（2026-11-30，新增 `demo/` + `scripts/build_web_demo.py`）** —— 交付的 8.46 MB int8 图在**访客浏览器**里跑（ORT Web / wasm），无服务器、无上传。
   · **只做一半是有意的**：中文前端（pypinyin 411,957 条短语表 ≈217 MB + jieba）**没有浏览器构建** ⇒ 8 句演示文本**预音素化**（由 `scripts/paradee_zh.py` 生成），页面只负责「音素 → 波形」。要输任意文字用 Python 运行时。
   · **图上的逻辑逐条镜像 Python**：`demo/core.mjs` 实现 token 化、激励噪声、`MAX_PHONEMES=510` 切块、以及 v1.2.1 的接缝裁剪 + 固定停顿（50/120/0/120 ms、−40 dB、5 ms 淡出）。Python 仍是唯一真源。
