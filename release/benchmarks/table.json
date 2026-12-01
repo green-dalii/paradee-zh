@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-01T17:52:49",
+ "generated_at": "2026-12-01T19:10:38",
  "bench_dir": "out/bench/p13",
  "set": "release/benchmarks/eval_set.jsonl",
  "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
@@ -50,8 +50,8 @@
     "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
     "params_m": 7.885,
     "weights_bytes": 8462409,
-    "runtime_bytes": 145275611,
-    "install_bytes": 952068877,
+    "runtime_bytes": 145547690,
+    "install_bytes": 392890914,
     "license": "Apache-2.0",
     "checkpoints": [
      "models/paradee_zh_en_v1.2.1/paradee_int8.onnx"

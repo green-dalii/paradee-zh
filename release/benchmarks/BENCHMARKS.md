@@ -1,6 +1,6 @@
 # Horizontal benchmark
 
-generated 2026-12-01T17:52:49 by `scripts/public_bench.py report`; set = `release/benchmarks/eval_set.jsonl`; ASR = sherpa-onnx Paraformer-zh (zh) + Whisper large-v3 (en, cs); UTMOS = UTMOS22 ONNX.
+generated 2026-12-01T19:10:38 by `scripts/public_bench.py report`; set = `release/benchmarks/eval_set.jsonl`; ASR = sherpa-onnx Paraformer-zh (zh) + Whisper large-v3 (en, cs); UTMOS = UTMOS22 ONNX.
 
 UTMOS is **relative only** and monotone in silence duration (r=+0.977); it ranks nothing between systems. RTF excludes model load and needs an idle machine.
 
@@ -8,7 +8,7 @@ Machine load (1-min average) during each render: ours 4.72, kokoro82m 7.17, pipe
 
 | system | artifact | params | weights MiB | runtime MiB | install MiB | zh CER ↓ | en WER ↓ | cs CER ↓ | cs EN-term recall ↑ | UTMOS zh | UTMOS en | load s | RTF ↑ | peak RSS |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ours | int8 ONNX, 4 inputs (deterministic noise), v1.2.1 | 7.885 M | 8.1 | 138.5 | 908.0 | 1.36 % (200/200) | 0.16 % (100/100) | 3.70 % (100/100) | 0.877 | 3.594 | 4.327 | 0.26 | 47.0× | 1570 MB |
+| ours | int8 ONNX, 4 inputs (deterministic noise), v1.2.1 | 7.885 M | 8.1 | 138.8 | 374.7 | 1.36 % (200/200) | 0.16 % (100/100) | 3.70 % (100/100) | 0.877 | 3.594 | 4.327 | 0.26 | 47.0× | 1570 MB |
 | kokoro82m | Kokoro-82M fp32: zh/cs = Kokoro-82M-v1.1-zh (voice zf_023), en = Kokoro-82M v1.0 (voice af_heart) | 82 M | 624.1 | 1192.2 | 1424.2 | 2.34 % (200/200) | 0.08 % (100/100) | 4.40 % (100/100) | 0.864 | 4.012 | 4.509 | 3.18 | 8.5× | 4120 MB |
 | piper | Piper VITS fp32 onnx (piper-tts 1.8.0), zh_CN-huayan-medium + en_US-lessac-medium, espeak-ng front end | 15.65 M | 120.5 | 243.9 | 268.9 | 10.35 % (200/200) | 0.23 % (100/100) | n/a | n/a | 3.736 | 4.336 | 0.39 | 39.0× | 768 MB |
 | melotts | MeloTTS VITS fp32 (torch), CN + EN checkpoints, 44.1 kHz | 51.851 M | 396.1 | 2541.2 | 3814.5 | 6.24 % (200/200) | 0.85 % (100/100) | 13.05 % (100/100) | 0.633 | 2.855 | 3.910 | 2.99 | 5.3× | 5166 MB |

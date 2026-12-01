@@ -134,7 +134,7 @@ this model: [`benchmarks/README.md`](benchmarks/README.md). It also states what 
 
 | Item | Value |
 |---|---|
-| Model file | 8.46 MB weights (fp32 reference: 34.78 MB). **Runtime** (weights + G2P data + ONNX Runtime) is 138.5 MiB; a fresh `.[zh,en]` **install** is 908 MiB, 566 MiB of which is torch pulled in by the English front end. Quote the column you mean. |
+| Model file | 8.46 MB weights (fp32 reference: 34.78 MB). **Runtime** (weights + G2P data + ONNX Runtime) is **138.8 MiB**. A fresh `.[zh,en]` **install** is **374.7 MiB**; Mandarin-only (`.[zh]`) is **203 MB**. The old `.[zh,en]` was 908 MiB because `misaki[en]` pulled torch (566 MiB) through `spacy-curated-transformers` — the runtime never imports it, so the default extra no longer installs it (`en-full` keeps it). Quote the column you mean. |
 | Peak RSS, Mandarin-only | **567 MB** (dictionary-dominated; the graph itself is ~59 MB) |
 | First audio (cold process) | ~2.4 s |
 | Real-time factor | 35.3× on 1 CPU thread (M1 Pro, onnxruntime 1.30.0) |
