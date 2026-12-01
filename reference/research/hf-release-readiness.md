@@ -291,10 +291,10 @@ python3 scripts/check_release_hygiene.py   # 绝对路径 / 垃圾文件 / 体�
 | P0-5 证据层 | 🟡 | `check_doc_links.py` 已从 `.tmp/bench/` 迁入 `scripts/`（CI 可跑）；新增 `check_release_hygiene.py`、`reproduce_key_numbers.py`（卡片数字三值复算：OK/MISMATCH/MISSING）；**381+144 处内部指针未批量改写**（见下"剩余"） |
 | P1-1 打包 | ✅ | `pyproject.toml` + `paradee_zh.__version__`；干净 venv `uv pip install -e .` 实测 import 通过 |
 | P1-2 测试/CI | ✅ | `tests/` 三层 + `.github/workflows/ci.yml`；本地 `pytest` 全绿（缺产物项显式 skip）；`--selftest` 11/11 |
-| P1-3 公开评测集 | ❌ | 未做（需固定清单 + 数据仓；现有评测音频是教师合成语料，含 CC BY-SA 文本） |
-| P1-4 文档重排 | 🟡 | README 文档地图 / CONTRIBUTING / research 索引已同步；**英文 README 与文档重构未做** |
-| P1-6 人耳 MOS | ❌ | 未做（卡片按"不作更好听声称"如实写） |
-| P2-1/2 demo | ❌ | 未做（Gradio/wasm；wasm 可行性已有实测） |
+| P1-3 公开评测集 | ✅ | **2026-12-01 完成**：`release/benchmarks/`（400 句原创清单，Apache-2.0 + 4 条 strict 拒绝探针 + 逐句结果）、`scripts/public_bench.py`（synth/report/publish）、`tests/test_benchmarks.py`（防漂移）；横向表 = 本模型 / Kokoro-82M / Piper 同机同集。**过程中抓到一个真 bug**：参考文本只做 `cn2an` 不够，原始用户文本必须先过 `normalize_text`（否则 `$12,500` → "十二,五百"，惩罚读对的系统）。证据 → [public-benchmark](public-benchmark.md) |
+| P1-4 文档重排 | ✅ | **2026-12-01 完成英文层**：`README.en.md` + `docs/en/{quickstart,api,faq}.md`，中文 README 加语言切换与文档地图两行。**内部文档未搬迁**（`docs/internal/` 那一步**主动不做**）：ROADMAP/AGENTS/CHANGELOG/reference 被 500+ 处相对链接与 `build_hf_release.py`、`reproduce_key_numbers.py` 引用，搬迁是纯格式收益、破坏面大；改为在 `README.en.md` 的文档表里显式分流「用户文档 vs 内部文档」。若将来要做，必须一次改动 + `check_doc_links.py` 全绿 |
+| P1-6 人耳 MOS | ✅ 声明 | **2026-12-01 显式声明**：卡片新增「There is no human MOS (deliberate)」小节 + Limitations 一条；`docs/en/faq.md` 同步（为什么不做、内部小样本只听"是否更差"、不构成评分）。**没有做面板**，所以状态是"声明而非完成" |
+| P2-1/2 demo | 🟡 | wasm 演示 **已交付**（`demo/`，2026-11-30）；**浏览器端中文 G2P 评估已补**（2026-12-01，[browser-g2p-port](browser-g2p-port.md)：JS 移植逐字符 100 %、数据 6.43 MB gzip / 4.71 MB brotli）。演示仍未接"任意文字"输入 = 产品决定。Gradio Space 未做 |
 
 **执行中发现并修正的三处口径问题**（比新增文件更重要）：
 
@@ -302,6 +302,6 @@ python3 scripts/check_release_hygiene.py   # 绝对路径 / 垃圾文件 / 体�
 2. **英文 WER 必须与音频版本绑定**：第一次跑的是 `out/eval/g3`（v1.1 音频，3.28 %）；卡片发布的是 v1.2 权重，因此重跑到 `g3_v12`（3.31 %）——两次一致，但"用旧音频测新模型"这类错必须显式避免。
 3. **`reproduce_key_numbers.py` 的 MISSING 不是 0**：第一次跑出 2 mismatch / 3 missing，原因是 JSON 键名（`mos_mean` vs `mean`）与评估集版本（`g3` vs `g3_v12`）。三值语义在这里真的抓到了一次"卡片与产物不一致"。
 
-**剩余（按 §5 优先级）**：P1-3 公开评测集 + 横向基线；P1-4 英文文档；P1-6 MOS（或显式声明）；P2-1 Space；P2-2 wasm demo；P2-3 端侧瘦身；P2-4 sherpa；P2-5 多音色。**GPL 法务结论仍是发布前置**（`THIRD_PARTY_LICENSES.md` 已写成可交法务的清单）。
+**剩余（2026-12-01 更新）**：P0-5 的 381+144 处内部指针未批量改写；P2-1 Gradio Space；P2-3 端侧瘦身；P2-4 sherpa；P2-5 多音色；P2-6 性能可移植性表。**P1 已全部收口**（P1-3 公开评测集与横向基线、P1-4 英文文档层、P1-6 无人耳 MOS 的显式声明）。**GPL 法务结论仍是发布前置**（`THIRD_PARTY_LICENSES.md` 已写成可交法务的清单）。
 
 *本文的 §1–§10 是审计与计划；§11 是本轮执行回执。估时未含法务与外部评审等待时间。*

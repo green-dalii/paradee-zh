@@ -1,6 +1,8 @@
 # Paradee-zh：8M 中英双语 TTS 蒸馏
 
 > 在本机（Apple M1 Pro / 32 GB）用 Paradee 的两半解耦蒸馏，把 Kokoro 系教师蒸馏成 **8M 参数、int8 单文件 8.46 MB、中英双语（含句内混读）** 的端侧 TTS。
+>
+> **English**: [README.en.md](README.en.md) · [quickstart](docs/en/quickstart.md) · [API](docs/en/api.md) · [FAQ](docs/en/faq.md)
 
 | 项 | 值 |
 |---|---|
@@ -14,7 +16,7 @@
 
 - 一个 int8 ONNX 出一段音频，**端侧实时**（门 1T ≥25× / 2T ≥40×，实测值见 [ROADMAP §4](ROADMAP.md#gates)）。
 - 中英混读不丢英文词（推理期 OOV 直接抛 `OOVError`，不静默丢字）；长句按音素切块，不截断。
-- 可懂度与教师同级、混读好于教师；**中文自然度仍低于教师 0.22 MOS**（教师是上限）。数字与口径 → [reference/research/README.md](reference/research/README.md)。
+- 可懂度与教师同级、混读好于教师；**中文自然度仍低于教师 0.38 MOS**（3.57 vs 3.95，`out/eval/g3_v12`；教师是上限）。数字与口径 → [reference/research/README.md](reference/research/README.md)。
 - 每份产物都过同一套门：`bash scripts/run_m6_export.sh`（体积 ≤9 MB → G4 金句 → G4 G2P 一致性 → RTF）。
 ## 产物在哪
 
@@ -59,6 +61,8 @@ wav, words = tts.with_timestamps("hello there", voice="en")            # 词级�
 
 | 文件 | 只回答 | 何时读 |
 |---|---|---|
+| [README.en.md](README.en.md) + [docs/en/](docs/en/) | **英文入口**：5 分钟 quickstart、API 参考、FAQ（面向第一次来的英文读者；中文文档仍是内部权威） | 对外介绍 / 英文用户 |
+| [release/benchmarks/README.md](release/benchmarks/README.md) | **固定公开评测集**（400 句，原创、Apache-2.0）+ **横向基线表**（本模型 / Kokoro-82M / Piper 同机同集）+ 测量契约 | 回答"为什么不用 Kokoro/Piper"时 |
 | [ROADMAP.md](ROADMAP.md) | 目标/阶段/**验收门**/当前进度/待决策/下一步 | 每次开工 |
 | [AGENTS.md](AGENTS.md) | **怎么做、什么绝对不能做**（硬约束/环境/脚本/坑/纪律/最近 3 段状态） | 每次动手前 |
 | [demo/README.md](demo/README.md) | **浏览器演示**：8.46 MB 模型在访客浏览器里跑（ORT Web / wasm，预音素化句子，`--verify` 逐块断言 `durations` 与 Python 逐元素相同） | 想不装环境就听一段时 |

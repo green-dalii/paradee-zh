@@ -16,9 +16,17 @@ import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT = [
-    "README.md", "ROADMAP.md", "AGENTS.md", "CHANGELOG.md", "CONTRIBUTING.md", "DEPLOY.md",
+    "README.md", "README.en.md", "ROADMAP.md", "AGENTS.md", "CHANGELOG.md", "CONTRIBUTING.md",
+    "DEPLOY.md",
+    # user-facing docs (English layer + release + benchmark + demo)
+    "docs/en/quickstart.md", "docs/en/api.md", "docs/en/faq.md",
+    "release/README.md", "release/benchmarks/README.md", "demo/README.md",
+    "scripts/browser_g2p/README.md",
+    # evidence index + the two docs that carry published numbers
     "reference/research/README.md",
     "reference/research/hf-release-readiness.md",
+    "reference/research/public-benchmark.md",
+    "reference/research/browser-g2p-port.md",
 ]
 
 LINK = re.compile(r"\]\(([^)\s]+)\)")
