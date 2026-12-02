@@ -23,6 +23,16 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **展示层重写：`docs/presentations` 七页图解站（2026-12-02 下午，不动权重、不改运行时）**
+  · **Added** `docs/presentations/`：`index` + `background` / `model` / `training` / `benchmarks` / `journey` / `limits` 七页，面向第一次来的读者；正文英文（用户文档默认语言），术语首次出现即解释、末尾汇总到 glossary。
+  · **Added** 生成器 `docs/presentations/tools/`（`build_site.py` + `site_lib.py` + `pages_story.py` + `pages_evidence.py`）：一套外壳/导航/图表组件 + 唯一数据源（`release/benchmarks/table.json`、`sizes.json`，以及 `site_lib.py` 里**带出处**的常数）；`assets/data.js` 由构建生成，图表运行时只读它。
+  · **Added** `scripts/check_presentations.py`（CI）：产物齐全 / `build_site.py --check` 产物与源同步 / 零外链（仅允许 SVG 命名空间）/ 站内链接与锚点可达 / 七页外壳与互链 / `data.js` 六个指标逐系统等于 bench JSON。
+  · **Added** `tests/test_docs.py` 两条：站点完整且离线、生成页与源逐字节一致。
+  · **Changed** 入口：`README.md`（英文默认）、`README.zh-CN.md`、`docs/README.md` 都指向新站；新增 `docs/presentations/README.md` 说明结构、生成方式与设计规则。
+  · **Removed** `reference/pipeline-deck/`（8 页工程地图）与 `reference/exp-report/`（单页汇报）——两站的数字、口径与受众重叠，且都有手工抄写 bench 数字的路径。保留其有效契约（**读者问题顺序**、**每章一个主数字**、黑话表、零外链、图注说该看什么），合并进新站；历史条目保留在 CHANGELOG / ROADMAP / `reference/research/`，并标注「已由 `docs/presentations` 取代」。
+  · **Measured**（无头 Chrome + CDP）：1440 / 390 两档全页渲染**无横向溢出**；深色模式、打印样式、`prefers-reduced-motion` 可用；七页 `check_presentations` **PASS**。
+  · 设计：零外链、无字体文件、无图片文件（所有图由数据生成 SVG）、每张图都附可折叠数字表、章节导航在窄屏可横向滚动并有渐隐提示。
+
 - **页面音素契约 + 结果区改版（2026-12-02）**
   · **Fixed** e2e 报告：含 `/` 的句子点合成直接抛 `phonemes ❓ are not in the vocabulary`。根因不是某条规则——中文前端对**任何读不出的符号**都返回 `❓`（`/`、`^`、`_`、反引号、`{}`、`©`、`★`、全角货币符号…），而 `❓` 不在 171 符号词表里。修复不逐符号打补丁，而是把「模型只收自己的字母表」做成**唯一边界**：新增 `demo/core.mjs::repairPhonemes`（运行时 tolerant 策略的移植：删掉"去掉它就不再有坏音素"的输入字符、重跑 G2P、记录并提示），页面与 `--verify` 共用。
   · **Fixed** Python 侧 `_repair_oov` 同步改成**上下文内判 offender**：原先单独探测会把「价格 ￥99」里的 `￥`、`€` 误删（它们单独读不出，但在句中被 normalize 改写成 99元/20欧元）。

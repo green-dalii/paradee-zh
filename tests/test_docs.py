@@ -6,6 +6,8 @@ this is the cheap test that runs in every pytest invocation.
 """
 import json
 import os
+import subprocess
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -69,3 +71,28 @@ def test_tracked_config_matches_model_contract():
     assert cfg["voices"] == ["af_heart", "zf_023"]
     assert cfg["languages"] == {"af_heart": "en-us", "zf_023": "zh"}
     assert cfg["sample_rate"] == 24000
+
+
+PRESENTATION_PAGES = ["index.html", "background.html", "model.html", "training.html",
+                      "benchmarks.html", "journey.html", "limits.html"]
+
+
+def test_presentations_site_is_complete_and_offline():
+    site = os.path.join(ROOT, "docs", "presentations")
+    for name in PRESENTATION_PAGES + ["assets/site.css", "assets/site.js", "assets/data.js",
+                                      "README.md"]:
+        assert os.path.exists(os.path.join(site, name)), name
+    for name in PRESENTATION_PAGES:
+        html = read("docs/presentations/" + name)
+        assert '<html lang="en">' in html, name
+        assert '<main id="main">' in html, name
+        # the only permitted absolute URL is the SVG namespace (not a network fetch)
+        assert "http://" not in html.replace("http://www.w3.org/", ""), name
+        assert "https://" not in html, name
+
+
+def test_presentations_generated_pages_are_current():
+    """A committed page that no longer matches its sources is a page with unverifiable numbers."""
+    out = subprocess.run([sys.executable, "docs/presentations/tools/build_site.py", "--check"],
+                         cwd=ROOT, capture_output=True, text=True)
+    assert out.returncode == 0, (out.stdout + out.stderr)[-2000:]

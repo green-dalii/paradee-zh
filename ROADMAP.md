@@ -90,6 +90,14 @@
 <a id="now"></a>
 ## 5. 当前进度（2026-12-01 20:40）
 
+### 2026-12-02 下午：**展示层重写 —— `docs/presentations` 七页图解站（不动权重、不改运行时）**
+
+- **做了什么**：新站 7 页（index / background / model / training / benchmarks / journey / limits），英文正文、面向第一次来的读者；**生成**而非手写（`tools/build_site.py` + 一套外壳/图表组件），数字只来自 `release/benchmarks/table.json`、`sizes.json` 与 `site_lib.py` 里带出处的常数。
+- **为什么**：旧的两份展示（`pipeline-deck` 8 页 = 接手人地图；`exp-report` 单页 = 汇报）信息组织重叠、受众混杂，且都有手工抄写 bench 数字的路径 —— 图表与图注各说一套时无法检查。新站把「数字只能来自 JSON」「图注说该看什么」「每张图附数字表」做成构建期与 CI 可验证的性质。
+- **新增门**：`scripts/check_presentations.py`（产物齐全 / `--check` 与源同步 / 零外链 / 站内链接与锚点 / 七页外壳互链 / `data.js` 六指标逐系统等于 bench JSON）+ `tests/test_docs.py` 两条；CI 的 `contract` job 增加一步。
+- **移除**：`reference/pipeline-deck/`、`reference/exp-report/`（内容合并进新站，历史条目保留并标注取代关系）。
+- 验收：`check_presentations` PASS；无头 Chrome + CDP 在 1440 / 390 两档全页无横向溢出，深色/打印/`prefers-reduced-motion` 可用。
+
 ### 2026-12-02 凌晨：**浏览器 demo 支持中英双语 + 页面 normalize 层修复（都不动权重）**
 
 - **Fixed 音素契约（e2e 报告）**：含 `/` 的句子点合成抛 `phonemes ❓ are not in the vocabulary`。中文前端对任何读不出的符号都返回 `❓`，而 `❓` 不在 171 符号词表里。修复 = 把「模型只收自己的字母表」做成唯一边界：`demo/core.mjs::repairPhonemes`（tolerant 策略移植，页面与 `--verify` 共用）+ Python `_repair_oov` 改成**上下文内判 offender**（单独探测会误删「价格 ￥99」里的 `￥`）。`--verify` 新增 **p6 CONTRACT**（10 条符号电池，oov=0、不过度丢弃），`tests/test_phoneme_contract.py` 钉 Python 侧。headless Chrome e2e：报告句 508,200 样本一次成功、只丢 `/`。
@@ -233,7 +241,7 @@
   副作用：混读会话第一句要多 **1.5–3.5 s**（启动预热一句即可）。依据 [runtime-slimming-acceptance](reference/research/runtime-slimming-acceptance.md)。
 - **C2（多音字表裁剪）已实现、默认关**：pypinyin 411,957 条 → 语料派生 **22,469** 条（`scripts/large_pinyin_corpus.json` 0.73 MB），再省 **195 MB**（→ **372 MB**）、算音素再快 1.7 倍；语料内读音逐字相同，**代价是语料外新词的多音字退回单字默认** ⇒ 开不开待用户拍板。
 - **C1（英文换 espeak）不采用**：中文零影响，但英文读音变了（cs 4,000 句里 **1,975 句真实音段变化**）⇒ 属"改读音"，只留实验开关。
-- **新增 `reference/exp-report/`（11-19 → 11-24）**：读者视角的单页汇报站（14 章 + 附录、13 张主线图 + 5 张 Plotter 插画、零外链离线可读）；三道门全绿：结构 **14/14 PASS**、黑话门 **FAIL 0**（53 个禁用词）、数据门 **237 项 0 项不符**。与 deck 分工：**deck = 接手人地图（8 页可跳转）**，**exp-report = 一条线读完的汇报**。
+- **新增 `reference/exp-report/`（11-19 → 11-24）**：读者视角的单页汇报站（14 章 + 附录、13 张主线图 + 5 张 Plotter 插画、零外链离线可读）；三道门全绿：结构 **14/14 PASS**、黑话门 **FAIL 0**（53 个禁用词）、数据门 **237 项 0 项不符**。与 deck 分工：**deck = 接手人地图（8 页可跳转）**，**exp-report = 一条线读完的汇报**。⚠️ **两者已于 2026-12-02 被 [docs/presentations/](docs/presentations/README.md) 取代**（内容合并，见 §5 顶部）。
 - **2026-11-25 deck + DEPLOY 补正**（`c900ab1`）：8 页与 `DEPLOY.md` 之前仍写「未开工 / 589 MB / 尚未合并」，与 11-20 的合并自相矛盾（root 自己引入的），已按实测改写并 bump 快照到 `2026-11-25 20:40（第二十三轮）`。
 - **已定**：① A 已随 **v1.2.1** 发布（2026-11-25）；② **C2 仍默认关**（开不开按场景决定，代价是语料外新词多音字退化）。
 

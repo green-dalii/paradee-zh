@@ -72,7 +72,7 @@ wav, words = tts.with_timestamps("hello there", voice="en")            # 词级�
 | [CONTRIBUTING.md](CONTRIBUTING.md)（英）/ [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)（中） | 仓库**目录结构** + 一次改动怎么进仓库（提交前自查）+ 发布构建命令 | 加文件 / 提交前 |
 | [release/README.md](release/README.md) | **HuggingFace 模型卡**（英文主 + 中文摘要）：用法/接口/评测表/占用/限制/许可/引用 | 对外发布 / 第一次拿到模型 |
 | [reference/research/hf-release-readiness.md](reference/research/hf-release-readiness.md) | **发布就绪度审计**：模型/证据/打包/合规逐维评分 + P0/P1/P2 工作项与验收判据 | 发布前 / 排期 |
-| [reference/exp-report/index.html](reference/exp-report/index.html) | **实验汇报单页（读者视角重写版）**（11 章 · 13 主线图 · 5 张 Plotter 单线插画）：按**读者的问题顺序**讲这条蒸馏线——它是什么 → 为什么这么小 → 怎么变成声音 → 怎么学会 → 怎么知道学会了 → 变好了吗 → 试过但没成的路 → 交付了什么 → 接下来做什么；零外链离线可读，正文不用行话（`tools/lint_prose.py` 强制），数据层 `assets/data.js` 每条带落盘出处 | 想给别人讲清楚这个项目时看它 |
+| [docs/presentations/index.html](docs/presentations/index.html) | **图解导览（7 页，面向第一次来的读者）**：背景 → 模型结构 → 训练过程 → 指标对比 → 版本演进 → 局限与读数口径；每一章回答一个问题，每张图的数字都由 bench JSON 生成并带出处；零外链、离线可读、支持深色模式与打印 | 想了解这个项目到底在做什么时看它 |
 | [reference/research/README.md](reference/research/README.md) | **证据索引**：每个数字的出处与复现命令 | 质疑某结论时 |
 | [reference/paradee_zh_en_feasibility_v2.md](reference/paradee_zh_en_feasibility_v2.md) | 为什么这么做（方案主文档，细节都在这里） | 设计 / 遇阻 |
 | [baseline/README.md](baseline/README.md) | 当前最优基准与替换规则（只读） | 做任何优化前 |

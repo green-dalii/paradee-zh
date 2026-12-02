@@ -11,6 +11,7 @@ behind them. Start with [README.md](../README.md) if you have not read it yet.
 | [api](en/api.md) | every method, graph I/O, environment variables, determinism |
 | [deployment](en/deployment.md) | files, dependencies, memory breakdown, error table, contracts |
 | [FAQ](en/faq.md) | 8 MB vs 567 MB RAM, polyphones, licenses, Android, MOS |
+| [presentations/](presentations/README.md) | **presentations/**: seven illustrated pages that explain background, model, training, benchmarks, versions and limits to a first-time reader |
 | [benchmarks](../release/benchmarks/README.md) | fixed public evaluation set and horizontal table |
 | [model card](../release/README.md) | the HuggingFace model card |
 | [example.py](../release/example.py) · [self_check.py](../release/self_check.py) | runnable code shipped with the release |
