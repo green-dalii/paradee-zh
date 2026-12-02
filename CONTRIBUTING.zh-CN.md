@@ -14,6 +14,7 @@ paradee-zh/
 ├── CONTRIBUTING.md（英）/ CONTRIBUTING.zh-CN.md（中）            ✅ 贡献指南
 ├── CODE_OF_CONDUCT.md SUPPORT.md SECURITY.md                    ✅ 社区健康件
 ├── docs/README.md + docs/en/{quickstart,api,deployment,faq}.md  ✅ 用户文档（英文）
+├── docs/presentations/                                           ✅ 图解导览（7 页，由 tools/ 生成；门 = scripts/check_presentations.py）
 ├── configs/config_zh.json                                       ✅ 规范 config（测试/CI 用；data/ 里是生成的工作副本）
 ├── LICENSE NOTICE THIRD_PARTY_LICENSES.md CITATION.cff          ✅ 发布合规件（Apache-2.0）
 ├── pyproject.toml                 ✅ 可安装运行时包（`pip install -e .`）

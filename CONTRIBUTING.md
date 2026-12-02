@@ -25,6 +25,7 @@ tests/               contract / runtime / G2P golden tests    docs/zh-CN/ Chines
 tests/fixtures/      data-only golden inputs                 demo/       browser demo (ORT Web wasm)
 configs/             tracked canonical config_zh.json         reference/  plan, research, evidence
 baseline/            frozen artifact manifests (hash-locked)  docs/README.md  documentation index
+docs/presentations/  generated 7-page illustrated guide     scripts/check_presentations.py  its gate
 ```
 
 Weights, corpora, evaluation outputs and virtualenvs are **not** tracked (`.gitignore`).

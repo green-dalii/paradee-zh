@@ -50,7 +50,9 @@ duplicating them.
   are linked from the English document (and back).
 - **Internal engineering documents stay Chinese** and are linked, not duplicated.
 - Links and anchors are checked by `scripts/check_doc_links.py`; the English/Chinese pair and the
-  required-document set are checked by `scripts/check_docs_i18n.py`. Both run in CI.
+  required-document set are checked by `scripts/check_docs_i18n.py`; the illustrated guide under
+  `docs/presentations/` is checked by `scripts/check_presentations.py` (generated pages match
+  their sources, no external resources, every link resolves). All three run in CI.
 - Numbers in user documentation are recomputed from frozen artifacts by
   `scripts/reproduce_key_numbers.py`; if that script reports a mismatch, the document is wrong,
   not the artifact.
