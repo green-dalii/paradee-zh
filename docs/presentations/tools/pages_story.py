@@ -1450,10 +1450,10 @@ def page_training():
                   "还是那两半、还是那些层的形状，所以已发布的权重可以直接加载，而不用重新发明"
                   "一遍。")
               + '</p></div></div>',
-              L('Hot start is why 45.46 hours of audio is enough. The model is not taught to '
+              L('Hot start is why 45.46 hours of audio was enough to add a language and a voice - of which only 23.27 hours are Mandarin. The model is not taught to '
                 'speak from nothing; it is taught a new language and a new voice on top of an '
                 'existing skill.',
-                '有 45.46 小时音频就够，靠的就是热启动。模型不是从零学说话，而是在一项已有的'
+                '一共 45.46 小时音频就够加一门语言、换一个音色，靠的就是热启动——其中普通话只有 23.27 小时。模型不是从零学说话，而是在一项已有的'
                 '本事上，再加一门新语言和一个新音色。'))
         + '</section>'
 
@@ -1699,11 +1699,11 @@ def page_training():
         (L("Which stage adds no new training at all, and why is it still the most important?",
            "哪一个阶段完全不做新训练？为什么它仍然是最重要的一步？"),
          L("The hot start. It copies the two published halves of Paradee-8M-v1.3, which already "
-           "turn phonemes into convincing speech. That is what makes 45.46 hours enough - and "
+           "turn phonemes into convincing speech. That is what makes 45.46 hours enough (23.27 of them Mandarin) - and "
            "why copying the wrong embedding rows produces a model that trains fine and speaks "
            "with the wrong tones.",
            "热启动。它把 Paradee-8M-v1.3 已发布的两半直接拷过来，而那一对权重已经能把音素"
-           "变成像样的语音。这正是 45.46 小时就够用的原因——也正是「抄错 embedding 行」会得到"
+           "变成像样的语音。这正是 45.46 小时（其中普通话 23.27 小时）就够用的原因——也正是「抄错 embedding 行」会得到"
            "「训练正常、声调全错」的模型的原因。")),
         (L("The text side is trained on the teacher's measurements, not through the teacher's "
            "decoder. Why?",
