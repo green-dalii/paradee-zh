@@ -6,6 +6,7 @@ this is the cheap test that runs in every pytest invocation.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -75,20 +76,43 @@ def test_tracked_config_matches_model_contract():
 
 PRESENTATION_PAGES = ["index.html", "background.html", "model.html", "training.html",
                       "benchmarks.html", "journey.html", "limits.html"]
+PRESENTATION_LANGS = {"": "en", "zh-CN/": "zh-CN"}
+CJK = re.compile(r"[\u4e00-\u9fff]")
 
 
 def test_presentations_site_is_complete_and_offline():
     site = os.path.join(ROOT, "docs", "presentations")
-    for name in PRESENTATION_PAGES + ["assets/site.css", "assets/site.js", "assets/data.js",
-                                      "README.md"]:
+    for prefix in PRESENTATION_LANGS:
+        for name in PRESENTATION_PAGES:
+            assert os.path.exists(os.path.join(site, prefix + name)), prefix + name
+    for name in ["assets/site.css", "assets/site.js", "assets/data.js", "README.md"]:
         assert os.path.exists(os.path.join(site, name)), name
+    for prefix, tag in PRESENTATION_LANGS.items():
+        for name in PRESENTATION_PAGES:
+            html = read("docs/presentations/" + prefix + name)
+            assert '<html lang="' + tag + '">' in html, prefix + name
+            assert '<main id="main">' in html, prefix + name
+            assert '<nav class="lang"' in html, prefix + name
+            assert 'hreflang="en"' in html and 'hreflang="zh-CN"' in html, prefix + name
+            # the only permitted absolute URL is the SVG namespace (not a network fetch)
+            assert "http://" not in html.replace("http://www.w3.org/", ""), prefix + name
+            assert "https://" not in html, prefix + name
+
+
+def test_presentations_speak_chinese_when_they_should():
     for name in PRESENTATION_PAGES:
-        html = read("docs/presentations/" + name)
-        assert '<html lang="en">' in html, name
-        assert '<main id="main">' in html, name
-        # the only permitted absolute URL is the SVG namespace (not a network fetch)
-        assert "http://" not in html.replace("http://www.w3.org/", ""), name
-        assert "https://" not in html, name
+        zh = read("docs/presentations/zh-CN/" + name)
+        assert CJK.search(zh), name
+
+
+def test_presentations_languages_are_structurally_identical():
+    """Translation must not restructure a chapter, and restructuring must not leave a language behind."""
+    for name in PRESENTATION_PAGES:
+        en = read("docs/presentations/" + name)
+        zh = read("docs/presentations/zh-CN/" + name)
+        for pattern in (r'<h2 id="([^"]+)"', r'data-chart="([a-z0-9]+)"'):
+            assert re.findall(pattern, en) == re.findall(pattern, zh), (name, pattern)
+        assert en.count('<figure class="fig"') == zh.count('<figure class="fig"'), name
 
 
 def test_presentations_generated_pages_are_current():

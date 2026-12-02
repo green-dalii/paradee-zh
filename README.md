@@ -148,7 +148,7 @@ the same self-check a user runs after downloading. The model card is
 | [docs/en/faq.md](docs/en/faq.md) | why 8 MB but 567 MB RAM, polyphones, licenses, Android, MOS |
 | [release/benchmarks/README.md](release/benchmarks/README.md) | the fixed public set and the horizontal table |
 | [release/README.md](release/README.md) | the HuggingFace model card |
-| [docs/presentations/index.html](docs/presentations/index.html) | the model explained for a first-time reader: background, model, training, benchmarks, limits (7 pages, offline) |
+| [docs/presentations/index.html](docs/presentations/index.html) | the model explained for a first-time reader: background, model, training, benchmarks, limits (7 chapters, offline, **English and [中文](docs/presentations/zh-CN/index.html)**) |
 | [docs/README.md](docs/README.md) | index of all documentation in this repository |
 
 **Project and internal documentation (Chinese)** — kept as the authoritative engineering record:

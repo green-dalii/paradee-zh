@@ -11,6 +11,29 @@
 
   var NS = "http://www.w3.org/2000/svg";
 
+  /* Language: one markup, two builds. Prose pairs live in PD.ui as
+     [english, chinese]; pick the one that matches the document language. */
+  var LANG = (document.documentElement.lang || "en").indexOf("zh") === 0 ? 1 : 0;
+  var LOC = LANG ? "zh-CN" : "en-US";
+  var UI = PD.ui || {};
+
+  function t(k) {
+    var v = UI[k];
+    if (!v) { return k; }
+    return v[LANG] === undefined ? v[0] : v[LANG];
+  }
+
+  function lt(v) {
+    if (v && typeof v === "object") { return v[LANG] === undefined ? v[0] : v[LANG]; }
+    return v;
+  }
+
+  function withVars(key, map) {
+    var s = t(key);
+    Object.keys(map).forEach(function (k) { s = s.replace("{" + k + "}", map[k]); });
+    return s;
+  }
+
   function css(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   }
@@ -20,7 +43,7 @@
   }
 
   function fmt(v, digits) {
-    if (v === null || v === undefined) { return "n/a"; }
+    if (v === null || v === undefined) { return t("na"); }
     return Number(v).toFixed(digits);
   }
 
@@ -76,8 +99,8 @@
       out += rect(labelW, y, track, barH, "bar-track", ' fill="' + css("--paper-2") + '"');
       if (r.na) {
         out += '<text x="' + (labelW + 8) + '" y="' + (y + barH / 2 + 4) +
-          '" class="na-label">no comparable voice</text>';
-        out += text(w - 4, y + barH / 2 + 4, "n/a", "bar-val", "end");
+          '" class="na-label">' + esc(t("no_comparable")) + '</text>';
+        out += text(w - 4, y + barH / 2 + 4, t("na"), "bar-val", "end");
       } else {
         var len = track * (r.value / max);
         out += rect(labelW, y, len, barH, "bar" + (r.ours ? " ours" : ""));
@@ -89,17 +112,19 @@
   }
 
   /* --------------------------------------------------------------- metrics */
+  /* Names and notes come from PD.ui (site_lib.UI), so a chart axis and the caption
+     under it are the same string in both languages. Only the numeric handling is here. */
   var METRICS = {
-    zh_cer: { label: "Mandarin CER", unit: " %", digits: 2, better: "lower", note: "200 sentences, held out, scored by Paraformer-zh" },
-    en_wer: { label: "English WER", unit: " %", digits: 2, better: "lower", note: "100 sentences, held out, scored by Whisper large-v3" },
-    cs_cer: { label: "Code-switch CER", unit: " %", digits: 2, better: "lower", note: "100 mixed sentences; Piper has no code-switch voice" },
-    cs_recall: { label: "English-word recall", unit: "", digits: 3, better: "higher", note: "share of mixed-in English terms the transcript keeps" },
-    utmos_zh: { label: "UTMOS22, Mandarin", unit: "", digits: 2, better: "higher", note: "automated proxy, comparable only within one instrument" },
-    utmos_en: { label: "UTMOS22, English", unit: "", digits: 2, better: "higher", note: "automated proxy, comparable only within one instrument" },
-    rtf: { label: "Speed", unit: "x", digits: 1, better: "higher", note: "times faster than real time, 2 threads, one M1 Pro, idle" },
-    rss_mb: { label: "Peak memory", unit: " MB", digits: 0, better: "lower", note: "whole process including the text front end" },
-    weights_mib: { label: "Weight file", unit: " MiB", digits: 1, better: "lower", note: "the model file alone" },
-    params_m: { label: "Parameters", unit: " M", digits: 2, better: "lower", note: "count, not file size" }
+    zh_cer: { unit: " %", digits: 2, better: "lower" },
+    en_wer: { unit: " %", digits: 2, better: "lower" },
+    cs_cer: { unit: " %", digits: 2, better: "lower" },
+    cs_recall: { unit: "", digits: 3, better: "higher" },
+    utmos_zh: { unit: "", digits: 2, better: "higher" },
+    utmos_en: { unit: "", digits: 2, better: "higher" },
+    rtf: { unit: "x", digits: 1, better: "higher" },
+    rss_mb: { unit: " MB", digits: 0, better: "lower" },
+    weights_mib: { unit: " MiB", digits: 1, better: "lower" },
+    params_m: { unit: " M", digits: 2, better: "lower" }
   };
 
   var METRIC_ORDER = ["zh_cer", "en_wer", "cs_cer", "cs_recall", "rtf", "rss_mb", "weights_mib", "utmos_zh", "utmos_en", "params_m"];
@@ -114,15 +139,15 @@
         ours: s.id === "ours", na: v === null || v === undefined
       };
     });
-    var ctrl = '<div class="seg" role="group" aria-label="Choose a metric">';
+    var ctrl = '<div class="seg" role="group" aria-label="' + esc(t("choose_metric")) + '">';
     METRIC_ORDER.forEach(function (k) {
       ctrl += '<button type="button" data-metric="' + k + '" aria-pressed="' +
-        (k === state ? "true" : "false") + '">' + esc(METRICS[k].label) + "</button>";
+        (k === state ? "true" : "false") + '">' + esc(t("label." + k)) + "</button>";
     });
     ctrl += "</div>";
-    var head = '<div class="chart-status" aria-live="polite">' + esc(spec.label) + " - " +
-      (spec.better === "lower" ? "lower is better" : "higher is better") + " - " +
-      esc(spec.note) + "</div>";
+    var head = '<div class="chart-status" aria-live="polite">' + esc(t("label." + state)) + " - " +
+      esc(t(spec.better === "lower" ? "better_lower" : "better_higher")) + " - " +
+      esc(t("note." + state)) + "</div>";
     host.innerHTML = ctrl + head +
       hbars(rows, { width: widthOf(host), digits: spec.digits, unit: spec.unit, label: spec.label });
     host.querySelectorAll("button[data-metric]").forEach(function (b) {
@@ -150,9 +175,8 @@
       out += text(w - 4, y + barH / 2 + 4, fmt(x.install_mib, 0) + " MiB", "bar-val", "end");
     });
     host.innerHTML = svgBox(w, PD.systems.length * (barH + gap) - gap, out,
-      "Install size by system") +
-      '<div class="legend"><span>Bar length is total install size on a linear scale; the '
-      + 'composition of each bar is in the table below.</span></div>';
+      t("sizes_aria")) +
+      '<div class="legend"><span>' + esc(t("sizes_legend")) + '</span></div>';
   }
 
   /* ------------------------------------------- model vs front end (zh) ---- */
@@ -171,10 +195,8 @@
     var valW = 62;
     var track = w - labelW - valW - 4;
     var groups = [
-      { key: "core", title: "ordinary sentences (156) - how good the MODEL is",
-        color: "--accent", max: 9.6 },
-      { key: "front", title: "numbers, dates, odd symbols (44) - how good the FRONT END is",
-        color: "--accent-2", max: 18.4 }
+      { key: "core", title: t("frontend_core"), color: "--accent", max: 9.6 },
+      { key: "front", title: t("frontend_front"), color: "--accent-2", max: 18.4 }
     ];
     var rowH = 27, headH = 26;
     var h = groups.length * (headH + data.length * rowH) + 8;
@@ -192,9 +214,8 @@
       });
       y += 8;
     });
-    host.innerHTML = svgBox(w, h, out, "Core versus front-end error rates") +
-      '<div class="legend"><span>Two different scales: each panel is scaled to its own worst '
-      + 'system, so compare shapes here, values in the table below.</span></div>';
+    host.innerHTML = svgBox(w, h, out, t("frontend_aria")) +
+      '<div class="legend"><span>' + esc(t("frontend_legend")) + '</span></div>';
   }
 
   /* -------------------------------------------------- student vs teacher -- */
@@ -223,7 +244,7 @@
       var y = i * rowH;
       var len = half * (r.rel / maxAbs);
       var x0 = r.rel >= 0 ? center : center + len;
-      out += text(0, y + 21, r.name, "bar-name");
+      out += text(0, y + 21, lt(r.name), "bar-name");
       out += rect(Math.min(x0, center), y + 8, Math.abs(len), 18, "",
         ' fill="' + (r.rel >= 0 ? css("--accent") : css("--accent-2")) + '" opacity="0.9"');
       var lab = (r.rel >= 0 ? "+" : "") + fmt(r.rel, 1) + " %";
@@ -240,15 +261,13 @@
       var dec = (r.unit === "%" || r.student >= 1) ? 2 : 4;
       out += text(w - 4, y + 21, fmt(r.student, dec) + (r.unit || ""), "bar-val", "end");
     });
-    host.innerHTML = svgBox(w, rows.length * rowH, out,
-      "Relative change from the teacher, by metric") +
+    host.innerHTML = svgBox(w, rows.length * rowH, out, t("eval_aria")) +
       '<div class="legend">' +
       '<span><span class="sw" style="background:' + css("--accent") + '"></span>' +
-      'this model is better</span>' +
+      esc(t("eval_better")) + '</span>' +
       '<span><span class="sw" style="background:' + css("--accent-2") + '"></span>' +
-      'this model is worse</span>' +
-      '<span>bar = relative change from the teacher; the number on the right is this '
-      + 'model&rsquo;s own score.</span></div>';
+      esc(t("eval_worse")) + '</span>' +
+      '<span>' + esc(t("eval_legend")) + '</span></div>';
   }
 
   /* ------------------------------------------------------- corpus stack -- */
@@ -257,8 +276,8 @@
     var total = PD.corpusTotal.sentences;
     var hours = PD.corpusTotal.hours;
     var barH = 34;
-    var out = text(0, 14, "Sentences: " + total.toLocaleString("en-US")
-      + "   -   audio: " + hours.toFixed(2) + " h", "bar-name");
+    var out = text(0, 14, withVars("corpus_head", {
+      n: total.toLocaleString(LOC), h: hours.toFixed(2) }), "bar-name");
     var x = 0;
     PD.corpus.forEach(function (c) {
       var len = w * (c.sentences / total);
@@ -267,7 +286,7 @@
         "middle");
       x += len;
     });
-    out += text(0, 96, "hours of teacher audio", "bar-name");
+    out += text(0, 96, t("corpus_hours"), "bar-name");
     x = 0;
     PD.corpus.forEach(function (c) {
       var len = w * (c.hours / hours);
@@ -279,10 +298,10 @@
     var legend = '<div class="legend">';
     PD.corpus.forEach(function (c) {
       legend += '<span><span class="sw" style="background:' + c.color + '"></span>'
-        + esc(c.bucket) + "</span>";
+        + esc(lt(c.bucket)) + "</span>";
     });
     legend += "</div>";
-    host.innerHTML = svgBox(w, 152, out, "Training corpus by bucket") + legend;
+    host.innerHTML = svgBox(w, 152, out, t("corpus_aria")) + legend;
   }
 
   /* ------------------------------------------------- additive fig styles -- */
@@ -307,24 +326,24 @@
     var out = "";
     rows.forEach(function (s, i) {
       var y = i * (barH + gap);
-      out += text(0, y + barH / 2 + 4, s.name, "bar-name");
+      out += text(0, y + barH / 2 + 4, lt(s.name), "bar-name");
       out += rect(labelW, y, track * (s.steps / max), barH, "bar");
       out += text(labelW + track * (s.steps / max) + 8, y + barH / 2 + 4,
-        s.steps.toLocaleString("en-US") + " steps", "bar-val");
+        s.steps.toLocaleString(LOC) + " " + t("stages_steps"), "bar-val");
     });
-    host.innerHTML = svgBox(w, rows.length * (barH + gap), out, "Training steps by stage");
+    host.innerHTML = svgBox(w, rows.length * (barH + gap), out, t("stages_aria"));
   }
 
   /* -------------------------------------------------------------- tone ---- */
   function renderTone(host) {
     var w = widthOf(host);
-    var t = PD.tone;
+    var tt = PD.tone;
     var rows = [
-      { name: "Before (v1.1)", value: t.before, ours: false },
-      { name: "After (v1.2)", value: t.after, ours: true }
+      { name: t("tone_before"), value: tt.before, ours: false },
+      { name: t("tone_after"), value: tt.after, ours: true }
     ];
     var labelW = 130, valW = 76, track = w - labelW - valW - 4;
-    var max = t.before * 1.1;
+    var max = tt.before * 1.1;
     var barH = 34, gap = 18, out = "";
     rows.forEach(function (r, i) {
       var y = i * (barH + gap);
@@ -332,8 +351,7 @@
       out += rect(labelW, y, track * (r.value / max), barH, "bar" + (r.ours ? " ours" : ""));
       out += text(w - 4, y + barH / 2 + 5, fmt(r.value, 2) + " %", "bar-val", "end");
     });
-    host.innerHTML = svgBox(w, rows.length * (barH + gap) - gap, out,
-      "Third tone read as fourth tone, before and after");
+    host.innerHTML = svgBox(w, rows.length * (barH + gap) - gap, out, t("tone_aria"));
   }
 
   /* ----------------------------------------------------------- silence ---- */
@@ -342,17 +360,15 @@
     var pts = PD.silence;
     var padL = 52, padR = 22, padT = 20, padB = 34;
     var innerW = w - padL - padR, innerH = 160 - padT - padB;
-    var xs = pts.map(function (p) { return p.gap_ms; });
-    var ys = pts.map(function (p) { return p.mos; });
     var xmin = 0, xmax = 880;
     var ymin = 2.9, ymax = 3.02;
     function X(v) { return padL + innerW * (v - xmin) / (xmax - xmin); }
     function Y(v) { return padT + innerH * (1 - (v - ymin) / (ymax - ymin)); }
     var out = "";
-    [2.91, 2.94, 2.97, 3.0].forEach(function (t) {
-      out += '<line x1="' + padL + '" y1="' + Y(t) + '" x2="' + (w - padR) + '" y2="' + Y(t) +
+    [2.91, 2.94, 2.97, 3.0].forEach(function (tv) {
+      out += '<line x1="' + padL + '" y1="' + Y(tv) + '" x2="' + (w - padR) + '" y2="' + Y(tv) +
         '" class="grid-line"/>';
-      out += text(padL - 8, Y(t) + 4, t.toFixed(2), "axis", "end");
+      out += text(padL - 8, Y(tv) + 4, tv.toFixed(2), "axis", "end");
     });
     var path = "";
     pts.forEach(function (p, i) { path += (i ? "L" : "M") + X(p.gap_ms) + " " + Y(p.mos) + " "; });
@@ -365,9 +381,9 @@
       out += text(X(p.gap_ms) + dx, Y(p.mos) - 12, p.mos.toFixed(4), "bar-val", anchor);
       out += text(X(p.gap_ms) + dx, padT + innerH + 20, String(p.gap_ms), "axis", anchor);
     });
-    out += text(padL - 8, padT - 6, "UTMOS22", "axis", "end");
-    out += text(padL - 8, padT + innerH + 38, "pause inserted, ms", "axis", "start");
-    host.innerHTML = svgBox(w, 176, out, "UTMOS score versus pause length");
+    out += text(padL - 8, padT - 6, t("silence_y"), "axis", "end");
+    out += text(padL - 8, padT + innerH + 38, t("silence_x"), "axis", "start");
+    host.innerHTML = svgBox(w, 176, out, t("silence_aria"));
   }
 
   /* ------------------------------------------------------------- boot ----- */
@@ -398,10 +414,10 @@
   }
 
   /* reflow on resize, debounced */
-  var t = null;
+  var resizeTimer = null;
   window.addEventListener("resize", function () {
-    clearTimeout(t);
-    t = setTimeout(function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
       document.querySelectorAll("[data-chart]").forEach(function (host) {
         if (host.__rendered) { rerender(host); }
       });
@@ -461,6 +477,46 @@
     };
     setFade();
     window.addEventListener("resize", setFade);
+  }
+
+
+  /* ---- build-up stepper -------------------------------------------------- */
+  document.querySelectorAll("[data-steps]").forEach(function (root) {
+    var steps = root.querySelectorAll(".step");
+    var nav = root.querySelector(".steps-nav");
+    if (!nav || steps.length < 2) { return; }
+    var dots = nav.querySelectorAll(".dot");
+    var pos = nav.querySelector(".pos");
+    var prev = nav.querySelector('[data-dir="prev"]');
+    var next = nav.querySelector('[data-dir="next"]');
+    var i = 0;
+    function show(k) {
+      i = Math.max(0, Math.min(steps.length - 1, k));
+      steps.forEach(function (s, n) { s.classList.toggle("active", n === i); });
+      dots.forEach(function (d, n) { d.classList.toggle("on", n === i); });
+      if (pos) { pos.textContent = (i + 1) + " / " + steps.length; }
+      if (prev) { prev.disabled = i === 0; }
+      if (next) { next.disabled = i === steps.length - 1; }
+    }
+    root.classList.add("on");
+    if (prev) { prev.addEventListener("click", function () { show(i - 1); }); }
+    if (next) { next.addEventListener("click", function () { show(i + 1); }); }
+    show(0);
+  });
+
+  /* ---- draw-in when a figure scrolls into view --------------------------- */
+  var revealEls = document.querySelectorAll(".reveal");
+  if (revealEls.length) {
+    if ("IntersectionObserver" in window) {
+      var ro = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { e.target.classList.add("in"); ro.unobserve(e.target); }
+        });
+      }, { rootMargin: "0px 0px -10% 0px", threshold: 0.1 });
+      revealEls.forEach(function (el) { ro.observe(el); });
+    } else {
+      revealEls.forEach(function (el) { el.classList.add("in"); });
+    }
   }
 
   if (document.readyState === "loading") {

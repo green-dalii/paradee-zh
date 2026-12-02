@@ -90,6 +90,14 @@
 <a id="now"></a>
 ## 5. 当前进度（2026-12-01 20:40）
 
+### 2026-12-02 晚：**展示层第二轮 —— 中英双语 + 费曼/3b1b 讲解升级（不动权重、不改运行时）**
+
+- **做了什么**：给 `docs/presentations` 加**中文站**（`zh-CN/` 七页，页头 EN/中文 开关 + `hreflang`），并把七章的内容按费曼/3b1b 标准重写：**先直觉、再机制、最后可自检**。生成器改成「一页写一次、渲染两次」——`site_lib.py` 的 `L(english, chinese)` 负责正文，`UI` 表（62 键）负责标签，同一张表也序列化进 `data.js` 供前端图表用，所以**图注与图表坐标轴不会各说一套**，两种语言也不会。
+- **新增教学组件**：`stepper()`（分步构建，无 JS 时全展开）、`check()`（章末 3 题自测）、`char_diff()`（真实句子逐字对齐 + 自算 CER 并断言等于记录值）、`tone_contour()`（四声示意曲线）、`bit_tiles()`（fp32 vs int8 位数）。
+- **新增门**：`check_presentations.py` 扩到 14 页 + 零外链 + 按目录解析的链接/锚点 + **两语言结构逐项相同**（`h2 id` 序列、figure 数、`data-chart` 列表、table 数）+ 中文页必须真有中文；`tests/test_docs.py` 四条。
+- **验收**：`check_presentations` PASS、`pytest` 全绿、14 页在 1440 / 390 两档 **无横向溢出**、stepper 交互实测可用、深色/打印/reduced-motion 可用。
+- 细节与逐条清单 → [CHANGELOG](CHANGELOG.md) `[Unreleased]`。
+
 ### 2026-12-02 下午：**展示层重写 —— `docs/presentations` 七页图解站（不动权重、不改运行时）**
 
 - **做了什么**：新站 7 页（index / background / model / training / benchmarks / journey / limits），英文正文、面向第一次来的读者；**生成**而非手写（`tools/build_site.py` + 一套外壳/图表组件），数字只来自 `release/benchmarks/table.json`、`sizes.json` 与 `site_lib.py` 里带出处的常数。

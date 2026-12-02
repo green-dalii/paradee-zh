@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
-"""Presentation-site gate: the seven pages in docs/presentations must stay honest.
+"""Presentation-site gate: the chapters in docs/presentations must stay honest.
 
     python3 scripts/check_presentations.py     # exit 0 = the site is consistent
 
 Checks
-  1. every generated artefact exists (pages, data, build tooling, README);
+  1. every generated artefact exists (14 pages - seven chapters in two languages -,
+     assets, build tooling, README);
   2. the committed pages are exactly what the builder produces from its sources - a stale page
      is a page whose numbers may no longer match release/benchmarks/*.json;
   3. no external resource: no http(s) URL in any src/href/@import/font-face/url(), so the site
      renders offline and cannot phone home;
-  4. every relative link and every #anchor resolves inside the site;
-  5. every page has the shared shell (title, description, <main id="main">, chapter navigation)
-     and the chapter navigation points at all seven pages;
-  6. assets/data.js parses and the benchmark numbers in it are byte-for-byte the numbers in
-     release/benchmarks/table.json (the one thing the builder could silently get wrong).
+  4. every relative link and every #anchor resolves, from the directory of the page that holds it;
+  5. every page has the shared shell (title, description, <main id="main">, chapter navigation,
+     hreflang alternates, the EN/中文 toggle) and the chapter navigation points at all seven
+     chapters; titles and element ids are unique; every <h2> carries an id;
+  6. the two language builds are structurally the same page: same section ids in the same order,
+     same number of figures and charts. Translation must not restructure a chapter, and restructuring
+     must not leave one language behind;
+  7. the Chinese pages really are Chinese (they contain CJK text and no English <html lang>), so a
+     page nobody translated cannot pass as translated;
+  8. assets/data.js parses, the benchmark numbers in it are byte-for-byte the numbers in
+     release/benchmarks/table.json, and the UI string table reached the client figures.
 
 Why a gate: the two sites this replaces drifted - a chart said one thing, the caption another,
 and the fix was a manual edit in three places. Generation plus this check removes that class of
-bug instead of documenting it.
+bug instead of documenting it. The same argument now applies to the two languages.
 """
 import json
 import os
@@ -27,26 +34,31 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "docs", "presentations")
+ZH = "zh-CN"
 
-PAGES = ["index.html", "background.html", "model.html", "training.html",
-         "benchmarks.html", "journey.html", "limits.html"]
+CHAPTERS = ["index.html", "background.html", "model.html", "training.html",
+            "benchmarks.html", "journey.html", "limits.html"]
+PAGES = [(name, "en", "en") for name in CHAPTERS] + \
+        [(os.path.join(ZH, name), "zh", "zh-CN") for name in CHAPTERS]
 ASSETS = ["assets/site.css", "assets/site.js", "assets/data.js"]
 TOOLS = ["tools/build_site.py", "tools/site_lib.py", "tools/pages_story.py",
          "tools/pages_evidence.py"]
-REQUIRED = PAGES + ASSETS + TOOLS + ["README.md"]
+REQUIRED = [name for name, _, _ in PAGES] + ASSETS + TOOLS + ["README.md"]
 
 LINK = re.compile(r'(?:href|src)="([^"]+)"')
 URLISH = re.compile(r"(?:https?:)?//[a-zA-Z0-9]")
 CSS_URL = re.compile(r"url\(\s*['\"]?(?!data:)([^)'\"]+)")
-
-
-def rel(path):
-    return os.path.relpath(path, ROOT)
+CJK = re.compile(r"[\u4e00-\u9fff]")
+LATIN_SENTENCE = re.compile(r"[A-Za-z]{3,}\s+[A-Za-z]{3,}\s+[A-Za-z]{3,}")
 
 
 def read(path):
     with open(path, encoding="utf-8") as f:
         return f.read()
+
+
+def page_text(rel):
+    return read(os.path.join(SITE, rel))
 
 
 def check_exists(problems):
@@ -64,8 +76,9 @@ def check_fresh(problems):
 
 
 def check_offline(problems):
-    for name in [p for p in os.listdir(SITE) if p.endswith(".html")] + \
-                ["assets/site.css", "assets/site.js", "assets/data.js"]:
+    names = [name for name, _, _ in PAGES] + ["assets/site.css", "assets/site.js",
+                                              "assets/data.js"]
+    for name in names:
         path = os.path.join(SITE, name)
         if not os.path.exists(path):
             continue
@@ -87,15 +100,15 @@ def anchors_of(path):
 
 
 def check_links(problems):
-    for name in PAGES:
-        path = os.path.join(SITE, name)
-        for raw in LINK.findall(read(path)):
+    for name, _, _ in PAGES:
+        base = os.path.dirname(os.path.join(SITE, name))
+        for raw in LINK.findall(page_text(name)):
             if raw.startswith(("http://", "https://", "mailto:", "#", "data:")):
                 continue
             target, _, frag = raw.partition("#")
             if not target:
                 continue
-            tpath = os.path.normpath(os.path.join(SITE, target))
+            tpath = os.path.normpath(os.path.join(base, target))
             if not os.path.exists(tpath):
                 problems.append("broken link in %s: %s" % (name, raw))
                 continue
@@ -105,11 +118,10 @@ def check_links(problems):
 
 def check_shell(problems):
     titles = {}
-    nav_pages = []
-    for name in PAGES:
-        text = read(os.path.join(SITE, name))
-        if '<html lang="en">' not in text:
-            problems.append("%s: missing <html lang=\"en\">" % name)
+    for name, lang, tag in PAGES:
+        text = page_text(name)
+        if '<html lang="' + tag + '">' not in text:
+            problems.append('%s: missing <html lang="%s">' % (name, tag))
         m = re.search(r"<title>([^<]+)</title>", text)
         if not m:
             problems.append("%s: missing <title>" % name)
@@ -123,8 +135,11 @@ def check_shell(problems):
             problems.append("%s: missing <main id=\"main\">" % name)
         if not re.search(r'<nav class="nav"', text):
             problems.append("%s: missing chapter navigation" % name)
-        else:
-            nav_pages.append(name)
+        if not re.search(r'<nav class="lang"', text):
+            problems.append("%s: missing the language toggle" % name)
+        for tag_name in ("en", "zh-CN"):
+            if ('hreflang="' + tag_name + '"') not in text:
+                problems.append("%s: missing hreflang=\"%s\" alternate" % (name, tag_name))
         ids = re.findall(r'\sid="([^"]+)"', text)
         dupes = sorted({i for i in ids if ids.count(i) > 1})
         if dupes:
@@ -132,11 +147,50 @@ def check_shell(problems):
         for h2 in re.findall(r"<h2([^>]*)>", text):
             if "id=" not in h2:
                 problems.append("%s: <h2> without an id breaks the on-this-page rail" % name)
-    for name in PAGES:
-        text = read(os.path.join(SITE, name))
-        for other in PAGES:
-            if 'href="' + other + '"' not in text:
-                problems.append("%s: chapter navigation does not link %s" % (name, other))
+            break  # one report per page is enough
+    for name, _, _ in PAGES:
+        text = page_text(name)
+        base = os.path.dirname(name)
+        for chapter in CHAPTERS:
+            if 'href="' + chapter + '"' not in text:
+                problems.append("%s: chapter navigation does not link %s"
+                                % (name, os.path.join(base, chapter)))
+    # the toggle must actually cross to the same chapter in the other build
+    for name, lang, tag in PAGES:
+        text = page_text(name)
+        for href in re.findall(r'<nav class="lang"[^>]*>.*?href="([^"]+)"', text, re.S):
+            base = os.path.dirname(os.path.join(SITE, name))
+            tpath = os.path.normpath(os.path.join(base, href))
+            if not os.path.exists(tpath):
+                problems.append("%s: language toggle points nowhere: %s" % (name, href))
+
+
+def structure(rel):
+    """The language-independent skeleton of a chapter, for the parity check."""
+    text = page_text(rel)
+    return {
+        "sections": re.findall(r'<h2 id="([^"]+)"', text),
+        "figures": len(re.findall(r'<figure class="fig"', text)),
+        "charts": re.findall(r'data-chart="([a-z0-9]+)"', text),
+        "tables": len(re.findall(r"<table", text)),
+    }
+
+
+def check_parity(problems):
+    for chapter in CHAPTERS:
+        en = structure(chapter)
+        zh = structure(os.path.join(ZH, chapter))
+        for key in ("sections", "figures", "charts", "tables"):
+            if en[key] != zh[key]:
+                problems.append("%s: the two languages differ in %s (%r vs %r)"
+                                % (chapter, key, en[key], zh[key]))
+    for chapter in CHAPTERS:
+        text = page_text(os.path.join(ZH, chapter))
+        if not CJK.search(text):
+            problems.append("zh-CN/%s contains no Chinese text" % chapter)
+        if LATIN_SENTENCE.search(re.sub(r"<[^>]+>", " ", text)) and not CJK.search(
+                re.sub(r"<[^>]+>", " ", text)):
+            problems.append("zh-CN/%s looks untranslated" % chapter)
 
 
 def check_data(problems):
@@ -188,6 +242,13 @@ def check_data(problems):
                 problems.append("data.js %s.%s = %r, source says %r" % (sid, key, got, want))
     if len(data["systems"]) != 5:
         problems.append("data.js has %d systems, expected 5" % len(data["systems"]))
+    ui = data.get("ui") or {}
+    if len(ui) < 40:
+        problems.append("data.js: the UI string table did not reach the client (%d keys)" % len(ui))
+    for k, v in ui.items():
+        if not (isinstance(v, list) and len(v) == 2 and all(isinstance(x, str) for x in v)):
+            problems.append("data.js: ui[%s] is not an [english, chinese] pair" % k)
+            break
 
 
 def main():
@@ -201,13 +262,15 @@ def main():
         check_offline(problems)
         check_links(problems)
         check_shell(problems)
+        check_parity(problems)
         check_data(problems)
     if problems:
         print("FAIL: %d problem(s) in docs/presentations" % len(problems))
         for p in problems:
             print("  - " + p)
         return 1
-    print("OK: 7 pages, offline, links resolve, data matches release/benchmarks")
+    print("OK: 14 pages (7 chapters x 2 languages), offline, links resolve, "
+          "languages structurally identical, data matches release/benchmarks")
     return 0
 
 

@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
 """Build docs/presentations from its sources.
 
-    python3 docs/presentations/tools/build_site.py          # write the seven pages
+    python3 docs/presentations/tools/build_site.py          # write both language builds
     python3 docs/presentations/tools/build_site.py --check   # verify they are up to date
 
-Why a generator: seven pages share one head, one navigation, one footer and one
-figure component. Duplicating that markup seven times is how the two sites this
-replaces drifted apart. The build is deterministic - it reads only the benchmark
-JSON and the constants in site_lib.py, and embeds no timestamp.
+Why a generator: the seven chapters share one head, one navigation, one footer and one
+figure component, and each chapter exists in two languages. Duplicating that markup
+fourteen times is how the two sites this replaces drifted apart. Each page function is
+written once and rendered twice: once into index.html (English, the default) and once
+into zh-CN/index.html, with the same structure, the same figure numbers and the same
+numbers, and a different string table.
+
+The build is deterministic - it reads only the benchmark JSON and the constants in
+site_lib.py, and embeds no timestamp.
 
 Exit codes: 0 = written (or up to date), 1 = --check found stale output.
 """
@@ -21,38 +26,58 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import site_lib  # noqa: E402
-from site_lib import FACTS, build_data, render, write  # noqa: E402
+from site_lib import FACTS, LANGS, LANG_DIR, Z, build_data, render, set_lang, write  # noqa: E402
 import pages_story  # noqa: E402
 import pages_evidence  # noqa: E402
 
+# slug, file name, title, description, page function
 PAGES = [
-    ("index", "index.html", "Overview - an 8M bilingual text-to-speech model",
-     "A text-to-speech model that fits in 8.46 MB, reads Mandarin, English and sentences "
-     "that mix them, and runs on one CPU thread. Explained from the ground up.",
+    ("index", "index.html",
+     Z("Overview - an 8M bilingual text-to-speech model", "总览 - 一个 8M 的中英双语语音合成模型"),
+     Z("A text-to-speech model that fits in 8.46 MB, reads Mandarin, English and sentences "
+       "that mix them, and runs on one CPU thread. Explained from the ground up.",
+       "一个只有 8.46 MB 的语音合成模型：会读普通话、英文，也会读把两者混在一起的句子，"
+       "一个 CPU 线程就能跑。从零讲起。"),
      pages_story.page_index),
-    ("background", "background.html", "Background - why a small bilingual voice is hard",
-     "Text is not sound: what a TTS pipeline does, why code-switching inside a sentence is "
-     "four problems at once, and what distillation means.",
+    ("background", "background.html",
+     Z("Background - why a small bilingual voice is hard", "背景 - 一个又小又会两种语言的嗓子难在哪"),
+     Z("Text is not sound: what a TTS pipeline does, why code-switching inside a sentence is "
+       "four problems at once, and what distillation means.",
+       "文字不是声音：一条语音合成流水线到底做了什么，为什么句内混读同时是四个问题，"
+       "以及「蒸馏」究竟是什么意思。"),
      pages_story.page_background),
-    ("model", "model.html", "Model - what is inside the 8.46 MB",
-     "The two halves, int8 weights, the four graph inputs, determinism, voices, and why an "
-     "8.46 MB file needs 567 MB of memory.",
+    ("model", "model.html",
+     Z("Model - what is inside the 8.46 MB", "模型 - 8.46 MB 里装了什么"),
+     Z("The two halves, int8 weights, the four graph inputs, determinism, voices, and why an "
+       "8.46 MB file needs 567 MB of memory.",
+       "两半网络、int8 权重、计算图的四个输入、确定性、音色，以及为什么 8.46 MB 的文件"
+       "要占 567 MB 内存。"),
      pages_story.page_model),
-    ("training", "training.html", "Training - how the weights were made",
-     "24,022 teacher-generated sentences, a hot start from Paradee-8M-v1.3, two decoder "
-     "stages, quantisation, and the release gates.",
+    ("training", "training.html",
+     Z("Training - how the weights were made", "训练 - 权重是怎么造出来的"),
+     Z("24,022 teacher-generated sentences, a hot start from Paradee-8M-v1.3, two decoder "
+       "stages, quantisation, and the release gates.",
+       "24,022 句教师合成的语料、从 Paradee-8M-v1.3 热启动、解码器的两个阶段、"
+       "量化，以及发布前的验收门。"),
      pages_story.page_training),
-    ("benchmarks", "benchmarks.html", "Benchmarks - how it compares",
-     "400 fixed sentences, five engines, one machine. Model quality separated from front-end "
-     "quality, and what the table does not say.",
+    ("benchmarks", "benchmarks.html",
+     Z("Benchmarks - how it compares", "评测 - 和其他引擎比怎么样"),
+     Z("400 fixed sentences, five engines, one machine. Model quality separated from front-end "
+       "quality, and what the table does not say.",
+       "400 句固定测试集、五个引擎、同一台机器。把模型质量和前端质量分开看，"
+       "以及这张表没有说的事。"),
      pages_evidence.page_benchmarks),
-    ("journey", "journey.html", "Versions - what changed, and what did not",
-     "Five deliveries: a new voice, a reading layer, a tone fix, and a runtime-only release "
-     "with byte-identical weights.",
+    ("journey", "journey.html",
+     Z("Versions - what changed, and what did not", "版本 - 改了什么，没改什么"),
+     Z("Five deliveries: a new voice, a reading layer, a tone fix, and a runtime-only release "
+       "with byte-identical weights.",
+       "五次交付：换音色、补读音层、修声调，以及一次权重逐字节相同的纯运行时发布。"),
      pages_evidence.page_journey),
-    ("limits", "limits.html", "Limits - what it cannot do",
-     "Six things this model is not, the metric that rewards dead air, small-sample reading, "
-     "failure modes and a glossary.",
+    ("limits", "limits.html",
+     Z("Limits - what it cannot do", "边界 - 它做不到什么"),
+     Z("Six things this model is not, the metric that rewards dead air, small-sample reading, "
+       "failure modes and a glossary.",
+       "六件它不是的事、一个会奖励死气的指标、小样本该怎么读、失败模式，以及术语表。"),
      pages_evidence.page_limits),
 ]
 
@@ -60,9 +85,13 @@ PAGES = [
 def expected_files():
     """Everything the build owns, as {relative path: text}."""
     out = {}
-    for slug, name, title, desc, fn in PAGES:
-        layout, hero = fn()
-        out[name] = render(slug, title, desc, layout, hero)
+    for lang in LANGS:
+        set_lang(lang)
+        prefix = (LANG_DIR[lang] + "/") if LANG_DIR[lang] else ""
+        for slug, name, title, desc, fn in PAGES:
+            layout, hero = fn()
+            out[prefix + name] = render(slug, title, desc, layout, hero)
+    set_lang("en")
     data = build_data()
     js = ("/* Generated by tools/build_site.py - do not edit by hand.\n"
           "   Sources: release/benchmarks/table.json, release/benchmarks/sizes.json,\n"

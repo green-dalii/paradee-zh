@@ -532,3 +532,96 @@ dl.terms dd { margin: 0; font-size: 14.5px; color: var(--ink-2); }
   a { text-decoration: none; color: #000; }
   .chapter { page-break-inside: avoid; }
 }
+
+/* --- teaching components: build-up steps, worked examples, checks ------ */
+.steps { margin: 36px 0 6px; }
+.steps .step { display: grid; gap: 16px; padding: 22px 0 18px; border-top: 1px solid var(--rule); }
+.steps .step:first-child { border-top: 0; padding-top: 2px; }
+.step-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
+.step h4 { margin: 3px 0 7px; font-size: 17px; letter-spacing: -.01em; }
+.step p { margin: 0; font-size: 15px; line-height: 1.62; color: var(--ink-2); max-width: 64ch; }
+.step p + p { margin-top: .55em; }
+.step .step-fig { padding: 2px 0 4px; }
+.steps.on .step { display: none; }
+.steps.on .step.active { display: grid; }
+.steps-nav { display: flex; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.steps:not(.on) .steps-nav { display: none; }
+.steps-nav button { appearance: none; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); border-radius: 8px; padding: 7px 15px; font: inherit; font-size: 13px; cursor: pointer; }
+.steps-nav button:hover:not(:disabled) { background: var(--paper-2); border-color: var(--rule-2); }
+.steps-nav button:disabled { opacity: .35; cursor: default; }
+.steps-nav .dots { display: flex; gap: 7px; margin-left: 4px; }
+.steps-nav .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--rule-2); transition: background .2s; }
+.steps-nav .dot.on { background: var(--accent); }
+.steps-nav .pos { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+.diff-block { margin: 6px 0 2px; }
+.diff-row { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 5px 0; }
+.diff-label { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding-top: 5px; }
+.diff-text { font-size: 19px; line-height: 1.7; letter-spacing: .04em; }
+.diff-text .bad { background: color-mix(in srgb, var(--bad) 16%, transparent); border-bottom: 2px solid var(--bad); border-radius: 2px; padding: 0 1px; }
+.diff-text .ok { color: var(--ink-2); }
+.diff-note { font-size: 13.5px; color: var(--muted); margin-top: 10px; max-width: 70ch; }
+.diff-math { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--rule-2); font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+@media (max-width: 560px) { .diff-row { grid-template-columns: 1fr; gap: 2px; } .diff-text { font-size: 17px; } }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 22px; }
+.tile-box { border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; background: var(--paper); }
+.tile-box h5 { margin: 0 0 3px; font-size: 13px; letter-spacing: .02em; }
+.tile-box .sub { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; }
+.tile-row { display: flex; gap: 3px; align-items: center; margin: 5px 0; }
+.tile { width: 17px; height: 17px; border-radius: 3px; }
+.tile.fp { background: var(--accent-2); opacity: .8; }
+.tile.i8 { background: var(--accent); }
+.tile-row .tile-label { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-left: 8px; }
+.tile-scale { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rule-2); font-size: 12.5px; color: var(--muted); }
+
+.check { margin: 46px 0 0; padding: 20px 22px 18px; border-radius: 12px; border: 1px solid var(--rule); background: var(--paper-2); }
+.check h4 { margin: 0 0 10px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
+.check ol { margin: 0; padding-left: 1.15em; }
+.check li { margin: 9px 0; font-size: 15px; color: var(--ink); }
+.check details { margin-top: 5px; }
+.check summary { cursor: pointer; font-size: 12.5px; color: var(--accent-ink); list-style: none; font-family: var(--mono); letter-spacing: .02em; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::after { content: " +"; }
+.check details[open] summary::after { content: " −"; }
+.check details p { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); max-width: 62ch; }
+
+html.js .reveal .draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+html.js .reveal.in .draw { animation: draw 1.35s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  html.js .reveal .draw { stroke-dasharray: none; stroke-dashoffset: 0; }
+}
+
+
+
+/* --- language toggle ---------------------------------------------------- */
+.lang { display: flex; align-items: center; flex: none; }
+.lang a {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 12.5px; font-weight: 500; line-height: 1;
+  color: var(--ink-2); text-decoration: none; white-space: nowrap;
+  padding: 8px 12px; border: 1px solid var(--rule-2); border-radius: 999px;
+  background: var(--paper);
+}
+.lang a::before {
+  content: ""; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent-2); flex: none;
+}
+.lang a:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+@media (max-width: 560px) { .lang a { padding: 7px 10px; font-size: 12px; } }
+
+/* --- Chinese typography -------------------------------------------------
+   CJK needs a looser line, no negative tracking, and no italic display
+   (synthetic obliques look wrong on Songti). The layout is otherwise shared. */
+html[lang="zh-CN"] body { line-height: 1.78; }
+html[lang="zh-CN"] h1.display,
+html[lang="zh-CN"] h2,
+html[lang="zh-CN"] h3,
+html[lang="zh-CN"] .fig-title { letter-spacing: 0; }
+html[lang="zh-CN"] h1.display { font-weight: 500; line-height: 1.14; max-width: 20ch; }
+html[lang="zh-CN"] h1.display em { font-style: normal; }
+html[lang="zh-CN"] .prose p,
+html[lang="zh-CN"] .step p { letter-spacing: .01em; }
+html[lang="zh-CN"] .quote { font-style: normal; }
+html[lang="zh-CN"] .lede { letter-spacing: 0; }

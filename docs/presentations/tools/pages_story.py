@@ -1,13 +1,202 @@
 #!/usr/bin/env python3
 """Chapters 0-3 of docs/presentations: overview, background, model, training.
 
+Every page here is written once and rendered twice. Prose goes through L(english,
+chinese); labels come from the UI table. Structure, figure numbers, table layouts and
+numbers are shared, so the English and the Chinese page cannot drift apart: they are
+the same build with a different string table.
+
 Written for a reader who has never seen this project. Jargon is explained where it
-first appears and defined once more in the glossary on limits.html; numbers are
-pulled from site_lib (which reads release/benchmarks/*.json) instead of being typed
-here, so a figure and its caption cannot drift apart.
+first appears and defined once more in the glossary on limits.html; numbers are pulled
+from site_lib (which reads release/benchmarks/*.json) instead of being typed here, so a
+figure and its caption cannot drift apart.
+
+Teaching order on every page: intuition first, then the mechanism, then something the
+reader can check. The step-by-step figures are site_lib components (stepper, check,
+tone_contour, bit_tiles) rather than prose lists, because a pipeline is learned by
+watching it run once.
 """
-from site_lib import (FACTS, table, keynums, keynum, fig, reset_figs, plain, note, warn,
-                      bench_table, esc, fmt_int, page_layout)
+from site_lib import (FACTS, table, keynums, fig, reset_figs, plain, note, warn,
+                      esc, fmt_int, page_layout, L, loc, stepper, check, t,
+                      tone_contour, bit_tiles, get_lang)
+
+# The worked example, quoted verbatim on three pages. It is the same string in both
+# builds: the sentence IS the code-switching case, translating it would destroy it.
+MIXED = "这个 PR 我下午再 review 一下，CI 通过就 merge。"
+MIXED_SHORT = "这个 PR 我下午再 review 一下"
+
+_STROKE = 'stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4" fill="none"'
+_RECT = ('fill="currentColor" fill-opacity="0.05" stroke="currentColor" '
+         'stroke-opacity="0.22"')
+
+
+# ---------------------------------------------------------------------------
+# Tiny SVG helpers for the walk-through figures on the overview page.
+# Schematic only: no axis, no numbers, nothing sampled from a recording.
+# ---------------------------------------------------------------------------
+def _vdown(x, y1, y2):
+    return '<path d="M%g %g V%g m-4 -6 l4 6 l4 -6" %s/>' % (x, y1, y2, _STROKE)
+
+
+def _right(x1, x2, y):
+    return '<path d="M%g %g H%g m-6 -4 l6 4 l-6 4" %s/>' % (x1, y, x2, _STROKE)
+
+
+def _vline(x, y1, y2):
+    return '<path d="M%g %g V%g" %s/>' % (x, y1, y2, _STROKE)
+
+
+def _hline(y, x1, x2):
+    return '<path d="M%g %g H%g" %s/>' % (x1, y, x2, _STROKE)
+
+
+def _vchev(x, y):
+    return '<path d="M%g %g v10 m-4 -6 l4 6 l4 -6" %s/>' % (x, y, _STROKE)
+
+
+def _dashed_down(x, y1, y2):
+    return ('<path d="M%g %g V%g m-4 -6 l4 6 l4 -6" stroke="currentColor" '
+            'stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="4 3" fill="none"/>'
+            % (x, y1, y2))
+
+
+def _box(x, y, w, h, title, subs=(), hi=False, size=12.5):
+    """One rounded box with a bold title and up to two dim sub-lines."""
+    style = ('style="fill:var(--accent-soft);stroke:var(--accent)" stroke-opacity="0.5"'
+             if hi else _RECT)
+    out = ['<rect x="%g" y="%g" width="%g" height="%g" rx="8" %s/>'
+           % (x, y, w, h, style),
+           '<text x="%g" y="%g" font-size="%s" font-weight="600" fill="currentColor">%s</text>'
+           % (x + 12, y + 22, size, title)]
+    for i, sub in enumerate(subs):
+        out.append('<text x="%g" y="%g" font-size="11" fill="currentColor" '
+                   'fill-opacity="0.62">%s</text>' % (x + 12, y + 40 + i * 15, sub))
+    return "".join(out)
+
+
+def _cells(x, y, n, w=22, h=22, gap=6, opacity="0.10"):
+    """A row of plain cells: a placeholder for one id each. Deliberately unnumbered."""
+    out = []
+    for i in range(n):
+        out.append('<rect x="%g" y="%g" width="%g" height="%g" rx="3" '
+                   'fill="currentColor" fill-opacity="%s" stroke="currentColor" '
+                   'stroke-opacity="0.32"/>' % (x + i * (w + gap), y, w, h, opacity))
+    return "".join(out)
+
+
+def _svg_frontend():
+    """Step 1: one string, one normaliser, then two G2P routes."""
+    out = ['<div class="chart">',
+           '<svg viewBox="0 0 640 182" width="100%" role="img" aria-label="'
+           + esc(L("One sentence goes through a normaliser and then splits into a Chinese "
+                   "and an English G2P route",
+                   "一句话先过规范化，然后分成中文 G2P 和英文 G2P 两条路线")) + '">',
+           '<rect x="0" y="0" width="640" height="34" rx="8" ' + _RECT + '/>',
+           '<text x="320" y="22" text-anchor="middle" font-size="13" fill="currentColor">'
+           + MIXED + '</text>',
+           _vdown(320, 34, 52),
+           _box(180, 52, 280, 42, L("normalise", "规范化"),
+                (L("¥1,280, dates, symbols → words", "¥1,280、日期、符号 → 词"),)),
+           _vline(320, 94, 106),
+           _hline(106, 150, 490),
+           _vchev(150, 106), _vchev(490, 106),
+           _box(20, 118, 260, 60, L("Chinese G2P", "中文 G2P"),
+                (L("characters → pinyin", "汉字 → 拼音"),
+                 L("with tone numbers", "带声调数字"))),
+           _box(360, 118, 260, 60, L("English G2P", "英文 G2P"),
+                (L("words → phonemes", "单词 → 音素"),
+                 L("with stress", "带重音"))),
+           '</svg></div>']
+    return "".join(out)
+
+
+def _svg_ids():
+    """Step 2: two routes, one shared id table, one sequence."""
+    out = ['<div class="chart">',
+           '<svg viewBox="0 0 640 138" width="100%" role="img" aria-label="'
+           + esc(L("Two routes write into one sequence of ids drawn from the same 178-slot "
+                   "table",
+                   "两条路线写进同一串 id，取自同一张 178 槽位词表")) + '">',
+           _box(0, 6, 232, 46, L("Chinese route", "中文路线"),
+                ("zhe ge · wo · xia wu",)),
+           _box(0, 62, 232, 46, L("English route", "英文路线"),
+                ("P R · r ɪ v j uː",)),
+           _hline(29, 232, 264), _hline(85, 232, 264),
+           _vline(264, 29, 85),
+           _right(264, 298, 57),
+           '<text x="300" y="36" font-size="11" fill="currentColor" fill-opacity="0.62">'
+           + L("one sequence of phoneme ids", "一串音素 id") + '</text>',
+           _cells(300, 44, 12),
+           '<text x="300" y="86" font-size="11" fill="currentColor" fill-opacity="0.62">'
+           + L("every id comes from the same 178 slots", "每个 id 都来自同一份 178 槽位")
+           + '</text>',
+           '<text x="320" y="122" text-anchor="middle" font-size="11.5" fill="currentColor" '
+           'fill-opacity="0.62">'
+           + L("nothing downstream records where the language changed",
+               "下游没有任何环节记录语言在哪里切换") + '</text>',
+           '</svg></div>']
+    return "".join(out)
+
+
+def _svg_textside():
+    """Step 3: ids in, durations and a pitch curve out. Schematic."""
+    bars = [22, 34, 14, 28, 18, 38, 24, 16]
+    out = ['<div class="chart">',
+           '<svg viewBox="0 0 640 198" width="100%" role="img" aria-label="'
+           + esc(L("A sequence of ids enters the text side, which predicts a duration per "
+                   "phoneme and a pitch curve",
+                   "一串 id 进入文本端，文本端预测每个音素的时长和一条音高曲线")) + '">',
+           _cells(167, 4, 12, w=20, h=22, gap=6),
+           _vdown(320, 26, 44),
+           _box(180, 44, 280, 48, L("text side", "文本端"),
+                (L("4.23 M parameters", "4.23 M 参数"),), hi=True),
+           _vline(320, 92, 104),
+           _hline(104, 160, 480),
+           _vchev(160, 104), _vchev(480, 104),
+           '<rect x="20" y="116" width="290" height="76" rx="8" ' + _RECT + '/>',
+           '<text x="32" y="138" font-size="11.5" fill="currentColor">'
+           + L("duration per phoneme", "每个音素的时长") + '</text>']
+    for i, bh in enumerate(bars):
+        out.append('<rect x="%g" y="%g" width="20" height="%g" rx="2" '
+                   'style="fill:var(--accent)" opacity="0.7"/>'
+                   % (32 + i * 32, 184 - bh, bh))
+    out += ['<rect x="330" y="116" width="290" height="76" rx="8" ' + _RECT + '/>',
+            '<text x="342" y="138" font-size="11.5" fill="currentColor">'
+            + L("pitch over time", "音高随时间的变化") + '</text>',
+            '<path d="M344 176 L382 162 L420 168 L458 150 L496 158 L534 144 L572 152 L604 142" '
+            'fill="none" style="stroke:var(--accent-2)" stroke-width="2.4" '
+            'stroke-linecap="round"/>',
+            '</svg></div>']
+    return "".join(out)
+
+
+def _svg_decoder():
+    """Step 4: measurements plus seeded noise become samples."""
+    wave = ("492,82 500,64 508,94 516,70 524,88 532,66 540,92 548,72 556,86 564,68 "
+            "572,90 580,74 588,84 596,70 604,92 612,74 620,84 628,70 636,80")
+    return "".join([
+        '<div class="chart">',
+        '<svg viewBox="0 0 640 162" width="100%" role="img" aria-label="',
+        esc(L("Measurements and seeded noise enter the decoder, which produces 24 kHz samples",
+              "测量值和带种子的噪声一起进入解码器，解码器产出 24 kHz 的采样点")),
+        '">',
+        _box(210, 0, 220, 30, L("noise, seeded", "噪声，带种子")),
+        _dashed_down(320, 30, 46),
+        _box(0, 52, 150, 56, L("measurements", "测量值"),
+             (L("frames", "每帧"),)),
+        _right(150, 200, 80),
+        _box(204, 46, 232, 64, L("decoder", "解码器"),
+             (L("3.65 M parameters", "3.65 M 参数"),), hi=True),
+        _right(436, 486, 78),
+        '<rect x="490" y="52" width="150" height="56" rx="8" ' + _RECT + '/>',
+        '<polyline points="' + wave + '" fill="none" style="stroke:var(--accent)" '
+        'stroke-width="1.8" stroke-linejoin="round"/>',
+        _vdown(320, 110, 126),
+        '<text x="320" y="150" text-anchor="middle" font-size="11.5" fill="currentColor" '
+        'fill-opacity="0.62">'
+        + L("24,000 samples for every second of audio", "每秒钟音频 24,000 个采样点")
+        + '</text>',
+        '</svg></div>'])
 
 
 # ---------------------------------------------------------------------------
@@ -21,21 +210,32 @@ def architecture_svg():
     box_hi = 'style="fill:var(--accent-soft);stroke:var(--accent)" stroke-opacity="0.5"'
     arrow = 'stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4" fill="none"'
     head = 'style="fill:var(--ink)"'
-    label = 'fill="currentColor" fill-opacity="0.55" font-size="10" letter-spacing="1.5"'
+    label = ('fill="currentColor" fill-opacity="0.55" font-size="10" letter-spacing="'
+             + ("1.5" if get_lang() == "en" else "0.4") + '"')
     s = []
     s.append('<svg class="diagram" viewBox="0 0 700 680" width="100%" role="img" '
-             'aria-label="Vertical flow: text is normalised and converted to phonemes by the '
-             'front end; the model file turns phoneme ids into 24 kHz audio">')
+             'aria-label="' + esc(L(
+                 "Vertical flow: text is normalised and converted to phonemes by the front "
+                 "end; the model file turns phoneme ids into 24 kHz audio",
+                 "纵向流程图：文本前端先把文字规范化并转成音素，模型文件再把音素 id 变成 "
+                 "24 kHz 音频")) + '">')
 
     # ---- front end -------------------------------------------------------
-    s.append('<text x="0" y="14" ' + label + '>TEXT FRONT END - installed with pip, not part '
-             'of the model file</text>')
+    s.append('<text x="0" y="14" ' + label + '>'
+             + L("TEXT FRONT END - installed with pip, not part of the model file",
+                 "文本前端 · 用 pip 安装，不属于模型文件") + '</text>')
     s.append('<rect x="0" y="28" width="700" height="112" rx="12" fill="none" '
              'stroke="currentColor" stroke-opacity="0.28" stroke-dasharray="6 5"/>')
     for i, (t, a, b) in enumerate([
-            ("1  normalise", "dates, currency, symbols", "into words and digits"),
-            ("2  Chinese G2P", "characters to pinyin", "with tone numbers"),
-            ("3  English G2P", "words to phonemes", "with stress")]):
+            (L("1  normalise", "1  规范化"),
+             L("dates, currency, symbols", "日期、货币、符号"),
+             L("into words and digits", "都读成词和数字")),
+            (L("2  Chinese G2P", "2  中文 G2P"),
+             L("characters to pinyin", "汉字转拼音"),
+             L("with tone numbers", "带声调数字")),
+            (L("3  English G2P", "3  英文 G2P"),
+             L("words to phonemes", "单词转音素"),
+             L("with stress", "带重音"))]):
         x = 18 + i * 226
         s.append('<rect x="' + str(x) + '" y="48" width="206" height="72" rx="8" ' + box + '/>')
         s.append('<text x="' + str(x + 16) + '" y="72" font-size="13" font-weight="600" '
@@ -49,51 +249,63 @@ def architecture_svg():
     s.append('<path d="M350 140 v34 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
     s.append('<rect x="250" y="180" width="200" height="52" rx="8" ' + box + '/>')
     s.append('<text x="350" y="203" font-size="13" font-weight="600" text-anchor="middle" '
-             + ink + '>phoneme ids</text>')
+             + ink + '>' + L("phoneme ids", "音素 id") + '</text>')
     s.append('<text x="350" y="221" font-size="11" text-anchor="middle" ' + dim + '>'
-             '178 slots shared by both languages</text>')
+             + L("178 slots shared by both languages", "两种语言共用 178 个槽位") + '</text>')
 
     # ---- model -----------------------------------------------------------
-    s.append('<text x="0" y="266" ' + label + '>MODEL FILE - paradee_int8.onnx, 8.46 MB, '
-             '7.885 M parameters</text>')
+    s.append('<text x="0" y="266" ' + label + '>'
+             + L("MODEL FILE - paradee_int8.onnx, 8.46 MB, 7.885 M parameters",
+                 "模型文件 · paradee_int8.onnx，8.46 MB，7.885 M 参数") + '</text>')
     s.append('<path d="M350 232 v30 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
     s.append('<rect x="0" y="276" width="700" height="336" rx="12" fill="none" '
              'stroke="currentColor" stroke-opacity="0.34"/>')
 
     s.append('<rect x="118" y="300" width="464" height="78" rx="8" ' + box_hi + '/>')
-    s.append('<text x="140" y="325" font-size="13" font-weight="600" ' + ink + '>text side</text>')
-    s.append('<text x="248" y="325" font-size="11" ' + dim + '>4.23 M parameters</text>')
+    s.append('<text x="140" y="325" font-size="13" font-weight="600" ' + ink + '>'
+             + L("text side", "文本端") + '</text>')
+    s.append('<text x="248" y="325" font-size="11" ' + dim + '>'
+             + L("4.23 M parameters", "4.23 M 参数") + '</text>')
     s.append('<text x="140" y="346" font-size="11.5" ' + dim + '>'
-             'decides, for every phoneme, how long it lasts</text>')
+             + L("decides, for every phoneme, how long it lasts", "为每个音素决定它持续多久")
+             + '</text>')
     s.append('<text x="140" y="364" font-size="11.5" ' + dim + '>'
-             'and how the pitch and loudness move</text>')
+             + L("and how the pitch and loudness move", "以及音高和响度怎么走") + '</text>')
     s.append('<path d="M350 378 v22 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
 
     s.append('<rect x="118" y="404" width="464" height="70" rx="8" ' + box + '/>')
-    s.append('<text x="140" y="428" font-size="13" font-weight="600" ' + ink + '>measurements'
-             '</text>')
+    s.append('<text x="140" y="428" font-size="13" font-weight="600" ' + ink + '>'
+             + L("measurements", "测量值") + '</text>')
     s.append('<text x="140" y="450" font-size="11.5" ' + dim + '>'
-             'one duration per phoneme, then pitch, energy and a feature vector</text>')
+             + L("one duration per phoneme, then pitch, energy and a feature vector",
+                 "每个音素一个时长，然后是音高、能量和一个特征向量") + '</text>')
     s.append('<text x="140" y="466" font-size="11.5" ' + dim + '>'
-             'per frame - a compact description of what the sound should be</text>')
+             + L("per frame - a compact description of what the sound should be",
+                 "每帧一个——对「这段声音该长什么样」的紧凑描述") + '</text>')
     s.append('<path d="M350 474 v22 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
 
     s.append('<rect x="118" y="500" width="464" height="70" rx="8" ' + box + '/>')
-    s.append('<text x="140" y="524" font-size="13" font-weight="600" ' + ink + '>decoder</text>')
-    s.append('<text x="206" y="524" font-size="11" ' + dim + '>3.65 M parameters</text>')
+    s.append('<text x="140" y="524" font-size="13" font-weight="600" ' + ink + '>'
+             + L("decoder", "解码器") + '</text>')
+    s.append('<text x="206" y="524" font-size="11" ' + dim + '>'
+             + L("3.65 M parameters", "3.65 M 参数") + '</text>')
     s.append('<text x="140" y="548" font-size="11.5" ' + dim + '>'
-             'turns those frames into a waveform (inverse STFT head)</text>')
+             + L("turns those frames into a waveform (inverse STFT head)",
+                 "把这些帧变成波形（逆 STFT 头）") + '</text>')
     s.append('<path d="M58 535 h52 m0 0 l-6 -4 v8 z" stroke="currentColor" '
              'stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="4 3" fill="none"/>')
-    s.append('<text x="54" y="539" font-size="10.5" text-anchor="end" ' + dim + '>noise</text>')
-    s.append('<text x="54" y="552" font-size="10.5" text-anchor="end" ' + dim + '>(seeded)</text>')
+    s.append('<text x="54" y="539" font-size="10.5" text-anchor="end" ' + dim + '>'
+             + L("noise", "噪声") + '</text>')
+    s.append('<text x="54" y="552" font-size="10.5" text-anchor="end" ' + dim + '>'
+             + L("(seeded)", "（带种子）") + '</text>')
 
     # ---- output ----------------------------------------------------------
     s.append('<path d="M350 570 v26 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
     s.append('<text x="350" y="616" font-size="13" font-weight="600" text-anchor="middle" '
-             + ink + '>24 kHz mono audio</text>')
+             + ink + '>' + L("24 kHz mono audio", "24 kHz 单声道音频") + '</text>')
     s.append('<text x="350" y="640" font-size="11" text-anchor="middle" ' + dim + '>'
-             'graph inputs: phoneme ids, speed, voice, noise - graph output: samples</text>')
+             + L("graph inputs: phoneme ids, speed, voice, noise - graph output: samples",
+                 "图输入：音素 id、speed、音色、噪声——图输出：采样点") + '</text>')
     s.append('</svg>')
     return "".join(s)
 
@@ -103,122 +315,312 @@ def page_index():
     reset_figs()
     hero = (
         '<div class="hero"><div class="hero-in">'
-        '<div class="eyebrow">Paradee-zh - 8M bilingual text-to-speech - Apache-2.0</div>'
-        '<h1 class="display">A voice that fits in <em>8.46 MB</em>.</h1>'
-        '<p class="lede">It reads Mandarin, English, and the sentences that mix them - '
-        '<strong>one sentence, no language switch, no cloud</strong>. This site explains what it '
-        'is, how it was built, and what it cannot do, in the order a first-time reader needs it.</p>'
+        '<div class="eyebrow">'
+        + L("Paradee-zh - 8M bilingual text-to-speech - Apache-2.0",
+            "Paradee-zh · 8M 中英双语语音合成 · Apache-2.0")
+        + '</div>'
+        '<h1 class="display">'
+        + L("A voice that fits in <em>8.46 MB</em>.", "一条装得进 <em>8.46 MB</em> 的嗓子。")
+        + '</h1>'
+        '<p class="lede">'
+        + L("It reads Mandarin, English, and the sentences that mix them - "
+            "<strong>one sentence, no language switch, no cloud</strong>. This site explains "
+            "what it is, how it was built, and what it cannot do, in the order a first-time "
+            "reader needs it.",
+            "它会读普通话、英文，也会读把两者混在一起的句子——<strong>一句话里不切语言、"
+            "不连云端</strong>。本站按第一次读它的人所需要的顺序，讲清它是什么、怎么造出来的、"
+            "以及它做不到什么。")
+        + '</p>'
         + keynums([
-            ("8.46", "megabytes of weights", "8,462,409 bytes", "MB"),
-            ("7.9", "million parameters", "about a tenth of its teacher", "M"),
-            ("35&times;", "faster than real time", "one CPU thread, Apple M1 Pro", ""),
-            ("3", "kinds of text", "Mandarin, English, mixed", ""),
-        ]) +
-        '</div></div>'
+            ("8.46", L("megabytes of weights", "权重体积"),
+             L("8,462,409 bytes", "8,462,409 字节"), "MB"),
+            ("7.9", L("million parameters", "参数量"),
+             L("about a tenth of its teacher", "大约只有教师模型的十分之一"), "M"),
+            ("35&times;", L("faster than real time", "比实时快"),
+             L("one CPU thread, Apple M1 Pro", "单 CPU 线程，Apple M1 Pro"), ""),
+            ("3", L("kinds of text", "种文本"),
+             L("Mandarin, English, mixed", "普通话、英文、中英混读"), ""),
+        ])
+        + '</div></div>'
     )
 
     body = (
         '<section class="chapter">'
-        '<h2 id="what">What this is, in one paragraph</h2>'
+        '<h2 id="what">' + L("What this is, in one paragraph", "一段话讲清它是什么") + '</h2>'
         '<div class="prose">'
-        '<p>Paradee-zh is a <b>text-to-speech model</b>: hand it a sentence, it hands back audio. '
-        'It is a <b>distilled student</b> - it learned by copying a much larger model '
-        '(Kokoro-82M), which is roughly ten times bigger - built on the two-half architecture of '
-        'Paradee-8M. It runs on a CPU, from a single 8.46 MB file, and it is '
-        '<b>deterministic</b>: the same request produces byte-identical audio.</p>'
-        '<p>It speaks two languages and, unusually, it can switch between them '
-        '<b>inside one sentence</b>: '
-        '<span class="pin">"&#36825;&#20010; PR &#25105;&#19979;&#21320;&#20877; review &#19968;&#19979;&#65292; CI '
-        '&#36890;&#36807;&#23601; merge&#12290;"</span> is one request, one voice, one waveform.</p>'
-        '<p>What it is not: not end-to-end (a real text front end outside the model does the '
-        'reading), not a voice cloner, and not better-sounding than the teacher it learned '
-        'from. Those limits are not fine print; they are the next chapters.</p>'
+        '<p>'
+        + L("Paradee-zh is a <b>text-to-speech model</b>: hand it a sentence, it hands back "
+            "audio. It is a <b>distilled student</b> - it learned by copying a much larger "
+            "model (Kokoro-82M), which is roughly ten times bigger - built on the two-half "
+            "architecture of Paradee-8M. It runs on a CPU, from a single 8.46 MB file, and "
+            "it is <b>deterministic</b>: the same request produces byte-identical audio.",
+            "Paradee-zh 是一个<b>语音合成模型</b>：给它一句话，它还你一段音频。它是一个"
+            "<b>蒸馏出来的学生模型</b>——靠模仿一个大得多的模型（Kokoro-82M，体积大约是它的"
+            "十倍）学会说话，架构则沿用 Paradee-8M 的「两半式」设计。它跑在 CPU 上，只需要一个 "
+            "8.46 MB 的文件，而且是<b>确定性的</b>：同一个请求，输出逐字节相同。")
+        + '</p>'
+        '<p>'
+        + L("It speaks two languages and, unusually, it can switch between them <b>inside one "
+            "sentence</b>: <span class=\"pin\">" + MIXED + "</span> is one request, one voice, "
+            "one waveform.",
+            "它会说两种语言，而且少见地能在<b>一句话中间</b>切换："
+            "<span class=\"pin\">" + MIXED + "</span>就是一个请求、一个音色、一段波形。")
+        + '</p>'
+        '<p>'
+        + L("What it is not: not end-to-end (a real text front end outside the model does the "
+            "reading), not a voice cloner, and not better-sounding than the teacher it learned "
+            "from. Those limits are not fine print; they are the next chapters.",
+            "它不是什么：不是端到端（读字这一步由模型之外的文本前端完成），不是音色克隆器，"
+            "也不比教它的教师模型更好听。这些边界不是脚注，而是后面几章的正题。")
+        + '</p>'
         '</div>'
-        + plain("Think of it as an apprentice. A big model reads text out loud tens of thousands "
-                "of times; the apprentice studies those recordings plus the big model's internal "
-                "measurements, and learns to do the same job with a tenth of the machinery.") +
-        '</section>'
+        + plain(L("Think of it as an apprentice. A big model reads text out loud tens of "
+                  "thousands of times; the apprentice studies those recordings plus the big "
+                  "model's internal measurements, and learns to do the same job with a tenth "
+                  "of the machinery.",
+                  "可以把它想成一个学徒：大模型把文本朗读几万遍，学徒一边听这些录音，一边看大"
+                  "模型内部的测量值，最后用十分之一的机器复现同一件事。"))
+        + '</section>'
+    )
+
+    steps = [
+        (L("The front end: text becomes something pronounceable",
+           "前端：先把文字变成「读得出来的东西」"),
+         '<p>'
+         + L("The string reaches a normaliser first: numbers, dates, currency and odd symbols "
+             "are rewritten as words, because "
+             "<span class=\"mono\">2026-08-14</span> has no pronunciation of its own. Then the "
+             "string is split by script: the Chinese spans go to a Chinese G2P "
+             "(grapheme-to-phoneme) converter, the Latin spans go to an English one. The mixed "
+             "sentence is never translated - each span is read by its own rules.",
+             "这串字先过规范化：数字、日期、货币和怪符号都被改写成词，因为 "
+             "<span class=\"mono\">2026-08-14</span> 本身没有读音。然后按书写系统切开：汉字"
+             "那几段交给中文 G2P（字素转音素），拉丁字母那几段交给英文 G2P。整句不会被翻译成"
+             "一种语言——每一段都由它自己的规则来读。")
+         + '</p>' + _svg_frontend()),
+        (L("One list of numbers, both languages", "同一份编号，两种语言"),
+         '<p>'
+         + L("Both routes write into the same list: the 178-slot vocabulary inherited from the "
+             "teacher. A Chinese syllable becomes an id for its pinyin base plus an id for its "
+             "tone; an English word becomes ids for its phonemes. Nothing downstream records "
+             "where the language changed, which is exactly why the voice does not change there "
+             "either.",
+             "两条路线写进同一份列表：从教师那里继承的 178 槽位词表。一个汉字音节变成「拼音基」"
+             "加「声调」的 id；一个英文单词变成若干音素的 id。下游没有任何环节记录语言在哪里"
+             "切换——这正是切换点上音色也不变的原因。")
+         + '</p>' + _svg_ids()),
+        (L("The text side decides when, and how high", "文本端决定「什么时候」和「多高」"),
+         '<p>'
+         + L("Inside the file, the text side reads that id sequence and predicts, for every "
+             "phoneme, a duration, a pitch contour, an energy value and a compact feature "
+             "vector. This is the part that makes speech sound alive rather than robotic: get "
+             "the durations wrong and the word sounds wrong; get the pitch wrong and the tone "
+             "is wrong.",
+             "进到文件内部，文本端读这串 id，为每个音素预测时长、音高曲线、能量和一个紧凑的"
+             "特征向量。让语音「活」起来而不是像机器人的就是这一步：时长错了，词就错了；音高"
+             "错了，声调就错了。")
+         + '</p>' + _svg_textside()),
+        (L("The decoder turns those measurements into 24 kHz samples",
+           "解码器把这些测量值变成 24 kHz 的采样点"),
+         '<p>'
+         + L("Out come samples - 24,000 of them for every second of audio (8.46 MB is the "
+             "file, not the audio). Noise is injected here, and it is an explicit input, seeded "
+             "by the runtime: that is why two runs of the same request agree to the byte.",
+             "从这一步出来的是采样点：每秒钟音频 24,000 个（8.46 MB 是文件，不是音频）。噪声"
+             "在这一步注入，而且它是显式输入、由运行时给种子——所以同一个请求跑两次，结果逐字节"
+             "一致。")
+         + '</p>' + _svg_decoder()),
+    ]
+
+    body = body + (
+        '<section class="chapter">'
+        '<h2 id="walk">' + L("One sentence, all the way through",
+                             "一句话，从头走到尾") + '</h2>'
+        '<p class="lead-in">'
+        + L("Before the chapters, the sentence quoted above - followed from the characters you "
+            "typed to the numbers in the audio file. Four hand-offs; two of them are the model "
+            "file, two are everything around it.",
+            "在正式开讲之前，先把上面那句话走一遍：从你敲进去的字，到音频文件里的数字。一共四次"
+            "交接，其中两次由模型文件完成，另外两次由文件之外的一切完成。")
+        + '</p>'
+        + stepper(steps, caption=L(
+            "What you just watched: one string crossed four hand-offs. Steps 1 and 2 happen in "
+            "ordinary Python outside the file - which is why a process can need hundreds of "
+            "megabytes while the file is 8.46 MB. Steps 3 and 4 are the 8.46 MB. Nothing in "
+            "the sentence was translated, and no step needed to know which language it was "
+            "reading.",
+            "刚才看到的是：一句话经过四次交接。第 1、2 步发生在文件之外的普通 Python 里——"
+            "这就是为什么文件只有 8.46 MB，进程却可能占几百 MB。第 3、4 步才是那 8.46 MB。"
+            "整句没有被翻译，而且没有任何一步需要知道自己在读哪种语言。"))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="chapters">Read it in six chapters</h2>'
-        '<p class="lead-in">Each chapter answers one question. They build on each other, but '
-        'each stands alone if you only need that answer.</p>'
+        '<h2 id="chapters">' + L("Read it in six chapters", "分六章读完") + '</h2>'
+        '<p class="lead-in">'
+        + L("Each chapter answers one question. They build on each other, but each stands "
+            "alone if you only need that answer.",
+            "每一章回答一个问题。它们互相承接，但如果你只需要某一个答案，单独读那一章也够。")
+        + '</p>'
         '<div class="chapter-index">'
         '<a href="background.html"><span class="num">01</span><span><span class="t">'
-        'Background: why this is hard</span><span class="d">Text is not sound, two languages '
-        'share one mouth, and small is a requirement rather than a bonus.</span></span>'
-        '<span class="arrow">&rarr;</span></a>'
+        + L("Background: why this is hard", "背景：这件事难在哪") + '</span><span class="d">'
+        + L("Text is not sound, two languages share one mouth, and small is a requirement "
+            "rather than a bonus.",
+            "文字不是声音；两种语言共用一张嘴；小是硬指标，不是加分项。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="model.html"><span class="num">02</span><span><span class="t">'
-        'Model: what is inside the 8.46 MB</span><span class="d">Two halves, one byte per weight, '
-        'and the four numbers the graph expects.</span></span>'
-        '<span class="arrow">&rarr;</span></a>'
+        + L("Model: what is inside the 8.46 MB", "模型：8.46 MB 里装了什么")
+        + '</span><span class="d">'
+        + L("Two halves, one byte per weight, and the four numbers the graph expects.",
+            "两半网络、每个权重一个字节，以及计算图期待的四个输入。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="training.html"><span class="num">03</span><span><span class="t">'
-        'Training: how the weights were made</span><span class="d">24,022 teacher sentences, a '
-        'warm start, two training stages, and a compression step.</span></span>'
-        '<span class="arrow">&rarr;</span></a>'
+        + L("Training: how the weights were made", "训练：权重是怎么造出来的")
+        + '</span><span class="d">'
+        + L("24,022 teacher sentences, a warm start, two training stages, and a compression "
+            "step.",
+            "24,022 句教师语料、一次热启动、两个训练阶段，以及一步压缩。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="benchmarks.html"><span class="num">04</span><span><span class="t">'
-        'Benchmarks: how it compares</span><span class="d">One fixed set of 400 sentences, five '
-        'engines, the same machine and the same measurement tools.</span></span>'
-        '<span class="arrow">&rarr;</span></a>'
+        + L("Benchmarks: how it compares", "评测：和其他引擎比怎么样")
+        + '</span><span class="d">'
+        + L("One fixed set of 400 sentences, five engines, the same machine and the same "
+            "measurement tools.",
+            "400 句固定测试集、五个引擎、同一台机器、同一套测量工具。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="journey.html"><span class="num">05</span><span><span class="t">'
-        'Versions: what changed</span><span class="d">Five deliveries, one of them a pure tone '
-        'fix, one of them with no new weights at all.</span></span>'
-        '<span class="arrow">&rarr;</span></a>'
+        + L("Versions: what changed", "版本：改了什么")
+        + '</span><span class="d">'
+        + L("Five deliveries, one of them a pure tone fix, one of them with no new weights at "
+            "all.",
+            "五次交付：一次只修声调，一次一个字节的权重都没换。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="limits.html"><span class="num">06</span><span><span class="t">'
-        'Limits: how to read the numbers</span><span class="d">What is measured, what is not, '
-        'and the one metric that rewards dead air.</span></span>'
-        '<span class="arrow">&rarr;</span></a>'
+        + L("Limits: how to read the numbers", "边界：数字该怎么读")
+        + '</span><span class="d">'
+        + L("What is measured, what is not, and the one metric that rewards dead air.",
+            "什么被量了、什么没量，以及那个会奖励死气的指标。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
         '</div></section>'
 
         '<section class="chapter">'
-        '<h2 id="size">The number most people misread</h2>'
+        '<h2 id="size">' + L("The number most people misread", "最容易被读错的那个数") + '</h2>'
         '<div class="prose">'
-        '<p>The model file is 8.46 MB. The <i>process</i> that uses it peaks at 567 MB. Both '
-        'numbers are true and they measure different things: the file holds the weights, while '
-        'the memory holds a Chinese reading dictionary, a tokeniser and an inference engine. '
-        'If you need the small number to be the whole story, skip the front end and feed '
-        'phonemes directly - <span class="mono">synth_phonemes()</span> needs only '
-        '<span class="mono">onnxruntime</span> and <span class="mono">numpy</span>.</p>'
+        '<p>'
+        + L("The model file is 8.46 MB. The <i>process</i> that uses it peaks at 567 MB. Both "
+            "numbers are true and they measure different things: the file holds the weights, "
+            "while the memory holds a Chinese reading dictionary, a tokeniser and an inference "
+            "engine. Put bluntly: <b>the file is the weights; the memory is the dictionary, "
+            "the tokeniser and the engine.</b>",
+            "模型文件是 8.46 MB，而使用它的<i>进程</i>峰值是 567 MB。两个数都是真的，只是量的"
+            "不是同一样东西：文件里装的是权重，内存里装的是中文读音词典、分词器和推理引擎。"
+            "说白一点：<b>文件是权重，内存是词典、分词器和引擎。</b>")
+        + '</p>'
+        '<p>'
+        + L("If you need the small number to be the whole story, skip the front end and feed "
+            "phonemes directly - <span class=\"mono\">synth_phonemes()</span> needs only "
+            "<span class=\"mono\">onnxruntime</span> and <span class=\"mono\">numpy</span>.",
+            "如果你就是要那个小数字代表全部，那就跳过前端、直接喂音素——"
+            "<span class=\"mono\">synth_phonemes()</span> 只需要 "
+            "<span class=\"mono\">onnxruntime</span> 和 <span class=\"mono\">numpy</span>。")
+        + '</p>'
         '</div>'
         + keynums([
-            ("8.46", "the weight file", "what you download", "MB"),
-            ("138.8", "the runtime", "weights + tables + engine", "MiB"),
-            ("374.7", "a fresh install", "new virtual environment", "MiB"),
-            ("567", "peak memory", "Mandarin only, one process", "MB"),
-        ]) +
-        note('All four numbers are measured, not estimated, by '
-             '<span class="mono">release/benchmarks/sizes.json</span> and the model card. '
-             'The <a href="model.html#size">model chapter</a> breaks the 567 MB down.') +
-        '</section>'
+            ("8.46", L("the weight file", "权重文件"),
+             L("what you download", "你下载的那一个文件"), "MB"),
+            ("138.8", L("the runtime", "运行时"),
+             L("weights + tables + engine", "权重 + 表 + 引擎"), "MiB"),
+            ("374.7", L("a fresh install", "全新安装"),
+             L("new virtual environment", "一个新建的虚拟环境"), "MiB"),
+            ("567", L("peak memory", "峰值内存"),
+             L("Mandarin only, one process", "纯普通话，单进程"), "MB"),
+        ])
+        + note(L("All four numbers are measured, not estimated, by "
+                 "<span class=\"mono\">release/benchmarks/sizes.json</span> and the model card. "
+                 "The <a href=\"model.html#size\">model chapter</a> breaks the 567 MB down.",
+                 "这四个数都是实测，不是估算，出处是 "
+                 "<span class=\"mono\">release/benchmarks/sizes.json</span> 和模型卡。"
+                 "567 MB 由哪些部分组成，<a href=\"model.html#size\">模型那一章</a>里逐项拆开。"))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="who">Who this is for</h2>'
+        '<h2 id="who">' + L("Who this is for", "写给谁读") + '</h2>'
         '<div class="grid three">'
-        '<div class="card"><span class="tag">If you build apps</span><h4>Ship a voice offline</h4>'
-        '<p>One file, no GPU, no network. Read the quickstart, then the deployment notes on '
-        'memory and failure modes.</p></div>'
-        '<div class="card"><span class="tag">If you study models</span><h4>See a distillation '
-        'from the inside</h4><p>Parameter budget, hot start, two-stage decoder training, int8 '
-        'weights, and five experiments that were rejected with evidence.</p></div>'
-        '<div class="card"><span class="tag">If you are just curious</span><h4>Start at chapter '
-        'one</h4><p>No background assumed. Every technical term is explained where it appears '
-        'and collected once in the glossary.</p></div>'
+        '<div class="card"><span class="tag">' + L("If you build apps", "如果你做产品") + '</span>'
+        '<h4>' + L("Ship a voice offline", "把一个离线嗓子发出去") + '</h4>'
+        '<p>' + L("One file, no GPU, no network. Read the quickstart, then the deployment notes "
+                  "on memory and failure modes.",
+                  "一个文件、不要 GPU、不联网。先读快速上手，再读部署文档里关于内存和失败模式"
+                  "的部分。") + '</p></div>'
+        '<div class="card"><span class="tag">' + L("If you study models", "如果你研究模型")
+        + '</span><h4>' + L("See a distillation from the inside", "从里面看一次蒸馏") + '</h4>'
+        '<p>' + L("Parameter budget, hot start, two-stage decoder training, int8 weights, and "
+                  "five experiments that were rejected with evidence.",
+                  "参数预算、热启动、解码器的两阶段训练、int8 权重，还有五个有证据支撑却被否"
+                  "掉的实验。") + '</p></div>'
+        '<div class="card"><span class="tag">' + L("If you are just curious", "如果你只是好奇")
+        + '</span><h4>' + L("Start at chapter one", "从第一章开始") + '</h4>'
+        '<p>' + L("No background assumed. Every technical term is explained where it appears "
+                  "and collected once in the glossary.",
+                  "不预设任何背景。每个术语都在它出现的地方解释一遍，最后再收进术语表。")
+        + '</p></div>'
         '</div></section>'
 
         '<section class="chapter">'
-        '<h2 id="method">How this site is built</h2>'
+        '<h2 id="method">' + L("How this site is built", "本站是怎么生成的") + '</h2>'
         '<div class="prose">'
-        '<p>Every chart is drawn from the same JSON that its caption quotes: '
-        '<span class="mono">release/benchmarks/table.json</span> and '
-        '<span class="mono">sizes.json</span>, which are themselves produced by the benchmark '
-        'run. Facts that do not live in a JSON file are listed once, with their source file, '
-        'in <span class="mono">docs/presentations/tools/site_lib.py</span>.</p>'
-        '<p>There is no CDN, no web font, no tracker and no image file: seven HTML pages, one '
-        'stylesheet, one script, one data file. It renders offline, prints to paper, and '
-        'respects dark mode and reduced motion. A gate re-runs the builder in CI and fails if '
-        'the committed pages differ from what the sources produce.</p>'
+        '<p>'
+        + L("Every chart is drawn from the same JSON that its caption quotes: "
+            "<span class=\"mono\">release/benchmarks/table.json</span> and "
+            "<span class=\"mono\">sizes.json</span>, which are themselves produced by the "
+            "benchmark run. Facts that do not live in a JSON file are listed once, with their "
+            "source file, in <span class=\"mono\">docs/presentations/tools/site_lib.py</span>.",
+            "每张图都由图注引用的同一份 JSON 画出来："
+            "<span class=\"mono\">release/benchmarks/table.json</span> 和 "
+            "<span class=\"mono\">sizes.json</span>，而这两个文件本身是评测跑出来的。不在 JSON "
+            "里的事实集中列一次，带上出处，放在 "
+            "<span class=\"mono\">docs/presentations/tools/site_lib.py</span>。")
+        + '</p>'
+        '<p>'
+        + L("There is no CDN, no web font, no tracker and no image file: seven HTML pages, one "
+            "stylesheet, one script, one data file. It renders offline, prints to paper, and "
+            "respects dark mode and reduced motion. A gate re-runs the builder in CI and fails "
+            "if the committed pages differ from what the sources produce.",
+            "没有 CDN、没有网络字体、没有统计代码、没有图片文件：七个 HTML 页面、一份样式表、"
+            "一个脚本、一个数据文件。它离线可读、能打印成纸、会跟随深色模式和「减少动态效果」"
+            "设置。CI 里有一道门会重跑生成器，只要提交的页面和源文件算出来的不一致就报错。")
+        + '</p>'
         '</div></section>'
     )
+
+    body = body + check([
+        (L("The 8.46 MB file does two of the four steps. Which two - and what lives outside "
+           "the file?",
+           "8.46 MB 的文件只做了四步里的两步。是哪两步？剩下的在文件之外吗？"),
+         L("The text side (ids to durations, pitch, energy, features) and the decoder "
+           "(features to samples). Normalisation and G2P are ordinary Python packages "
+           "installed next to the file - which is why the file can be 8.46 MB while the "
+           "process peaks at 567 MB.",
+           "文本端（id → 时长、音高、能量、特征）和解码器（特征 → 采样点）。规范化和 G2P 是"
+           "装在文件之外的普通 Python 包——这就是文件只有 8.46 MB、进程峰值却是 567 MB 的"
+           "原因。")),
+        (L("Why can the same request produce byte-identical audio twice?",
+           "为什么同一个请求跑两次，音频能逐字节相同？"),
+         L("Because the noise the decoder needs is an explicit graph input, seeded by the "
+           "runtime (<span class=\"mono\">PARADEE_ZH_NOISE_SEED</span>), not a random node "
+           "hidden inside the graph.",
+           "因为解码器需要的噪声是计算图的显式输入，由运行时给种子（"
+           "<span class=\"mono\">PARADEE_ZH_NOISE_SEED</span>），而不是藏在图里的一个随机"
+           "节点。")),
+        (L("What has to be true of the phoneme ids for a mixed sentence to work?",
+           "要让混读句子成立，音素 id 必须满足什么条件？"),
+         L("Both languages must write into the same 178-slot vocabulary, with the ids "
+           "inherited from the teacher and no re-indexing: nothing downstream records where "
+           "the language changed, which is what keeps the voice steady across the boundary.",
+           "两种语言必须写进同一份 178 槽位词表，id 从教师继承、不许重新编号：下游没有任何"
+           "环节记录语言在哪里切换，这正是跨过边界时音色保持稳定的原因。")),
+    ])
+
     return page_layout(body), hero
 
 
@@ -227,144 +629,374 @@ def page_background():
     reset_figs()
     blob = (
         '<div class="page-head">'
-        '<div class="eyebrow">Chapter 01 - Background</div>'
-        '<h1>Why a small bilingual voice is hard</h1>'
-        '<p class="lede">Text-to-speech looks like one step and is really four. Adding a second '
-        'language doubles one of them and makes another much harder. This chapter sets up the '
-        'vocabulary the rest of the site uses.</p>'
-        '</div>'
+        '<div class="eyebrow">' + L("Chapter 01 - Background", "第一章 · 背景") + '</div>'
+        '<h1>' + L("Why a small bilingual voice is hard",
+                   "一条又小又会两种语言的嗓子，难在哪") + '</h1>'
+        '<p class="lede">'
+        + L("Text-to-speech looks like one step and is really four. Adding a second language "
+            "doubles one of them and makes another much harder. This chapter sets up the "
+            "vocabulary the rest of the site uses.",
+            "语音合成看起来只有一步，实际上是四步。再加上第二种语言：其中一步的活儿翻倍，"
+            "另一步难上加难。这一章先把后面要用的词汇立起来。")
+        + '</p></div>'
     )
 
     body = (
         '<section class="chapter">'
-        '<h2 id="pipeline">Text is not sound</h2>'
+        '<h2 id="pipeline">' + L("Text is not sound", "文字不是声音") + '</h2>'
         '<div class="prose">'
-        '<p>A speech model cannot read letters. Between the text you type and the audio you '
-        'hear, four things happen:</p>'
+        '<p>'
+        + L("A speech model cannot read letters. Between the text you type and the audio you "
+            "hear, four things happen:",
+            "语音模型不认字。从你敲下的文本，到你听见的音频，中间有四件事：")
+        + '</p>'
         '<ul>'
-        '<li><b>Normalise.</b> "&yen;1,280" becomes "1280 yuan"; "2026-08-14" becomes words. '
-        'Skipping this is why some engines read a date as "two minus zero minus..."</li>'
-        '<li><b>Convert to phonemes.</b> A phoneme is the smallest unit of sound that changes '
-        'a word. Mandarin syllables additionally carry a <b>tone</b>, which is a pitch shape; '
-        'English words carry <b>stress</b>, which is loudness and length.</li>'
-        '<li><b>Predict timing and pitch.</b> The model decides how long each sound lasts and '
-        'how the pitch moves over time. This is what makes speech sound alive instead of '
-        'robotic.</li>'
-        '<li><b>Turn features into a waveform.</b> A decoder expands those measurements into '
-        '24,000 numbers per second of audio.</li>'
+        '<li>'
+        + L('<b>Normalise.</b> "&yen;1,280" becomes "1280 yuan"; "2026-08-14" becomes words. '
+            'Skipping this is why some engines read a date as "two minus zero minus..."',
+            '<b>规范化。</b>「&yen;1,280」变成「一千二百八十元」；「2026-08-14」变成词。'
+            '跳过这一步的后果，是有的引擎把日期读成「二零二六减零八减一四」这类东西。')
+        + '</li>'
+        '<li>'
+        + L('<b>Convert to phonemes.</b> A phoneme is the smallest unit of sound that changes '
+            'a word. Mandarin syllables additionally carry a <b>tone</b>, which is a pitch '
+            'shape; English words carry <b>stress</b>, which is loudness and length.',
+            '<b>转成音素。</b>音素是能改变词义的最小声音单位。普通话音节还多带一个<b>声调</b>，'
+            '那是一条音高走势；英文单词带的是<b>重音</b>，也就是响度和长度。')
+        + '</li>'
+        '<li>'
+        + L('<b>Predict timing and pitch.</b> The model decides how long each sound lasts and '
+            'how the pitch moves over time. This is what makes speech sound alive instead of '
+            'robotic.',
+            '<b>预测时长和音高。</b>模型决定每个音持续多久、音高随时间怎么走。语音听起来是'
+            '活的还是机器味，就取决于这一步。')
+        + '</li>'
+        '<li>'
+        + L('<b>Turn features into a waveform.</b> A decoder expands those measurements into '
+            '24,000 numbers per second of audio.',
+            '<b>把特征变成波形。</b>解码器把这些测量值展开成每秒钟 24,000 个数字。')
+        + '</li>'
         '</ul>'
-        '<p>In this project the first two steps are a separate program - the '
-        '<b>front end</b> - and the last two are the model file. Keeping them apart is why an '
-        '8.46 MB file can still need hundreds of megabytes of memory.</p>'
+        '<p>'
+        + L("In this project the first two steps are a separate program - the <b>front end</b> "
+            "- and the last two are the model file. Keeping them apart is why an 8.46 MB file "
+            "can still need hundreds of megabytes of memory.",
+            "在这个项目里，前两步是一个单独的程序——<b>前端</b>；后两步才是模型文件。正因为"
+            "两者分开，8.46 MB 的文件仍然可能要占几百 MB 内存。")
+        + '</p>'
         '</div>'
-        + fig("One request, four steps, two of them inside the file",
+        + fig(L("One request, four steps, two of them inside the file",
+                "一个请求、四步，其中两步在文件里"),
               '<div class="chart">' + architecture_svg() + '</div>',
-              'The dashed box is ordinary Python packages installed with pip; the solid box is '
-              'the single ONNX file. The text side decides <b>what happens when</b>, the decoder '
-              'decides <b>how it sounds</b>. Noise is an explicit input, not a hidden random '
-              'number, which is what makes output reproducible.') +
-        '</section>'
+              L('The dashed box is ordinary Python packages installed with pip; the solid box '
+                'is the single ONNX file. The text side decides <b>what happens when</b>, the '
+                'decoder decides <b>how it sounds</b>. Noise is an explicit input, not a hidden '
+                'random number, which is what makes output reproducible.',
+                '虚线框是 pip 装进来的普通 Python 包；实线框是那一个 ONNX 文件。文本端决定'
+                '<b>「什么时候发生什么」</b>，解码器决定<b>「听起来是什么样」</b>。噪声是显式'
+                '输入，不是藏在里面的随机数——输出能复现，就靠这一点。'))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="codemix">Two languages, one mouth</h2>'
+        '<h2 id="tone">' + L("Pitch is not decoration", "音高不是装饰") + '</h2>'
         '<div class="prose">'
-        '<p>Most engines are built for one language per sentence: pick a voice, pick a '
-        'language, speak. Real speech does not cooperate. A Mandarin speaker says '
-        '<span class="pin">&#36825;&#20010; PR &#25105;&#19979;&#21320;&#20877; review &#19968;&#19979;</span> '
-        'and the ear hears one voice, one rhythm, one speaker.</p>'
-        '<p>To a model that is four problems at once:</p>'
-        '<ul>'
-        '<li><b>Two alphabets.</b> Chinese text produces pinyin syllables with tones; English '
-        'text produces phonemes with stress. Both must land in one shared list of symbols.</li>'
-        '<li><b>One voice.</b> The switch must not sound like a second speaker taking over.</li>'
-        '<li><b>One time base.</b> Timing has to be predicted across the boundary. Mandarin is '
-        'syllable-timed; English is stress-timed.</li>'
-        '<li><b>Silent failure.</b> If a symbol is missing from the model alphabet, a naive '
-        'pipeline drops that word without an error - the sentence plays, one word short.</li>'
-        '</ul>'
-        '<p>This project fixes the first problem with a single 178-slot vocabulary (171 real '
-        'symbols plus special slots) shared by both languages, and forbids any code path that '
-        'can emit a symbol outside it. The vocabulary is inherited from the teacher, so the '
-        'student and teacher mean the same thing by the same id.</p>'
+        '<p>'
+        + L('The phoneme step above said Mandarin syllables carry a tone. That deserves its own picture, '
+            'because it is where "sounds right" and "means the right word" become the same '
+            'question. <i>mā</i> (mother), <i>má</i> (hemp), <i>mǎ</i> (horse) and '
+            '<i>mà</i> (scold) are one syllable - /ma/ - sung on four different pitch shapes. '
+            'Nothing else about the sound changes.',
+            '上面「转成音素」那一步说到，普通话音节还带声调。这一点值得单独一张图，因为正是在这里，'
+            '「听着对」和「说的是这个词」变成了同一个问题。<i>mā</i>（妈）、<i>má</i>（麻）、'
+            '<i>mǎ</i>（马）、<i>mà</i>（骂）是同一个音节 /ma/，只是唱在四条不同的音高走势上。'
+            '声音的其余部分完全没有变。')
+        + '</p>'
+        '<p>'
+        + L('English uses pitch too, but for grammar and emphasis: a rise marks a question, a '
+            'high pitch marks stress. In Mandarin the pitch <i>is</i> the word. That is why a '
+            'Mandarin voice can be perfectly clear in timbre and still say a different '
+            'sentence: drift one pitch level and the listener hears a different character.',
+            '英文也用音高，但那是语法和强调：升调表示疑问，高音表示重读。在普通话里，音高'
+            '<i>就是</i>那个词。所以一条普通话音色可以干净得无可挑剔，说出来的却是另一句话：'
+            '音高只要滑错一个音级，听者听到的就是另一个字。')
+        + '</p>'
         '</div>'
-        + fig("Where a mixed sentence goes",
+        + fig(L("Four tones on five pitch levels", "四个声调，五个音高水平"),
+              '<div class="chart">' + tone_contour() + '</div>',
+              L('Schematic, not measured: the curves are the textbook shapes (the five-level '
+                'notation 55 / 35 / 214 / 51) drawn at five pitch levels, with no frequency '
+                'axis and nothing sampled from a recording. What to notice: pitch height is '
+                'relative - "high" means high for this speaker - and those four shapes are the '
+                'entire difference between 妈, 麻, 马 and 骂. The third tone is the only one '
+                'that dips before it rises, which is why it is the fragile one: the v1.2 '
+                'release fixed it being read as the fourth tone, from 17.90 % of cases to '
+                '5.79 %.',
+                '示意图，不是实测数据：四条曲线是教科书上的调型（五度标记法 55 / 35 / 214 / '
+                '51），画在五个音高水平上；没有频率轴，也没有任何一点来自录音采样。要看的是：'
+                '音高是相对的——「高」是对这个说话人而言的高——而正是这四条形状构成了'
+                '「妈」「麻」「马」「骂」之间的全部差别。三声是唯一先降后升的，所以它最脆：'
+                'v1.2 修的就是「三声被读成四声」，从 17.90 % 降到 5.79 %。'))
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="codemix">' + L("Two languages, one mouth", "两种语言，一张嘴") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L('Most engines are built for one language per sentence: pick a voice, pick a '
+            'language, speak. Real speech does not cooperate. A Mandarin speaker says '
+            '<span class="pin">' + MIXED_SHORT + '</span> and the ear hears one voice, one '
+            'rhythm, one speaker.',
+            '多数引擎是按「一句一种语言」设计的：选音色、选语言、开口。真实说话不配合。一个'
+            '说普通话的人说出<span class="pin">' + MIXED_SHORT + '</span>，耳朵听到的是一个'
+            '音色、一种节奏、一个人。')
+        + '</p>'
+        '<p>'
+        + L("To a model, that is several problems at once - and each one has to be solved without "
+            "breaking the others.",
+            "对模型来说，这同时是好几道题，而且每道题都得在不弄坏其他题的前提下解掉。")
+        + '</p>'
+        '</div>'
+        + stepper([
+            (L("Two scripts in one string", "一串字里两种书写系统"),
+             '<p>'
+             + L("The sentence is not Chinese with an English word quoted inside it; it is one "
+                 "string whose spans are read by different rules. Before anything can be "
+                 "pronounced, the front end has to decide which span is which - and it cannot "
+                 "translate, because the result must still be the same sentence.",
+                 "这句话不是「中文里夹了个英文词」这么简单：它是一个字符串，里面各段的读法"
+                 "规则不同。在能发音之前，前端必须先判断哪一段是哪种文字——而且它不能翻译，"
+                 "因为读出来的必须还是这句话。")
+             + '</p>'),
+            (L("Two different G2P systems", "两个不同的 G2P 系统"),
+             '<p>'
+             + L("Chinese characters become pinyin syllables with tone numbers; English words "
+                 "become phonemes with stress marks. They are different programs with different "
+                 "alphabets and different failure modes. Both have to run over the same "
+                 "sentence, in a defined order, and hand their output to the same place.",
+                 "汉字变成带声调数字的拼音音节；英文单词变成带重音标记的音素。它们是两个不同"
+                 "的程序，字母表不同，出错方式也不同。同一句话上两条都要跑，顺序必须定死，"
+                 "输出还要汇到同一个地方。")
+             + '</p>'),
+            (L("One inventory that must not be re-indexed", "一份不许重新编号的词表"),
+             '<p>'
+             + L("Both routes must write into the teacher's 178-slot vocabulary - the same ids, "
+                 "in the same order, no union and no re-numbering. Re-indexing would be "
+                 "invisible at build time and fatal at run time: the same id would mean a "
+                 "different sound to the student than to the teacher it learned from.",
+                 "两条路线都必须写进教师那 178 个槽位的词表——同样的 id、同样的顺序，既不取"
+                 "并集，也不重新编号。重新编号在构建时看不出来，运行时却是致命的：同一个 id，"
+                 "对学生和对教它的教师会意味着两个不同的音。")
+             + '</p>'),
+            (L("One time base across the boundary", "跨过边界，时间尺度要统一"),
+             '<p>'
+             + L("Mandarin is syllable-timed: syllables arrive at a fairly even rate. English is "
+                 "stress-timed: stressed syllables stretch, unstressed ones squeeze. The model "
+                 "predicts one duration per phoneme across the whole sentence, so the boundary "
+                 "is where timing is most likely to go wrong.",
+                 "普通话是音节计时：音节之间的间隔比较均匀。英文是重音计时：重读音节拉长，"
+                 "非重读音节压缩。模型要在整句范围内为每个音素预测时长，所以语言边界正是时间"
+                 "最容易出错的地方。")
+             + '</p>'),
+            (L("One voice that must carry both", "一个音色要同时扛住两种语言"),
+             '<p>'
+             + L("The switch must not sound like a second speaker taking over - no change of "
+                 "timbre, no change of pace, no audible seam. This is the requirement that "
+                 "decides whether the model is useful for code-switching at all; everything "
+                 "above is machinery in its service.",
+                 "切换点不能听起来像换了个人——音色不能变，语速不能跳，不能有听得出来的接缝。"
+                 "这条决定了模型在混读场景里到底有没有用；上面四条都只是为它服务的机械结构。")
+             + '</p>'),
+        ], caption=L(
+            "Five problems, one sentence, no translation. Most of what follows is a "
+            "consequence of one decision: both languages share one inventory, one voice and one "
+            "timeline, so nothing downstream is allowed to know which language it is reading.",
+            "五道题、一句话、不翻译。这一页其余大部分内容，都是同一个决定的结果：两种语言"
+            "共用一份词表、一个音色、一条时间线，因此下游任何环节都不许知道自己在读哪种语言。"))
+        + warn(L("The last failure is the silent one. If a symbol is missing from the model "
+                 "alphabet, a naive pipeline drops that word without an error - the sentence "
+                 "plays, one word short.",
+                 "最后一种失败是最安静的那种（silent failure）：如果某个符号不在模型的字母表"
+                 "里，粗糙的流水线会直接把这个词丢掉，而且不报错——整句照常播出来，只是少了一"
+                 "个词。"))
+        + '<div class="prose">'
+        '<p>'
+        + L("The 178-slot vocabulary is this project’s answer to the first and third "
+            "problems: one list, 171 real symbols plus special slots, shared by both "
+            "languages, and no code path is allowed to emit a symbol outside it. The "
+            "vocabulary is inherited from the teacher, so the student and teacher mean "
+            "the same thing by the same id.",
+            "这份 178 槽位词表就是这个项目对第 1、3 道题的答案：一张列表，171 个真实符号"
+            "加若干专用槽位，两种语言共用，而且禁止任何代码路径吐出表外的符号。词表是从"
+            "教师那里继承来的，所以同一个 id，学生和教师指的是同一个音。")
+        + '</p>'
+        '</div>'
+        + fig(L("Where a mixed sentence goes", "一句混读的话去了哪儿"),
               '<div class="chart" style="font-size:14.5px">'
               '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px">'
               + "".join('<span class="chip">' + c + '</span>' for c in [
-                  "&#36825;&#20010;", "PR", "&#25105;", "&#19979;&#21320;", "&#20877;",
-                  "review", "&#19968;&#19979;", "&#65292;", "CI", "&#36890;&#36807;",
-                  "&#23601;", "merge", "&#12290;"]) +
+                  "这个", "PR", "我", "下午", "再", "review", "一下", "，", "CI", "通过",
+                  "就", "merge", "。"]) +
               '</div>'
               '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px">'
-              '<div class="card" style="border-style:dashed"><span class="tag">Mandarin route</span>'
-              '<h4>zhe ge &middot; wo &middot; xia wu</h4><p>Characters become pinyin syllables '
-              'with a tone number. Twelve characters, twelve syllables, no stress marks.</p></div>'
-              '<div class="card" style="border-style:dashed"><span class="tag">English route</span>'
-              '<h4>P R &middot; r &#618; v j u&#720;</h4><p>Latin words become phonemes with '
-              'stress. Short words may be spelled out letter by letter ("CI").</p></div>'
-              '<div class="card"><span class="tag">Shared</span><h4>178 slots, one id space</h4>'
-              '<p>Both routes emit ids from the same list, in the same order the model expects. '
-              'The decoder never knows where the language changes.</p></div>'
+              '<div class="card" style="border-style:dashed"><span class="tag">'
+              + L("Mandarin route", "中文路线") + '</span>'
+              '<h4>zhe ge &middot; wo &middot; xia wu</h4><p>'
+              + L("Every character becomes one pinyin syllable, and each syllable carries a "
+                  "tone number instead of a stress mark.",
+                  "每个汉字变成一个拼音音节，每个音节带的是声调数字，而不是重音标记。")
+              + '</p></div>'
+              '<div class="card" style="border-style:dashed"><span class="tag">'
+              + L("English route", "英文路线") + '</span>'
+              '<h4>P R &middot; r &#618; v j u&#720;</h4><p>'
+              + L('Latin words become phonemes with stress. Short words may be spelled out '
+                  'letter by letter ("CI").',
+                  '拉丁字母的词变成带重音的音素。短词（比如「CI」）可能干脆按字母一个一个念。')
+              + '</p></div>'
+              '<div class="card"><span class="tag">'
+              + L("Shared", "共用") + '</span><h4>'
+              + L("178 slots, one id space", "178 个槽位，一套 id") + '</h4>'
+              '<p>'
+              + L("Both routes emit ids from the same list, in the same order the model "
+                  "expects. The decoder never knows where the language changes.",
+                  "两条路线都从同一份列表里取 id，顺序就是模型期待的顺序。解码器永远不知道"
+                  "语言在哪里切换。")
+              + '</p></div>'
               '</div></div>',
-              'A mixed sentence is not translated into one language; both scripts are read by '
-              'their own rules and interleaved in one id stream. The boundary is invisible to '
-              'the acoustic model, which is why the voice does not change.') +
-        '</section>'
+              L('A mixed sentence is not translated into one language; both scripts are read by '
+                'their own rules and interleaved in one id stream. The boundary is invisible to '
+                'the acoustic model, which is why the voice does not change.',
+                '一句混读的话不会被翻译成某一种语言；两套书写系统各按自己的规则读，再交织成'
+                '一条 id 流。对声学模型来说这条边界不存在——所以音色也不会在边界上变。'))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="small">Why small is the requirement</h2>'
+        '<h2 id="small">' + L("Why small is the requirement", "为什么「小」是硬指标") + '</h2>'
         '<div class="prose">'
-        '<p>An 82M-parameter model is not large by modern standards, but it is the wrong shape '
-        'for a phone, a browser tab or a set-top box: a few hundred megabytes of weights, a '
-        'heavy Python stack, and a second of latency before the first sound. This project '
-        'targets the other end - <b>a single small file, one CPU thread, no GPU</b> - because '
-        'that is where a voice becomes a feature you can ship rather than a service you call.</p>'
-        '<p>The trade is explicit: the student is roughly one tenth of its teacher in size and '
-        'one tenth in memory, and it is measurably - not catastrophically - behind it in '
-        'naturalness. Chapter 4 puts that gap next to four other engines on the same sentences.</p>'
+        '<p>'
+        + L("An 82M-parameter model is not large by modern standards, but it is the wrong shape "
+            "for a phone, a browser tab or a set-top box: a few hundred megabytes of weights, a "
+            "heavy Python stack, and a second of latency before the first sound. This project "
+            "targets the other end - <b>a single small file, one CPU thread, no GPU</b> - "
+            "because that is where a voice becomes a feature you can ship rather than a "
+            "service you call.",
+            "82M 参数的模型按今天的标准不算大，但对手机、浏览器标签页或机顶盒来说形状不对："
+            "几百 MB 的权重、一套沉重的 Python 栈、开口之前先等一秒。这个项目瞄准的是另一头"
+            "——<b>一个小文件、一个 CPU 线程、不要 GPU</b>——因为只有到了这一步，一个嗓子才会"
+            "变成你能直接发出去的功能，而不是一个要远程调用的服务。")
+        + '</p>'
+        '<p>'
+        + L("The trade is explicit: the student is roughly one tenth of its teacher in size and "
+            "one tenth in memory, and it is measurably - not catastrophically - behind it in "
+            "naturalness. Chapter 4 puts that gap next to four other engines on the same "
+            "sentences.",
+            "这个取舍是明说的：学生的体积大约是教师的十分之一，内存也是十分之一，自然度"
+            "可测地落后——但没有崩。第四章会把这点差距和另外四个引擎放在同一批句子上对比。")
+        + '</p>'
         '</div>'
         + keynums([
-            ("7.9", "M parameters here", "one file, CPU only", "M"),
-            ("82", "M parameters in the teacher", "needs PyTorch and ~4 GB", "M"),
-            ("35&times;", "real time on one thread", "no GPU", ""),
-            ("45.46", "hours of audio to learn from", "all of it synthetic", "h"),
-        ]) +
-        '</section>'
+            ("7.9", L("parameters here", "参数（本模型）"),
+             L("one file, CPU only", "一个文件，只用 CPU"), "M"),
+            ("82", L("parameters in the teacher", "参数（教师）"),
+             L("needs PyTorch and ~4 GB", "要 PyTorch 和约 4 GB 内存"), "M"),
+            ("35&times;", L("real time on one thread", "单线程实时倍率"),
+             L("no GPU", "不用 GPU"), ""),
+            ("45.46", L("teacher audio to learn from", "学习的教师音频"),
+             L("all of it synthetic", "全部是合成的"), "h"),
+        ])
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="distill">What "distillation" means here</h2>'
+        '<h2 id="distill">' + L('What "distillation" means here', "这里的「蒸馏」是什么意思")
+        + '</h2>'
         '<div class="prose">'
-        '<p>No human recording was used to train this model. The teacher synthesised 24,022 '
-        'sentences and, for each one, also stored its internal measurements: how long every '
-        'phoneme lasted, how the pitch moved, how loud each frame was. The student was then '
-        'trained to reproduce those measurements, and a decoder was trained to turn them back '
-        'into the teacher&rsquo;s audio.</p>'
-        '<p>Two consequences follow, and they explain most of the later chapters:</p>'
+        '<p>'
+        + L("No human recording was used to train this model. The teacher synthesised 24,022 "
+            "sentences and, for each one, also stored its internal measurements: how long every "
+            "phoneme lasted, how the pitch moved, how loud each frame was. The student was then "
+            "trained to reproduce those measurements, and a decoder was trained to turn them "
+            "back into the teacher's audio.",
+            "训练这个模型没有用任何真人录音。教师合成了 24,022 句话，并且为每一句存下了自己的"
+            "内部测量值：每个音素持续多久、音高怎么走、每一帧有多响。然后训练学生去复现这些"
+            "测量值，再训练一个解码器把它们变回教师的声音。")
+        + '</p>'
+        '<p>'
+        + L("Two consequences follow, and they explain most of the later chapters:",
+            "由此有两条推论，后面的章节大半都由它们解释：")
+        + '</p>'
         '<ul>'
-        '<li><b>The ceiling is the teacher.</b> A pure student cannot be more natural than the '
-        'model that produced its training targets. It can be more robust on the specific input '
-        'the teacher mishandles, which is what happens with numbers and mixed sentences.</li>'
-        '<li><b>Errors do not simply add.</b> Trained separately and joined afterwards, the two '
-        'halves can land near the teacher even though each half alone is clearly behind it, '
-        'because each decoder was trained on real audio rather than on perfect features.</li>'
+        '<li>'
+        + L("<b>The ceiling is the teacher.</b> A pure student cannot be more natural than the "
+            "model that produced its training targets. It can be more robust on the specific "
+            "input the teacher mishandles, which is what happens with numbers and mixed "
+            "sentences.",
+            "<b>天花板就是教师。</b>纯学生不可能比生成它训练目标的模型更自然。但在教师处理"
+            "不好的具体输入上，它可以更稳——数字和混读句子就是这种情况。")
+        + '</li>'
+        '<li>'
+        + L("<b>Errors do not simply add.</b> Trained separately and joined afterwards, the two "
+            "halves can land near the teacher even though each half alone is clearly behind it, "
+            "because each decoder was trained on real audio rather than on perfect features.",
+            "<b>误差不是简单相加。</b>两半分开训练、事后拼起来，整体可以落在教师附近，尽管"
+            "单独看每一半都明显落后——因为解码器是在真实音频上训练的，而不是在完美特征上训练"
+            "的。")
+        + '</li>'
         '</ul>'
-        '</div>' + plain("Copying the answers is not enough: the student also copies how the "
-                         "teacher <i>thinks</i> - its timing and pitch measurements - then learns "
-                         "to turn those into sound. That is why it is called distillation: the "
-                         "big model is the still, the small model is the bottle.") +
-        '</section>'
+        '</div>'
+        + plain(L("Copying the answers is not enough: the student also copies how the teacher "
+                  "<i>thinks</i> - its timing and pitch measurements - then learns to turn those "
+                  "into sound. That is why it is called distillation: the big model is the "
+                  "still, the small model is the bottle.",
+                  "只抄答案是不够的：学生连教师<i>怎么想</i>也一起抄——它的时长和音高测量值"
+                  "——再学着把这些变成声音。这也正是「蒸馏」这个名字的来处：大模型是蒸馏器，"
+                  "小模型是那只瓶子。"))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="next">What you need to keep from this chapter</h2>'
+        '<h2 id="next">' + L("What you need to keep from this chapter",
+                            "这一章要带走的东西") + '</h2>'
         '<div class="grid two">'
-        '<div class="card"><span class="tag">Vocabulary</span><h4>Four steps, two owners</h4>'
-        '<p>Normalise and phonemise happen in the front end; timing, pitch and waveform happen '
-        'in the model file. The 8.46 MB is only the second half.</p></div>'
-        '<div class="card"><span class="tag">Constraint</span><h4>One id space for two languages'
-        '</h4><p>The shared 178-slot vocabulary is what makes code-switching possible and what '
-        'makes a dropped symbol silent.</p></div>'
+        '<div class="card"><span class="tag">' + L("Vocabulary", "词汇") + '</span><h4>'
+        + L("Four steps, two owners", "四步，两个主人") + '</h4><p>'
+        + L("Normalise and phonemise happen in the front end; timing, pitch and waveform happen "
+            "in the model file. The 8.46 MB is only the second half.",
+            "规范化和转音素发生在前端；时长、音高和波形发生在模型文件里。那 8.46 MB 只是"
+            "后半段。")
+        + '</p></div>'
+        '<div class="card"><span class="tag">' + L("Constraint", "约束") + '</span><h4>'
+        + L("One id space for two languages", "两种语言共用一套 id") + '</h4><p>'
+        + L("The shared 178-slot vocabulary is what makes code-switching possible and what "
+            "makes a dropped symbol silent.",
+            "共用的 178 槽位词表，既是混读成立的原因，也是「丢了一个符号却悄无声息」的原因。")
+        + '</p></div>'
         '</div></section>'
     )
+
+    body = body + check([
+        (L("Four things happen between text and audio. Which two belong to the front end, and "
+           "which two to the 8.46 MB file?",
+           "从文本到音频有四件事。哪两件属于前端？哪两件属于那 8.46 MB 的文件？"),
+         L("Normalise and phonemise belong to the front end (installed alongside the model, "
+           "with the reading dictionary); predicting timing and pitch, and turning features "
+           "into a waveform, belong to the file.",
+           "规范化和转音素属于前端（和模型装在一起，还带一份读音词典）；预测时长与音高、"
+           "把特征变成波形，属于文件。")),
+        (L("mā, má, mǎ and mà are one syllable. What tells them apart, and what does that mean "
+           "for a TTS model?",
+           "mā、má、mǎ、mà 是同一个音节。是什么把它们分开？这对语音合成模型意味着什么？"),
+         L("Only the pitch shape. In Mandarin the pitch is the word, so a model whose contour "
+           "drifts by one level has changed what it said, even if the timbre is perfect - "
+           "which is why the tone error rate is a quality number and not a detail.",
+           "只有音高走势。普通话里音高就是词，所以只要曲线滑错一个音级，就算音色完美，"
+           "说出来的也是另一句话——这也是为什么「声调错误率」是一个质量数字，而不是细节。")),
+        (L("Code-switching inside one sentence creates several problems at once. Name three.",
+           "句内混读同时带来好几道难题。说出其中三个。"),
+         L("Two scripts in one string; two different G2P systems; one shared 178-slot inventory "
+           "that must not be re-indexed; one time base across a syllable-timed and a "
+           "stress-timed language; one voice that must carry both.",
+           "一串字里两套书写系统；两个不同的 G2P 系统；一份不许重新编号的 178 槽位词表；"
+           "一个要同时容纳「音节计时」和「重音计时」的时间尺度；一个要同时扛住两种语言的音色。")),
+    ])
+
     return page_layout(body, blob), ""
 
 
@@ -373,170 +1005,325 @@ def page_model():
     reset_figs()
     blob = (
         '<div class="page-head">'
-        '<div class="eyebrow">Chapter 02 - Model</div>'
-        '<h1>What is inside the 8.46 MB</h1>'
-        '<p class="lede">Two halves, quantised weights, four inputs and one output. This chapter '
-        'opens the file and explains each part by what it is for.</p>'
-        '</div>'
+        '<div class="eyebrow">' + L("Chapter 02 - Model", "第二章 · 模型") + '</div>'
+        '<h1>' + L("What is inside the 8.46 MB", "8.46 MB 里装了什么") + '</h1>'
+        '<p class="lede">'
+        + L("Two halves, quantised weights, four inputs and one output. This chapter opens the "
+            "file and explains each part by what it is for.",
+            "两半网络、量化过的权重、四个输入、一个输出。这一章把文件打开，按「它是干什么用的」"
+            "逐件讲。")
+        + '</p></div>'
     )
 
     io_rows = [
-        (["<b>input_ids</b>", "int64", "the phonemes, as ids from the 178-slot vocabulary"], ""),
-        (["<b>speed</b>", "float32", "speaking rate multiplier; 1.0 is the trained rate"], ""),
-        (["<b>voice</b>", "int64", "which of the two voices to use"], ""),
-        (["<b>noise</b>", "float32", "excitation noise, seeded by the runtime - this is the "
-                                     "determinism knob"], ""),
-        (["<b>waveform</b>", "float32", "24 kHz mono audio, one value per sample (output)"], ""),
+        (["<b>input_ids</b>", "int64",
+          L("the phonemes, as ids from the 178-slot vocabulary",
+            "音素，用 178 槽位词表里的 id 表示")], ""),
+        (["<b>speed</b>", "float32",
+          L("speaking rate multiplier; 1.0 is the trained rate",
+            "语速倍数；1.0 就是训练时的语速")], ""),
+        (["<b>voice</b>", "int64",
+          L("which of the two voices to use", "用两个音色里的哪一个")], ""),
+        (["<b>noise</b>", "float32",
+          L("excitation noise, seeded by the runtime - this is the determinism knob",
+            "激励噪声，由运行时给种子——这就是确定性的那个旋钮")], ""),
+        (["<b>waveform</b>", "float32",
+          L("24 kHz mono audio, one value per sample (output)",
+            "24 kHz 单声道音频，每个采样点一个数值（输出）")], ""),
     ]
 
     body = (
         '<section class="chapter">'
-        '<h2 id="halves">Two halves, not one network</h2>'
+        '<h2 id="halves">' + L("Two halves, not one network", "两半，不是一张网") + '</h2>'
         '<div class="prose">'
-        '<p>The architecture is inherited from Paradee-8M, which splits the job in two:</p>'
+        '<p>'
+        + L("The architecture is inherited from Paradee-8M, which splits the job in two:",
+            "架构继承自 Paradee-8M，它把活儿切成两半：")
+        + '</p>'
         '<ul>'
-        '<li>The <b>text side</b> reads phoneme ids and predicts four things per sound: how long '
-        'it lasts, its pitch contour, its energy, and a compact feature vector that describes '
-        'how that phoneme sounds. It is an ALBERT-style encoder (256-wide, 6 layers) plus a '
-        'prosody predictor, about <b>4.23 M</b> parameters.</li>'
-        '<li>The <b>decoder</b> takes those frame-by-frame measurements and produces the '
-        'waveform through an inverse STFT head, about <b>3.65 M</b> parameters.</li>'
+        '<li>'
+        + L("The <b>text side</b> reads phoneme ids and predicts four things per sound: how "
+            "long it lasts, its pitch contour, its energy, and a compact feature vector that "
+            "describes how that phoneme sounds. It is an ALBERT-style encoder (256-wide, 6 "
+            "layers) plus a prosody predictor, about <b>4.23 M</b> parameters.",
+            "<b>文本端</b>读音素 id，为每个音预测四样东西：持续多久、音高曲线、能量，以及"
+            "一个描述「这个音听起来是什么样」的紧凑特征向量。它是一个 ALBERT 风格的编码器"
+            "（宽 256、6 层）加一个韵律预测器，约 <b>4.23 M</b> 参数。")
+        + '</li>'
+        '<li>'
+        + L("The <b>decoder</b> takes those frame-by-frame measurements and produces the "
+            "waveform through an inverse STFT head, about <b>3.65 M</b> parameters.",
+            "<b>解码器</b>拿着这些逐帧的测量值，通过一个逆 STFT 头产出波形，约 <b>3.65 M</b> "
+            "参数。")
+        + '</li>'
         '</ul>'
-        '<p>They are trained separately and joined at inference. No joint fine-tuning is '
-        'involved, which is what makes the whole pipeline reproducible on one laptop.</p>'
+        '<p>'
+        + L("They are trained separately and joined at inference. No joint fine-tuning is "
+            "involved, which is what makes the whole pipeline reproducible on one laptop.",
+            "两半分开训练，推理时拼起来。全程没有联合微调——整条流水线能在一台笔记本上复现，"
+            "原因就在这儿。")
+        + '</p>'
         '</div>'
-        + fig("The parameter budget",
+        + fig(L("The parameter budget", "参数预算"),
               '<div class="chart"><div style="display:flex;height:44px;border-radius:8px;'
               'overflow:hidden;border:1px solid var(--rule)">'
               '<div style="flex:4232;background:var(--accent);display:flex;align-items:center;'
-              'padding-left:12px;color:var(--paper);font-size:12.5px;font-weight:600">text side 4.23 M'
-              '</div>'
+              'padding-left:12px;color:var(--paper);font-size:12.5px;font-weight:600">'
+              + L("text side 4.23 M", "文本端 4.23 M") + '</div>'
               '<div style="flex:3653;background:var(--accent-2);display:flex;align-items:center;'
-              'padding-left:12px;color:var(--paper);font-size:12.5px;font-weight:600">decoder 3.65 M'
-              '</div></div></div>',
-              'Of 7.885 M parameters, 54 % predict <b>when and how high</b>, 46 % turn that into '
-              'sound. The split matters because the two halves fail differently: timing errors '
-              'sound like the wrong word, decoder errors sound like the wrong texture.') +
-        '</section>'
+              'padding-left:12px;color:var(--paper);font-size:12.5px;font-weight:600">'
+              + L("decoder 3.65 M", "解码器 3.65 M") + '</div></div></div>',
+              L('Of 7.885 M parameters, 54 % predict <b>when and how high</b>, 46 % turn that '
+                'into sound. The split matters because the two halves fail differently: timing '
+                'errors sound like the wrong word, decoder errors sound like the wrong '
+                'texture.',
+                '7.885 M 参数里，54 % 负责预测<b>「什么时候、多高」</b>，46 % 负责把它变成'
+                '声音。这个切分值得注意，因为两半的出错方式不同：时长出错听起来是「词错了」，'
+                '解码器出错听起来是「音质不对」。'))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="quant">One byte per weight</h2>'
+        '<h2 id="quant">' + L("One byte per weight", "每个权重一个字节") + '</h2>'
         '<div class="prose">'
-        '<p>Training produces 32-bit floating point weights. Storing them as-is would give a '
-        '34.78 MB file. Instead each weight is stored in <b>one byte</b> (int8) with a small '
-        'scale factor per group, and the engine converts back to float when it runs. The file '
-        'becomes 8.46 MB - four times smaller - and the measured difference in quality sits '
-        'inside the noise floor of the measurement itself.</p>'
-        '<p>Two exceptions are deliberate:</p>'
+        '<p>'
+        + L("Training produces 32-bit floating point weights. Storing them as-is would give a "
+            "34.78 MB file. Instead each weight is stored in <b>one byte</b> (int8) with a small "
+            "scale factor per group, and the engine converts back to float when it runs. The "
+            "file becomes 8.46 MB - four times smaller - and the measured difference in quality "
+            "sits inside the noise floor of the measurement itself.",
+            "训练产出的是 32 位浮点权重。原样存下来会是 34.78 MB 的文件。这里的做法是每个权重"
+            "只存<b>一个字节</b>（int8），每组配一个小缩放系数，运行时由引擎换回浮点。文件变成 "
+            "8.46 MB——小了四倍——而实测的质量差别落在测量本身的噪声地板之内。")
+        + '</p>'
+        '<p>'
+        + L("Two exceptions are deliberate:", "有两处例外是故意的：")
+        + '</p>'
         '<ul>'
-        '<li><b>Snake activation parameters stay 32-bit.</b> They are few, and quantising them '
-        'produces clicks and NaN blow-ups.</li>'
-        '<li><b>The graph keeps its internal tensor names</b> (including '
-        '<span class="mono">/Clip_output_0</span>), because the runtime uses one of them to '
-        'attach timestamps. Renaming it silently disables timestamps.</li>'
+        '<li>'
+        + L("<b>Snake activation parameters stay 32-bit.</b> They are few, and quantising them "
+            "produces clicks and NaN blow-ups.",
+            "<b>Snake 激活函数的参数保持 32 位。</b>它们数量很少，而量化它们会产生爆音和 NaN "
+            "崩坏。")
+        + '</li>'
+        '<li>'
+        + L("<b>The graph keeps its internal tensor names</b> (including "
+            '<span class="mono">/Clip_output_0</span>), because the runtime uses one of them to '
+            "attach timestamps. Renaming it silently disables timestamps.",
+            "<b>计算图保留内部张量的名字</b>（包括 "
+            '<span class="mono">/Clip_output_0</span>），因为运行时靠其中一个来挂时间戳。'
+            "改了名字，时间戳就会悄无声息地失效。")
+        + '</li>'
         '</ul>'
         '</div>'
-        + fig("What quantisation buys and costs",
+        + fig(L("What quantisation buys and costs", "量化换来了什么，代价是什么"),
               '<div style="display:grid;gap:16px;margin:6px 0 2px">'
               '<div><div style="display:flex;justify-content:space-between;font-size:13px;'
-              'margin-bottom:6px"><span>fp32 reference</span><b>34.78 MB</b></div>'
+              'margin-bottom:6px"><span>' + L("fp32 reference", "fp32 参照") + '</span>'
+              '<b>34.78 MB</b></div>'
               '<div style="height:30px;width:100%;border-radius:6px;background:var(--paper-3);'
               'border:1px solid var(--rule-2)"></div></div>'
               '<div><div style="display:flex;justify-content:space-between;font-size:13px;'
-              'margin-bottom:6px"><span>int8 weights (shipped)</span><b>8.46 MB</b></div>'
+              'margin-bottom:6px"><span>' + L("int8 weights (shipped)", "int8 权重（已发布）")
+              + '</span><b>8.46 MB</b></div>'
               '<div style="height:30px;width:24.3%;border-radius:6px;background:var(--accent)">'
               '</div></div></div>',
-              'The shipped file is <b>24 %</b> of the fp32 reference. Quantisation is '
-              'weight-only: the arithmetic still runs in 32-bit float, so the saving is storage '
-              'and memory traffic, not compute. Quality difference on this stack is inside the '
-              '&plusmn;0.011 UTMOS noise floor.') +
-        '</section>'
+              L('The shipped file is <b>24 %</b> of the fp32 reference. Quantisation is '
+                'weight-only: the arithmetic still runs in 32-bit float, so the saving is '
+                'storage and memory traffic, not compute. Quality difference on this stack is '
+                'inside the &plusmn;0.011 UTMOS noise floor.',
+                '发布文件是 fp32 参照的 <b>24 %</b>。量化只动权重：运算仍然走 32 位浮点，'
+                '所以省下来的是存储和内存带宽，不是算力。在这套栈上，质量差别落在 '
+                '&plusmn;0.011 UTMOS 的噪声地板之内。'))
+        + fig(L("One weight, 32 bits or 8", "一个权重：32 位还是 8 位"),
+              bit_tiles(),
+              L('The arithmetic above is computed from the parameter count, not typed: '
+                '7.885 M weights at 32 bits would be 31.5 MB, at 8 bits 7.9 MB. The shipped '
+                'file is 8.46 MB rather than 7.9 because a file also carries the graph and the '
+                'lookup tables - the same reason the fp32 export in the previous figure is '
+                '34.78 MB, not 31.5. What quantisation does <i>not</i> do is make the arithmetic '
+                'faster: the compute still runs in 32-bit float.',
+                '上面的算术是按参数量算出来的，不是手写的：7.885 M 个权重按 32 位存是 '
+                '31.5 MB，按 8 位存是 7.9 MB。发布文件是 8.46 MB 而不是 7.9，因为文件里除了'
+                '权重还有计算图和查找表——上一张图里 fp32 导出是 34.78 MB 而不是 31.5 MB，也是'
+                '同一个原因。量化<i>并没有</i>让运算变快：计算仍然走 32 位浮点。'))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="io">What the graph takes and gives</h2>'
+        '<h2 id="io">' + L("What the graph takes and gives", "计算图收什么、给什么") + '</h2>'
         '<div class="prose">'
-        '<p>The published graph has four inputs and one output. Everything else - text '
-        'normalisation, phoneme conversion, voice-bookkeeping - happens in Python before the '
-        'graph is called.</p>'
+        '<p>'
+        + L("The published graph has four inputs and one output. Everything else - text "
+            "normalisation, phoneme conversion, voice-bookkeeping - happens in Python before "
+            "the graph is called.",
+            "发布的计算图有四个输入、一个输出。其余的事——文本规范化、音素转换、音色的记账"
+            "——都在调用计算图之前由 Python 完成。")
+        + '</p>'
         '</div>'
-        + table(["tensor", "type", "meaning"], io_rows) +
-        note('Because <span class="mono">noise</span> is an input rather than a random node '
-             'inside the graph, the runtime can fix it: the same text, voice and seed produce '
-             'identical audio, and an A/B test compares the model rather than the dice.') +
-        '</section>'
+        + table([L("tensor", "张量"), L("type", "类型"), L("meaning", "含义")], io_rows)
+        + note(L('Because <span class="mono">noise</span> is an input rather than a random node '
+                 "inside the graph, the runtime can fix it: the same text, voice and seed "
+                 "produce identical audio, and an A/B test compares the model rather than the "
+                 "dice.",
+                 '因为 <span class="mono">noise</span> 是输入，而不是图里的随机节点，运行时'
+                 "就能把它固定下来：同样的文本、音色和种子产出完全相同的音频，A/B 对比比的是"
+                 "模型，而不是骰子。"))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="determinism">Why determinism was worth a change</h2>'
+        '<h2 id="determinism">' + L("Why determinism was worth a change",
+                                    "确定性为什么值得改一次") + '</h2>'
         '<div class="prose">'
-        '<p>The first published graph had a random-noise node inside it. Two calls with the same '
-        'sentence could differ by up to 0.38 UTMOS - larger than every real difference this '
-        'project tried to measure. Any listening test would have been measuring the dice.</p>'
-        '<p>The fix: export the noise as an input, seed it in the runtime '
-        '(<span class="mono">PARADEE_ZH_NOISE_SEED</span>). Now a release can be pinned by hash, '
-        'and a regression test can compare two runs byte for byte.</p>'
-        '</div>' + plain("Randomness is not bad; hidden randomness is. Making the noise an "
-                         "input turns an unpredictable model into a reproducible one without "
-                         "changing how it sounds.") +
-        '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="size">Why 8.46 MB needs 567 MB</h2>'
-        '<div class="prose">'
-        '<p>The graph itself is about 59 MB once loaded and expanded. The rest of the process '
-        'is the reading layer:</p>'
+        '<p>'
+        + L("The first published graph had a random-noise node inside it. Two calls with the "
+            "same sentence could differ by up to 0.38 UTMOS - larger than every real difference "
+            "this project tried to measure. Any listening test would have been measuring the "
+            "dice.",
+            "最早发布的计算图里有一个随机噪声节点。同一句话调用两次，最多能差 0.38 UTMOS"
+            "——比这个项目试图测量的每一个真实差别都大。这样一来，任何听测量到的都是骰子。")
+        + '</p>'
+        '<p>'
+        + L("The fix: export the noise as an input, seed it in the runtime "
+            '(<span class="mono">PARADEE_ZH_NOISE_SEED</span>). Now a release can be pinned by '
+            "hash, and a regression test can compare two runs byte for byte.",
+            "改法是：把噪声导出成输入，由运行时给种子（"
+            '<span class="mono">PARADEE_ZH_NOISE_SEED</span>）。这样一来，一次发布可以用哈希'
+            "钉住，回归测试也能逐字节比对两次运行。")
+        + '</p>'
         '</div>'
-        + table(["what", "size", "why"], [
-            (["model file (int8)", "8.46 MB", "the weights you download"], ""),
-            (["expanded graph in memory", "~59 MB", "int8 is expanded to float at run time"], ""),
-            (["Chinese reading tables", "~400 MB", "a 411,957-entry polyphone table plus a "
-                                                     "word segmenter, mapped from disk"], ""),
-            (["English front end", "+~390 MB", "spaCy and torch, loaded lazily on the first "
-                                               "sentence that contains English"], ""),
-            (["process peak, Mandarin only", "567 MB", "measured, one process, one thread"], "ours"),
-            (["process peak, bilingual", "1,570 MB", "measured on the benchmark run, both "
-                                                      "front ends resident"], ""),
-        ]) +
-        note('This is why the project ships both a runtime that takes text and a lower-level '
-             'call that takes phonemes. On a memory-constrained device, do the reading '
-             'elsewhere and send ids.') +
-        '</section>'
+        + plain(L("Randomness is not bad; hidden randomness is. Making the noise an input turns "
+                  "an unpredictable model into a reproducible one without changing how it "
+                  "sounds.",
+                  "随机性本身不坏，藏起来的随机性才坏。把噪声变成输入，等于把一个不可预测的"
+                  "模型变成一个可复现的模型，而声音一点没变。"))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="speed">How fast, exactly</h2>'
+        '<h2 id="size">' + L("Why 8.46 MB needs 567 MB", "为什么 8.46 MB 要占 567 MB") + '</h2>'
         '<div class="prose">'
-        '<p>Speed is reported as a <b>real-time factor</b>: how many seconds of audio are '
-        'produced per second of wall clock. Higher is better. These are single-machine numbers '
-        'from an idle Apple M1 Pro, CPU only.</p>'
+        '<p>'
+        + L("The graph itself is about 59 MB once loaded and expanded. The rest of the process "
+            "is the reading layer:",
+            "计算图本身加载并展开之后大约 59 MB。进程剩下的部分全是「读字」这一层：")
+        + '</p>'
         '</div>'
-        + table(["setting", "real-time factor", "what it means"], [
-            (["one thread", "<b>35.3&times;</b>", "a 5-second sentence renders in about 140 ms"], "ours"),
-            (["two threads", "<b>53.2&times;</b>", "the default in the benchmark harness"], "ours"),
-            (["first call in a cold process", "&asymp; 2.4 s", "importing the front end and "
-                                                                 "warming the graph, once per process"], ""),
-            (["400-sentence batch, two threads", "47.0&times;", "the public benchmark run; "
-                                                                 "slower than 53.2 because the machine "
-                                                                 "was busier"], ""),
-        ]) +
-        warn("A real-time factor measured on a busy machine is not a property of the model. "
-             "The benchmark harness refuses to measure when the load average is high, and the "
-             'chapter four table is a single idle-machine run, not a range.') +
-        '</section>'
+        + table([L("what", "装了什么"), L("size", "体积"), L("why", "为什么")], [
+            ([L("model file (int8)", "模型文件（int8）"), "8.46 MB",
+              L("the weights you download", "你下载的那份权重")], ""),
+            ([L("expanded graph in memory", "内展开的计算图"), "~59 MB",
+              L("int8 is expanded to float at run time", "运行时把 int8 展开成浮点")], ""),
+            ([L("Chinese reading tables", "中文读音表"), "~400 MB",
+              L("a 411,957-entry polyphone table plus a word segmenter, mapped from disk",
+                "411,957 条的多音字表加一个分词器，从磁盘映射进来")], ""),
+            ([L("English front end", "英文前端"), "+~390 MB",
+              L("spaCy and torch, loaded lazily on the first sentence that contains English",
+                "spaCy 和 torch，只在第一句含英文的输入到来时才惰性加载")], ""),
+            ([L("process peak, Mandarin only", "进程峰值，纯普通话"), "567 MB",
+              L("measured, one process, one thread", "实测，单进程、单线程")], "ours"),
+            ([L("process peak, bilingual", "进程峰值，中英双语"), "1,570 MB",
+              L("measured on the benchmark run, both front ends resident",
+                "评测那一跑实测，两个前端都常驻")], ""),
+        ])
+        + plain(L("This is the single most misread pair of numbers on the site. 8.46 MB is the "
+                  "weights and nothing else. 567 MB is what it costs to accept text instead of "
+                  "ids: a 411,957-entry polyphone table, a word segmenter, an inference engine, "
+                  "and the int8 weights expanded to floats at run time. Hand the runtime "
+                  "phoneme ids and the dictionary and the segmenter never load.",
+                  "这是全站最容易被读错的一对数字。8.46 MB 只是权重，别的什么都没有。567 MB "
+                  "是「收文本、而不是收 id」要付的代价：411,957 条的多音字表、一个分词器、一个"
+                  "推理引擎，以及运行时展开成浮点的 int8 权重。如果你直接喂音素 id，词典和"
+                  "分词器根本不会被加载。"))
+        + note(L("This is why the project ships both a runtime that takes text and a lower-level "
+                 "call that takes phonemes. On a memory-constrained device, do the reading "
+                 "elsewhere and send ids.",
+                 "这也是为什么项目同时提供一个收文本的运行时和一个收音素的底层调用。在内存"
+                 "吃紧的设备上，把读字这一步放到别处做，然后只发 id 过来。"))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="voices">Two voices, and what a voice is</h2>'
+        '<h2 id="speed">' + L("How fast, exactly", "到底多快") + '</h2>'
         '<div class="prose">'
-        '<p>There are two voices: <span class="mono">zf_023</span> (Mandarin) and '
-        '<span class="mono">af_heart</span> (English). Both are inherited from the teacher. A '
-        'voice is not a separate model: it is a short vector of style numbers, about 192 bytes '
-        'per voice, that conditions the two halves.</p>'
-        '<p>There is no speaker embedding and no cloning. The Mandarin voice also reads '
-        'in-sentence English, which is the case the whole vocabulary design exists for.</p>'
+        '<p>'
+        + L("Speed is reported as a <b>real-time factor</b>: how many seconds of audio are "
+            "produced per second of wall clock. Higher is better. These are single-machine "
+            "numbers from an idle Apple M1 Pro, CPU only.",
+            "速度用<b>实时倍率</b>（real-time factor）表示：每过一秒墙上时间，能产出多少秒"
+            "音频。越大越好。下面是同一台机器上的数：空闲的 Apple M1 Pro，只用 CPU。")
+        + '</p>'
         '</div>'
-        + warn("More voices would cost almost nothing in file size, but each one needs its own "
-               "synthesised corpus and a retrain. The project measured that trade and did not "
-               "ship it; the roadmap records why.")
+        + table([L("setting", "设置"), L("real-time factor", "实时倍率"),
+                 L("what it means", "含义")], [
+            ([L("one thread", "单线程"), "<b>35.3&times;</b>",
+              L("a 5-second sentence renders in about 140 ms",
+                "5 秒的句子约 140 毫秒渲完")], "ours"),
+            ([L("two threads", "双线程"), "<b>53.2&times;</b>",
+              L("the default in the benchmark harness", "评测脚本的默认设置")], "ours"),
+            ([L("first call in a cold process", "冷进程里的第一次调用"), "&asymp; 2.4 s",
+              L("importing the front end and warming the graph, once per process",
+                "导入前端并预热计算图，每个进程一次")], ""),
+            ([L("400-sentence batch, two threads", "400 句批量、双线程"), "47.0&times;",
+              L("the public benchmark run; slower than 53.2 because the machine was busier",
+                "公开评测那一跑；比 53.2 慢，因为当时机器更忙")], ""),
+        ])
+        + warn(L("A real-time factor measured on a busy machine is not a property of the model. "
+                 "The benchmark harness refuses to measure when the load average is high, and "
+                 "the chapter four table is a single idle-machine run, not a range.",
+                 "在忙碌机器上量出来的实时倍率，不是模型的属性。评测脚本在负载高的时候会拒绝"
+                 "测量；第四章那张表是空闲机器上的一次运行，不是一个区间。"))
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="voices">' + L("Two voices, and what a voice is", "两个音色，以及「音色」是什么")
+        + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L('There are two voices: <span class="mono">zf_023</span> (Mandarin) and '
+            '<span class="mono">af_heart</span> (English). Both are inherited from the teacher. '
+            "A voice is not a separate model: it is a short vector of style numbers, about 192 "
+            "bytes per voice, that conditions the two halves.",
+            '有两个音色：<span class="mono">zf_023</span>（普通话）和 '
+            '<span class="mono">af_heart</span>（英文）。两个都继承自教师。音色不是另一个模型：'
+            "它就是一个很短的风格数字向量，每个音色约 192 字节，用来调节两半的行为。")
+        + '</p>'
+        '<p>'
+        + L("There is no speaker embedding and no cloning. The Mandarin voice also reads "
+            "in-sentence English, which is the case the whole vocabulary design exists for.",
+            "这里没有说话人嵌入，也没有克隆。普通话音色也会读句内的英文——整套词表设计就是为"
+            "了这一幕存在的。")
+        + '</p>'
+        '</div>'
+        + warn(L("More voices would cost almost nothing in file size, but each one needs its "
+                 "own synthesised corpus and a retrain. The project measured that trade and did "
+                 "not ship it; the roadmap records why.",
+                 "多加音色在文件体积上几乎不花钱，但每个音色都要自己的合成语料和一次重训。"
+                 "这个取舍项目量过、没有发布；原因记在路线图里。"))
         + '</section>'
     )
+
+    body = body + check([
+        (L("8.46 MB of file, 567 MB of process. Where does the rest go?",
+           "文件 8.46 MB，进程 567 MB。多出来的部分在哪？"),
+         L("Mostly into reading text: a 411,957-entry polyphone table and a word segmenter "
+           "(~400 MB), the int8 weights expanded to float (~59 MB of graph), and - if English "
+           "ever appears - spaCy and torch (~390 MB more, loaded lazily).",
+           "主要花在「读字」上：411,957 条的多音字表加一个分词器（约 400 MB）、运行时展开"
+           "成浮点的 int8 权重（计算图约 59 MB），以及——只要输入里出现英文——spaCy 和 torch"
+           "（再多约 390 MB，惰性加载）。")),
+        (L("int8 stores one byte per weight. What stays 32-bit, and why?",
+           "int8 每个权重存一个字节。什么仍然是 32 位？为什么？"),
+         L("The Snake activation parameters, because there are few of them and quantising them "
+           "produces clicks and NaN blow-ups. The arithmetic itself also stays 32-bit float, so "
+           "the saving is storage and memory traffic, not compute.",
+           "Snake 激活函数的参数：它们数量很少，量化之后会产生爆音和 NaN 崩坏。运算本身也"
+           "仍然是 32 位浮点，所以省下的是存储和内存带宽，不是算力。")),
+        (L("Why turn the noise into an input instead of leaving a random node in the graph?",
+           "为什么要把噪声变成输入，而不是在图里留一个随机节点？"),
+         L("Because two runs of the same sentence differed by up to 0.38 UTMOS - more than any "
+           "real effect the project wanted to measure. With the noise as a seeded input, a "
+           "release can be pinned by hash and a regression test can compare bytes.",
+           "因为同一句话跑两次最多能差 0.38 UTMOS——比这个项目想测的任何真实效应都大。噪声"
+           "变成带种子的输入之后，一次发布可以用哈希钉住，回归测试也能逐字节比对。")),
+    ])
+
     return page_layout(body, blob), ""
 
 
@@ -545,171 +1332,397 @@ def page_training():
     reset_figs()
     blob = (
         '<div class="page-head">'
-        '<div class="eyebrow">Chapter 03 - Training</div>'
-        '<h1>How the weights were made</h1>'
-        '<p class="lede">A teacher writes the training data, the student starts from a model '
-        'that already speaks, two training stages follow, and the result is compressed into '
-        'one file. Five steps, in order.</p>'
-        '</div>'
+        '<div class="eyebrow">' + L("Chapter 03 - Training", "第三章 · 训练") + '</div>'
+        '<h1>' + L("How the weights were made", "权重是怎么造出来的") + '</h1>'
+        '<p class="lede">'
+        + L("A teacher writes the training data, the student starts from a model that already "
+            "speaks, two training stages follow, and the result is compressed into one file. "
+            "Five steps, in order.",
+            "教师先把训练数据写出来，学生从一个已经会说话的模型开始，然后是两个训练阶段，最后"
+            "压成一个文件。按顺序，五步。")
+        + '</p></div>'
     )
 
     body = (
         '<section class="chapter">'
-        '<h2 id="data">1. The teacher writes the training data</h2>'
+        '<h2 id="data">' + L("1. The teacher writes the training data",
+                             "1. 教师先把训练数据写出来") + '</h2>'
         '<div class="prose">'
-        '<p>24,022 sentences were sent through the teacher and recorded, together with its '
-        'internal measurements. No human voice was recorded: every training second is '
-        'synthetic, which keeps the licence clean and the targets consistent.</p>'
-        '<p>The mix is deliberate. Mandarin and English teach the two languages; the '
-        'code-switch bucket teaches the boundary, and it is small on purpose because mixed '
-        'sentences are short and dense.</p>'
+        '<p>'
+        + L("24,022 sentences were sent through the teacher and recorded, together with its "
+            "internal measurements. No human voice was recorded: every training second is "
+            "synthetic, which keeps the licence clean and the targets consistent.",
+            "24,022 句文本送进教师合成并录下来，同时记下它的内部测量值。没有录过任何真人"
+            "声音：训练里的每一秒都是合成的——这让许可干净，也让目标一致。")
+        + '</p>'
+        '<p>'
+        + L("The mix is deliberate. Mandarin and English teach the two languages; the "
+            "code-switch bucket teaches the boundary, and it is small on purpose because mixed "
+            "sentences are short and dense.",
+            "这个配比是故意的。普通话和英文教两种语言；混读桶教的是边界，它故意做得很小，因为"
+            "混读句子又短又密。")
+        + '</p>'
         '</div>'
-        + fig("The training corpus, by bucket",
+        + fig(L("The training corpus, by bucket", "训练语料，按桶分"),
               '<div class="chart" data-chart="corpus"></div>',
-              '24,022 sentences and 45.46 hours of audio. The sentence count is the bar length '
-              'in the top row; the bottom row shows how the hours distribute. Mandarin carries '
-              'half the audio because its sentences are longer.',
-              table_html=('<details class="data"><summary>see the numbers</summary>'
-                          '<div class="inner"><table><thead><tr><th>bucket</th>'
-                          '<th class="num">sentences</th><th class="num">hours</th></tr></thead>'
-                          '<tbody>'
-                          + "".join('<tr><td>' + b + '</td><td class="num">' + fmt_int(n)
+              L('24,022 sentences and 45.46 hours of audio. The sentence count is the bar length '
+                'in the top row; the bottom row shows how the hours distribute. Mandarin carries '
+                'half the audio because its sentences are longer.',
+                '24,022 句话、45.46 小时音频。上一行的条长是句数，下一行是小时数怎么分布。'
+                '普通话占了一半音频，因为它的句子更长。'),
+              table_html=('<details class="data"><summary>'
+                          + esc(t("see_numbers"))
+                          + '</summary><div class="inner"><table><thead><tr><th>'
+                          + L("bucket", "语料桶") + '</th><th class="num">'
+                          + L("sentences", "句数") + '</th><th class="num">'
+                          + L("hours", "小时") + '</th></tr></thead><tbody>'
+                          + "".join('<tr><td>' + loc(b) + '</td><td class="num">' + fmt_int(n)
                                     + '</td><td class="num">' + ("%.2f" % h) + '</td></tr>'
                                     for b, n, h, _c in FACTS["corpus"])
-                          + '<tr class="ours"><td>total</td><td class="num">'
-                          + fmt_int(FACTS["corpus_sentences"]) + '</td><td class="num">'
-                          + ("%.2f" % FACTS["corpus_hours"]) + '</td></tr>'
+                          + '<tr class="ours"><td>' + L("total", "合计") + '</td>'
+                          + '<td class="num">' + fmt_int(FACTS["corpus_sentences"]) + '</td>'
+                          + '<td class="num">' + ("%.2f" % FACTS["corpus_hours"])
+                          + '</td></tr>'
                           '</tbody></table></div></details>'))
-        + plain("A corpus is the set of examples a model learns from. Here it is audio plus "
-                "numbers: for every sentence, how long each sound lasted and how the pitch "
-                "moved. That is much more informative than the audio alone.") +
-        '</section>'
+        + plain(L("A corpus is the set of examples a model learns from. Here it is audio plus "
+                  "numbers: for every sentence, how long each sound lasted and how the pitch "
+                  "moved. That is much more informative than the audio alone.",
+                  "语料就是一个模型用来学习的全部例子。这里的语料是音频加数字：每句话里每个音"
+                  "持续多久、音高怎么走。这比只有音频的信息量大得多。"))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="hotstart">2. Start from a model that already speaks</h2>'
+        '<h2 id="hotstart">' + L("2. Start from a model that already speaks",
+                                  "2. 从一个已经会说话的模型开始") + '</h2>'
         '<div class="prose">'
-        '<p>Training from scratch on 45 hours is possible but wasteful: another model, '
-        'Paradee-8M-v1.3, had already learned the hard part - mapping phonemes to convincing '
-        'speech - on a different voice. Its two halves were used as the starting point, a '
-        'technique called a <b>hot start</b>.</p>'
-        '<p>The two vocabularies do not match exactly. Of the student&rsquo;s 178 slots, 105 '
-        'symbols exist in both models, so those embedding rows are copied; the remaining rows '
-        'start random, and a dedicated pad row (which is a learned vector, not zeros) is '
-        'preserved. Copying the wrong rows is not a crash: the model still trains, and speaks '
-        'with the wrong tones. That is why the loader asserts the mapping and ships a '
-        'machine-readable <span class="mono">vocab_map.json</span>.</p>'
+        '<p>'
+        + L("Training from scratch on 45 hours is possible but wasteful: another model, "
+            "Paradee-8M-v1.3, had already learned the hard part - mapping phonemes to "
+            "convincing speech - on a different voice. Its two halves were used as the starting "
+            "point. The technique is called a <b>hot start</b>.",
+            "用 45 小时从零训练不是不行，只是浪费：另一个模型 Paradee-8M-v1.3 已经把最难的部分"
+            "——把音素变成像样的语音——在一个别的音色上学完了。于是直接把它的两半拿来当起点。"
+            "这个手法叫<b>热启动</b>。")
+        + '</p>'
+        '<p>'
+        + L("The analogy: you do not teach an apprentice to hold a pen by handing them a blank "
+            "page and a dictionary. You start from a hand that already writes, and teach it a "
+            "new alphabet. A hot start does that for the network: turning phonemes into speech "
+            "is the hand that already writes; the new language and the new voice are the new "
+            "alphabet.",
+            "打个比方：教一个学徒握笔，你不会塞给他一张白纸和一本字典就完事。你会从一只已经"
+            "会写字的手开始，再教它一套新的字母表。热启动对网络做的就是这件事：把音素变成"
+            "语音，是那只已经会写字的手；新的语言和新的音色，是那套新字母表。")
+        + '</p>'
+        '<p>'
+        + L("The two vocabularies do not match exactly. Of the student's 178 slots, 105 symbols "
+            "exist in both models, so those embedding rows are copied; the remaining rows start "
+            "random, and a dedicated pad row (which is a learned vector, not zeros) is "
+            "preserved. Copying the wrong rows is not a crash: the model still trains, and "
+            "speaks with the wrong tones. That is why the loader asserts the mapping and ships "
+            "a machine-readable <span class=\"mono\">vocab_map.json</span>.",
+            "两边的词表并不完全对得上。学生的 178 个槽位里，有 105 个符号在两个模型里都存在，"
+            "这些 embedding 行就照抄；剩下的行从随机值开始，另外有一行专用的 pad（它是学出来的"
+            "向量，不是零向量）要原样保留。抄错行不会崩：模型照样训练，只是说话声调会错。"
+            "所以加载器会断言这层映射，并且随包发布一个机器可读的 "
+            '<span class="mono">vocab_map.json</span>。')
+        + '</p>'
         '</div>'
-        + fig("Where the skill comes from",
+        + fig(L("Where the skill comes from", "本事是从哪儿来的"),
               '<div class="grid three" style="margin:4px 0">'
-              '<div class="card"><span class="tag">already learned</span><h4>Phoneme to speech</h4>'
-              '<p>Paradee-8M-v1.3 turns phonemes into natural audio for one English voice. This '
-              'is most of the difficulty and most of the compute.</p></div>'
-              '<div class="card"><span class="tag">new here</span><h4>Two voices and two '
-              'languages</h4><p>Duration, pitch and energy for Mandarin, English and mixed '
-              'sentences, with the tone system Mandarin needs.</p></div>'
-              '<div class="card"><span class="tag">kept</span><h4>The architecture</h4>'
-              '<p>Same two halves, same layer shapes, so the published weights can be loaded '
-              'rather than re-invented.</p></div></div>',
-              'Hot start is why 24 hours of audio is enough. The model is not taught to speak '
-              'from nothing; it is taught a new language and a new voice on top of an existing '
-              'skill.') +
-        '</section>'
+              '<div class="card"><span class="tag">' + L("already learned", "已经学会") + '</span>'
+              '<h4>' + L("Phoneme to speech", "音素到语音") + '</h4><p>'
+              + L("Paradee-8M-v1.3 turns phonemes into natural audio for one English voice. "
+                  "This is most of the difficulty and most of the compute.",
+                  "Paradee-8M-v1.3 已经能把音素变成一个英文音色的自然音频。这是难点的大头，"
+                  "也是算力的大头。")
+              + '</p></div>'
+              '<div class="card"><span class="tag">' + L("new here", "在这里新学") + '</span>'
+              '<h4>' + L("Two voices and two languages", "两个音色、两种语言") + '</h4><p>'
+              + L("Duration, pitch and energy for Mandarin, English and mixed sentences, with "
+                  "the tone system Mandarin needs.",
+                  "普通话、英文和混读句子的时长、音高、能量，还包括普通话音系需要的声调系统。")
+              + '</p></div>'
+              '<div class="card"><span class="tag">' + L("kept", "保留") + '</span><h4>'
+              + L("The architecture", "架构") + '</h4><p>'
+              + L("Same two halves, same layer shapes, so the published weights can be loaded "
+                  "rather than re-invented.",
+                  "还是那两半、还是那些层的形状，所以已发布的权重可以直接加载，而不用重新发明"
+                  "一遍。")
+              + '</p></div></div>',
+              L('Hot start is why 45.46 hours of audio is enough. The model is not taught to '
+                'speak from nothing; it is taught a new language and a new voice on top of an '
+                'existing skill.',
+                '有 45.46 小时音频就够，靠的就是热启动。模型不是从零学说话，而是在一项已有的'
+                '本事上，再加一门新语言和一个新音色。'))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="textside">3. Teach the text side to predict timing and pitch</h2>'
+        '<h2 id="textside">' + L("3. Teach the text side to predict timing and pitch",
+                                 "3. 教文本端预测时长和音高") + '</h2>'
         '<div class="prose">'
-        '<p>8,000 steps, batch 32, two voices in every batch. The loss is a plain absolute '
-        'error on the teacher&rsquo;s measurements: duration per phoneme, F0 per frame, energy '
-        'per frame, and the feature vector.</p>'
-        '<p>One tempting alternative was rejected with evidence: training the text side '
-        'through the teacher&rsquo;s decoder, so that its features are optimised to sound good. '
-        'With the teacher decoder that objective reaches the teacher&rsquo;s own score - but '
-        'the features overfit that one decoder, and through the student decoder they collapse. '
-        'The rule that survived: <b>predict the teacher&rsquo;s numbers, not the teacher&rsquo;s '
-        'verdict</b>.</p>'
+        '<p>'
+        + L("8,000 steps, batch 32, two voices in every batch. The loss is a plain absolute "
+            "error on the teacher's measurements: duration per phoneme, F0 per frame, energy "
+            "per frame, and the feature vector.",
+            "8,000 步，批大小 32，每个批里两个音色都在。损失函数就是对教师测量值的普通绝对值"
+            "误差：每个音素的时长、每帧的 F0、每帧的能量，以及那个特征向量。")
+        + '</p>'
+        '<p>'
+        + L("One tempting alternative was rejected with evidence: training the text side "
+            "through the teacher's decoder, so that its features are optimised to sound good. "
+            "With the teacher decoder that objective reaches the teacher's own score - but the "
+            "features overfit that one decoder, and through the student decoder they collapse. "
+            "The rule that survived: <b>predict the teacher's numbers, not the teacher's "
+            "verdict</b>.",
+            "有一条很诱人的岔路，被证据否掉了：让文本端穿过教师的解码器来训练，这样它的特征"
+            "会朝「听起来好」优化。配教师的解码器时，这个目标确实能追平教师自己的分数——但"
+            "这些特征会过拟合那一台解码器，换到学生的解码器上就塌掉。留下来的规矩是："
+            "<b>预测教师的数字，不要预测教师的评价</b>。")
+        + '</p>'
         '</div>'
-        + note('This is the same lesson as the tone fix in chapter five: an objective that '
-               'measures the right quantity directly transfers; a proxy that measures a '
-               'downstream effect does not.') +
-        '</section>'
+        + note(L("This is the same lesson as the tone fix in chapter five: an objective that "
+                 "measures the right quantity directly transfers; a proxy that measures a "
+                 "downstream effect does not.",
+                 "这和第五章修声调是同一个教训：直接测量正确量的目标函数可以迁移；测量下游"
+                 "效果的代理指标不行。"))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="decoder">4. Teach the decoder to make sound</h2>'
+        '<h2 id="decoder">' + L("4. Teach the decoder to make sound",
+                                "4. 教解码器把声音做出来") + '</h2>'
         '<div class="prose">'
-        '<p>Two stages, because they optimise different things:</p>'
+        '<p>'
+        + L("Two stages, because they optimise different things:",
+            "两个阶段，因为它们优化的不是同一件事：")
+        + '</p>'
         '<ul>'
-        '<li><b>20,000 spectral steps.</b> The loss compares spectrograms - how much energy sits '
-        'at each frequency over time - which is stable and fast to optimise. The result is '
-        'intelligible and smooth, but slightly buzzy.</li>'
-        '<li><b>3,000 adversarial steps.</b> Two small discriminator networks try to tell the '
-        'student&rsquo;s audio from the teacher&rsquo;s; the decoder learns to fool them. This '
-        'is what removes the buzz, and it is where most of the perceived naturalness comes '
-        'from - but it destabilises if it runs too long.</li>'
+        '<li>'
+        + L("<b>20,000 spectral steps.</b> The loss compares spectrograms - how much energy "
+            "sits at each frequency over time - which is stable and fast to optimise. The "
+            "result is intelligible and smooth, but slightly buzzy.",
+            "<b>20,000 步谱损失。</b>损失比较的是频谱图——每个频率上的能量随时间怎么分布"
+            "——这类目标稳定、好优化。结果清楚流畅，但带一点电流似的嗡嗡声。")
+        + '</li>'
+        '<li>'
+        + L("<b>3,000 adversarial steps.</b> Two small discriminator networks try to tell the "
+            "student's audio from the teacher's; the decoder learns to fool them. This is what "
+            "removes the buzz, and it is where most of the perceived naturalness comes from - "
+            "but it destabilises if it runs too long.",
+            "<b>3,000 步对抗。</b>两个小判别网络试着分辨学生的音频和教师的音频，解码器学着"
+            "骗过它们。嗡嗡声是在这一步消掉的，听感上的自然度大半来自这里——但跑太久就会不稳定。")
+        + '</li>'
         '</ul>'
-        '<p>The budget was measured, not copied from the paper: 1,000 steps gave a small gain, '
-        '3,000 a larger one, and 5,000 almost nothing new. The last 1,000 steps ran on a '
-        'learning rate already scheduled to zero, so "more steps do not help" is the honest '
-        'reading, not "the model is saturated".</p>'
+        '<p>'
+        + L('The budget was measured, not copied from the paper: 1,000 steps gave a small gain, '
+            '3,000 a larger one, and 5,000 almost nothing new. The last 1,000 steps ran on a '
+            'learning rate already scheduled to zero, so "more steps do not help" is the honest '
+            'reading, not "the model is saturated".',
+            '这个预算不是照抄论文，而是量出来的：1,000 步有小幅收益，3,000 步收益更大，5,000 '
+            '步几乎什么都没多。最后 1,000 步的学习率本来就已被调度到 0，所以诚实的读法是'
+            '「加步数没用」，而不是「模型饱和了」。')
+        + '</p>'
         '</div>'
-        + fig("Training stages and their budgets",
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="stages">' + L("The four stages, and what each may change",
+                               "四个阶段，以及每个阶段被允许改什么") + '</h2>'
+        '<p class="lead-in">'
+        + L("A stage is defined as much by what it is <i>not</i> allowed to touch as by what it "
+            "learns. Walk the four of them, then look at the budgets.",
+            "一个阶段由它<i>不许碰什么</i>定义的程度，不亚于由它「学什么」定义的程度。把四个"
+            "阶段走一遍，再看预算。")
+        + '</p>'
+        + stepper([
+            (L("Hot start - copy, do not start from scratch",
+               "热启动——先拷贝，别从零开始"),
+             '<p><b>' + L("May change", "允许改什么") + L(":</b> ", "：</b>")
+             + L("nothing - this is a starting point, not a training run.",
+                 "什么都不改——这是起点，不是一次训练。") + '</p>'
+             '<p><b>' + L("Being taught", "在学什么") + L(":</b> ", "：</b>")
+             + L("nothing. It arrives already knowing how to turn phonemes into speech for one "
+                 "English voice. The apprentice already holds the pen; what comes next is a new "
+                 "alphabet.",
+                 "什么都不学。它来的时候已经会把音素变成语音（在一个英文音色上）。学徒本来"
+                 "就会握笔，接下来要学的是新字母表。") + '</p>'),
+            (L("Text side - 8,000 steps", "文本端——8,000 步"),
+             '<p><b>' + L("May change", "允许改什么") + L(":</b> ", "：</b>")
+             + L("the text side only, plus the two voices' style rows.",
+                 "只改文本端，加上两个音色的风格行。") + '</p>'
+             '<p><b>' + L("Being taught", "在学什么") + L(":</b> ", "：</b>")
+             + L("the teacher's own measurements - one duration per phoneme, F0 and energy per "
+                 "frame, the feature vector. Batch 32, both voices in every batch.",
+                 "教师自己的测量值——每个音素一个时长、每帧的 F0 和能量、那个特征向量。批大小 "
+                 "32，每个批里两个音色都在。") + '</p>'),
+            (L("Decoder, spectral - 20,000 steps", "解码器·谱损失——20,000 步"),
+             '<p><b>' + L("May change", "允许改什么") + L(":</b> ", "：</b>")
+             + L("the decoder only; the text side is frozen. It is trained against measurements "
+                 "taken from the teacher audio - not against the text side's own predictions, "
+                 "which is the experiment rejected further down this page.",
+                 "只改解码器；文本端冻结。它对齐的是从教师音频里取出的测量值——而不是文本端自己"
+                 "的预测；后者正是本页后面被否掉的那个实验。")
+             + '</p>'
+             '<p><b>' + L("Being taught", "在学什么") + L(":</b> ", "：</b>")
+             + L("to match spectrograms - how much energy sits at each frequency over time. "
+                 "Stable and fast to optimise; the result is intelligible and smooth, but "
+                 "slightly buzzy.",
+                 "去对齐频谱图——每个频率上的能量随时间怎么分布。这类目标稳定、好优化；结果"
+                 "清楚流畅，但带一点电流似的嗡嗡声。") + '</p>'),
+            (L("Decoder, adversarial - 3,000 steps", "解码器·对抗——3,000 步"),
+             '<p><b>' + L("May change", "允许改什么") + L(":</b> ", "：</b>")
+             + L("the decoder only, again - and it is the last thing that changes before "
+                 "export.",
+                 "还是只改解码器——而且这是导出之前最后被改动的东西。") + '</p>'
+             '<p><b>' + L("Being taught", "在学什么") + L(":</b> ", "：</b>")
+             + L("to fool two small discriminators that try to tell its audio from the "
+                 "teacher's. This is where most of the perceived naturalness comes from, and "
+                 "the stage that destabilises if run too long.",
+                 "去骗过两个想分辨「这是学生的还是教师的」小判别器。听感上的自然度大半来自"
+                 "这一步，而跑太久会失稳的也正是这一步。") + '</p>'),
+        ], caption=L(
+            "Four stages, three different objectives, one file at the end. Notice that the "
+            "decoder is never asked to fix the text side, and the text side is never asked to "
+            "sound good: each stage is trained on the quantity it is actually responsible for.",
+            "四个阶段、三种不同的目标、最后产出同一个文件。注意：从来不让解码器去修文本端，"
+            "也从来不让文本端去「听起来好听」——每个阶段训练的都是它真正负责的那个量。"))
+        + fig(L("Training stages and their budgets", "训练阶段与各自的预算"),
               '<div class="chart" data-chart="stages"></div>',
-              'Steps are not comparable across stages: one spectral step sees a different amount '
-              'of audio than one adversarial step. The shape that matters is <b>a lot of cheap '
-              'supervision, then a little expensive refinement on top</b>.',
-              table_html=('<details class="data"><summary>see the numbers</summary>'
-                          '<div class="inner"><table><thead><tr><th>stage</th>'
-                          '<th class="num">steps</th></tr></thead><tbody>'
-                          + "".join('<tr><td>' + s[0] + '<span class="sub">' + s[1]
+              L('Steps are not comparable across stages: one spectral step sees a different '
+                'amount of audio than one adversarial step. The shape that matters is <b>a lot '
+                'of cheap supervision, then a little expensive refinement on top</b>.',
+                '不同阶段的步数不能直接比：一个谱损失步看到的音频量和一个对抗步不一样。真正'
+                '重要的是那个形状——<b>先用大量便宜的监督，再在上面加一点昂贵的打磨</b>。'),
+              table_html=('<details class="data"><summary>'
+                          + esc(t("see_numbers"))
+                          + '</summary><div class="inner"><table><thead><tr><th>'
+                          + L("stage", "阶段") + '</th><th class="num">'
+                          + L("steps", "步数") + '</th></tr></thead><tbody>'
+                          + "".join('<tr><td>' + loc(s[0]) + '<span class="sub">' + loc(s[1])
                                     + '</span></td><td class="num">'
-                                    + (fmt_int(s[2]) if s[2] else "warm start") + '</td></tr>'
+                                    + (fmt_int(s[2]) if s[2] else L("warm start", "热启动"))
+                                    + '</td></tr>'
                                     for s in FACTS["stages"])
-                          + '</tbody></table></div></details>')) +
-        '</section>'
+                          + '</tbody></table></div></details>'))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="export">5. Compress, export, and refuse to ship without gates</h2>'
+        '<h2 id="export">' + L("5. Compress, export, and refuse to ship without gates",
+                               "5. 压缩、导出，没有验收门就不发") + '</h2>'
         '<div class="prose">'
-        '<p>The two halves are joined, quantised to int8 weights, and exported to ONNX '
-        '(opset 17) together with an fp32 reference. Export is not the end of the pipeline: '
-        'the artefact has to pass the same checks a user would run.</p>'
+        '<p>'
+        + L("The two halves are joined, quantised to int8 weights, and exported to ONNX "
+            "(opset 17) together with an fp32 reference. Export is not the end of the pipeline: "
+            "the artefact has to pass the same checks a user would run.",
+            "两半拼起来、量化成 int8 权重，导出成 ONNX（opset 17），同时留一份 fp32 参照。"
+            "导出不是流水线的终点：产物必须通过用户自己也会跑的同一套检查。")
+        + '</p>'
         '</div>'
-        + table(["gate", "what it proves"], [
-            (["size", "the file is under 9 MB - a budget, not a description"], ""),
-            (["golden sentences (34)", "numbers, dates, currency, polyphones and mixed text all "
-                                       "render non-empty, different per voice, at sane level"], ""),
-            (["G2P consistency", "the training-time and runtime front ends produce identical "
-                                 "phonemes for the same text"], ""),
-            (["Mandarin CER", "the audio still transcribes back to the input"], ""),
-            (["real-time factor", "the speed claim holds on an idle machine"], ""),
-            (["baseline hashes", "the frozen release manifest still matches its files"], ""),
-        ]) +
-        note('The point of the gates is to make "pass" distinguishable from "not measured". '
-             'A missing measurement fails the gate; it is never silently skipped.') +
-        '</section>'
+        + table([L("gate", "验收门"), L("what it proves", "它证明了什么")], [
+            ([L("size", "体积"),
+              L("the file is under 9 MB - a budget, not a description",
+                "文件在 9 MB 以下——这是预算，不是描述")], ""),
+            ([L("golden sentences (34)", "金句（34 句）"),
+              L("numbers, dates, currency, polyphones and mixed text all render non-empty, "
+                "different per voice, at sane level",
+                "数字、日期、货币、多音字和混读文本都能渲出非空音频，不同音色结果不同，电平"
+                "正常")], ""),
+            ([L("G2P consistency", "G2P 一致性"),
+              L("the training-time and runtime front ends produce identical phonemes for the "
+                "same text",
+                "训练期和运行时的前端，对同一段文本产出完全相同的音素")], ""),
+            ([L("Mandarin CER", "普通话 CER"),
+              L("the audio still transcribes back to the input",
+                "音频转写回来仍然是原来那句话")], ""),
+            ([L("real-time factor", "实时倍率"),
+              L("the speed claim holds on an idle machine",
+                "速度宣称在空闲机器上仍然成立")], ""),
+            ([L("baseline hashes", "基准哈希"),
+              L("the frozen release manifest still matches its files",
+                "冻结的发布清单和文件仍然对得上")], ""),
+        ])
+        + note(L('The point of the gates is to make "pass" distinguishable from "not measured". '
+                 "A missing measurement fails the gate; it is never silently skipped.",
+                 "这些门的用处，是让「通过」和「没测」区分得开。缺一项测量就判失败，绝不会"
+                 "悄悄跳过。"))
+        + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="tried">What did not ship</h2>'
+        '<h2 id="tried">' + L("What did not ship", "没有发布的东西") + '</h2>'
         '<div class="prose">'
-        '<p>Four experiments reached a decision and were not shipped. They are documented '
-        'because a negative result with evidence is cheaper than a re-run:</p>'
+        '<p>'
+        + L("Four experiments reached a decision and were not shipped. They are documented "
+            "because a negative result with evidence is cheaper than a re-run:",
+            "有四个实验得出了结论，但都没有发布。记下来，是因为一个带证据的负结果比再跑一遍"
+            "便宜：")
+        + '</p>'
         '</div>'
         '<div class="grid two">'
-        '<div class="card"><span class="tag">rejected</span><h4>Decoder tuned to student '
-        'features</h4><p>Feed the decoder the text side&rsquo;s own predictions and fine-tune it. '
-        'Two independent attempts made audio worse and mixed-language accuracy worse. The two '
-        'halves are better trained apart.</p></div>'
-        '<div class="card"><span class="tag">rejected</span><h4>Quantisation-aware training</h4>'
-        '<p>int8 is already at the noise floor. No measurable room to win.</p></div>'
-        '<div class="card"><span class="tag">rejected</span><h4>More adversarial steps</h4>'
-        '<p>Every extra step landed on a learning rate already near zero. Re-run at the peak '
-        'rate it saturated within 400 steps: about 0.02 UTMOS, below the bar set in advance.</p>'
+        '<div class="card"><span class="tag">' + L("rejected", "已否掉") + '</span><h4>'
+        + L("Decoder tuned to student features", "让解码器适配学生的特征") + '</h4><p>'
+        + L("Feed the decoder the text side's own predictions and fine-tune it. Two independent "
+            "attempts made audio worse and mixed-language accuracy worse. The two halves are "
+            "better trained apart.",
+            "把文本端自己的预测喂给解码器再微调。两次独立尝试都让音频变差、混读准确率变差。"
+            "两半分开训练，效果更好。")
+        + '</p></div>'
+        '<div class="card"><span class="tag">' + L("rejected", "已否掉") + '</span><h4>'
+        + L("Quantisation-aware training", "量化感知训练") + '</h4><p>'
+        + L("int8 is already at the noise floor. No measurable room to win.",
+            "int8 已经贴着噪声地板了，没有可测的收益空间。")
+        + '</p></div>'
+        '<div class="card"><span class="tag">' + L("rejected", "已否掉") + '</span><h4>'
+        + L("More adversarial steps", "再多跑对抗步") + '</h4><p>'
+        + L("Every extra step landed on a learning rate already near zero. Re-run at the peak "
+            "rate it saturated within 400 steps: about 0.02 UTMOS, below the bar set in "
+            "advance.",
+            "多出来的每一步都落在已经接近 0 的学习率上。用峰值学习率重跑，400 步内就饱和："
+            "大约 0.02 UTMOS，低于事先设定的门槛。")
+        + '</p></div>'
+        '<div class="card"><span class="tag">' + L("rejected", "已否掉") + '</span><h4>'
+        + L("A learned reading disambiguator", "一个学习出来的读音消歧器") + '</h4><p>'
+        + L("The ceiling of the whole reading channel was 0.15-0.18 percentage points of "
+            "accuracy. Not worth the complexity or the risk.",
+            "整条读音通道的天花板只有 0.15–0.18 个百分点的准确率。不值得那份复杂度和风险。")
+        + '</p></div>'
         '</div>'
-        '<div class="card"><span class="tag">rejected</span><h4>A learned reading disambiguator'
-        '</h4><p>The ceiling of the whole reading channel was 0.15-0.18 percentage points of '
-        'accuracy. Not worth the complexity or the risk.</p></div>'
-        '</div>'
-        + '<p class="small" style="margin-top:16px">Details, numbers and reproduction commands: '
-          '<span class="mono">reference/research/</span> in the repository.</p>'
+        + '<p class="small" style="margin-top:16px">'
+        + L("Details, numbers and reproduction commands: ",
+            "细节、数字和复现命令都在：")
+        + '<span class="mono">reference/research/</span> '
+        + L("in the repository.", "（仓库内）。")
+        + '</p>'
         '</section>'
     )
+
+    body = body + check([
+        (L("Which stage adds no new training at all, and why is it still the most important?",
+           "哪一个阶段完全不做新训练？为什么它仍然是最重要的一步？"),
+         L("The hot start. It copies the two published halves of Paradee-8M-v1.3, which already "
+           "turn phonemes into convincing speech. That is what makes 45.46 hours enough - and "
+           "why copying the wrong embedding rows produces a model that trains fine and speaks "
+           "with the wrong tones.",
+           "热启动。它把 Paradee-8M-v1.3 已发布的两半直接拷过来，而那一对权重已经能把音素"
+           "变成像样的语音。这正是 45.46 小时就够用的原因——也正是「抄错 embedding 行」会得到"
+           "「训练正常、声调全错」的模型的原因。")),
+        (L("The text side is trained on the teacher's measurements, not through the teacher's "
+           "decoder. Why?",
+           "文本端是在教师的测量值上训练的，而不是穿过教师的解码器。为什么？"),
+         L("Because the through-the-decoder objective reaches the teacher's own score with the "
+           "teacher decoder, but overfits that one decoder: the features collapse when read by "
+           "the student decoder. Predict the teacher's numbers, not the teacher's verdict.",
+           "因为「穿过解码器」的目标配上教师解码器确实能追平教师自己的分数，但会过拟合那一台"
+           "解码器：换到学生解码器上，特征就塌了。要预测教师的数字，不要预测教师的评价。")),
+        (L("Why do 20,000 spectral steps and 3,000 adversarial steps do different jobs, and why "
+           "not simply run the adversarial stage longer?",
+           "为什么 20,000 步谱损失和 3,000 步对抗做的是不同的事？为什么不干脆把对抗阶段跑更久？"),
+         L("Spectral loss is stable and gives intelligible but slightly buzzy audio; the "
+           "discriminator removes the buzz and supplies most of the perceived naturalness, but "
+           "destabilises if it runs too long. 5,000 steps added almost nothing, and the last "
+           "1,000 of those ran on a learning rate already scheduled to zero.",
+           "谱损失稳定，给出清楚但带一点嗡嗡声的音频；判别器负责消掉嗡嗡声，提供大半的听感"
+           "自然度，但跑久了会失稳。5,000 步几乎没多出什么，而且最后 1,000 步的学习率本来就"
+           "已被调度到 0。")),
+    ])
+
     return page_layout(body, blob), ""

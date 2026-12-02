@@ -23,6 +23,13 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **展示层第二轮：`docs/presentations` 中英双语 + 费曼/3b1b 讲解升级（2026-12-02 晚，不动权重、不改运行时）**
+  · **Added** 中文站 `docs/presentations/zh-CN/` 七页；页头 **EN / 中文** 开关 + `hreflang`（en / zh-CN / x-default）三向 alternate；中文页与英文页**同一份结构**（章节 id、图号、图表、表格数量逐项一致），不是另写一份。
+  · **Changed** 生成器改成「一页只写一次、渲染两次」：`site_lib.py` 新增语言层（`set_lang()` / `L(english, chinese)` 行内双语 / `t()`、`tf()` 读 62 键的 `UI` 字符串表）；**同一张 `UI` 表序列化进 `assets/data.js`**，前端 SVG 图表的坐标轴、图例、指标名与图注共用一份措辞（`PD.ui` 的 `[en, zh]` 对 + `document.documentElement.lang`）。`build_site.py` 现在产出 **15 个产物**（14 页 + `data.js`）。
+  · **Added** 五个教学组件（`site_lib.py`）：`stepper()` 分步构建（Back / Next、圆点、`i / n`；**无 JavaScript 时全部展开**，不藏内容）、`check()` 章末自测（答案一键展开）、`char_diff()` 真实句子逐字对齐并**用对齐结果自算 CER、再断言等于 JSON 里的记录值**（算错就构建失败）、`tone_contour()` 四声示意曲线（五级音高，标注「示意非实测」）、`bit_tiles()`（同一个权重在白纸上数 32 位 vs 8 位，下面的 MB 由 `FACTS["params_m"]` 现算）。
+  · **Changed** 门禁 `scripts/check_presentations.py`：14 页齐全 / 零外链 / 链接与锚点**按各自目录**解析 / 外壳必须含 `hreflang` 与语言开关 / **两种语言结构逐项相同**（`<h2 id>` 序列、`<figure>` 数、`data-chart` 列表、`<table>` 数）/ 中文页必须真有中文 / `data.js` 的 `ui` 必须是 `[en, zh]` 对。`tests/test_docs.py` 相应扩到「完整且离线、中文页真是中文、两语言结构一致、生成页与源一致」四条。
+  · **Measured**（CDP + 无头 Chrome）：`check_presentations` PASS；14 页在 **1440 与 390 两档 `scrollWidth == innerWidth`（无横向溢出）**；stepper 交互实测 1/4 → 2/4 → 3/4 → 2/4 且每步只显示一步；深色模式、打印样式、`prefers-reduced-motion` 可用；图表在两种语言下都渲染且标签随之切换（`普通话 CER` / 两个面板图例）。`pytest` 全绿。
+  · **讲解升级（内容，全部数字沿用原出处）**：`index` 新增「一句话、从头走到尾」四步 stepper（真实混读句穿过前端 → 音素 → 文本端 → 解码器）；`background` 新增四声示意图 + 「句内混读同时是四个问题」；`model` 新增 int8 位数图（同一批 7.885 M 权重 fp32 31.5 MB vs int8 7.9 MB，发布文件 8.46 MB 的差额来自查找表与计算图）；`training` 四阶段 stepper（每阶段允许改什么、在学什么）；`benchmarks` 新增「一个错误率到底在数什么」——用 `release/benchmarks/results/ours.jsonl` 的两句真实数据（`zh-142` 同音字 她→他 = 1/12 = 8.33 %，**耳朵听不出、指标照样扣分**；`cs-058` docker→Dogger = 2/22 = 9.09 %，英文词召回 0.5）；`journey` 新增「版本表怎么读」五步（权重 / 前端 / 运行时三层，哪层变了亮哪层）；`limits` 新增四个仪器对照表与「死气悖论」四步。每章末尾 3 题自测。
 - **展示层重写：`docs/presentations` 七页图解站（2026-12-02 下午，不动权重、不改运行时）**
   · **Added** `docs/presentations/`：`index` + `background` / `model` / `training` / `benchmarks` / `journey` / `limits` 七页，面向第一次来的读者；正文英文（用户文档默认语言），术语首次出现即解释、末尾汇总到 glossary。
   · **Added** 生成器 `docs/presentations/tools/`（`build_site.py` + `site_lib.py` + `pages_story.py` + `pages_evidence.py`）：一套外壳/导航/图表组件 + 唯一数据源（`release/benchmarks/table.json`、`sizes.json`，以及 `site_lib.py` 里**带出处**的常数）；`assets/data.js` 由构建生成，图表运行时只读它。
