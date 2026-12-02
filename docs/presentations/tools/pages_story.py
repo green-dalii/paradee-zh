@@ -72,10 +72,10 @@ def architecture_svg():
     s.append('<rect x="118" y="404" width="464" height="70" rx="8" ' + box + '/>')
     s.append('<text x="140" y="428" font-size="13" font-weight="600" ' + ink + '>measurements'
              '</text>')
-    s.append('<text x="292" y="428" font-size="11" ' + dim + '>one duration per phoneme; '
-             'one pitch, energy and feature value per frame</text>')
-    s.append('<text x="140" y="452" font-size="11.5" ' + dim + '>'
-             'a compact description of what the sound should be</text>')
+    s.append('<text x="140" y="450" font-size="11.5" ' + dim + '>'
+             'one duration per phoneme, then pitch, energy and a feature vector</text>')
+    s.append('<text x="140" y="466" font-size="11.5" ' + dim + '>'
+             'per frame - a compact description of what the sound should be</text>')
     s.append('<path d="M350 474 v22 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
 
     s.append('<rect x="118" y="500" width="464" height="70" rx="8" ' + box + '/>')
