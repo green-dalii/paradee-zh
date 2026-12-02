@@ -9,7 +9,7 @@
 // verifier refuse English with one implementation.
 import {
   idsFromPhonemes, excitationNoise, splitPhonemes, joinPieces, rtf, SAMPLE_RATE, FRAME_HOP,
-  checkInputText, checkPhonemes, waveFnv1a,
+  checkInputText, checkPhonemes, waveFnv1a, repairPhonemes,
 } from './core.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -86,6 +86,8 @@ async function boot() {
     ]);
     vocab = cfg.vocab; voices = cfg.voices; sentences = sents.sentences;
     $('ver').textContent = `${sents.version} · ${voices.length} 个音色 · ${sents.ort}`;
+    setPlayButton('idle');
+    $('play').addEventListener('click', togglePlay);
 
     // ORT resolves the wasm glue relative to whichever script loaded it. Setting './ort/' made it
     // request ./ort/ort/ort-wasm-simd-threaded.mjs (measured in Chrome 2026-11-30); use an
@@ -152,8 +154,13 @@ async function synthesise(ps, voice, speed) {
   return { merged, tokens, chunks: chunks.length };
 }
 
+const MODE_LABEL = { zh: '中文', en: '英文', mix: '中英混读' };
+
 function present(merged, tokens, chunks, synthMs, label, phases) {
   const dur = merged.length / SAMPLE_RATE;
+  if (phases.mode) {
+    $('s-mode').textContent = `${MODE_LABEL[phases.mode] || phases.mode} · ${phases.voice || '—'}`;
+  }
   $('s-dict').textContent = phases.dict;
   $('s-g2p').textContent = phases.g2p;
   $('s-ms').textContent = `${Math.round(synthMs)} ms`;
@@ -161,18 +168,26 @@ function present(merged, tokens, chunks, synthMs, label, phases) {
   $('s-dur').textContent = `${dur.toFixed(2)} s（${merged.length} 样本 @ ${SAMPLE_RATE} Hz）`;
   $('s-rtf').textContent = `${rtf(merged.length, synthMs).toFixed(1)}×`;
   $('s-chunks').textContent = String(chunks);
+  const dropped = phases.dropped || [];
+  $('s-dropped').textContent = dropped.length
+    ? `${dropped.length} 个（${dropped.join(' ')}）—— 已跳过，其余照常朗读`
+    : '无';
   drawWave(merged);
   play(merged);
   const bits = [];
-  if (phases.dictLabel) bits.push(`词典加载 ${phases.dictLabel}`);   // typed text only
+  if (phases.dictLabel) bits.push(`词表 ${phases.dictLabel}`);   // typed text only
   if (phases.g2pMs > 0) bits.push(`G2P ${Math.round(phases.g2pMs)} ms`);
   bits.push(`合成 ${Math.round(synthMs)} ms`);
-  setStatus(`已播放：${label}（${bits.join(' · ')}）`, 'ok');
+  if (phases.dropped && phases.dropped.length)
+    bits.push(`已跳过 ${phases.dropped.length} 个无法读出的符号（${phases.dropped.join(' ')}）`);
+  setStatus(`已播放：${label} · ${bits.join(' · ')}`, 'ok');
   demo.last = {
     label, kind: 'ok', tokens, chunks, samples: merged.length,
     durationS: dur, synthMs: Math.round(synthMs),
     dictMs: Math.round(phases.dictMs || 0), g2pMs: Math.round(phases.g2pMs || 0),
     waveHash: waveFnv1a(merged), audioState: audioCtx ? audioCtx.state : 'none',
+    mode: phases.mode || null, voice: phases.voice || null,
+    dropped: (phases.dropped || []).slice(),
   };
   return demo.last;
 }
@@ -192,7 +207,9 @@ async function runPreset(s, btn) {
     const { merged, tokens, chunks } = await synthesise(s.ps, s.voice, s.speed || 1.0);
     const ms = performance.now() - t0;
     present(merged, tokens, chunks, ms, s.label.replace(/<[^>]+>/g, ''),
-            { dict: '—（预置音素）', g2p: '—（预置音素）', dictMs: 0, g2pMs: 0 });
+            { dict: '—（预置音素）', g2p: '—（预置音素）', dictMs: 0, g2pMs: 0,
+              mode: s.lang === 'en' ? 'en' : (s.lang === 'cs' ? 'mix' : 'zh'),
+              voice: s.voice, dropped: [] });
   } catch (e) {
     showError({ kind: 'synth', message: `合成失败：${e.message}` });
     console.error(e);
@@ -240,19 +257,22 @@ async function runText(btn) {
     demo.enWarm = demo.enWarm || needEn;
 
     // 2) text -> phonemes, with the runtime's normalize layer already on (see g2p.mjs PAGE_OPTS)
+    //    and the model's alphabet enforced at this one boundary: symbols the front end cannot read
+    //    (slash, braces, ©, ★, ...) are dropped and reported, never passed to the ONNX graph.
     let g2pMs = 0;
-    let ps;
+    let repaired;
     try {
+      const g2pFn = mode === 'en' ? (x) => en.g2p(x)
+                                  : (x) => zh.g2p(x, (run) => en.g2p(run));
       const tG = performance.now();
-      if (mode === 'en') ps = en.g2p(gate.text);
-      else ps = zh.g2p(gate.text, (run) => en.g2p(run));
+      repaired = repairPhonemes(gate.text, g2pFn, vocab);
       g2pMs = performance.now() - tG;
     } catch (e) {
       console.error(e);
       showError({ kind: 'g2p', message: `G2P 失败：${e.message}` });
       return;
     }
-    const okPs = checkPhonemes(ps);
+    const okPs = checkPhonemes(repaired.phonemes);
     if (!okPs.ok) { showError(okPs); return; }
     if (en && en.stats.miss.length) {
       console.warn('English G2P: no phonemes for', en.stats.miss);
@@ -274,11 +294,15 @@ async function runText(btn) {
       dictLabel: dictNote,
       g2p: `${g2pMs.toFixed(1)} ms`,
       dictMs: loadMs, g2pMs,
+      mode, voice,
+      dropped: repaired.dropped,
+      repairedText: repaired.text !== gate.text ? repaired.text : '',
     });
     demo.last.psLength = okPs.length;
     demo.last.text = gate.text;
     demo.last.mode = mode;
     demo.last.voice = voice;
+    demo.last.dropped = repaired.dropped.slice();
     demo.last.enFallback = en ? en.stats.fallback : 0;
     demo.last.enApprox = en ? en.stats.approx : 0;
     demo.last.enMiss = en ? en.stats.miss.slice() : [];
@@ -291,7 +315,24 @@ async function runText(btn) {
 }
 
 // ------------------------------------------------------------------ playback / drawing
+let lastWave = null, playing = null;
+
+function setPlayButton(state) {
+  const btn = $('play');
+  if (!btn) return;
+  btn.disabled = !lastWave && state !== 'playing';
+  btn.textContent = state === 'playing' ? '■ 停止' : '▶ 播放';
+  btn.dataset.state = state || (lastWave ? 'ready' : 'idle');
+}
+
+function stopPlayback() {
+  if (playing) { try { playing.stop(); } catch (e) { /* already stopped */ } playing = null; }
+  setPlayButton(lastWave ? 'ready' : 'idle');
+}
+
 function play(x) {
+  stopPlayback();
+  lastWave = x;
   audioCtx = audioCtx || new AudioContext();
   if (audioCtx.state === 'suspended') audioCtx.resume();
   const buf = audioCtx.createBuffer(1, x.length, SAMPLE_RATE);
@@ -299,8 +340,16 @@ function play(x) {
   const src = audioCtx.createBufferSource();
   src.buffer = buf;
   src.connect(audioCtx.destination);
+  src.onended = () => { if (playing === src) { playing = null; setPlayButton(lastWave ? 'ready' : 'idle'); } };
+  playing = src;
   src.start();
+  setPlayButton('playing');
   return true;
+}
+
+function togglePlay() {
+  if (playing) { stopPlayback(); return; }
+  if (lastWave) play(lastWave);
 }
 
 function drawWave(x) {

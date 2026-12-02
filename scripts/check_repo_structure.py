@@ -34,6 +34,7 @@ SCRIPT_DATA = {
     "scripts/large_pinyin_corpus.json",   # optional reduced-dictionary data, loaded beside the runtime
     "scripts/browser_g2p/README.md",
     "scripts/browser_g2p/g2p.mjs",
+    "scripts/browser_g2p/en_g2p.mjs",     # English G2P module, shipped as-is to the demo
     "scripts/corpus_build/README.md",
     "scripts/corpus_build/templates.json",
     "scripts/corpus_build/v3_final_zh.json",

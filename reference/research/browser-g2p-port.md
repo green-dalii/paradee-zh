@@ -231,3 +231,48 @@ tests/test_en_g2p.py                                 # 同一门 + 词表体积�
 
 台架：`.tmp/bench/en_g2p/`（`probe_tagger.py` 量词性近似代价、`backend_lev.py` 量 espeak-only 对照、
 `probe_tok.py` 量分词器 vs spaCy）。
+
+---
+
+## 10. 音素契约（2026-12-02）：前端可能产出模型读不出的符号
+
+**现象**：e2e 输入「…ONNX Runtime Web / WebAssembly…」点合成 → 页面抛
+`phonemes ❓ are not in the vocabulary`。根因不是某一条规则：中文前端对**任何读不出的符号**
+都返回 `❓`（`/`、`^`、`_`、`` ` ``、`{}`、`©`、`★`、全角货币符号……），而 `❓` 不在交付词表（171 符号）里。
+
+**契约（一条，代替逐符号补丁）**：模型只接受交付词表里的符号；G2P 是生产者，边界必须保证
+`ps ⊆ vocab`。两种策略，与运行时现状一致：
+
+| 策略 | 谁在用 | 行为 |
+|---|---|---|
+| **strict** | Python 运行时（默认） | 抛 `OOVError`，报出具体字符（静默丢词是缺陷） |
+| **tolerant** | `PARADEE_ZH_TOLERANT=1` **与浏览器演示** | 删掉"去掉它就不再有坏音素"的**输入字符**、重跑 G2P、记录 `last_dropped` 并 warn |
+
+浏览器端 `demo/core.mjs::repairPhonemes` 是同一算法的移植，页面与 `--verify` 共用一份实现；
+丢弃的字符显示在状态行与「跳过的符号」一行（`window.__demo.last.dropped`），**绝不静默**。
+
+**一个反例教训（别再写单独探测）**：第一版把每个字符**单独**喂 G2P 看它是否产出 `❓`。
+`￥` 单独喂必然读不出（货币规则要后面的数字），于是在「价格 ￥99 与 €20；符号 ^_」里把 `￥`、`€`
+一起删了——等于删掉两个词。改成**在上下文里判**：只有"去掉它之后坏音素变少"的字符才算 offender。
+结果同句只丢 `^` `_`，`￥`/`€` 保留（读作 99 元 / 20 欧元）。
+
+**实测**（2026-12-02，headless Chrome 158 + CDP，本机）：
+
+| 输入 | 结果 |
+|---|---|
+| e2e 报告句（模型在你的浏览器里跑…） | 一次成功：**508,200 样本（≈21.2 s）**，丢 `/` 1 个，中文音色 |
+| 纯英文句 | 127,200 样本，英文音色，0 丢弃 |
+| 价格 ￥99 与 €20；符号 ^_`{}[] 结束。 | 丢 7 个（`^ _ ` { } [ ]`），`￥`/`€` 保留 |
+| 10 条符号电池（`--verify` p6） | oov **0**、桩 **0**、空 **0**；7 条触发修复；over-drop **0** |
+
+同时修掉一个**过度丢弃**的隐患（tolerant 模式在 Python 侧同样存在）：探针必须在上下文里判，
+否则会把"仅单独不可读、但在句子里已被 normalize 改写"的符号删掉。
+
+**复现**：
+
+```bash
+# headless Chrome + CDP（脚本头有启动命令）
+node .tmp/bench/en_g2p/e2e_cdp.mjs 9333 "<text>" <tag>
+$PY scripts/build_web_demo.py --verify        # p6 CONTRACT
+tests/test_phoneme_contract.py                # Python 侧同一契约 + over-drop 回归
+```

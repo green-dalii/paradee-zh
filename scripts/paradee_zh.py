@@ -564,23 +564,37 @@ class ParadeeZhEn:
             return ps, tokens
         return self._repair_oov(norm, g2p, ps, tokens)
 
-    def _bad_char(self, c, g2p, bad):
-        """Does this single character emit a phoneme that is not in the vocabulary?"""
-        if c.isspace():
-            return False
-        try:
-            cps = g2p(c)[0]
-        except Exception:
-            return True
-        return any(s in bad for s in cps)
-
     def _repair_oov(self, norm, g2p, ps, tokens, max_rounds=3):
-        """Tolerant mode: drop the characters behind out-of-vocabulary phonemes. Never silent."""
+        """Tolerant mode: drop the characters behind out-of-vocabulary phonemes. Never silent.
+
+        A character is an offender only if removing it *in context* removes out-of-vocabulary
+        phonemes. Testing it in isolation is wrong: "￥" alone cannot be read (the currency rule
+        needs the digits that follow it), but in "价格 ￥99" it was already rewritten to "99元" —
+        dropping it would delete a word that the front end reads correctly. The count test keeps
+        only the characters that actually leak.
+        """
+        def bad_count(s):
+            cps, _t = g2p(s)
+            return sum(1 for c in cps if c not in self.vocab)
         bad = {c for c in ps if c not in self.vocab}
         for _ in range(max_rounds):
             if not bad:
                 return ps, tokens
-            offenders = [c for c in dict.fromkeys(norm) if self._bad_char(c, g2p, bad)]
+            worst = bad_count(norm)
+            offenders = []
+            chars = list(dict.fromkeys(norm))
+            # Symbols first, everything else only if that finds nothing: a normal sentence with one
+            # stray slash then costs a handful of G2P calls, not one per unique character.
+            def probe(cands):
+                for c in cands:
+                    trial = norm.replace(c, "")
+                    if trial != norm and bad_count(trial) < worst:
+                        offenders.append(c)
+            odd = [c for c in chars if not c.isspace() and not (c.isascii() and c.isalnum())
+                   and not ("\u4e00" <= c <= "\u9fff")]
+            probe(odd)
+            if not offenders:
+                probe([c for c in chars if c not in odd and not c.isspace()])
             if not offenders:
                 break
             for c in offenders:
@@ -602,8 +616,11 @@ class ParadeeZhEn:
     def assert_vocab(self, ps, text=""):
         bad = sorted({c for c in ps if c not in self.vocab})
         if bad:
-            raise OOVError(f"phonemes {bad!r} are not in the vocabulary (text={text!r}, ps={ps!r}). "
-                           f"This would be a silent hole in the audio; fix the G2P/front end instead.")
+            raise OOVError(
+                f"phonemes {bad!r} are not in the vocabulary (text={text!r}, ps={ps!r}). "
+                "This would be a silent hole in the audio; fix the G2P/front end instead, or set "
+                "PARADEE_ZH_TOLERANT=1 to drop the characters behind these phonemes (recorded in "
+                "`last_dropped`) instead of raising.")
 
     # ------------------------------------------------------------- synthesis
     def _chunks(self, sentence, voice):

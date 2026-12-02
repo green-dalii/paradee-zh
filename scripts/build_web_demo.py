@@ -323,6 +323,7 @@ def gz(path):
 #   p3 PARITY  fixed number/currency/date sentence: JS == Python two-step reference
 #   p4 BUDGET  zh gzip == sizes.json total_shipped_full AND en gzip == sizes_en.json; one phrase table
 #   p5 CHUNK   the pre-existing 9 chunk assertions (durations element-wise + length identity)
+#   p6 CONTRACT symbols the front ends cannot read are dropped + reported, never sent to the graph
 VERIFY_JS = r"""
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -513,6 +514,42 @@ for (const row of S.sentences) {
 }
 check('p5', 'CHUNK', chunkFails === 0 && checks === 9,
   `legacy ${checks} chunk checks, ${chunkFails} failures`);
+
+// ---- p6: phoneme contract -----------------------------------------------------------------
+// The model's alphabet is cfg.vocab. The front ends emit ❓ for input symbols they cannot read
+// (slash, braces, ©, ★, ...); the page must repair that at one boundary, not crash. This battery
+// is the regression for the 2026-12-02 report ("Web / WebAssembly" -> phonemes ❓ are not in the
+// vocabulary).
+const SYMBOL_BATTERY = [
+  '模型在你的浏览器里跑（ONNX Runtime Web / WebAssembly）。没有服务器、没有 API、没有上传。',
+  'Web / WebAssembly', 'A/B 测试', '价格 ￥99 与 €20', '©2026 ★ 版本', '符号 ^_`{}[] 结束',
+  '访问 https://example.com/a/b 看看', 'Hello / 你好', '3/4 的人', '~-~',
+];
+let p6bad = 0, p6dropped = 0, p6empty = 0, p6stub = 0;
+for (const text of SYMBOL_BATTERY) {
+  const hasHan = /[\u3400-\u9fff]/.test(text);
+  const mode = (!hasHan && /[A-Za-z]/.test(text)) ? 'en' : 'zh';
+  const g2pFn = mode === 'en' ? (x) => en.g2p(x) : (x) => engine.g2p(x, enCallable);
+  const r = core.repairPhonemes(text, g2pFn, cfg.vocab);
+  const bad = [...r.phonemes].filter((c) => !(c in cfg.vocab));
+  if (bad.length) { p6bad++; console.log(`  OOV after repair: ${JSON.stringify(bad)} from ${JSON.stringify(text)}`); }
+  if (r.phonemes.includes('<EN:')) p6stub++;
+  if (!r.phonemes.trim()) { p6empty++; console.log(`  EMPTY after repair: ${JSON.stringify(text)}`); }
+  if (r.dropped.length) p6dropped++;
+}
+// Over-drop guard: "￥" alone is unreadable (the currency rule needs the digits that follow), but in
+// "价格 ￥99" it is already rewritten to "99元" -- a repair that probes characters in isolation
+// would drop it and delete a word. Readable-in-context symbols must survive.
+const overDrop = (() => {
+  const text = '价格 ￥99 与 €20；符号 ^_ 结束。';
+  const r = core.repairPhonemes(text, (x) => engine.g2p(x, enCallable), cfg.vocab);
+  return r.dropped.filter((c) => c === '￥' || c === '€').length;
+})();
+check('p6', 'CONTRACT', p6bad === 0 && p6stub === 0 && p6empty === 0 && p6dropped >= 6 && overDrop === 0,
+  `${SYMBOL_BATTERY.length} symbol-laden inputs: oov ${p6bad}, stubs ${p6stub}, empty ${p6empty}, ` +
+  `repaired ${p6dropped} (dropped chars reported, model only ever sees cfg.vocab); ` +
+  `over_drop ${overDrop} (￥/€ readable in context must be kept)`);
+
 console.log(`INFO g2p_ms total ${g2pMs} ms for ${S.sentences.length} presets ` +
             `(${(g2pMs / S.sentences.length).toFixed(1)} ms/sentence)`);
 

@@ -23,6 +23,15 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **页面音素契约 + 结果区改版（2026-12-02）**
+  · **Fixed** e2e 报告：含 `/` 的句子点合成直接抛 `phonemes ❓ are not in the vocabulary`。根因不是某条规则——中文前端对**任何读不出的符号**都返回 `❓`（`/`、`^`、`_`、反引号、`{}`、`©`、`★`、全角货币符号…），而 `❓` 不在 171 符号词表里。修复不逐符号打补丁，而是把「模型只收自己的字母表」做成**唯一边界**：新增 `demo/core.mjs::repairPhonemes`（运行时 tolerant 策略的移植：删掉"去掉它就不再有坏音素"的输入字符、重跑 G2P、记录并提示），页面与 `--verify` 共用。
+  · **Fixed** Python 侧 `_repair_oov` 同步改成**上下文内判 offender**：原先单独探测会把「价格 ￥99」里的 `￥`、`€` 误删（它们单独读不出，但在句中被 normalize 改写成 99元/20欧元）。
+  · **Added** `--verify` p6 CONTRACT：10 条符号密集输入，断言 oov=0 / 无 `<EN:` 桩 / 无空串 / **不过度丢弃**（`￥`/`€` 必须保留）。
+  · **Added** `tests/test_phoneme_contract.py`：strict 抛错并提示 `PARADEE_ZH_TOLERANT=1`；tolerant 输出恒在词表内；over-drop 回归。
+  · **Changed** 页面 UI：结果卡片上移到输入下方；新增「▶ 播放 / ■ 停止」按钮（重播/停止，合成后仍自动播放一次）；统计表新增「模式 / 音色」「跳过的符号」两行；预置句移到结果之后。
+  · **Measured**（headless Chrome 158 + CDP）：报告句一次成功 **508,200 样本（≈21.2 s）**、丢 `/` 1 个；纯英文 127,200 样本、0 丢弃；「价格 ￥99 与 €20；符号 ^_`{}[] 结束。」丢 7 个符号、`￥`/`€` 保留。
+  · 细节与复现 → [browser-g2p-port §10](reference/research/browser-g2p-port.md)。
+
 - **浏览器 demo 能读中英文了（2026-12-02 凌晨）—— 两条 G2P 链路都在浏览器里**
   · **Fixed** 页面漏掉运行时的 `normalize_text` 层（`prenorm` 默认 false）：`12,500 元` 曾被读成「十二、五百元」、`2026-08-14` 读成「二千零二十六负八负十四」。现在 `g2p.mjs` 导出 `PAGE_OPTS = { prenorm: true }`，`createG2PBrowser()` 默认套用，`--verify` 也改用同一个对象（此前手写，与页面不同步）。
   · **Added** `scripts/browser_g2p/en_g2p.mjs`：`misaki.en` 的 JS 移植（`Lexicon` / `apply_stress` / `-s -ed -ing` / 缩写拼读 / 货币 / `retokenize` / `resolve_tokens` / `num2words` 逐行移植；spaCy 的分词器与词性标注器换成规则版）。

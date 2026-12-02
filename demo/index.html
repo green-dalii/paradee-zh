@@ -64,29 +64,33 @@
        <span class="hint">（Ctrl/Cmd + Enter 也可以）</span></p>
   </div>
 
-  <div class="card">
-    <h2>或者挑一句预置句（音素已预先算好，不需要下载词典）</h2>
-    <div class="row" id="list"></div>
-  </div>
-
-  <div class="card">
+  <div class="card" id="result">
     <h2>结果</h2>
     <div id="status">正在加载模型（8.46 MB）…</div>
+    <p style="margin:10px 0 0"><button id="play" disabled>▶ 播放</button>
+       <span class="hint">合成后自动播放一次；这里可以重播或停止。模型是确定性的：同一句重播逐字节相同。</span></p>
     <table id="stats" hidden>
-      <tr><td>词典加载（首次才下载）</td><td id="s-dict">–</td></tr>
+      <tr><td>模式 / 音色</td><td id="s-mode">–</td></tr>
+      <tr><td>词表加载（首次才下载）</td><td id="s-dict">–</td></tr>
       <tr><td>G2P（文字 → 音素）</td><td id="s-g2p">–</td></tr>
       <tr><td>合成耗时（音素 → 波形）</td><td id="s-ms">–</td></tr>
       <tr><td>输入 token 数（含首尾 pad）</td><td id="s-tok">–</td></tr>
       <tr><td>音频时长</td><td id="s-dur">–</td></tr>
       <tr><td>实时率（音频 / 合成耗时）</td><td id="s-rtf">–</td></tr>
       <tr><td>切块数（>1 才有接缝）</td><td id="s-chunks">–</td></tr>
+      <tr><td>跳过的符号（不在模型词表）</td><td id="s-dropped">–</td></tr>
     </table>
     <p><canvas id="wave" width="1600" height="140"></canvas></p>
     <label class="sw"><input type="checkbox" id="nojoin"> 关掉接缝处理（听 v1.2 的原始拼接）</label>
   </div>
 
+  <div class="card">
+    <h2>或者挑一句预置句（音素已预先算好，不需要下载词典）</h2>
+    <div class="row" id="list"></div>
+  </div>
+
   <footer>
-    模型：<span id="ver">–</span> · 采样率 24 kHz · int8 权重 8,462,409 B。<b>页面 gzip 传输</b>：首屏约 10.86 MB；
+    模型：<span id="ver">–</span> · 采样率 24 kHz · int8 权重 8,462,409 B。<b>页面 gzip 传输</b>：首屏约 10.87 MB；
     任意文字额外 <b>+6.45 MB</b>（中文全量词典 6.43 MB + JS G2P）或 <b>+2.58 MB</b>（英文词表），
     按输入语言<b>按需下载</b>；句内混读两份都下载 ·
     许可证与限制见仓库 <code>release/README.md</code> 与 <code>DEPLOY.md</code>。

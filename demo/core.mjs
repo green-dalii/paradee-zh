@@ -45,9 +45,10 @@ export function checkPhonemes(ps) {
   const s = String(ps == null ? "" : ps);
   const stub = s.match(EN_STUB_RE);
   if (stub) {
+    // Safety net only: since 2026-12-01 the page loads en_g2p.mjs and no path produces a stub.
     return { ok: false, kind: "english", stub: stub[0],
-             message: `这段文字含英文段（${stub[0]}），浏览器端暂不支持英文——G2P 只移植了中文链路。` +
-                      "请改用 Python 运行时（scripts/paradee_zh.py）合成。" };
+             message: `G2P 返回了英文桩（${stub[0]}），这是内部错误（页面应加载 en_g2p.mjs）。` +
+                      "请刷新页面；若仍出现，请改用 Python 运行时（scripts/paradee_zh.py）。" };
   }
   if (!s.trim()) return { ok: false, kind: "empty", message: "这段文字没有可读的中文音节。" };
   const n = [...s].length;
@@ -55,6 +56,68 @@ export function checkPhonemes(ps) {
     return { ok: false, kind: "too_long",
              message: `音素过长（${n} > ${MAX_INPUT_PHONEMES}），请缩短输入。` };
   return { ok: true, phonemes: s, length: n };
+}
+
+// ---------------------------------------------------------------- phoneme contract
+// The model's alphabet IS the delivery vocab (`config.json`): any other character is a hole in the
+// audio at best and a hard failure at worst — the page used to throw `phonemes ❓ are not in the
+// vocabulary` for text like "Web / WebAssembly". The front ends can emit `❓` for any input symbol
+// they cannot read (slash, backtick, braces, ©, ★, ...); that set is open-ended, so the contract is
+// enforced at ONE boundary instead of enumerating symbols:
+//
+//   * strict   (Python default, `paradee_zh.py`): raise -- a silent hole is a bug.
+//   * tolerant (Python `PARADEE_ZH_TOLERANT=1`, and this page): drop the input characters behind
+//     the out-of-vocabulary phonemes, re-run the G2P, record every drop, warn once.
+//
+// `repairPhonemes` is the tolerant policy, ported so the page and the verifier share one
+// implementation. It is total: an input full of symbols returns a vocab-clean string (possibly
+// empty) instead of throwing. What it dropped is always reported, never silent.
+export const REPAIR_ROUNDS = 3;          // same bound as scripts/paradee_zh.py::_repair_oov
+export const REPAIR_MAX_PROBE = 256;     // unique characters we are willing to probe per round
+
+export function repairPhonemes(text, g2p, vocab, opts = {}) {
+  const rounds = opts.rounds ?? REPAIR_ROUNDS;
+  const maxProbe = opts.maxProbe ?? REPAIR_MAX_PROBE;
+  let t = String(text ?? "");
+  const dropped = [];
+  let ps = g2p(t);
+  // A character is an offender only if removing it IN CONTEXT removes out-of-vocabulary phonemes.
+  // Probing it alone would over-drop: "￥" alone is unreadable (the currency rule needs the digits
+  // that follow), yet in "价格 ￥99" it is already rewritten to "99元" and must be kept.
+  const badCount = (s) => {
+    let n = 0;
+    for (const c of g2p(s)) if (!(c in vocab)) n += 1;
+    return n;
+  };
+  for (let round = 0; round < rounds; round++) {
+    const bad = [...new Set([...ps].filter((c) => !(c in vocab)))];
+    if (!bad.length) break;
+    const worst = badCount(t);
+    const offenders = [];
+    let probes = 0;
+    const chars = [...new Set([...t])];
+    // Probe the characters that can plausibly be unreadable first (symbols); the rest -- Han,
+    // ASCII letters/digits, whitespace -- only when that finds nothing, so a normal text with one
+    // stray slash costs a handful of G2P calls instead of one per unique character.
+    const odd = chars.filter((c) => /[^\u3400-\u9fffA-Za-z0-9\s]/.test(c));
+    const probe = (list) => {
+      for (const c of list) {
+        if (probes >= maxProbe) return;
+        probes += 1;
+        const trial = t.split(c).join("");
+        if (trial !== t && badCount(trial) < worst) offenders.push(c);
+      }
+    };
+    probe(odd);
+    if (!offenders.length) probe(chars.filter((c) => !odd.includes(c) && c.trim() !== ""));
+    if (!offenders.length) break;
+    for (const c of offenders) t = t.split(c).join("");
+    dropped.push(...offenders);
+    ps = g2p(t);
+  }
+  // Last resort (e.g. the offender scan hit its probe budget): drop what is still unreadable.
+  const kept = [...ps].filter((c) => c in vocab).join("");
+  return { text: t, phonemes: kept, dropped, hadBadPhonemes: kept !== ps };
 }
 
 // ---------------------------------------------------------------- tokenisation

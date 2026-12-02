@@ -92,6 +92,9 @@
 
 ### 2026-12-02 凌晨：**浏览器 demo 支持中英双语 + 页面 normalize 层修复（都不动权重）**
 
+- **Fixed 音素契约（e2e 报告）**：含 `/` 的句子点合成抛 `phonemes ❓ are not in the vocabulary`。中文前端对任何读不出的符号都返回 `❓`，而 `❓` 不在 171 符号词表里。修复 = 把「模型只收自己的字母表」做成唯一边界：`demo/core.mjs::repairPhonemes`（tolerant 策略移植，页面与 `--verify` 共用）+ Python `_repair_oov` 改成**上下文内判 offender**（单独探测会误删「价格 ￥99」里的 `￥`）。`--verify` 新增 **p6 CONTRACT**（10 条符号电池，oov=0、不过度丢弃），`tests/test_phoneme_contract.py` 钉 Python 侧。headless Chrome e2e：报告句 508,200 样本一次成功、只丢 `/`。
+- **Changed 页面 UI**：结果卡片上移到输入下方，新增「▶ 播放 / ■ 停止」，统计表加「模式 / 音色」「跳过的符号」，预置句移到结果之后。
+
 - **Fixed 页面漏掉运行时 normalize 层**：`createG2PBrowser()` 的 `prenorm` 默认 `false`，页面因此跳过
   `normalize_text(text, "zh")` —— `12,500 元` 读成「十二、五百元」、`2026-08-14` 读成「二千零二十六负八负十四」。
   现在 `g2p.mjs` 导出 `PAGE_OPTS = { prenorm: true }`，页面与 `--verify` 共用同一个对象（此前 verify 手写

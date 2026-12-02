@@ -8,7 +8,9 @@
     against the Python phonemes (EN-READ, PARITY);
   * the shipped dictionaries equal the size claims -- `data/sizes.json total_shipped_full` for the
     Mandarin bundle and `data/sizes_en.json` for the English one -- with one phrase table (BUDGET);
-  * the pre-existing 9 chunk assertions still hold (CHUNK).
+  * the pre-existing 9 chunk assertions still hold (CHUNK);
+  * symbols the front ends cannot read never reach the graph: they are dropped and reported
+    (CONTRACT, the 2026-12-02 "Web / WebAssembly" regression).
 
 This test is the cheap wrapper around that command: it fails when a PASS line is missing or the
 command itself fails. Skipped (not failed) when Node, onnxruntime-web, the model, the G2P data
@@ -72,7 +74,7 @@ def test_demo_verify_passes():
     assert proc.returncode == 0, f"build_web_demo.py --verify failed:\n{out[-4000:]}"
     # The lines the gate exists for; a missing PASS line is a failed check, not a skipped one.
     for needle in ("PASS p1 PARITY", "PASS p2 EN-READ", "PASS p3 PARITY",
-                   "PASS p4 BUDGET", "PASS p5 CHUNK", "VERIFY PASS"):
+                   "PASS p4 BUDGET", "PASS p5 CHUNK", "PASS p6 CONTRACT", "VERIFY PASS"):
         assert needle in out, f"missing '{needle}' in --verify output:\n{out[-4000:]}"
     assert "FAIL " not in out, f"--verify printed a FAIL line:\n{out[-4000:]}"
     # The one size claim, straight from the artifacts rather than from the printed line.
