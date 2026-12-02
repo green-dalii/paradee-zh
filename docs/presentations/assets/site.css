@@ -625,3 +625,16 @@ html[lang="zh-CN"] .prose p,
 html[lang="zh-CN"] .step p { letter-spacing: .01em; }
 html[lang="zh-CN"] .quote { font-style: normal; }
 html[lang="zh-CN"] .lede { letter-spacing: 0; }
+
+/* Print has no buttons: show every build-up step, every answer and every folded
+   table, because on paper there is nothing to click. */
+@media print {
+  .steps .step { display: grid !important; }
+  .steps-nav { display: none !important; }
+  .check details > p { display: block !important; }
+  .check summary { display: none; }
+  details.data > .inner { display: block !important; }
+  details.data > summary { display: none; }
+  .chart { min-height: 0; }
+  .lang { display: none !important; }
+}

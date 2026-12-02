@@ -879,6 +879,12 @@ def page_limits():
            "pip package here, not part of the model file.",
            "字形到音素（grapheme-to-phoneme）：把写下来的文字变成音素的程序。在这里它是一个"
            "独立的 pip 包，不在模型文件里。")),
+        (L("front end", "前端"),
+         L("Everything between typed text and the model file: normalisation and G2P. It is "
+           "installed with pip and carries the reading dictionaries, which is why the process is "
+           "hundreds of megabytes while the file is 8.46 MB.",
+           "从敲下的文字到模型文件之间的那一层：规范化和 G2P。它随 pip 装进来，还带着读音"
+           "词典——所以进程有几百 MB，而文件只有 8.46 MB。")),
         (L("text normalisation", "文本规范化"),
          L("Rewriting what is written into what is said: a year becomes the spoken words for "
            "that year, a currency symbol becomes the currency word, an odd symbol becomes a "
@@ -895,6 +901,23 @@ def page_limits():
          L("Training a small model to imitate a larger one&rsquo;s outputs and internal "
            "measurements. The ceiling is the teacher.",
            "训练一个小模型去模仿大模型的输出和内部中间量。天花板就是教师。")),
+        (L("text side", "文本端"),
+         L("The half of the model file that turns phoneme ids into a duration per phoneme plus "
+           "pitch, energy and a feature vector: 4.23 M of the 7.885 M parameters. It decides "
+           "when things happen, not what they sound like.",
+           "模型文件里把音素 id 变成「每个音素多长」以及音高、能量和特征向量的那一半："
+           "7.885 M 参数里的 4.23 M。它决定「什么时候发生什么」，不决定「听起来是什么样」。")),
+        (L("decoder", "解码器"),
+         L("The half that turns those measurements into a waveform: 3.65 M parameters, an "
+           "inverse-STFT head, with seeded noise as an explicit graph input.",
+           "把那些测量值变回波形的另一半：3.65 M 参数，一个逆 STFT 头，噪声是计算图的显式"
+           "输入（带种子）。")),
+        (L("voice", "音色"),
+         L("The timbre, chosen by one input to the graph. This release ships two - zf_023 for "
+           "Mandarin, af_heart for English - and the voice also decides which language a "
+           "sentence is normalised and read in.",
+           "音色，由计算图的一个输入选定。这次发布带两个：普通话 zf_023、英文 af_heart。"
+           "音色同时决定一句话按哪种语言规范化、按哪种语言读。")),
         (L("hot start", "热启动"),
          L("Initialising training from another model&rsquo;s weights instead of random values, "
            "so the model does not relearn what is already known.",
