@@ -31,9 +31,9 @@ SITE = os.path.join(ROOT, "docs", "presentations")
 PAGES = ["index.html", "background.html", "model.html", "training.html",
          "benchmarks.html", "journey.html", "limits.html"]
 ASSETS = ["assets/site.css", "assets/site.js", "assets/data.js"]
-TOOLS = ["tool/build_site.py", "tool/site_lib.py", "tool/pages_story.py",
-         "tool/pages_evidence.py"]
-REQUIRED = PAGES + ASSETS + [t.replace("tool/", "tools/") for t in TOOLS] + ["README.md"]
+TOOLS = ["tools/build_site.py", "tools/site_lib.py", "tools/pages_story.py",
+         "tools/pages_evidence.py"]
+REQUIRED = PAGES + ASSETS + TOOLS + ["README.md"]
 
 LINK = re.compile(r'(?:href|src)="([^"]+)"')
 URLISH = re.compile(r"(?:https?:)?//[a-zA-Z0-9]")
@@ -121,11 +121,17 @@ def check_shell(problems):
             problems.append("%s: missing meta description" % name)
         if '<main id="main">' not in text:
             problems.append("%s: missing <main id=\"main\">" % name)
-        links = set(re.findall(r'<nav class="nav"[^>]*>(.*?)</nav>', text, re.S))
-        if not links:
+        if not re.search(r'<nav class="nav"', text):
             problems.append("%s: missing chapter navigation" % name)
         else:
             nav_pages.append(name)
+        ids = re.findall(r'\sid="([^"]+)"', text)
+        dupes = sorted({i for i in ids if ids.count(i) > 1})
+        if dupes:
+            problems.append("%s: duplicate id %s" % (name, ", ".join(dupes)))
+        for h2 in re.findall(r"<h2([^>]*)>", text):
+            if "id=" not in h2:
+                problems.append("%s: <h2> without an id breaks the on-this-page rail" % name)
     for name in PAGES:
         text = read(os.path.join(SITE, name))
         for other in PAGES:

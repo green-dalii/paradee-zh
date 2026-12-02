@@ -54,7 +54,6 @@ def fmt_eval(value, unit):
 def page_benchmarks():
     reset_figs()
     systems = load_bench()
-    by_id = {s["id"]: s for s in systems}
 
     blob = (
         '<div class="page-head">'
@@ -67,7 +66,7 @@ def page_benchmarks():
     )
 
     body = (
-        '<section class="chapter" id="setup">'
+        '<section class="chapter">'
         '<h2 id="setup">The setup</h2>'
         '<div class="prose">'
         '<p>The public benchmark uses 400 sentences from a fixed set - 200 Mandarin, 100 '
@@ -90,7 +89,7 @@ def page_benchmarks():
              'others were measured the same way a user would run them.')
         + '</section>'
 
-        '<section class="chapter" id="headline">'
+        '<section class="chapter">'
         '<h2 id="headline">The headline numbers</h2>'
         '<div class="prose">'
         '<p>Pick a metric. The bars show every system on the same sentences; the highlighted '
@@ -99,7 +98,7 @@ def page_benchmarks():
         '</div>'
         + fig("Five systems, one sentence set",
               '<div class="chart" data-chart="metrics"></div>',
-              'Read the shape, not the third decimal. On Mandarin OCR the student is slightly '
+              'Read the shape, not the third decimal. On Mandarin text the student is slightly '
               '<b>behind</b> its teacher on plain prose and clearly ahead on numbers and symbols '
               '(next figure). On code-switch text it is ahead of every other engine in the set, '
               'including the teacher - the one place where a student can win: better reading of '
@@ -107,7 +106,7 @@ def page_benchmarks():
               table_html=fold(bench_table(systems, "zh_cer"))) +
         '</section>'
 
-        '<section class="chapter" id="frontend">'
+        '<section class="chapter">'
         '<h2 id="frontend">Model quality is not front-end quality</h2>'
         '<div class="prose">'
         '<p>A Mandarin sentence with a date and a currency amount tests two completely '
@@ -128,7 +127,7 @@ def page_benchmarks():
                   ("MeloTTS", "3.86 %"), ("PrimeTTS v2.1", "7.65 %")])) +
         '</section>'
 
-        '<section class="chapter" id="size">'
+        '<section class="chapter">'
         '<h2 id="size">Speed and size</h2>'
         '<div class="prose">'
         '<p>These are four different quantities that are easy to confuse. The <b>weight file</b> '
@@ -155,7 +154,7 @@ def page_benchmarks():
                   numeric=(1, 2, 3, 4, 5, 6)))) +
         '</section>'
 
-        '<section class="chapter" id="teacher">'
+        '<section class="chapter">'
         '<h2 id="teacher">Against its own teacher, on 600 sentences</h2>'
         '<div class="prose">'
         '<p>The benchmark above compares engines. This comparison asks a different question: how '
@@ -175,7 +174,7 @@ def page_benchmarks():
                   for i, m in enumerate(FACTS["eval600"])], numeric=(1, 2))) +
         '</section>'
 
-        '<section class="chapter" id="where">'
+        '<section class="chapter">'
         '<h2 id="where">Where the errors are</h2>'
         '<div class="prose">'
         '<p>Aggregates hide the shape of the problem. These tables break each language into '
@@ -202,7 +201,7 @@ def page_benchmarks():
               kicker="Table") +
         '</section>'
 
-        '<section class="chapter" id="caveats">'
+        '<section class="chapter">'
         '<h2 id="caveats">What this table does not say</h2>'
         + warn("There is no listening panel. No human rated these systems, so no claim about "
                '"which sounds better" is made anywhere on this site. Naturalness is reported '
@@ -245,7 +244,7 @@ def page_journey():
                                                           if v[5] else '') + '</div></div></div>')
 
     body = (
-        '<section class="chapter" id="timeline">'
+        '<section class="chapter">'
         '<h2 id="timeline">Five deliveries</h2>'
         '<div class="prose">'
         '<p>A version number here follows the <b>deliverable</b>, not the commit. Each line '
@@ -255,7 +254,7 @@ def page_journey():
         '<div class="timeline">' + "".join(items) + '</div>'
         '</section>'
 
-        '<section class="chapter" id="tone">'
+        '<section class="chapter">'
         '<h2 id="tone">The tone fix, in one chart</h2>'
         '<div class="prose">'
         '<p>Mandarin has four tones plus a neutral one, and they are carried by the '
@@ -283,7 +282,7 @@ def page_journey():
              'honestly labelled.')
         + '</section>'
 
-        '<section class="chapter" id="nothing">'
+        '<section class="chapter">'
         '<h2 id="nothing">One release changed no weights at all</h2>'
         '<div class="prose">'
         '<p>v1.2.1 ships the byte-identical weight file from v1.2. Three runtime changes '
@@ -306,7 +305,7 @@ def page_journey():
                'decision was made on the physical measurement and a listening check instead.')
         + '</section>'
 
-        '<section class="chapter" id="beyond">'
+        '<section class="chapter">'
         '<h2 id="beyond">Deliverables that are not weights</h2>'
         '<div class="grid three">'
         '<div class="card"><span class="tag">in the browser</span><h4>A demo that runs the same '
@@ -365,8 +364,8 @@ def page_limits():
     ]
 
     body = (
-        '<section class="chapter" id="nots">'
-        '<h2 id="nots">Five things this model is not</h2>'
+        '<section class="chapter">'
+        '<h2 id="nots">Six things this model is not</h2>'
         '<div class="grid two">'
         '<div class="card"><span class="tag">1</span><h4>Not end-to-end</h4><p>Text goes through '
         'a real reading front end. That is where most of the memory goes, and it is the part '
@@ -388,7 +387,7 @@ def page_limits():
         'loop where correctness matters.</p></div>'
         '</div></section>'
 
-        '<section class="chapter" id="utmos">'
+        '<section class="chapter">'
         '<h2 id="utmos">The UTMOS trap</h2>'
         '<div class="prose">'
         '<p>UTMOS is an automatic estimate of naturalness. On this project it was measured '
@@ -409,7 +408,7 @@ def page_limits():
                   (str(g) + " ms", "%.4f" % m) for g, m in FACTS["silence_mos"]])) +
         '</section>'
 
-        '<section class="chapter" id="uncertainty">'
+        '<section class="chapter">'
         '<h2 id="uncertainty">Small samples, small differences</h2>'
         '<div class="prose">'
         '<p>With 100 sentences, one sentence worth of difference moves a word error rate by '
@@ -423,7 +422,7 @@ def page_limits():
                          "prove they differ. Read every small gap as silence, not as a tie.") +
         '</section>'
 
-        '<section class="chapter" id="failure">'
+        '<section class="chapter">'
         '<h2 id="failure">Failure modes you will actually hit</h2>'
         '<div class="qa">'
         '<details><summary>The first call is slow</summary><div class="a"><p>About 2.4 seconds: '
@@ -452,7 +451,7 @@ def page_limits():
         'because the training data has one rate.</p></div></details>'
         '</div></section>'
 
-        '<section class="chapter" id="glossary">'
+        '<section class="chapter">'
         '<h2 id="glossary">Glossary</h2>'
         '<p class="lead-in">Every term used on this site, in one place, so the earlier chapters '
         'can stay readable.</p>'
@@ -460,7 +459,7 @@ def page_limits():
             '<div><dt>' + esc(t) + '</dt><dd>' + d + '</dd></div>' for t, d in terms)
         + '</dl></section>'
 
-        '<section class="chapter" id="sources">'
+        '<section class="chapter">'
         '<h2 id="sources">Where every number comes from</h2>'
         + table(["claim", "source file"], [
             (["weight file size, parameters, opset", "<span class=\"mono\">release/README.md"

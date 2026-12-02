@@ -26,7 +26,7 @@ import pages_story  # noqa: E402
 import pages_evidence  # noqa: E402
 
 PAGES = [
-    ("index", "index.html", "Paradee-zh 8M - an 8M bilingual text-to-speech model",
+    ("index", "index.html", "Overview - an 8M bilingual text-to-speech model",
      "A text-to-speech model that fits in 8.46 MB, reads Mandarin, English and sentences "
      "that mix them, and runs on one CPU thread. Explained from the ground up.",
      pages_story.page_index),

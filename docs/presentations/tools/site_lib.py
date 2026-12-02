@@ -104,7 +104,7 @@ FACTS = {
          "A different voice, not a better model overall: UTMOS on Mandarin dropped 0.13."),
         ("1.1.1", "2026-11-16", "A reading layer, no new weights",
          "The text front end learned the readings it used to get wrong (tone sandhi, polyphones). Same 8,462,409-byte weight file.",
-         "Word-reading accuracy 76.89 % to 95.15 % on a 518-reading test set.",
+         "Word-reading accuracy 76.89 % to 95.15 % on the 515 attributable readings (94.59 % counting all 518).",
          "Off by default behind an environment variable, because it changes what the model says."),
         ("1.2.0", "2026-11-17", "The tone fix",
          "Only the text side was retrained, with a new objective for the pitch curve.",
@@ -418,6 +418,7 @@ SHELL = """<!DOCTYPE html>
 <title>__TITLE__</title>
 <meta name="description" content="__DESC__">
 <meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Ccircle%20cx='16'%20cy='16'%20r='9'%20fill='%230d6a5b'/%3E%3Ccircle%20cx='16'%20cy='16'%20r='15'%20fill='none'%20stroke='%230d6a5b'%20stroke-opacity='.35'%20stroke-width='1.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body data-page="__SLUG__">

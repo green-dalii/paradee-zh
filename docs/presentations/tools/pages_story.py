@@ -118,7 +118,7 @@ def page_index():
     )
 
     body = (
-        '<section class="chapter" id="what">'
+        '<section class="chapter">'
         '<h2 id="what">What this is, in one paragraph</h2>'
         '<div class="prose">'
         '<p>Paradee-zh is a <b>text-to-speech model</b>: hand it a sentence, it hands back audio. '
@@ -139,7 +139,7 @@ def page_index():
                 "measurements, and learns to do the same job with a tenth of the machinery.") +
         '</section>'
 
-        '<section class="chapter" id="chapters">'
+        '<section class="chapter">'
         '<h2 id="chapters">Read it in six chapters</h2>'
         '<p class="lead-in">Each chapter answers one question. They build on each other, but '
         'each stands alone if you only need that answer.</p>'
@@ -170,7 +170,7 @@ def page_index():
         '<span class="arrow">&rarr;</span></a>'
         '</div></section>'
 
-        '<section class="chapter" id="size">'
+        '<section class="chapter">'
         '<h2 id="size">The number most people misread</h2>'
         '<div class="prose">'
         '<p>The model file is 8.46 MB. The <i>process</i> that uses it peaks at 567 MB. Both '
@@ -191,7 +191,7 @@ def page_index():
              'The <a href="model.html#size">model chapter</a> breaks the 567 MB down.') +
         '</section>'
 
-        '<section class="chapter" id="who">'
+        '<section class="chapter">'
         '<h2 id="who">Who this is for</h2>'
         '<div class="grid three">'
         '<div class="card"><span class="tag">If you build apps</span><h4>Ship a voice offline</h4>'
@@ -205,7 +205,7 @@ def page_index():
         'and collected once in the glossary.</p></div>'
         '</div></section>'
 
-        '<section class="chapter" id="method">'
+        '<section class="chapter">'
         '<h2 id="method">How this site is built</h2>'
         '<div class="prose">'
         '<p>Every chart is drawn from the same JSON that its caption quotes: '
@@ -236,7 +236,7 @@ def page_background():
     )
 
     body = (
-        '<section class="chapter" id="pipeline">'
+        '<section class="chapter">'
         '<h2 id="pipeline">Text is not sound</h2>'
         '<div class="prose">'
         '<p>A speech model cannot read letters. Between the text you type and the audio you '
@@ -265,7 +265,7 @@ def page_background():
               'number, which is what makes output reproducible.') +
         '</section>'
 
-        '<section class="chapter" id="codemix">'
+        '<section class="chapter">'
         '<h2 id="codemix">Two languages, one mouth</h2>'
         '<div class="prose">'
         '<p>Most engines are built for one language per sentence: pick a voice, pick a '
@@ -311,7 +311,7 @@ def page_background():
               'the acoustic model, which is why the voice does not change.') +
         '</section>'
 
-        '<section class="chapter" id="small">'
+        '<section class="chapter">'
         '<h2 id="small">Why small is the requirement</h2>'
         '<div class="prose">'
         '<p>An 82M-parameter model is not large by modern standards, but it is the wrong shape '
@@ -331,7 +331,7 @@ def page_background():
         ]) +
         '</section>'
 
-        '<section class="chapter" id="distill">'
+        '<section class="chapter">'
         '<h2 id="distill">What "distillation" means here</h2>'
         '<div class="prose">'
         '<p>No human recording was used to train this model. The teacher synthesised 24,022 '
@@ -354,7 +354,7 @@ def page_background():
                          "big model is the still, the small model is the bottle.") +
         '</section>'
 
-        '<section class="chapter" id="next">'
+        '<section class="chapter">'
         '<h2 id="next">What you need to keep from this chapter</h2>'
         '<div class="grid two">'
         '<div class="card"><span class="tag">Vocabulary</span><h4>Four steps, two owners</h4>'
@@ -390,7 +390,7 @@ def page_model():
     ]
 
     body = (
-        '<section class="chapter" id="halves">'
+        '<section class="chapter">'
         '<h2 id="halves">Two halves, not one network</h2>'
         '<div class="prose">'
         '<p>The architecture is inherited from Paradee-8M, which splits the job in two:</p>'
@@ -419,7 +419,7 @@ def page_model():
               'sound like the wrong word, decoder errors sound like the wrong texture.') +
         '</section>'
 
-        '<section class="chapter" id="quant">'
+        '<section class="chapter">'
         '<h2 id="quant">One byte per weight</h2>'
         '<div class="prose">'
         '<p>Training produces 32-bit floating point weights. Storing them as-is would give a '
@@ -452,7 +452,7 @@ def page_model():
               '&plusmn;0.011 UTMOS noise floor.') +
         '</section>'
 
-        '<section class="chapter" id="io">'
+        '<section class="chapter">'
         '<h2 id="io">What the graph takes and gives</h2>'
         '<div class="prose">'
         '<p>The published graph has four inputs and one output. Everything else - text '
@@ -465,7 +465,7 @@ def page_model():
              'identical audio, and an A/B test compares the model rather than the dice.') +
         '</section>'
 
-        '<section class="chapter" id="determinism">'
+        '<section class="chapter">'
         '<h2 id="determinism">Why determinism was worth a change</h2>'
         '<div class="prose">'
         '<p>The first published graph had a random-noise node inside it. Two calls with the same '
@@ -479,7 +479,7 @@ def page_model():
                          "changing how it sounds.") +
         '</section>'
 
-        '<section class="chapter" id="size">'
+        '<section class="chapter">'
         '<h2 id="size">Why 8.46 MB needs 567 MB</h2>'
         '<div class="prose">'
         '<p>The graph itself is about 59 MB once loaded and expanded. The rest of the process '
@@ -501,7 +501,7 @@ def page_model():
              'elsewhere and send ids.') +
         '</section>'
 
-        '<section class="chapter" id="speed">'
+        '<section class="chapter">'
         '<h2 id="speed">How fast, exactly</h2>'
         '<div class="prose">'
         '<p>Speed is reported as a <b>real-time factor</b>: how many seconds of audio are '
@@ -522,7 +522,7 @@ def page_model():
              'chapter four table is a single idle-machine run, not a range.') +
         '</section>'
 
-        '<section class="chapter" id="voices">'
+        '<section class="chapter">'
         '<h2 id="voices">Two voices, and what a voice is</h2>'
         '<div class="prose">'
         '<p>There are two voices: <span class="mono">zf_023</span> (Mandarin) and '
@@ -554,7 +554,7 @@ def page_training():
     )
 
     body = (
-        '<section class="chapter" id="data">'
+        '<section class="chapter">'
         '<h2 id="data">1. The teacher writes the training data</h2>'
         '<div class="prose">'
         '<p>24,022 sentences were sent through the teacher and recorded, together with its '
@@ -585,7 +585,7 @@ def page_training():
                 "moved. That is much more informative than the audio alone.") +
         '</section>'
 
-        '<section class="chapter" id="hotstart">'
+        '<section class="chapter">'
         '<h2 id="hotstart">2. Start from a model that already speaks</h2>'
         '<div class="prose">'
         '<p>Training from scratch on 45 hours is possible but wasteful: another model, '
@@ -615,7 +615,7 @@ def page_training():
               'skill.') +
         '</section>'
 
-        '<section class="chapter" id="textside">'
+        '<section class="chapter">'
         '<h2 id="textside">3. Teach the text side to predict timing and pitch</h2>'
         '<div class="prose">'
         '<p>8,000 steps, batch 32, two voices in every batch. The loss is a plain absolute '
@@ -633,7 +633,7 @@ def page_training():
                'downstream effect does not.') +
         '</section>'
 
-        '<section class="chapter" id="decoder">'
+        '<section class="chapter">'
         '<h2 id="decoder">4. Teach the decoder to make sound</h2>'
         '<div class="prose">'
         '<p>Two stages, because they optimise different things:</p>'
@@ -666,7 +666,7 @@ def page_training():
                           + '</tbody></table></div></details>')) +
         '</section>'
 
-        '<section class="chapter" id="export">'
+        '<section class="chapter">'
         '<h2 id="export">5. Compress, export, and refuse to ship without gates</h2>'
         '<div class="prose">'
         '<p>The two halves are joined, quantised to int8 weights, and exported to ONNX '
@@ -687,7 +687,7 @@ def page_training():
              'A missing measurement fails the gate; it is never silently skipped.') +
         '</section>'
 
-        '<section class="chapter" id="tried">'
+        '<section class="chapter">'
         '<h2 id="tried">What did not ship</h2>'
         '<div class="prose">'
         '<p>Four experiments reached a decision and were not shipped. They are documented '

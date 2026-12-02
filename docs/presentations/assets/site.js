@@ -120,7 +120,7 @@
         (k === state ? "true" : "false") + '">' + esc(METRICS[k].label) + "</button>";
     });
     ctrl += "</div>";
-    var head = '<div class="chart-status">' + esc(spec.label) + " - " +
+    var head = '<div class="chart-status" aria-live="polite">' + esc(spec.label) + " - " +
       (spec.better === "lower" ? "lower is better" : "higher is better") + " - " +
       esc(spec.note) + "</div>";
     host.innerHTML = ctrl + head +
@@ -344,7 +344,7 @@
     var innerW = w - padL - padR, innerH = 160 - padT - padB;
     var xs = pts.map(function (p) { return p.gap_ms; });
     var ys = pts.map(function (p) { return p.mos; });
-    var xmin = Math.min.apply(null, xs) * 0.92, xmax = Math.max.apply(null, xs) * 1.04;
+    var xmin = 0, xmax = 880;
     var ymin = 2.9, ymax = 3.02;
     function X(v) { return padL + innerW * (v - xmin) / (xmax - xmin); }
     function Y(v) { return padT + innerH * (1 - (v - ymin) / (ymax - ymin)); }
@@ -360,12 +360,14 @@
     pts.forEach(function (p, i) {
       out += '<circle cx="' + X(p.gap_ms) + '" cy="' + Y(p.mos) + '" r="4.5" fill="'
         + css("--accent") + '"/>';
-      var anchor = "middle";
-      out += text(X(p.gap_ms), Y(p.mos) - 12, p.mos.toFixed(4), "bar-val", anchor);
-      out += text(X(p.gap_ms), padT + innerH + 20, p.gap_ms + " ms", "axis", anchor);
+      var anchor = i === 0 ? "start" : (i === pts.length - 1 ? "end" : "middle");
+      var dx = i === 0 ? 6 : (i === pts.length - 1 ? -6 : 0);
+      out += text(X(p.gap_ms) + dx, Y(p.mos) - 12, p.mos.toFixed(4), "bar-val", anchor);
+      out += text(X(p.gap_ms) + dx, padT + innerH + 20, String(p.gap_ms), "axis", anchor);
     });
     out += text(padL - 8, padT - 6, "UTMOS22", "axis", "end");
-    host.innerHTML = svgBox(w, 160, out, "UTMOS score versus pause length");
+    out += text(padL - 8, padT + innerH + 38, "pause inserted, ms", "axis", "start");
+    host.innerHTML = svgBox(w, 176, out, "UTMOS score versus pause length");
   }
 
   /* ------------------------------------------------------------- boot ----- */
