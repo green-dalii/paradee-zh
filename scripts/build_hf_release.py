@@ -323,10 +323,22 @@ def upload(staging, repo_id, private=False):
     if who.returncode != 0:
         raise SystemExit("not logged in to the Hub: run 'hf auth login' first")
     cmd = [hf, "upload", repo_id, staging, ".",
-           "--commit-message", "paradee-zh v" + VERSION,
-           "--private" if private else "--public"]
+           "--commit-message", "paradee-zh v" + VERSION]
+    if private:  # hf upload has no --public: repos are public unless --private is passed
+        cmd.append("--private")
     print("RUN " + " ".join(cmd))
-    subprocess.run(cmd, check=True)
+    proc = subprocess.run(cmd, text=True, capture_output=True)
+    tail = (proc.stdout + proc.stderr).strip().splitlines()
+    for line in tail[-6:]:
+        print("    " + line)
+    if proc.returncode != 0:
+        hint = ""
+        blob = proc.stdout + proc.stderr
+        if "403" in blob or "rights to create" in blob:
+            hint = ("\n  the stored token cannot write to " + repo_id.split("/")[0] +
+                    " -- create a WRITE token at https://huggingface.co/settings/tokens,")
+            hint += "\n  then: unset HF_ENDPOINT && hf auth login --force"
+        raise SystemExit("hf upload FAILED (exit %d)%s" % (proc.returncode, hint))
     print("OK  uploaded -> https://huggingface.co/" + repo_id)
 
 def check(staging, model_dir=None, fp32_dir=None, no_fp32=False):
@@ -369,6 +381,8 @@ def main():
                     help="upload the verified staging dir to the Hub (needs hf auth login)")
     ap.add_argument("--repo-id", help="Hub repo id for --upload, e.g. user/paradee-zh-8m-bilingual")
     ap.add_argument("--private", action="store_true", help="create the Hub repo private on first upload")
+    ap.add_argument("--public", action="store_true",
+                    help="create the Hub repo public on first upload (the default; accepted for symmetry)")
     A = ap.parse_args()
     if A.check:
         check(A.out, A.model_dir, A.fp32_dir, A.no_fp32)
