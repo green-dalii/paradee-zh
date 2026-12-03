@@ -20,6 +20,9 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIRE_FRONTEND = os.environ.get("PARADEE_ZH_REQUIRE_FRONTEND") == "1"
+# The English tables are built by build_en_data.py and gitignored (they are ~9.7 MB); missing here
+# means "not measured", never "failed", unless someone explicitly demands artifacts.
+REQUIRE_ARTIFACTS = os.environ.get("PARADEE_ZH_REQUIRE_ARTIFACTS") == "1"
 CHECK = os.path.join(ROOT, "scripts", "browser_g2p", "check_en_parity.py")
 DATA = os.path.join(ROOT, "scripts", "browser_g2p", "data", "en_g2p.json")
 SIZES = os.path.join(ROOT, "scripts", "browser_g2p", "data", "sizes_en.json")
@@ -34,13 +37,21 @@ def _need(ok, why):
     pytest.skip(why)
 
 
+def _need_artifact(ok, why):
+    if ok:
+        return
+    if REQUIRE_ARTIFACTS:
+        pytest.fail(why)
+    pytest.skip(why)
+
+
 def _has(name):
     return importlib.util.find_spec(name) is not None
 
 
 def test_en_data_sizes_are_consistent():
-    _need(os.path.exists(DATA) and os.path.exists(SIZES),
-          "English G2P data missing; run scripts/browser_g2p/build_en_data.py")
+    _need_artifact(os.path.exists(DATA) and os.path.exists(SIZES),
+                   "English G2P data missing; run scripts/browser_g2p/build_en_data.py")
     sizes = json.load(open(SIZES, encoding="utf-8"))
     assert sizes["en_g2p.json"]["bytes"] == os.path.getsize(DATA)
     stats = sizes["stats"]
@@ -55,7 +66,8 @@ def test_en_parity_gate():
     _need(NODE, "node not found (install Node or set NODE=/path/to/node)")
     _need(_has("misaki") and _has("spacy"), "misaki/spacy missing: the Python reference cannot be built")
     _need(_has("espeakng_loader"), "espeakng-loader missing: the Python reference cannot be built")
-    _need(os.path.exists(DATA), "English G2P data missing; run scripts/browser_g2p/build_en_data.py")
+    _need_artifact(os.path.exists(DATA),
+                   "English G2P data missing; run scripts/browser_g2p/build_en_data.py")
 
     proc = subprocess.run([sys.executable, CHECK, "--n", "120", "--show", "0"],
                           cwd=ROOT, capture_output=True, text=True, timeout=1200)

@@ -12,12 +12,17 @@ __pycache__/
 # ---- 上游代码（按 README「快速开始」重建：git clone --depth 1 .../paradee vendor/paradee）----
 vendor/
 
-# ---- 权重 / 模型 / 语料 / 训练产物 ----
-hf/
-data/
-checkpoints/
-models/
-out/
+# ---- 权重 / 模型 / 语料 / 训练产物（只锚定仓库根）----
+# 注意：这些规则**必须**用前导 "/" 锚定。此前写 `data/` 会把 `scripts/browser_g2p/data/`
+# 整目录静默忽略（构建产物缺了、clone 与本地对不上），2026-12-03 收窄为根锚定。
+/hf/
+/data/
+/checkpoints/
+/models/
+/out/
+
+# 浏览器 G2P 的构建产物（29 MB，脚本生成，不入库）：根锚定后需显式列出，见 demo/README。
+scripts/browser_g2p/data/
 *.pt
 *.pth
 *.safetensors

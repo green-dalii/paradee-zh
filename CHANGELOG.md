@@ -23,6 +23,15 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.0 之后
 
+- **发布工程收口：CI 首推可绿 + HF 产物可校验 + 版本标签补齐（2026-12-03，不动权重、不改运行时行为）**
+  · **Fixed** CI 首推必红的两处。① `contract` job 的 py3.10 leg：`onnxruntime==1.30.0` 在 PyPI **没有 cp310 轮子**（只有 cp311–cp314）⇒ `pip install -e ".[dev]"` 直接无解。`pyproject.toml` 改 `requires-python = ">=3.11"`，CI matrix 改 `["3.11","3.12"]`，README badge 与 `docs/en/deployment.md` / `docs/zh-CN/deployment.md` 的 Python 行同步。② `frontend` job 的 `PARADEE_ZH_REQUIRE_FRONTEND=1` 把「缺 gitignore 掉的产物」也判成失败（3 个测试：模型 `paradee_int8.onnx`、浏览器词表 `en_g2p.json` ×2）——实测 `Failed: shipped ONNX model missing`。新增**独立开关** `PARADEE_ZH_REQUIRE_ARTIFACTS`：产物缺席一律 `skip`，前端缺席才 `fail`；`tests/test_phoneme_contract.py` 的 `make_tts()` 补 `importorskip("misaki")`（此前「有模型、没前端」会 4 个 FAIL 而不是 skip）。
+  · **Fixed** HF 发布物**过期**。`build_hf_release.py --check` 原来只校验 staging 自己的 `SHA256SUMS`（自洽 ≠ 新鲜），而 `out/hf_release/…` 停在 12-01：卡片缺 `pretty_name`/`model-index`/近 20 个 tag，`paradee_zh.py` 少 12-02 的 `_repair_oov` 修复，目录里还躺着 `__pycache__/*.pyc`（且**被打进了 SHA256SUMS**）。现在 `--check` 做三件事：每个逐字节拷贝的文件**与当前源比哈希**（freshness，24 个）、目录内禁止 `__pycache__/*.pyc/.DS_Store`（发现即清并复算）、`SHA256SUMS` 交叉校验「多余/缺失/改动」三类漂移；`build()` 在写 manifest 前先清掉生成样本时写进去的 `__pycache__`。
+  · **Fixed** 模型卡死指针：`release/README.md` 让读者看「GitHub 仓库里的 `eval/report.md`」，而这个文件从未入库（`out/` 全部 gitignore）⇒ 改指 `benchmarks/README.md`（协议 + 逐句分数随模型发布）与 `reference/research/measurement-caveats.md`（仪器口径）。
+  · **Added** `build_hf_release.py --upload --repo-id user/name [--private]`：先 `hf auth whoami` 验登录、显式拒绝 `HF_ENDPOINT=hf-mirror.com`（读镜像不能写），再 `hf upload` 单 commit 上传。
+  · **Changed** `.gitignore` 的产物规则改成**根锚定**（`/hf/`、`/data/`、`/checkpoints/`、`/models/`、`/out/`）并显式列出 `scripts/browser_g2p/data/`。此前写 `data/` 会把浏览器 G2P 的 29 MB 构建产物**静默**忽略：本地有、clone 没有，CI 与读者对不上。
+  · **Changed** 打包元数据：`license = "Apache-2.0"`（SPDX 字符串）+ `license-files`，去掉已废弃的 TOML 表写法与 `License ::` classifier（安装时不再刷两页 deprecation 警告；`setuptools>=77`）。
+  · **Added** 版本标签：`baseline/*_manifest.json` 的 `git_commit` 就是每次交付的锚 —— v1.0 `3956f42` / v1.1 `9959b1c` / v1.1.1 `da239ac` / v1.2 `073fdbd` / v1.2.1 `be3dc5e` ⇒ 补打 `v1.0.0`–`v1.2.1` 五个 annotated tag。`v0.1.0`–`v0.4.0` 只有时间戳、没有 commit 锚，**不补**（不编造 provenance）。
+  · **Measured**（干净 clone = `git archive main | tar -x`）：py3.12 与 py3.11 两档 `pip install -e ".[dev]"` + `paradee_zh.py --selftest` + `pytest` 全绿、5 个文档/结构门全绿；`PARADEE_ZH_REQUIRE_FRONTEND=1` 下同样全绿（产物类测试正确 skip，不再是 FAIL）；`build_hf_release.py` 重建 **32 文件 / 45.13 MB / freshness 24/24 / 零 junk**，`--check` PASS。
 - **展示层第二轮：`docs/presentations` 中英双语 + 费曼/3b1b 讲解升级（2026-12-02 晚，不动权重、不改运行时）**
   · **Added** 中文站 `docs/presentations/zh-CN/` 七页；页头 **EN / 中文** 开关 + `hreflang`（en / zh-CN / x-default）三向 alternate；中文页与英文页**同一份结构**（章节 id、图号、图表、表格数量逐项一致），不是另写一份。
   · **Changed** 生成器改成「一页只写一次、渲染两次」：`site_lib.py` 新增语言层（`set_lang()` / `L(english, chinese)` 行内双语 / `t()`、`tf()` 读 62 键的 `UI` 字符串表）；**同一张 `UI` 表序列化进 `assets/data.js`**，前端 SVG 图表的坐标轴、图例、指标名与图注共用一份措辞（`PD.ui` 的 `[en, zh]` 对 + `document.documentElement.lang`）。`build_site.py` 现在产出 **15 个产物**（14 页 + `data.js`）。

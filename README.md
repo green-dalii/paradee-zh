@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/green-dalii/paradee-zh/actions/workflows/ci.yml/badge.svg)](https://github.com/green-dalii/paradee-zh/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Model: 8.46 MB int8](https://img.shields.io/badge/model-8.46%20MB%20int8-2f6f4e.svg)](release/README.md)
 [![ONNX Runtime 1.30](https://img.shields.io/badge/onnxruntime-1.30.0-005ced.svg)](release/requirements.txt)
 
@@ -86,7 +86,16 @@ First call is slow (~2.4 s: front end + graph warm-up). After that a 5-second se
 
 The same int8 model runs in a visitor's browser (onnxruntime-web, WebAssembly, no server):
 
+The graph is 8.46 MB and the browser dictionaries are ~29 MB, so neither is in git. From a fresh
+clone, four steps:
+
 ```bash
+# 1) weights: the same three files the model repository ships
+mkdir -p models/paradee_zh_en_v1.2.1
+gh release download v1.2.1 -R green-dalii/paradee-zh --pattern '*' --dir models/paradee_zh_en_v1.2.1
+# 2) browser dictionaries (built once, gitignored, ~29 MB)
+python scripts/browser_g2p/build_data.py && python scripts/browser_g2p/build_en_data.py
+# 3) build and serve
 python scripts/build_web_demo.py && python3 -m http.server -d out/demo 8000
 # open http://127.0.0.1:8000/    (HTTP, not file://)
 ```

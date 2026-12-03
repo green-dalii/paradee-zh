@@ -1,6 +1,6 @@
 # Quickstart — from clone to audio in five minutes
 
-This page takes you from a fresh machine to a WAV file. It assumes Linux or macOS, Python 3.10+,
+This page takes you from a fresh machine to a WAV file. It assumes Linux or macOS, Python 3.11+,
 and **no GPU**. Expect a few hundred MB of Python wheels (onnxruntime, spaCy and — on the English
 path — torch); the model itself is 8.46 MB.
 

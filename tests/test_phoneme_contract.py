@@ -32,6 +32,9 @@ BATTERY = [
 def make_tts(model_dir, **kw):
     pytest.importorskip("numpy")
     pytest.importorskip("onnxruntime")
+    # Every test here goes through phonemize(), i.e. the Mandarin front end. Without misaki the
+    # right answer is "not measured", not "failed": the CI contract job installs runtime deps only.
+    pytest.importorskip("misaki", reason="Mandarin G2P is not installed (pip install -e '.[zh]')")
     import paradee_zh
     tts = paradee_zh.ParadeeZhEn(os.path.join(model_dir, "paradee_int8.onnx"),
                                  os.path.join(model_dir, "config.json"), threads=1, **kw)

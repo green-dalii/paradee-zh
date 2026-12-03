@@ -172,8 +172,10 @@ teacher, never seen in training. Same instrument on both arms; lower is better f
 
 English WER is reported for the first time in this release: earlier internal reports used a
 **Chinese** ASR for all buckets, whose "English CER" is not a valid English measurement.
-See `eval/report.md` in the GitHub repository for the full protocol, per-utterance files and
-the known instrument caveats (UTMOS rewards silence; CER instruments differ by language).
+See [`benchmarks/README.md`](benchmarks/README.md) for the protocol and the per-utterance scores
+(`benchmarks/results/` ships with this model), and
+[`reference/research/measurement-caveats.md`](https://github.com/green-dalii/paradee-zh/blob/main/reference/research/measurement-caveats.md)
+for the instrument caveats (UTMOS rewards silence; CER instruments differ by language).
 
 **What this number does not say**: the student is not more natural than its teacher. Mandarin
 naturalness stays ~0.38 MOS below the teacher (3.57 vs 3.95 on this held-out draw), and that gap

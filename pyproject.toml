@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,13 +7,15 @@ name = "paradee-zh"
 dynamic = ["version"]
 description = "8M bilingual (zh/en, in-sentence code-switching) TTS runtime for the Paradee-zh int8 ONNX model"
 readme = "README.md"
-requires-python = ">=3.10"
-license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "the Paradee-zh authors" }]
 keywords = ["text-to-speech", "tts", "onnx", "kokoro", "paradee", "chinese", "code-switching"]
 classifiers = [
-  "License :: OSI Approved :: Apache Software License",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
   "Topic :: Multimedia :: Sound/Audio :: Speech",
 ]
 dependencies = ["numpy>=2.0", "onnxruntime==1.30.0"]

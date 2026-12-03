@@ -27,6 +27,10 @@ import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIRE_FRONTEND = os.environ.get("PARADEE_ZH_REQUIRE_FRONTEND") == "1"
+# Generated artifacts (weights, built G2P tables, node_modules) are gitignored, so they are absent on
+# a fresh clone / in CI by design. "Not measured because the artifact is not here" must not be
+# reported as a failure by the front-end job -- that is what this separate switch is for.
+REQUIRE_ARTIFACTS = os.environ.get("PARADEE_ZH_REQUIRE_ARTIFACTS") == "1"
 BUILD = os.path.join(ROOT, "scripts", "build_web_demo.py")
 MODEL = os.path.join(ROOT, "models", "paradee_zh_en_v1.2.1", "paradee_int8.onnx")
 G2P_DATA = os.path.join(ROOT, "scripts", "browser_g2p", "data")
@@ -42,6 +46,15 @@ def _need(ok, why):
     pytest.skip(why)
 
 
+def _need_artifact(ok, why):
+    """Same as _need, but for gitignored build products: absent means "not measured"."""
+    if ok:
+        return
+    if REQUIRE_ARTIFACTS:
+        pytest.fail(why)
+    pytest.skip(why)
+
+
 def _has_module(name):
     return importlib.util.find_spec(name) is not None
 
@@ -52,12 +65,14 @@ def test_demo_verify_passes():
           "numpy/onnxruntime missing in this interpreter")
     _need(_has_module("misaki") and _has_module("cn2an"),
           "misaki/cn2an missing: the Python reference of the G2P parity check cannot be built")
-    _need(os.path.exists(MODEL), f"shipped ONNX model missing ({MODEL})")
-    _need(os.path.isdir(G2P_DATA), f"G2P data missing ({G2P_DATA}); run scripts/browser_g2p/build_data.py")
-    _need(os.path.exists(os.path.join(G2P_DATA, "en_g2p.json"))
-          and os.path.exists(os.path.join(G2P_DATA, "sizes_en.json")),
-          f"English G2P data missing ({G2P_DATA}); run scripts/browser_g2p/build_en_data.py")
-    _need(os.path.isdir(ORT), f"onnxruntime-web missing ({ORT}); the Node verifier needs it")
+    _need_artifact(os.path.exists(MODEL), f"shipped ONNX model missing ({MODEL})")
+    _need_artifact(os.path.isdir(G2P_DATA),
+                   f"G2P data missing ({G2P_DATA}); run scripts/browser_g2p/build_data.py")
+    _need_artifact(os.path.exists(os.path.join(G2P_DATA, "en_g2p.json"))
+                   and os.path.exists(os.path.join(G2P_DATA, "sizes_en.json")),
+                   f"English G2P data missing ({G2P_DATA}); run scripts/browser_g2p/build_en_data.py")
+    _need_artifact(os.path.isdir(ORT),
+                   f"onnxruntime-web missing ({ORT}); the Node verifier needs it")
 
     proc = subprocess.run([sys.executable, BUILD, "--verify"],
                           cwd=ROOT, capture_output=True, text=True, timeout=900)

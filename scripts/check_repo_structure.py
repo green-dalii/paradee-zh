@@ -21,7 +21,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ROOT_FILES = {
-    ".gitignore", "AGENTS.md", "CHANGELOG.md", "CITATION.cff", "CODE_OF_CONDUCT.md",
+    ".gitattributes", ".gitignore", "AGENTS.md", "CHANGELOG.md", "CITATION.cff", "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md", "DEPLOY.md", "LICENSE", "NOTICE",
     "README.md", "README.zh-CN.md", "ROADMAP.md", "SECURITY.md", "SUPPORT.md",
     "THIRD_PARTY_LICENSES.md", "pyproject.toml",

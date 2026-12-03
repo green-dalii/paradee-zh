@@ -88,8 +88,15 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-01 20:40）
+## 5. 当前进度（2026-12-03 10:00）
 
+### 2026-12-03：**发布工程收口 —— CI 首推可绿、HF 产物可校验、版本标签补齐（不动权重、不改运行时）**
+
+- **背景**：用户要求把项目推到 GitHub 与 HuggingFace，先做就绪度审计。审计结论是「内容与合规 A，工程交付链路 F」——直接 push 会 **CI 红**，直接上传会发出 **12-01 的旧产物**。
+- **修 CI（两条独立红因）**：① py3.10 leg 与 `onnxruntime==1.30.0` 不兼容（PyPI 只有 cp311–cp314 轮子）⇒ `requires-python >=3.11` + matrix `[3.11,3.12]`；② `frontend` job 的 `REQUIRE_FRONTEND=1` 把「缺 gitignore 产物」判成失败（模型 onnx、浏览器词表 ×2）⇒ 新增 `PARADEE_ZH_REQUIRE_ARTIFACTS`，产物缺席 skip、前端缺席 fail；`test_phoneme_contract` 补 `importorskip("misaki")`。
+- **修 HF 发布物**：`build_hf_release.py` 原来只做「自洽校验」，现在加三道 —— **与当前源逐字节比哈希**（freshness）、**目录禁 junk**、**SHA256SUMS 交叉校验**；重建后 **32 文件 / 45.13 MB / freshness 24/24 / 零 junk**，`--check` PASS。另加 `--upload`（验 `hf auth whoami`、拒绝镜像 endpoint）。
+- **标签**：按 `baseline/*_manifest.json` 的 `git_commit` 补打 `v1.0.0`(`3956f42`) / `v1.1.0`(`9959b1c`) / `v1.1.1`(`da239ac`) / `v1.2.0`(`073fdbd`) / `v1.2.1`(`be3dc5e`) 五个 annotated tag；`v0.1.0`–`v0.4.0` 无 commit 锚，不补。
+- **验证**：干净 clone 上 py3.12 / py3.11 两档 `pip install -e ".[dev]"`+selftest+pytest 全绿、5 个文档门全绿、`REQUIRE_FRONTEND=1` 全绿。执行记录与命令 → [hf-release-readiness §12](reference/research/hf-release-readiness.md)。
 ### 2026-12-02 晚：**展示层第二轮 —— 中英双语 + 费曼/3b1b 讲解升级（不动权重、不改运行时）**
 
 - **做了什么**：给 `docs/presentations` 加**中文站**（`zh-CN/` 七页，页头 EN/中文 开关 + `hreflang`），并把七章的内容按费曼/3b1b 标准重写：**先直觉、再机制、最后可自检**。生成器改成「一页写一次、渲染两次」——`site_lib.py` 的 `L(english, chinese)` 负责正文，`UI` 表（62 键）负责标签，同一张表也序列化进 `data.js` 供前端图表用，所以**图注与图表坐标轴不会各说一套**，两种语言也不会。

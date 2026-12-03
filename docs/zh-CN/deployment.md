@@ -30,7 +30,7 @@ vendor/paradee/training/.venv/bin/python scripts/freeze_baseline.py --verify v1.
 
 | 组件 | 本机实测版本 | 是否必需 | 说明 |
 |---|---|---|---|
-| Python | **3.12.9** | 必需 | 3.10+ 应可（未测） |
+| Python | **3.12.9** | 必需 | **必须 3.11+**（`onnxruntime==1.30.0` 没有 cp310 wheel）；发布数字用的是 3.12 |
 | `onnxruntime` | **1.30.0** | 必需 | **版本要锁**：图优化与算子实现会改数值与 RTF |
 | `numpy` | 2.5.3 | 必需 | |
 | `misaki` | **0.9.4** | 必需 | 中文 G2P（`misaki.zh`）与英文 G2P（`misaki.en`） |

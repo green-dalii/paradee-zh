@@ -28,7 +28,7 @@ raises `OOVError` instead of silently producing a hole.
 
 | Component | Version used for the published numbers | Required |
 |---|---|---|
-| Python | 3.12.9 | yes; 3.10+ expected, 3.12 tested |
+| Python | 3.12.9 | yes — **3.11+ required** (`onnxruntime==1.30.0` has no cp310 wheel); 3.12 is what the published numbers used |
 | `onnxruntime` | **1.30.0** | yes — **pin it**: graph optimisation and kernels change both values and RTF |
 | `numpy` | 2.5.3 | yes |
 | `misaki` | 0.9.4 | yes (Mandarin and English G2P) |

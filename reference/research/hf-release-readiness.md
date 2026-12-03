@@ -305,3 +305,38 @@ python3 scripts/check_release_hygiene.py   # 绝对路径 / 垃圾文件 / 体�
 **剩余（2026-12-01 更新）**：P0-5 的 381+144 处内部指针未批量改写；P2-1 Gradio Space；P2-3 端侧瘦身；P2-4 sherpa；P2-5 多音色；P2-6 性能可移植性表。**P1 已全部收口**（P1-3 公开评测集与横向基线、P1-4 英文文档层、P1-6 无人耳 MOS 的显式声明）。**GPL 法务结论仍是发布前置**（`THIRD_PARTY_LICENSES.md` 已写成可交法务的清单）。
 
 *本文的 §1–§10 是审计与计划；§11 是本轮执行回执。估时未含法务与外部评审等待时间。*
+
+---
+
+<a id="s12"></a>
+## 12. 执行回执（2026-12-03）：上线 GitHub / HuggingFace 的最后三处阻塞
+
+审计方式：不给结论、只给可复现的读数。全部在**干净 clone**（`git archive main | tar -x`，即 GitHub 上会拿到的那 272 个文件）里跑，不在工作树里跑——工作树里有 `models/`、`.tmp/`，会把「缺产物」测成「有产物」。
+
+### 12.1 三个阻塞（都不是内容问题）
+
+| # | 现象（实测） | 根因 | 修法 |
+|---|---|---|---|
+| 1 | CI `contract` py3.10 leg 在 `pip install` 阶段无解：`onnxruntime==1.30.0 has no wheels with a matching Python implementation tag (cp310)` | PyPI 上该版本只有 `cp311/cp312/cp313/cp314` 轮子；`pyproject` 却声明 `>=3.10`、matrix 里也有 3.10 | `requires-python = ">=3.11"`；matrix `["3.11","3.12"]`；badge 与两份 deployment 文档同步 |
+| 2 | `frontend` job（`PARADEE_ZH_REQUIRE_FRONTEND=1`）3 个测试红：`Failed: shipped ONNX model missing` / `English G2P data missing`×2 | 该开关把**缺 gitignore 产物**也判成失败；CI 里产物永远不存在 | 新增 `PARADEE_ZH_REQUIRE_ARTIFACTS`：产物缺席 → skip，前端缺席 → fail；`test_phoneme_contract.make_tts()` 补 `importorskip("misaki")`（「有模型、没前端」此前是 4 个 FAIL） |
+| 3 | HF staging 是**旧的**：卡片缺 `pretty_name`/`model-index`，`paradee_zh.py` 少 12-02 的 `_repair_oov` 修复，目录含 `__pycache__/*.pyc`（且被打进 `SHA256SUMS`）；而 `--check` 是**绿的** | `--check` 只校验 staging 自身自洽，不比对源 | `build_hf_release.py` 加三道门：与当前源逐字节比哈希（freshness）、禁 junk、`SHA256SUMS` 三类漂移（多余/缺失/改动）；`build()` 写 manifest 前先清 `__pycache__`；另加 `--upload`（验登录 + 拒绝 `hf-mirror` endpoint） |
+
+### 12.2 修完之后的读数
+
+```
+干净 clone · py3.12:  pip install -e ".[dev]" PASS · paradee_zh.py --selftest PASS · pytest PASS
+干净 clone · py3.11:  同上 PASS
+干净 clone · REQUIRE_FRONTEND=1: pytest PASS（产物类测试正确 SKIP，不再是 FAIL）
+工作树 · pytest（含前端+模型）: PASS
+gates: check_doc_links / check_docs_i18n / check_release_hygiene / check_repo_structure / check_presentations / build_site --check 全 PASS
+build_hf_release --check: 32 files · 45.13 MB · freshness 24/24 · 零 junk · SELF-CHECK PASS
+```
+
+### 12.3 标签锚点（不编造 provenance）
+
+`baseline/*_manifest.json` 的 `git_commit` 就是每次交付的锚：`v1.0.0 3956f42` / `v1.1.0 9959b1c` / `v1.1.1 da239ac`（权重与 v1.1 逐字节相同）/ `v1.2.0 073fdbd` / `v1.2.1 be3dc5e`。按此补打 annotated tag。
+`v0.1.0`–`v0.4.0` 在 CHANGELOG 里只有「落地时间」、没有 commit 记录 ⇒ **不补**：用一个猜的时间点打 tag 等于伪造 provenance，比缺 tag 更糟。
+
+### 12.4 上传前置（用户侧）
+
+`hf auth whoami` → `Not logged in`；`green-dalii` 在 Hub 上 404（GitHub 与 HF 账号名不同）；shell 里 `HF_ENDPOINT=https://hf-mirror.com` 是**读镜像**，上传前必须 `unset`。命令：`unset HF_ENDPOINT && hf auth login`，然后 `python scripts/build_hf_release.py --check --upload --repo-id <HF用户>/paradee-zh-8m-bilingual --private|--public`。

@@ -1,0 +1,8 @@
+# Keep line endings normalised and never diff binaries as text.
+* text=auto eol=lf
+
+*.wav  binary
+*.onnx binary
+*.npz  binary
+*.npy  binary
+*.png  binary
