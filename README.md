@@ -24,6 +24,10 @@ thread at 35–37× real time.
 | Runtime | `paradee_zh` — `pip install -e ".[zh,en,dev]"`; version `1.2.1` |
 | License | Apache-2.0 (weights and code) — see [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) |
 
+**Read it online:** the illustrated seven-chapter guide (EN / 中文) lives at
+<https://green-dalii.github.io/paradee-zh/> - it explains the model by building it up, not by
+listing features.
+
 ## Contents
 
 - [What it is / is not](#what-it-is--is-not)
