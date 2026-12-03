@@ -88,8 +88,17 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-03 10:00）
+## 5. 当前进度（2026-12-03 13:40）
 
+### 2026-12-03 下午：**上线 GitHub + Pages + Release + HuggingFace（不动权重、不改运行时）**
+
+- **GitHub public**：`github.com/green-dalii/paradee-zh`，408 commits / 274 文件 / 6.6 MB。首推 CI **三绿**（contract py3.11+py3.12、front end py3.12，55 s），第二次 push（Pages）同样三绿。
+- **Pages**：`https://green-dalii.github.io/paradee-zh/` —— 双语图解站（14 页）直接可读；README 顶部与仓库 homepage 都指向它。
+- **Release `v1.2.1`**：3 个资产（int8 onnx / config / VERSION.txt），实测 `gh release download` 后 sha256 与 `VERSION.txt` 一致；README 的「浏览器 demo」前置步骤现在真的能跑通。
+- **Tag**：`v0.0.1` + 补打 `v1.0.0`/`v1.1.0`/`v1.1.1`/`v1.2.0`/`v1.2.1`（锚 = `baseline/*_manifest.json` 的 `git_commit`）。
+- **HuggingFace**：`huggingface.co/greenerdalii/paradee-zh-8m-bilingual`（public）。首次真上传暴露两个坑并已修进 `--upload`：**Xet 传输在本地网络下卡死**（`HF_HUB_DISABLE_XET=1` 才通）、`hf upload` **没有 `--public`**。
+- **上游归属**：模型卡 + README 新增「Relationship to Paradee / Built on Paradee」——论文 `arXiv:2610.06817`、上游模型 `Paradee-8M-v1.3`、继承项 vs 本项目增量（普通话 + 句内混读；上游 v1.3 是 en/hi/fr/es、一句一语言、不支持中文）。
+- **图**：`scripts/make_figures.py` 从数据生成三张图（held-out vs 教师 / 横向 size-vs-CER / 真实占用），`--check` 断言「图里的数字仍逐字出现在模型卡里」并进 CI；三图同时嵌 README 与模型卡，随 HF 发布目录上传。
 ### 2026-12-03：**发布工程收口 —— CI 首推可绿、HF 产物可校验、版本标签补齐（不动权重、不改运行时）**
 
 - **背景**：用户要求把项目推到 GitHub 与 HuggingFace，先做就绪度审计。审计结论是「内容与合规 A，工程交付链路 F」——直接 push 会 **CI 红**，直接上传会发出 **12-01 的旧产物**。

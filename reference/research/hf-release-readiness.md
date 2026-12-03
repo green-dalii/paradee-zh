@@ -340,3 +340,24 @@ build_hf_release --check: 32 files · 45.13 MB · freshness 24/24 · 零 junk ·
 ### 12.4 上传前置（用户侧）
 
 `hf auth whoami` → `Not logged in`；`green-dalii` 在 Hub 上 404（GitHub 与 HF 账号名不同）；shell 里 `HF_ENDPOINT=https://hf-mirror.com` 是**读镜像**，上传前必须 `unset`。命令：`unset HF_ENDPOINT && hf auth login`，然后 `python scripts/build_hf_release.py --check --upload --repo-id <HF用户>/paradee-zh-8m-bilingual --private|--public`。
+
+---
+
+<a id="s13"></a>
+## 13. 发布回执（2026-12-03）：GitHub / Pages / Release / HuggingFace
+
+| 去处 | 状态 | 实测 |
+|---|---|---|
+| GitHub | public | `github.com/green-dalii/paradee-zh` · 408 commits · 274 文件 6.6 MB · CI 三绿 |
+| Pages | 已部署 | `green-dalii.github.io/paradee-zh/`（14 页 + `zh-CN/`，全部 200，deploy 19 s） |
+| Release | `v1.2.1` | int8 onnx + config + VERSION.txt；下载后 sha256 `1edd554d…2013c9a3` |
+| Tags | 6 个 | `v0.0.1` + `v1.0.0`/`v1.1.0`/`v1.1.1`/`v1.2.0`/`v1.2.1`（锚 = manifest 的 `git_commit`） |
+| HuggingFace | public | `greenerdalii/paradee-zh-8m-bilingual`；front matter 解析正确（license / pipeline_tag / language / model-index） |
+
+**首次真上传抓到两个只在真网络下才出现的坑**：
+1. **Xet 传输卡死**：默认路径下 `hf upload` 18 分钟只发出 64 KB（`nettop` 实测），既不上报错也不超时；`HF_HUB_DISABLE_XET=1` 后同一文件稳定 ~60 KB/s。→ 已写进 `build_hf_release.py` 的文档串与发布命令；慢是网络事实，不是工具缺陷。
+2. **`hf upload` 没有 `--public`**：只有 `--private/--no-private`，多传一个 `--public` 直接 usage error（exit 2）。→ CLI 保留 `--public` 作为无副作用的显式开关，内部只在 `--private` 时追加参数。
+
+**上游归属补全**：模型卡新增 `## Relationship to Paradee (upstream)`，README 新增 `## Built on Paradee` —— 论文 `arXiv:2610.06817`、上游模型 `sahilmahendrakar/Paradee-8M-v1.3`、上游代码仓；明确「继承：两半解耦 / ~8M 预算 / 教师语料蒸馏 / v1.3 热启动权重」与「增量：普通话 + 句内 zh↔en 混读 + 178 槽词表 + 24,022 句语料 + 三声修复 + int8 导出 + 运行时」；并写明**上游 v1.3 覆盖 en/hi/fr/es、一句一语言、不支持中文**（论文描述 v1.0）。
+
+**图**：`scripts/make_figures.py` 从 `release/README.md`、`release/benchmarks/BENCHMARKS.md`、`sizes.json` 渲染三张 PNG（held-out vs 教师、size-vs-CER 横向、真实占用），`fig_horizontal` 用「虚线前沿 + 左下三角着色 + 箭头」把「越小越准越好」表达成一个方向。`--check` 不需要 matplotlib，进 CI，并断言**图里的数字逐字仍在模型卡里**。

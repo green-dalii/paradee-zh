@@ -154,6 +154,16 @@ def build(args):
                 if name.endswith(".jsonl"):
                     copy(os.path.join(res_src, name), rdir, name)
             print(f"ok  benchmarks/results/ ({len(os.listdir(rdir))} files)")
+    # figures: the same PNGs the README and the model card embed, shipped with the weights so the
+    # card renders them on the Hub and a reader can re-check them against benchmarks/.
+    fig_src = os.path.join(ROOT, "release", "figures")
+    if os.path.isdir(fig_src):
+        fdir = os.path.join(staging, "figures")
+        os.makedirs(fdir, exist_ok=True)
+        for name in sorted(os.listdir(fig_src)):
+            if name.endswith(".png"):
+                copy(os.path.join(fig_src, name), fdir, name)
+        print("ok  figures/ (%d files)" % len(os.listdir(fdir)))
     write_tokens(config, staging)
 
     # samples: regenerate from the STAGED runtime and assert the recorded bytes
@@ -246,6 +256,11 @@ def source_pairs(model_dir, fp32_dir, no_fp32=False):
         for name in sorted(os.listdir(os.path.join(ROOT, res))):
             if name.endswith(".jsonl"):
                 pairs.append((os.path.join("benchmarks", "results", name), os.path.join(res, name)))
+    figs = os.path.join("release", "figures")
+    if os.path.isdir(os.path.join(ROOT, figs)):
+        for name in sorted(os.listdir(os.path.join(ROOT, figs))):
+            if name.endswith(".png"):
+                pairs.append((os.path.join("figures", name), os.path.join(figs, name)))
     return [(rel, os.path.join(ROOT, src)) for rel, src in pairs]
 
 

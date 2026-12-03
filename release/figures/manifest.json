@@ -1,0 +1,22 @@
+{
+ "generated_by": "scripts/make_figures.py",
+ "inputs": {
+  "release/README.md": "1ab023d3a17b144b1dfb448f98085ffd27887fec6a44b1be333f56eeeb992d87",
+  "release/benchmarks/BENCHMARKS.md": "d032349b4582f5c6afbfded7cfda2f16d61470e9aae7331da39d516542b9173e",
+  "release/benchmarks/sizes.json": "60953349353739771a2ae19258825ea04765530d73b479470f7b15c3d684ea9c"
+ },
+ "outputs": {
+  "fig_heldout_vs_teacher.png": {
+   "bytes": 85302,
+   "sha256": "4a9443df5ffc9593427330ae18d6cf36d5705f0d99e38b9a6a09a9bbeac8d378"
+  },
+  "fig_horizontal.png": {
+   "bytes": 113081,
+   "sha256": "d41177b473b055bf2141b2baef8f3709e9a589104f05d8a3f56856f387d9a0e5"
+  },
+  "fig_footprint.png": {
+   "bytes": 50345,
+   "sha256": "40e5d526a5da4953b9238f21cf9f1804907f38e55529ec172922ce1c50170ea8"
+  }
+ }
+}
