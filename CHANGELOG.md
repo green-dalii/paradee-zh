@@ -1,7 +1,7 @@
 # CHANGELOG
 
 格式：[Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。版本号跟**阶段/产物**走，不跟 commit：
-同一版本里可以有几十条改动，**可交付物是 `1.0.0` / `1.1.0` / `1.1.1` / `1.2.0`**（**当前交付 = `1.2.0`**），其余都是同一条链上的过程版本。
+同一版本里可以有几十条改动，**可交付物是 `1.0.0` / `1.1.0` / `1.1.1` / `1.2.0` / `1.2.1`**（**当前交付 = `1.2.1`**，权重与 `1.2.0` 逐字节相同），其余都是同一条链上的过程版本。
 
 | 版本 | 对应阶段 | 含义 | 落地 |
 |---|---|---|---|
@@ -14,17 +14,18 @@
 | **`1.1.0`** | M6（第二次交付） | **主音色换 zf_023**：人耳判定更清晰自然、CER 全线更好、CAM++ 0.9493、RTF 34.6×/52.5×；**已知 UTMOS zh −0.132** | 2026-11-16 13:05 |
 | **`1.1.1`** | 运行时/前端交付 | **权重不变**（同一份 8,462,409 B 的 int8 + 2,502 B config）：新交付**读音前端 B1**（默认关，`PARADEE_ZH_READING_REV=1 PARADEE_B1=1` 启用），表面读音 **76.89 % → 95.15 %**（可归属口径 490/515；全量 490/518 = 94.59 %）；**无声调修正、无权重改动** | 2026-11-16 15:10 |
 | **`1.2.0`** | M6（第三次交付） | **v1.2 = 三声读法更准**（只换文本端权重，解码器/音色/前端不变）：三声被判成四声 zh **17.90 → 5.79 %**（三档同向）、音频侧 2.28 → 0.97 %、zh CER 8.44 %；**明确不声称"更好听"**（预注册可听性判据 2–3/8 未达到） | 2026-11-17 14:30 |
-| `Unreleased` | 1.2.0 之后 | 候选 D（`_v3`+B1 层）、重训方差对照臂、其余优化 | 2026-11-17 14:30 → |
+| **`1.2.1`** | 运行时交付 | **权重不变**（与 `1.2.0` 逐字节相同）：惰性英文前端（纯中文峰值 **953 → 567 MB**）、接缝/句间死气（长句接缝 **810 → 150 ms**、死气 **15.5 → 8.19 %**）、前端 strict/tolerant；验收 **6/6 PASS**，2026-12-03 发布到 GitHub Release 与 HuggingFace | 2026-11-25 夜 |
+| `Unreleased` | 1.2.1 之后 | 发布工程、图解站、浏览器 demo、横向基准、其余优化 | 2026-11-25 → |
 
-> 读法：只想用模型 → 看 [`Unreleased`](#unreleased) 顶部的 **v1.2.1**（当前发布，权重与 v1.2 相同）；想知道"权重质量"那版 → [`1.2.0`](#v120)；想接续工作 → [ROADMAP §5](ROADMAP.md#now) + [交接快照 §19](reference/research/run-state-2026-11-17.md#s20)。
+> 读法：只想用模型 → 看 [`1.2.1`](#v121)（当前发布，权重与 v1.2 相同）；想知道"权重质量"那版 → [`1.2.0`](#v120)；想接续工作 → [ROADMAP §5](ROADMAP.md#now) + [交接快照 §19](reference/research/run-state-2026-11-17.md#s20)。
 
 ---
 
 <a id="unreleased"></a>
-## [Unreleased] — 1.2.0 之后
+## [Unreleased] — 1.2.1 之后
 
 - **发布上线：GitHub（public + Pages + Release + 5 个 tag）与 HuggingFace 模型仓（2026-12-03）**
-  · **GitHub**：`github.com/green-dalii/paradee-zh`（public，408 commits / 274 文件 / 6.6 MB）。**首推 CI 三绿**（`contract` py3.11 / py3.12、`front end` py3.12，55 s）；**Pages** 部署图解站 `https://green-dalii.github.io/paradee-zh/`（14 页 + `zh-CN/`，19 s，全部 200）；**Release `v1.2.1`** 附 `paradee_int8.onnx` / `config.json` / `VERSION.txt`（实测下载后 sha256 = `1edd554d…2013c9a3`）；**tag** `v0.0.1` + 补打 `v1.0.0`/`v1.1.0`/`v1.1.1`/`v1.2.0`/`v1.2.1`。
+  · **GitHub**：`github.com/green-dalii/paradee-zh`（public，408 commits / 274 文件 / 6.6 MB）。**首推 CI 三绿**（`contract` py3.11 / py3.12、`front end` py3.12，55 s）；**Pages** 部署图解站 `https://green-dalii.github.io/paradee-zh/`（14 页 + `zh-CN/`，19 s，全部 200）；**Release `v1.2.1`** 附 `paradee_int8.onnx` / `config.json` / `VERSION.txt`；实测下载 int8 后 sha256 = `1edd554d…2013c9a3`。**fp32 参考图（34.78 MB）不发布**：GitHub Release 资产上传在本地上行下 **HTTP 408（body timeout）**，HF 侧同样只有 ~11 KB/s ⇒ 模型卡改成「只发布 int8，fp32 差异在测量噪声地板内（±0.011 UTMOS）」，并让 `SHA256SUMS` **只列实际发布的文件**（否则 `self_check.py` 会因缺文件判 FAIL）；**tag** `v0.0.1` + 补打 `v1.0.0`/`v1.1.0`/`v1.1.1`/`v1.2.0`/`v1.2.1`。
   · **HuggingFace**：`huggingface.co/greenerdalii/paradee-zh-8m-bilingual`（public，33 文件）。卡片 front matter 在 Hub 上正确解析（`license apache-2.0`、`pipeline_tag text-to-speech`、`language [zh,en]`、`pretty_name`、`model-index` 1 条），6 条样例音频与 `benchmarks/results/` 逐句分数随模型发布。
   · **Fixed（首次真上传暴露的两个坑）**：① `hf` 的 **Xet 传输**在本地网络下会**卡死**（18 分钟只发 64 KB），`HF_HUB_DISABLE_XET=1` 后同一文件稳定 ~60 KB/s 传完；② `hf upload` **没有 `--public` 参数**（只有 `--private/--no-private`），传错会 exit 2。两条都写进 `build_hf_release.py` 的 `--upload` 路径（含 403「token 无写权限」的可行动提示）。
   · **Added 上游归属（模型卡 + README）**：新增「Relationship to Paradee (upstream)」/「Built on Paradee」两节 —— 论文 [arXiv:2610.06817](https://arxiv.org/abs/2610.06817)、上游模型 [sahilmahendrakar/Paradee-8M-v1.3](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.3)、上游代码仓库，并逐项列清**继承什么**（两半解耦、~8M 预算、教师语料蒸馏法、v1.3 热启动权重）与**本项目加什么**（普通话、句内 zh↔en 混读、178 槽词表、24,022 句语料、三声修复、int8 导出）；同时点明**上游 v1.3 只覆盖 en/hi/fr/es 且一句一语言、不支持中文**。
@@ -174,6 +175,12 @@
   · **Docs** 新增 [hf-release-readiness](reference/research/hf-release-readiness.md)（发布就绪度逐维评分 + P0/P1/P2 工作项）；README 文档地图与 research 索引同步；ROADMAP §5 增本段。
   · **未做（P1/P2）**：英文 OOD 测试集与横向基线表、人耳 MOS、Gradio/静态 demo、sherpa 接入、多音色。
 
+<a id="v121"></a>
+## [1.2.1] — 2026-11-25 夜（第四次交付：运行时三项收口，权重与 1.2.0 逐字节相同）
+
+**交付物**：`models/paradee_zh_en_v1.2.1/paradee_int8.onnx` **8,462,409 B**（sha256 `1edd554d…2013c9a3`，与 `1.2.0` **逐字节相同**）+ `config.json`（2,502 B）+ `VERSION.txt` + `SHA256SUMS`；基准 `baseline/v1.2.1_manifest.json`（`supersedes: v1.2`，`weights_identical_to` 记同一 onnx/config 哈希）。验收 `verify_artifact` **6/6 PASS**、`freeze_baseline --verify v1.2` **8/8**。
+
+**发布**（2026-12-03）：GitHub Release [`v1.2.1`](https://github.com/green-dalii/paradee-zh/releases/tag/v1.2.1)（int8 onnx + config + VERSION.txt）与 HuggingFace [`greenerdalii/paradee-zh-8m-bilingual`](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)（int8 单文件 + 运行时 + 样例 + 基准 + 三张图）。
 - **v1.2.1 发布：运行时三项收口（2026-11-25 夜）** —— 权重与 v1.2 **逐字节相同**（`1edd554d…2013c9a3`），本版只改运行时。
   交付目录 `models/paradee_zh_en_v1.2.1/`（**8.1 MB**：onnx + config + `VERSION.txt` + `SHA256SUMS`，**不含** fp32 与 `held_*.wav`），基准 `baseline/v1.2.1_manifest.json`（`supersedes: v1.2`，另记 `weights_identical_to`）。
   · **Added** 接缝 / 句间死气拼接：每段只裁**内侧边**（第一段的头、最后一段的尾一个样本都不动 ⇒ 单句输入逐字节不变），裁的边界用 10 ms 帧 RMS −40 dB、参考峰值取本请求到目前为止最响的一段；裁完补固定停顿 ⇒ 句内接缝 **170 ms**、句间 **290 ms**。

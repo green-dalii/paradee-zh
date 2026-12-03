@@ -92,8 +92,11 @@ durations / F0 / energy / phoneme features, a decoder turns them into 24 kHz aud
   (iSTFT head) turns them into a waveform. Both halves were hot-started from Paradee-8M-v1.3 and
   fine-tuned on teacher audio.
 - **Parameters / size**: 7.885 M parameters; `paradee_int8.onnx` is 8,462,409 B. Weight-only int8
-  (`DequantizeLinear`); Snake activation parameters stay fp32; ONNX opset 17. An fp32 reference
-  graph ships alongside (`paradee_fp32.onnx`, 34.78 MB) for A/B.
+  (`DequantizeLinear`); Snake activation parameters stay fp32; ONNX opset 17. **The published
+  repositories ship the int8 graph only**: an fp32 reference (34.78 MB) exists in the build tree for
+  A/B, and the measured int8-vs-fp32 delta is inside the measurement noise floor (±0.011 UTMOS).
+  `SHA256SUMS` therefore covers exactly the files that are shipped (the self-check verifies every
+  listed file).
 - **Inputs / outputs**: token ids (178-slot vocabulary, 171 symbols), speed, voice id, and an
   explicit excitation-noise tensor (this is what makes output deterministic). Output is 24 kHz mono
   `float32`.
@@ -245,7 +248,7 @@ code-switched zh+en sentences. Numbers come from the fixed 400-sentence public s
 
 | Item | Value |
 |---|---|
-| Model file | 8.46 MB weights (fp32 reference: 34.78 MB). **Runtime** (weights + G2P data + ONNX Runtime) is **138.8 MiB**. A fresh `.[zh,en]` **install** is **374.7 MiB**; Mandarin-only (`.[zh]`) is **203 MB**. The old `.[zh,en]` was 908 MiB because `misaki[en]` pulled torch (566 MiB) through `spacy-curated-transformers` — the runtime never imports it, so the default extra no longer installs it (`en-full` keeps it). Quote the column you mean. |
+| Model file | 8.46 MB weights (fp32 reference 34.78 MB exists in the build tree only). **Runtime** (weights + G2P data + ONNX Runtime) is **138.8 MiB**. A fresh `.[zh,en]` **install** is **374.7 MiB**; Mandarin-only (`.[zh]`) is **203 MB**. The old `.[zh,en]` was 908 MiB because `misaki[en]` pulled torch (566 MiB) through `spacy-curated-transformers` — the runtime never imports it, so the default extra no longer installs it (`en-full` keeps it). Quote the column you mean. |
 | Peak RSS, Mandarin-only | **567 MB** (dictionary-dominated; the graph itself is ~59 MB) |
 | First audio (cold process) | ~2.4 s |
 | Real-time factor | 35.3× on 1 CPU thread (M1 Pro, onnxruntime 1.30.0) |
