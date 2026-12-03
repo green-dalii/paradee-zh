@@ -1,7 +1,7 @@
 {
  "generated_by": "scripts/make_figures.py",
  "inputs": {
-  "release/README.md": "596e2f23a60fa7db39753a5cb0285c5a8c54104427908621d0b1324427c23921",
+  "release/README.md": "49eebe41cbf9584e49d0be5dc6af68970341253431d0e309184af3031c0a8da4",
   "release/benchmarks/BENCHMARKS.md": "d032349b4582f5c6afbfded7cfda2f16d61470e9aae7331da39d516542b9173e",
   "release/benchmarks/sizes.json": "60953349353739771a2ae19258825ea04765530d73b479470f7b15c3d684ea9c"
  },

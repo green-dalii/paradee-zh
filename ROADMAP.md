@@ -88,8 +88,14 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-03 13:40）
+## 5. 当前进度（2026-12-03 22:30）
 
+### 2026-12-03 晚：**文档打磨 —— 中英 README 对齐重写 + 模型卡重排 + HF Space 可行性（不动权重、不改运行时）**
+
+- **中英 README 对齐（用户指出的不一致）**：`README.zh-CN.md` 只有 **78 行**且停在「内部工程速查表」形态（版本 / 产物路径 / 训练链命令），而 `README.md` **242 行**是面向读者的结构（quickstart / 评测表 / 三张数据图 / 浏览器 demo / 许可）——两份文档讲的是两个不同的项目。以英文为基准重写两份：**12 节一一对应**（**263 / 244 行**），补 `Contents` 锚点、Python 3.11+ 与「不需要 GPU / 推理不联网」前提、**部署代价**行（8.46 MB 权重 / 138.8 MiB 运行时 / 567 MB 峰值 / 374.7 MiB 安装）、`Project status`（质量线已关、稳定契约、内部工程文档保持中文）、文档表增「语言」列。
+- **HF 模型卡 396 → 350 行**：按「一句话 → At a glance → Resources → Quickstart / Samples → Evaluation → 上游关系 → 足迹 → 训练 → Uses / limits → 确定性 → 许可 → 中文摘要」重排；**新增顶部语言入口**（`#中文摘要` 锚 + GitHub 中文 README 绝对链接）；**修口径混用**（中文摘要原写「中文 CER 8.44 %（教师 8.66 %）」，那是另一套集合的读数，改回 held-out 600 的 **8.49 % / 8.84 %**）；RTF 统一为 **35–37× / 53–55×**（同权重、两次测量会话；原文只写 35.3×）；删掉已过期的「no web build ships」（浏览器 demo 与 Pages 站均已发布）。
+- **HF Space 可行性（只调研，未创建）**：结论 **能做**，推荐 `sdk: static` + 直接上传 `out/demo`（现成产物、零改造）；免费账户可建、静态 Space 不跑容器故**不休眠**、`custom_headers` 可开 COOP/COEP（⇒ 多线程 wasm）；**免费账户建不了 Gradio/Docker**；**最大代价是静态 Space 不做 gzip**（首屏 **43.6 MB 原始字节** vs 文档假设的 10.9 MB gzip）⇒ 要发就发 `.gz` + `DecompressionStream`。证据 [hf-space-feasibility](reference/research/hf-space-feasibility.md)。
+- **验证**：`check_doc_links` / `check_docs_i18n` / `check_release_hygiene` / `check_repo_structure` / `make_figures --check` 全绿；模型卡改动后重渲染三张图（**PNG 字节不变**，只有 `release/figures/manifest.json` 的输入哈希更新）。
 ### 2026-12-03 下午：**上线 GitHub + Pages + Release + HuggingFace（不动权重、不改运行时）**
 
 - **GitHub public**：`github.com/green-dalii/paradee-zh`，408 commits / 274 文件 / 6.6 MB。首推 CI **三绿**（contract py3.11+py3.12、front end py3.12，55 s），第二次 push（Pages）同样三绿。

@@ -24,6 +24,11 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.1 之后
 
+- **文档打磨：中英 README 对齐重写 + 模型卡重排与中文入口 + HF Space 可行性（2026-12-03 晚，不动权重）**
+  · **Fixed** 中英 README 内容不一致：`README.zh-CN.md` 停在内部工程速查表（**78 行**：版本 / 产物路径 / 训练链命令），英文版 **242 行**是面向读者的结构（quickstart / 评测 / 三张图 / 浏览器 demo / 许可）——两份文档讲的是两个不同的项目。以英文为基准重写：**12 节一一对应**（**263 / 244 行**），补 `Contents` 锚点、Python 3.11+ 与「不需要 GPU / 推理不联网」前提、**部署代价**行（8.46 MB 权重 / 138.8 MiB 运行时 / 567 MB 峰值 / 374.7 MiB 安装）、`Project status`（质量线已关、稳定契约、内部工程文档保持中文）、文档表增「语言」列。
+  · **Changed** 模型卡 `release/README.md` **396 → 350 行**：按「一句话 → At a glance → Resources → Quickstart / Samples → Evaluation → 上游关系 → 足迹 → 训练 → Uses / limits → 确定性 → 许可 → 中文摘要」重排；**新增顶部语言入口**（`#中文摘要` 锚 + GitHub 中文 README 绝对链接）；**修口径混用**（中文摘要原写「中文 CER 8.44 %（教师 8.66 %）」，那是另一套集合的读数，改回 held-out 600 的 **8.49 % / 8.84 %**）；RTF 统一为 **35–37× / 53–55×**（同权重、两次测量会话；原文只写 35.3×）；删掉已过期的「no web build ships」（浏览器 demo 与 Pages 站均已发布）。
+  · **Added** 只读调研 `reference/research/hf-space-feasibility.md`：**能做成纯前端静态 Space**（`sdk: static` 免费、不跑容器所以不休眠；`custom_headers` 可开 COOP/COEP ⇒ 多线程 wasm；仓库 **53,263,368 B / 11 文件**远低于限额），**但静态 Space 不做 gzip**（首屏 **43.6 MB 原始字节**，不是文档里的 10.9 MB gzip）且**免费账户建不了 Gradio/Docker** ⇒ 若做，发 `.gz` + `DecompressionStream`；本次只调研、未创建 Space。
+  · **验证**：五道文档门全绿；模型卡改动后重渲染三张图（**PNG 字节不变**，仅 `release/figures/manifest.json` 的输入哈希更新）。
 - **发布上线：GitHub（public + Pages + Release + 5 个 tag）与 HuggingFace 模型仓（2026-12-03）**
   · **GitHub**：`github.com/green-dalii/paradee-zh`（public，408 commits / 274 文件 / 6.6 MB）。**首推 CI 三绿**（`contract` py3.11 / py3.12、`front end` py3.12，55 s）；**Pages** 部署图解站 `https://green-dalii.github.io/paradee-zh/`（14 页 + `zh-CN/`，19 s，全部 200）；**Release `v1.2.1`** 附 `paradee_int8.onnx` / `config.json` / `VERSION.txt`；实测下载 int8 后 sha256 = `1edd554d…2013c9a3`。**fp32 参考图（34.78 MB）不发布**：GitHub Release 资产上传在本地上行下 **HTTP 408（body timeout）**，HF 侧同样只有 ~11 KB/s ⇒ 模型卡改成「只发布 int8，fp32 差异在测量噪声地板内（±0.011 UTMOS）」，并让 `SHA256SUMS` **只列实际发布的文件**（否则 `self_check.py` 会因缺文件判 FAIL）；**tag** `v0.0.1` + 补打 `v1.0.0`/`v1.1.0`/`v1.1.1`/`v1.2.0`/`v1.2.1`。
   · **HuggingFace**：`huggingface.co/greenerdalii/paradee-zh-8m-bilingual`（public，33 文件）。卡片 front matter 在 Hub 上正确解析（`license apache-2.0`、`pipeline_tag text-to-speech`、`language [zh,en]`、`pretty_name`、`model-index` 1 条），6 条样例音频与 `benchmarks/results/` 逐句分数随模型发布。
