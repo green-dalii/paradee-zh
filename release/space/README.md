@@ -8,8 +8,13 @@ app_file: index.html
 pinned: false
 license: apache-2.0
 custom_headers:
+  # All three are required for the page to be EMBEDDED in huggingface.co/spaces: the parent page
+  # sends COEP: require-corp, so a cross-origin iframe document without CORP is blocked outright
+  # (measured 2026-12-04: net::ERR_BLOCKED_BY_RESPONSE.NotSameOriginAfterDefaultedToSameOriginByCoep).
+  # COOP+COEP keep the direct URL cross-origin isolated, which is what multi-threaded wasm needs.
   cross-origin-embedder-policy: require-corp
   cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: cross-origin
 ---
 
 # Paradee-zh — runs entirely in your browser
@@ -24,8 +29,10 @@ G2P dictionary and does everything locally.
   the page decompresses them itself because static Spaces do not compress on the fly).
 - Typing Chinese loads a **6.43 MB** dictionary; typing English loads **2.58 MB** — only the one your
   text needs, only on first use.
-- Cross-origin isolation is enabled through this Space's `custom_headers`, so the wasm runtime can use
-  multiple threads when the device allows it.
+- Cross-origin isolation is enabled through this Space's `custom_headers` (COOP + COEP + CORP), so the
+  wasm runtime can use multiple threads when the device allows it — both on the direct URL and inside
+  the `huggingface.co/spaces` iframe. If isolation is unavailable the page still runs, on one thread,
+  and says so in the status line.
 
 **Model card:** <https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual> ·
 **Source, docs and benchmarks:** <https://github.com/green-dalii/paradee-zh> ·

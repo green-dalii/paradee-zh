@@ -62,6 +62,19 @@ model-index:
 
 **English** | **中文** → [中文摘要](#中文摘要) · [完整中文 README](https://github.com/green-dalii/paradee-zh/blob/main/README.zh-CN.md)
 
+[![HF Space: live demo](https://img.shields.io/badge/%F0%9F%A4%97%20Space-live%20demo-yellow)](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)
+[![GitHub stars](https://img.shields.io/github/stars/green-dalii/paradee-zh?style=flat&label=GitHub&logo=github&color=181717)](https://github.com/green-dalii/paradee-zh)
+[![CI](https://github.com/green-dalii/paradee-zh/actions/workflows/ci.yml/badge.svg)](https://github.com/green-dalii/paradee-zh/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/green-dalii/paradee-zh/blob/main/LICENSE)
+[![Model: 8.46 MB int8](https://img.shields.io/badge/model-8.46%20MB%20int8-2f6f4e.svg)](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)
+![Parameters: 7.885M](https://img.shields.io/badge/params-7.885M-6a5acd.svg)
+![Speed: 35-37x real time on one CPU thread](https://img.shields.io/badge/RTF-35--37%C3%97%20on%201%20thread-0a7ea4.svg)
+![ONNX Runtime 1.30](https://img.shields.io/badge/onnxruntime-1.30.0-005ced.svg)
+
+**▶ No install, runs in your browser:** [**hosted demo**](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo) — the int8 graph is executed client-side by ONNX Runtime Web (wasm); no backend, no API key, your text never leaves the tab.
+
+**Contents:** [Try it](#try-it) · [Quickstart](#quickstart) · [Samples](#samples) · [Evaluation](#evaluation) · [Upstream relationship](#upstream) · [Footprint](#footprint) · [Training](#training) · [Uses and limits](#limits) · [Determinism](#determinism) · [License](#license-and-attribution) · [Citation](#citation) · [中文摘要](#中文摘要)
+
 An **8.46 MB int8 ONNX** text-to-speech model with **7.885M parameters** that speaks Mandarin, English,
 and sentences that mix them (`这个 PR 我下午再 review 一下`). It is a distilled student of
 [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh), built on the two-half
@@ -80,13 +93,28 @@ F0, energy and phoneme features; a decoder turns them into 24 kHz audio.
 **Not for**: voice cloning, languages other than Mandarin/English, singing or emotional control,
 long-form audiobooks. See [Uses and limits](#uses-and-limits).
 
+<a id="try-it"></a>
+## Try it
+
+| Route | What you get | What it costs |
+|---|---|---|
+| **[Hosted demo](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)** — static Space, no backend | The same `paradee_int8.onnx`, executed in your tab by ONNX Runtime Web. Preset sentences plus free text: Chinese, English, or both in one sentence. | Nothing to install. First screen ≈ 10.9 MB; model load ≈ 0.7 s warm, a few seconds cold; **21–22× real time** on 4 wasm threads. |
+| **[Illustrated guide](https://green-dalii.github.io/paradee-zh/)** | Seven chapters (English / 中文) that build the model up — data, architecture, training, benchmarks, limits — with samples played inline. | Static HTML, works offline. |
+| **Local** — see [Quickstart](#quickstart) | `pip install` + one 8.46 MB ONNX file, **35–37× real time on one CPU thread**. | 374.7 MiB for a fresh install; no GPU, no network at inference. |
+
+The Space is a **static** Space: no container, no inference server, no upload — the model is fetched once
+and every phoneme, tensor and sample stays in the browser. Two details make that work: the graph, the wasm
+runtime and both G2P dictionaries ship **pre-gzipped** (`.gz`, decompressed by the page, because static
+hosting does not compress on the fly), and the Space sends COOP/COEP so the wasm runtime can use several
+threads. Without cross-origin isolation the page still runs, on one thread, and says so in its status line.
+
 ## Resources
 
 | What | Where |
 |---|---|
 | Source, issues, contribution guide | https://github.com/green-dalii/paradee-zh |
 | Try it in the browser — illustrated guide with a client-side demo (7 chapters, English + 中文) | https://green-dalii.github.io/paradee-zh/ |
-| Try the hosted demo (static Space, no install, cross-origin isolated for multi-threaded wasm) | https://huggingface.co/spaces/greenerdalii/paradee-zh-demo |
+| **Hosted demo** — static Space, runs client-side, no backend (details in [Try it](#try-it)) | https://huggingface.co/spaces/greenerdalii/paradee-zh-demo |
 | Chinese README | https://github.com/green-dalii/paradee-zh/blob/main/README.zh-CN.md |
 | User documentation (quickstart, API, deployment, FAQ) | https://github.com/green-dalii/paradee-zh/tree/main/docs |
 | Fixed public benchmark (400 sentences + per-utterance scores) | [benchmarks/README.md](benchmarks/README.md) · https://github.com/green-dalii/paradee-zh/tree/main/release/benchmarks |
@@ -190,6 +218,7 @@ measure.
 is alone in it — 8.1 MiB, 47× real time, and the only system in the set that also reads code-switched
 zh+en sentences. Numbers come from the fixed 400-sentence set, **not** from the held-out 600 above.
 
+<a id="upstream"></a>
 ## Relationship to Paradee (upstream)
 
 This model is a **downstream derivative** of Paradee, the 8M two-half architecture by Sahil
@@ -218,6 +247,7 @@ hot-start both halves.
 Upstream has **no Mandarin support**, so that — plus code-switching — is the whole delta. The 8.46 MB,
 7.885M parameters and the two-half structure are inherited, not invented here.
 
+<a id="footprint"></a>
 ## Footprint and dependencies
 
 | Item | Value |
@@ -240,6 +270,7 @@ changes readings for words outside the training corpus.
 int8-vs-fp32 delta is inside the measurement noise floor (±0.011 UTMOS). Shipping int8 only keeps
 `SHA256SUMS` small and self-consistent — `self_check.py` verifies every listed file.
 
+<a id="training"></a>
 ## Training and distillation
 
 - Teacher: `Kokoro-82M-v1.1-zh` (Apache-2.0). Corpus: 24,022 sentences / 45.46 h of teacher audio
@@ -253,6 +284,7 @@ int8-vs-fp32 delta is inside the measurement noise floor (±0.011 UTMOS). Shippi
 - Quantization: weight-only int8 (`DequantizeLinear`), Snake parameters kept fp32.
 
 <a id="bias-risks-and-limitations"></a>
+<a id="limits"></a>
 ## Uses and limits
 
 **Good for** — on-device / edge speech where one CPU thread matters (35–37× real time): offline apps,
@@ -289,6 +321,7 @@ domain-specific wording are under-represented. A fixed-voice, CPU-fast TTS lower
 speech; the two fixed voices limit impersonation, but no watermark or provenance signal is embedded —
 add disclosure appropriate to your jurisdiction.
 
+<a id="determinism"></a>
 ## Determinism
 
 The graph takes excitation noise as a 4th input; the runtime derives it from
@@ -296,6 +329,7 @@ The graph takes excitation noise as a 4th input; the runtime derives it from
 ORT version, same thread count), which makes A/B tests, caching and regression hashes meaningful.
 Changing the seed changes the waveform (audibly) but stays deterministic.
 
+<a id="license-and-attribution"></a>
 ## Licence and attribution
 
 - Weights and runtime: **Apache-2.0**. Derived from Paradee (Apache-2.0, © Sahil Mahendrakar) and
@@ -305,6 +339,7 @@ Changing the seed changes the waveform (audibly) but stays deterministic.
   bundled application.
 - Corpus text: Wikipedia (CC BY-SA 4.0). Attribution requirements apply to the text, not to the weights.
 
+<a id="citation"></a>
 ## Citation
 
 ```bibtex
@@ -337,6 +372,9 @@ https://github.com/green-dalii/paradee-zh/issues. Security reports:
 **8.46 MB / 7.885M 参数**的中英双语（含句内混读）int8 ONNX 语音合成模型，蒸馏自 Kokoro-82M-v1.1-zh，
 沿用 Paradee 的两半结构（文本端预测时长 / 音高 / 能量 / 音素特征，解码器出 24 kHz 波形）。
 
+**在线试听（无需安装）**：<https://huggingface.co/spaces/greenerdalii/paradee-zh-demo> —— 静态 Space，
+模型在你的标签页里跑（ONNX Runtime Web），没有后端、不上传文字；首屏约 10.9 MB，4 线程时约 21–22× 实时。
+
 **一句话用法**：装好 `requirements.txt` 后 `tts = ParadeeZhEn("paradee_int8.onnx", "config.json")`，再
 `tts("这个 PR 我下午再 review 一下。", voice="zh")` 即可；纯中文、纯英文、句内混读共用同一个接口。
 
@@ -352,4 +390,5 @@ https://github.com/green-dalii/paradee-zh/issues. Security reports:
 均为 Apache-2.0；英文前端经 pip 引入 GPL 系的 espeak-ng，细节见 NOTICE / THIRD_PARTY_LICENSES.md。
 
 更多：[GitHub 中文 README](https://github.com/green-dalii/paradee-zh/blob/main/README.zh-CN.md) ·
-[在线图解导览（中英）](https://green-dalii.github.io/paradee-zh/)
+[在线图解导览（中英）](https://green-dalii.github.io/paradee-zh/) ·
+[HF Space 试听](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)

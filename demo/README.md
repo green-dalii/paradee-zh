@@ -198,3 +198,17 @@ Space 用 `custom_headers` 开了 COOP/COEP（静态 Space 只允许 COEP/COOP/C
 
 `--verify` 新增 **p7 COMPRESSED**：逐行 gunzip 后比对长度与 sha256（盘上还有裸文件时再逐字节比一次），
 并断言 `.gz` 首屏 < 16 MB。裸构建下该项打印「no gz/manifest.json」并 PASS（默认路径不变）。
+
+### 嵌入与跨源隔离（2026-12-04 修）
+
+静态 Space 的 `custom_headers` 必须**三条一起给**：`cross-origin-embedder-policy: require-corp`、
+`cross-origin-opener-policy: same-origin`、**`cross-origin-resource-policy: cross-origin`**。
+少第三条时，直接打开 `.static.hf.space` 链接完全正常，但在 `huggingface.co/spaces/...` 里是**空白页**：
+父页发 `COEP: require-corp`，跨源 iframe 的文档没有 CORP 会被整份拦掉
+（`corp-not-same-origin-after-defaulted-to-same-origin-by-coep`，`type=Document`，CDP 实测）。
+补上之后嵌入页 `crossOriginIsolated === true`、4 线程，与直接访问同一个 `waveHash`。
+
+页面侧**不假设**隔离一定存在：`numThreads` 由 `window.crossOriginIsolated` 决定，拿不到就退**单线程**并在
+状态栏写明理由（实测裸 `python -m http.server`：1 线程、12.9×、`waveHash 2239433380`）；
+`scripts/build_space.py` 把「卡片三条 header」和「`app.js` 有隔离回退」做成构建门。
+

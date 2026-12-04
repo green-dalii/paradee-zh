@@ -106,7 +106,15 @@ async function boot() {
     // request ./ort/ort/ort-wasm-simd-threaded.mjs (measured in Chrome 2026-11-30); use an
     // absolute URL so the base is unambiguous.
     ort.env.wasm.wasmPaths = new URL('./ort/', document.baseURI).href;
-    ort.env.wasm.numThreads = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+    // Multi-threaded wasm needs SharedArrayBuffer, which needs cross-origin isolation (COOP+COEP on
+    // THIS document and on every embedding page). A host that cannot provide it -- plain static
+    // hosting, a CDN that strips headers, or an embedder that does not delegate the policy -- must
+    // still load: fall back to one thread and report it instead of throwing on session creation.
+    const isolated = window.crossOriginIsolated === true;
+    const wantThreads = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
+    ort.env.wasm.numThreads = isolated ? wantThreads : 1;
+    demo.isolated = isolated;
+    demo.threads = ort.env.wasm.numThreads;
     ort.env.logLevel = 'error';
     if (assets.gzip && assets.files['ort/ort-wasm-simd-threaded.wasm']) {
       // A host that does not compress (HF static Space) would send the 14.85 MB wasm raw. ORT accepts
@@ -125,7 +133,10 @@ async function boot() {
     demo.modelLoadMs = loadMs;
     demo.gzip = assets.gzip;
     const gzNote = assets.gzip ? '，.gz 预压缩' : '';
-    setStatus(`模型已加载（${loadMs} ms，${ort.env.wasm.numThreads} 线程${gzNote}）。挑一句话，或输入任意中文。`, 'ok');
+    const threadNote = isolated
+      ? `${ort.env.wasm.numThreads} 线程`
+      : '单线程（本页未取得跨源隔离，浏览器不给 SharedArrayBuffer）';
+    setStatus(`模型已加载（${loadMs} ms，${threadNote}${gzNote}）。挑一句话，或输入任意中文。`, 'ok');
 
     const list = $('list');
     for (const s of sentences) {

@@ -554,3 +554,48 @@ hf repos create --help | head -20;  hf upload --help | head -12
 HTTP 服务上是模型 **746 ms**、词表 **1.15 s**、合成 **0.2–0.35 s/句**。CDN 预热后首屏会显著更快。
 
 **结论**：B（`.gz` 方案）与 A（静态 Space）都已落地并有线上证据；`sdk: static` 在免费账户上确实不需要付费计划。
+
+
+### 7.6 嵌入页缺陷与修复（2026-12-04 12:10–13:00）：被父页 COEP 拦死
+
+**症状**（用户报"Space 打不开、载不进去"）：直接开 `https://greenerdalii-paradee-zh-demo.static.hf.space/`
+在 headless Chrome 里一切正常（零 console error、`waveHash 3942685286`），但开
+`https://huggingface.co/spaces/greenerdalii/paradee-zh-demo` 是空白页。
+
+**根因**（CDP 抓到的第一手证据）：父页 `huggingface.co` 自己发 `cross-origin-embedder-policy: require-corp`，
+而跨源 iframe 的**文档**必须自带 `Cross-Origin-Resource-Policy`，否则整份文档被 COEP 丢弃：
+
+```
+net::ERR_BLOCKED_BY_RESPONSE.NotSameOriginAfterDefaultedToSameOriginByCoep
+corp-not-same-origin-after-defaulted-to-same-origin-by-coep   type=Document
+```
+
+也就是说：`custom_headers` 只写 COEP + COOP 只解决"直接访问"；要能被 `huggingface.co/spaces` **嵌进去**，
+还缺第三条 **`cross-origin-resource-policy: cross-origin`**。（HF 侧已经放行：父页响应带
+`permissions-policy: cross-origin-isolated=(self "https://<space>.static.hf.space")`，所以补上 CORP 后 iframe
+既能加载、又真的拿到 `crossOriginIsolated`。）
+
+**修复两处**：
+1. `release/space/README.md` 的 `custom_headers` 补 `cross-origin-resource-policy: cross-origin`
+   ——静态 Space 允许的自定义 header 就是这三条。
+2. `demo/app.js`：`numThreads` 由 `window.crossOriginIsolated` 决定，**拿不到隔离就退单线程并在状态栏写明**，
+   而不是让 `InferenceSession.create` 抛错。这样任何不带 COOP/COEP 的静态托管（`python -m http.server`、
+   会剥头的 CDN）也能跑。
+3. 新增门：`scripts/build_space.py` 断言卡片 front matter 含三条 header，且 `app.js` 含 `crossOriginIsolated` 回退。
+
+**修复后实测**（同一台机、Chrome 158 headless、CDP 从 OOPIF target 里读 `window.__demo`）：
+
+| 场景 | `crossOriginIsolated` | 线程 | 模型加载 | 预置句「日常中文」 | 结论 |
+|---|---|---|---|---|---|
+| **`huggingface.co/spaces/...`（嵌入 iframe）** | **true** | **4** | 5,252 ms（冷缓存、走 CDN） | 211 ms / 4.35 s ⇒ **20.6×**，`waveHash 3942685286`，零 error | **可用** |
+| 直接访问 `.static.hf.space` | true | 4 | 6,580 ms | 191 ms ⇒ 22.8×，同 hash | 可用（本来就可） |
+| 裸 `python -m http.server`（零 header） | **false** | **1** | 705 ms（本机） | 337 ms ⇒ 12.9×，`waveHash 2239433380` | **可用**（修复前会直接抛错） |
+
+⚠️ 嵌入页那次 CDP 里还有两条 `type=Script` 的同一 COEP 拦截，来源是**父页自己的第三方脚本**
+（Stripe），不是本 Space；判断归属要看 `sessionId`/frame，不要一看到 COEP 就以为是自己。
+
+**顺带更正 §7.4-1**：最终可用的上传路径不是 `git push`，而是 **`HfApi.upload_folder`**——
+`hf upload --repo-type space` 与 `hf repo create --exist-ok` 都会重发 `POST /api/repos/create`，
+在**已存在**的静态 Space 上照样 402（CLI 不带 `space_sdk`）。`scripts/build_space.py --upload` 现在先
+`repo_info` 判存在性，再 `upload_folder`，不再走 CLI。
+

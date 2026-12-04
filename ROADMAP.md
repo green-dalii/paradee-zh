@@ -88,9 +88,19 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-04 11:30）
+## 5. 当前进度（2026-12-04 13:10）
 
-### 2026-12-04：**浏览器 demo 支持传输压缩 + HF 静态 Space 上线（不动权重、不改运行时行为）**
+### 2026-12-04 下午：**修 Space 嵌入页空白（CORP）+ 模型卡徽章墙/导航（不动权重、不改运行时行为）**
+
+- **用户报障**：Space「不能正常访问和载入」。复现：直接开 `.static.hf.space` 一切正常，开 `huggingface.co/spaces/...` 是空白。
+- **根因（CDP 一手证据）**：父页 `huggingface.co` 发 `COEP: require-corp`，跨源 iframe 的**文档**必须自带 `Cross-Origin-Resource-Policy`，缺了整份文档被丢：`ERR_BLOCKED_BY_RESPONSE.NotSameOriginAfterDefaultedToSameOriginByCoep`（`type=Document`，`blockedReason=corp-not-same-origin-after-defaulted-to-same-origin-by-coep`）。原 `custom_headers` 只有 COEP + COOP。
+- **修复**：① 卡片补第三条 `cross-origin-resource-policy: cross-origin`（静态 Space 允许的就是这三条）；② `demo/app.js` 的 `numThreads` 由 `window.crossOriginIsolated` 决定，拿不到就退单线程并在状态栏写明（原来会直接抛错）；③ `build_space.py` 新增两条构建门（卡片三条 header、`app.js` 有隔离回退）。
+- **修复后实测**：嵌入页 `crossOriginIsolated=true`、**4 线程**、模型加载 **5,252 ms**（冷缓存走 CDN）、预置句 **211 ms / 4.35 s ⇒ 20.6×**、`waveHash 3942685286`、零 console error；裸 `http.server`（零 header）**1 线程**、12.9×、`waveHash 2239433380`——两条路径都可用。
+- **上传路径再更正**：`hf repo create --exist-ok` / `hf upload --repo-type space` 在**已存在**的静态 Space 上仍 402（都重发不带 `space_sdk` 的 `POST /api/repos/create`）⇒ `build_space.py --upload` 改走 `repo_info` + `HfApi.upload_folder`。
+- **模型卡（`release/README.md`）**：徽章墙 8 枚（Space / GitHub stars / CI / Apache-2.0 / 8.46 MB / 7.885M / 35–37× RTF / onnxruntime 1.30）+「▶ 无需安装，浏览器直接跑」CTA + `Contents` 导航（12 条，全部有显式 `<a id>`；上传后在线上 HTML 里逐条校验 `id` 存在）+ `## Try it` 三路由表 + 中文摘要加 Space 入口；三张图重渲（PNG 不变）。
+- **验证**：嵌入页 CDP 端到端（加载 + 预置句合成）、直接 URL CDP、零 header 静态托管三条路径全过；`check_release_hygiene` / `check_doc_links` / `check_docs_i18n` / `check_repo_structure` / `make_figures --check` / `build_web_demo --verify`（含 p7）全绿。
+
+### 2026-12-04 上午：**浏览器 demo 支持传输压缩 + HF 静态 Space 上线（不动权重、不改运行时行为）**
 
 - **背景**：用户选择「先 B 再 A」——先把 demo 做成不依赖服务端压缩的形态，再上线静态 Space。调研结论（[hf-space-feasibility](reference/research/hf-space-feasibility.md) §0–§6）指出静态 Space **不做 gzip**，首屏会从 10.87 MB（gzip）变成原始字节；且免费账户**建不了 Gradio/Docker** Space。
 - **B：`--gzip` 构建开关**（默认关，原有构建逐字节不变）：9 个大头文件额外产出 `gz/<path>.gz` + `gz/manifest.json`；页面 `createAssetLoader` 读 manifest 后自己解压并校验长度/sha256；ORT wasm 走 `env.wasm.wasmBinary` 直喂；G2P 词表走 `fetchAsset` 钩子。新增 `--prune-raw` 产出只含 `.gz` 的托管载荷，新增 **p7 COMPRESSED** 门。

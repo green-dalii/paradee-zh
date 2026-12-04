@@ -24,6 +24,13 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.1 之后
 
+- **修复静态 Space 嵌入页空白 + 模型卡加徽章墙/导航（2026-12-04 12:10–13:10，不动权重、不改运行时行为）**
+  · **Fixed** Space 在 `huggingface.co/spaces/...` 里打不开（用户报障）：父页发 `COEP: require-corp`，而跨源 iframe 的**文档**缺 `Cross-Origin-Resource-Policy` ⇒ 整份文档被 COEP 丢弃（`ERR_BLOCKED_BY_RESPONSE.NotSameOriginAfterDefaultedToSameOriginByCoep`，`type=Document`，CDP 抓到的第一手证据）。`release/space/README.md` 的 `custom_headers` 补第三条 `cross-origin-resource-policy: cross-origin`（静态 Space 允许的自定义 header 就这三条）。
+  · **Fixed** 没有跨源隔离时不再抛错：`demo/app.js` 的 `numThreads` 由 `window.crossOriginIsolated` 决定，拿不到隔离就退**单线程**并在状态栏写明。实测嵌入页 4 线程 `waveHash 3942685286`、20.6×；裸 `python -m http.server`（零 header）1 线程 `2239433380`、12.9×——修复前这条路会直接失败。
+  · **Added** `build_space.py` 的两条构建门：卡片 front matter 必须含三条 isolation header、`app.js` 必须含 `crossOriginIsolated` 回退（否则线上才发现）。
+  · **Changed** `build_space.py --upload` 改走 `HfApi.upload_folder`：`hf repo create --exist-ok` 与 `hf upload --repo-type space` 在**已存在**的静态 Space 上仍 402（两者都重发不带 `space_sdk` 的 `POST /api/repos/create`），先 `repo_info` 判存在性再上传。
+  · **Added** 模型卡（`release/README.md`）徽章墙（Space / GitHub stars / CI / Apache-2.0 / 8.46 MB / 7.885M / 35–37× RTF / onnxruntime 1.30）+「▶ 无需安装，浏览器直接跑」CTA + `Contents` 导航（12 条，每条目标都有显式 `<a id>`，上传后到线上 HTML 里逐条校验 `id` 存在）+ `## Try it` 三路由表（Space / 图解导览 / 本地）+ 中文摘要加 Space 入口；三张数据图按新卡重渲（PNG 逐字节不变，`--check` PASS）。
+
 - **浏览器 demo 支持传输压缩 + 静态 Space 上线（2026-12-04，不动权重、不改运行时行为）**
   · **Added** `build_web_demo.py --gzip`：把 9 个体积大头文件额外压一份 `gz/<path>.gz` + `gz/manifest.json`（`gzip.compress(..., mtime=0)`，字节可复现）；页面在 `demo/core.mjs::createAssetLoader` 里自己解压（`DecompressionStream` + 长度/sha256 校验），**没有 manifest 时逐字节走原路径**。ORT 的 14.85 MB wasm 用 `env.wasm.wasmBinary` 直接喂字节（dist 源码里确认该分支），绕开 ORT 自己抓裸 wasm；中文 6 张表 + 英文 1 张表通过 `g2p.mjs`/`en_g2p.mjs` 新增的 `fetchAsset` 钩子走同一加载器。
   · **Added** `--prune-raw` 与 `scripts/build_space.py`：产出只含 `.gz` 的托管载荷（**20.07 MB / 21 文件**；裸文件 53.0 MB），并断言必需文件齐全、无裸副本、无 junk、载荷 < 25 MB，可 `--upload`。

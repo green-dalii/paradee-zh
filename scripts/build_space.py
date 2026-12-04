@@ -13,6 +13,7 @@ usage:
 """
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -67,6 +68,24 @@ def check(out):
             text = open(os.path.join(out, rel), encoding="utf-8").read()
             if rel == "core.mjs" and "createAssetLoader" not in text:
                 problems.append("core.mjs has no asset loader: the page would not decompress")
+    # The card front matter IS the deployment: sdk, entry point and the three isolation headers.
+    # A missing CORP is invisible in local tests but blocks the iframe on huggingface.co/spaces
+    # (measured 2026-12-04), so assert it here instead of discovering it in a browser.
+    card = os.path.join(out, "README.md")
+    if os.path.exists(card):
+        text = open(card, encoding="utf-8").read()
+        m = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+        front = m.group(1) if m else ""
+        for needle in ("sdk: static", "app_file: index.html",
+                       "cross-origin-embedder-policy: require-corp",
+                       "cross-origin-opener-policy: same-origin",
+                       "cross-origin-resource-policy: cross-origin"):
+            if needle not in front:
+                problems.append(f"space card front matter lacks {needle!r}")
+    app_js = os.path.join(out, "app.js")
+    if os.path.exists(app_js):
+        if "crossOriginIsolated" not in open(app_js, encoding="utf-8").read():
+            problems.append("app.js has no crossOriginIsolated fallback (threads throw off-isolated)")
     total = size_of(out)
     if total > 25e6:
         problems.append(f"payload {total/1e6:.1f} MB > 25 MB budget")
@@ -94,19 +113,29 @@ def main():
         print("dry run: pass --upload to create/refresh the Space")
         return
 
-    env = dict(os.environ)
-    env["HF_HUB_DISABLE_XET"] = "1"        # Xet stalls on this network (measured 2026-12-03)
-    env.pop("HF_ENDPOINT", None)           # a read mirror cannot write
-    who = subprocess.run(["hf", "auth", "whoami"], capture_output=True, text=True, env=env)
-    if who.returncode != 0:
-        raise SystemExit("hf not logged in: run hf auth login")
-    print(who.stdout.strip().splitlines()[-1])
-    create = ["hf", "repo", "create", A.repo_id, "--type", "space", "--space-sdk", "static",
-              "--exist-ok"] + (["--private"] if A.private else ["--public"])
-    subprocess.run(create, check=True, env=env)
-    up = ["hf", "upload", A.repo_id, out, "--repo-type", "space",
-          "--commit-message", "demo: gz-only static Space (first screen 10.9 MB)"]
-    subprocess.run(up, check=True, env=env)
+    # Upload through HfApi with an explicit create-only-when-missing step. Measured 2026-12-04:
+    # `hf repo create --exist-ok` and `hf upload --repo-type space` both POST /api/repos/create,
+    # which answers 402 for an existing *static* Space on a free account (the CLI omits space_sdk),
+    # so the CLI path dies on a repo that is already there. HfApi.upload_folder has no such call.
+    os.environ["HF_HUB_DISABLE_XET"] = "1"     # Xet stalls on this network (measured 2026-12-03)
+    os.environ.pop("HF_ENDPOINT", None)        # a read mirror cannot write
+
+    from huggingface_hub import HfApi          # imported here: the build itself must stay torch-free
+    api = HfApi()
+    print("user: " + api.whoami()["name"])
+    try:
+        info = api.repo_info(A.repo_id, repo_type="space")
+        print(f"space exists: {info.id} (sdk={getattr(info, 'sdk', '?')})")
+        if A.private and not info.private:
+            raise SystemExit("refusing to flip a public Space to private implicitly")
+    except Exception as e:                      # 404 -> create it
+        if "404" not in str(e) and "RepositoryNotFound" not in type(e).__name__:
+            raise
+        print("creating Space " + A.repo_id)
+        api.create_repo(A.repo_id, repo_type="space", space_sdk="static",
+                        private=A.private, exist_ok=True)
+    api.upload_folder(repo_id=A.repo_id, repo_type="space", folder_path=out,
+                      commit_message="demo: cross-origin isolation fix (CORP) + single-thread fallback")
     print(f"https://huggingface.co/spaces/{A.repo_id}")
 
 
