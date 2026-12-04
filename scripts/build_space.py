@@ -24,6 +24,9 @@ SPACE_README = os.path.join(ROOT, "release", "space", "README.md")
 DEMO_BUILDER = os.path.join(HERE, "build_web_demo.py")
 
 # Files that must never reach the Space: their .gz version is what the page fetches.
+# the model this Space demonstrates: declared in the card so the model page lists the Space
+MODEL_ID = "greenerdalii/paradee-zh-8m-bilingual"
+
 RAW_REPLACED = ["paradee_int8.onnx", "ort/ort-wasm-simd-threaded.wasm"] + [
     "g2p/data/" + f for f in ("py_numeric.json", "pinyin_chars.json", "pinyin_phrases.json",
                               "jieba_dict.json", "posseg_model.json", "finalseg_model.json",
@@ -79,7 +82,9 @@ def check(out):
         for needle in ("sdk: static", "app_file: index.html",
                        "cross-origin-embedder-policy: require-corp",
                        "cross-origin-opener-policy: same-origin",
-                       "cross-origin-resource-policy: cross-origin"):
+                       "cross-origin-resource-policy: cross-origin",
+                       # "Spaces using this model" on the model page comes from this association
+                       "models:\n  - " + MODEL_ID):
             if needle not in front:
                 problems.append(f"space card front matter lacks {needle!r}")
     app_js = os.path.join(out, "app.js")

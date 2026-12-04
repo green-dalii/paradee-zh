@@ -88,7 +88,15 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-04 13:10）
+## 5. 当前进度（2026-12-04 16:20）
+
+### 2026-12-04 傍晚：**Pages ⇄ Space 互链 + 模型页 Space 面板（不动权重、不改运行时行为）**
+
+- **用户提问**：别的 HF 模型页有 "Spaces using this model"，我们为什么没有。
+- **答案不在模型卡**：那个面板由 **Space 卡片的 `models:` 字段**反查得到（模型页 HTML 的 `LinkedSpaceList` / `linkedSpaces:[{id:"greenerdalii/paradee-zh-demo",running:true}]`）；模型卡写多少链接都不会生成面板。修复 = `release/space/README.md` 加 `models: [greenerdalii/paradee-zh-8m-bilingual]`，并把这条纳入 `build_space.py` 的卡片门（缺了不报错、只是面板消失 —— 静默失败）。
+- **双向互链**：Pages 站 14 页头部统一 **▶ Listen / ▶ 直接听** 胶囊 + 页脚 Space/模型卡两条；Space 页面页脚四条（本页 / 图解导览（中英七章）/ 模型卡 / 源码与文档）。
+- **站点仍离线**：`check_presentations.py` 改为按用途判外链——资源（`src=`/`@import`/`url()`）一律禁，`<a href>` 只允许 `site_lib.EXTERNAL_LINKS` 的两个目标且每页必须带 Space 链接；负向测试（注入 example.com）复现双 FAIL。
+- **验证**：模型页已出现该面板（截图 + HTML `linkedSpaces running:true`）；嵌入页 e2e 仍 4 线程 / 192 ms / 4.35 s（22.7×）/ `waveHash 3942685286` / 零 error；六道门 + `build_web_demo --verify`（p1–p7）全绿。
 
 ### 2026-12-04 下午：**修 Space 嵌入页空白（CORP）+ 模型卡徽章墙/导航（不动权重、不改运行时行为）**
 

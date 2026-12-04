@@ -8,8 +8,10 @@ Checks
      assets, build tooling, README);
   2. the committed pages are exactly what the builder produces from its sources - a stale page
      is a page whose numbers may no longer match release/benchmarks/*.json;
-  3. no external resource: no http(s) URL in any src/href/@import/font-face/url(), so the site
-     renders offline and cannot phone home;
+  3. no external resource: no http(s) URL in any src/@import/font-face/url(), so the site renders
+     offline and cannot phone home. The only external URLs allowed anywhere are navigation links
+     (`<a href>`) to the declared destinations - the hosted demo Space and the model card - each
+     page must carry the demo link, and any other external href fails the build;
   4. every relative link and every #anchor resolves, from the directory of the page that holds it;
   5. every page has the shared shell (title, description, <main id="main">, chapter navigation,
      hreflang alternates, the EN/中文 toggle) and the chapter navigation points at all seven
@@ -75,6 +77,18 @@ def check_fresh(problems):
         problems.append("generated pages are stale (run build_site.py): " + " / ".join(detail))
 
 
+TAG = re.compile(r"<(\w+)\b([^>]*)>", re.S)
+ATTR = re.compile(r'(src|href|poster|data-src)="([^"]+)"')
+
+
+def external_links():
+    """The declared outbound destinations, read from the builder (one source of truth)."""
+    if os.path.join(SITE, "tools") not in sys.path:
+        sys.path.insert(0, os.path.join(SITE, "tools"))
+    import site_lib
+    return set(site_lib.EXTERNAL_LINKS)
+
+
 def check_offline(problems):
     names = [name for name, _, _ in PAGES] + ["assets/site.css", "assets/site.js",
                                               "assets/data.js"]
@@ -83,14 +97,37 @@ def check_offline(problems):
         if not os.path.exists(path):
             continue
         text = read(path)
-        for m in URLISH.finditer(text):
-            if text[m.start():m.start() + 18].startswith("http://www.w3.org/"):
-                continue  # the SVG namespace, not a network reference
-            line = text[:m.start()].count("\n") + 1
-            problems.append("external resource in docs/presentations/%s:%d: %s"
-                            % (name, line, text[max(0, m.start() - 20):m.start() + 40].strip()))
+        # Resources (what the browser fetches on load) stay offline; an <a href> is navigation
+        # and is validated separately by check_external().
+        for tag in TAG.finditer(text):
+            tag_name, attrs = tag.group(1).lower(), tag.group(2)
+            for attr, value in ATTR.findall(attrs):
+                if not value.startswith(("http://", "https://", "//")):
+                    continue
+                if tag_name == "a" and attr == "href":
+                    continue
+                line = text[:tag.start()].count("\n") + 1
+                problems.append("external resource in docs/presentations/%s:%d: <%s %s=\"%s\">"
+                                % (name, line, tag_name, attr, value[:60]))
         for m in CSS_URL.finditer(text):
             problems.append("url() asset in docs/presentations/%s: %s" % (name, m.group(1)))
+
+
+def check_external(problems):
+    """Every page links to the hosted demo, and nothing else external sneaks in."""
+    allowed = external_links()
+    if not allowed:
+        problems.append("builder declares no external links")
+        return
+    demo = [u for u in allowed if "/spaces/" in u][0]
+    for name, _, _ in PAGES:
+        hrefs = [h for h in re.findall(r'href="(https?://[^"]+)"', page_text(name))]
+        if demo not in hrefs:
+            problems.append("%s: no link to the hosted demo (%s)" % (name, demo))
+        for h in hrefs:
+            if h not in allowed:
+                problems.append("%s: undeclared external link %s" % (name, h))
+                break
 
 
 def anchors_of(path):
@@ -260,6 +297,7 @@ def main():
     if not problems:
         check_fresh(problems)
         check_offline(problems)
+        check_external(problems)
         check_links(problems)
         check_shell(problems)
         check_parity(problems)

@@ -212,3 +212,14 @@ Space 用 `custom_headers` 开了 COOP/COEP（静态 Space 只允许 COEP/COOP/C
 状态栏写明理由（实测裸 `python -m http.server`：1 线程、12.9×、`waveHash 2239433380`）；
 `scripts/build_space.py` 把「卡片三条 header」和「`app.js` 有隔离回退」做成构建门。
 
+
+### 互链与模型关联（2026-12-04 晚）
+
+页面页脚现在是**入口区**，四条外链：本页（HF Space，免安装）· 图解导览（中英七章）· 模型卡 · 源码与文档。
+反向入口在别处：Pages 图解站头部有 **▶ Listen** 胶囊（14 页统一）+ 页脚两条外部链接，
+Space 卡片正文也有 model card / source / guide 三行。
+
+HF 模型页那个 **"Spaces using this model"** 面板来自 **Space 卡片 front matter 的 `models:` 字段**
+（`models: [greenerdalii/paradee-zh-8m-bilingual]`），不是模型卡里的链接；`build_space.py` 已把它做成构建门。
+细节与线上证据见 [hf-space-feasibility §7.7–§7.8](../reference/research/hf-space-feasibility.md)。
+

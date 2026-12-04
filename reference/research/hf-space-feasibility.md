@@ -599,3 +599,41 @@ corp-not-same-origin-after-defaulted-to-same-origin-by-coep   type=Document
 在**已存在**的静态 Space 上照样 402（CLI 不带 `space_sdk`）。`scripts/build_space.py --upload` 现在先
 `repo_info` 判存在性，再 `upload_folder`，不再走 CLI。
 
+
+
+### 7.7 模型页为什么不显示这个 Space —— 关联写在 **Space 卡片**上（2026-12-04 16:00）
+
+**现象**（用户提问）：别的 HF 模型页会显示"Spaces using this model"，我们的模型页侧栏没有。
+
+**机制**：那个面板来自 **Space 卡片的 `models:` 字段**，不是模型卡里的任何链接。HF 在服务端把
+Space 的 `cardData.models` 反查成 `LinkedSpaceList`（模型页 HTML 里能看到
+`data-target="LinkedSpaceList"` 与 `"linkedSpaces":[{"id":"greenerdalii/paradee-zh-demo","running":true}]`）。
+模型卡就算贴十条 Space 链接，也只会是正文里的链接，不会生成面板。
+
+**修复**：`release/space/README.md` 的 front matter 加
+
+```yaml
+models:
+  - greenerdalii/paradee-zh-8m-bilingual
+```
+
+并在 `scripts/build_space.py` 的卡片门里加这条断言（少它不会有任何报错，只是面板不出现——典型的静默失败）。
+
+**验证**（2026-12-04 16:05）：模型页 HTML 出现 `Spaces using greenerdalii/paradee-zh-8m-bilingual`，
+`linkedSpaces` 只有一项且 `running: true`；页面截图见交接记录。
+
+### 7.8 双向互链：Pages ⇄ Space（2026-12-04 16:10）
+
+| 方向 | 位置 | 内容 |
+|---|---|---|
+| **Pages → Space** | `docs/presentations` 头部（14 页统一） | 绿色胶囊 **▶ Listen**（EN）/ **▶ 直接听**（中文），链接到 Space |
+| | 页脚 "The project" / 「项目」 | ▶ Hear it in a browser (Space) · Model card on Hugging Face |
+| **Space → Pages** | Space 页面页脚（`demo/index.html`） | 本页（HF Space）· 图解导览（中英七章）· 模型卡 · 源码与文档 |
+| | Space 卡片正文 | Model card / Source, docs and benchmarks / Illustrated guide 三行 |
+
+**站点仍然离线**：`check_presentations.py` 原本"任何 `http(s)` URL 都算违规"，会把外链一起判死。
+改成**按用途判**：资源（`src=` / `@import` / `url()`）一律禁外链；`<a href>` 只允许
+`site_lib.EXTERNAL_LINKS` 里声明的两个目标（Space + 模型卡），且**每页都必须带 Space 链接**（防止 CTA 被改没了），
+其他外链直接 FAIL。负向测试：往 `index.html` 注入一条 `https://example.com/tracker` ⇒ 立刻
+`undeclared external link` + `stale page` 两条 FAIL；还原后 OK。
+

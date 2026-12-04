@@ -58,6 +58,18 @@ def up():
     return "../" if _state["lang"] == "zh" else ""
 
 
+# --------------------------------------------------------------------------
+# Outbound destinations. The site itself stays offline: no CDN, no font, no image on
+# the network (check_presentations.py still forbids every external *resource*). But a
+# reader who wants to HEAR the model should not have to go back to GitHub for the link,
+# so exactly these two are allowed as navigation. Keep the list short and declare it:
+# the gate fails on any external <a href> that is not in EXTERNAL_LINKS.
+# --------------------------------------------------------------------------
+SPACE_URL = "https://huggingface.co/spaces/greenerdalii/paradee-zh-demo"
+CARD_URL = "https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual"
+EXTERNAL_LINKS = (SPACE_URL, CARD_URL)
+
+
 def L(english, chinese):
     """The one inline translation helper: prose, in both languages, at the call site."""
     return chinese if _state["lang"] == "zh" else english
@@ -821,6 +833,16 @@ def pager(current):
             + left + right + '</nav>')
 
 
+def listen_nav():
+    """The header call to action: hear the model in the browser, nothing to install.
+
+    Same markup on every page (EN and 中文) so the entry point cannot drift between chapters.
+    """
+    return ('<nav class="listen" aria-label="' + esc(L("Hosted demo", "在线试听")) + '">'
+            '<a href="' + SPACE_URL + '" rel="noopener">'
+            + esc(L("▶ Listen", "▶ 直接听")) + '</a></nav>')
+
+
 def lang_switch(slug):
     """The EN / 中文 toggle. It points at the same chapter in the other build."""
     other = "zh" if _state["lang"] == "en" else "en"
@@ -862,6 +884,10 @@ def footer():
         '<li><a href="' + u + '../../baseline/README.md">'
         + esc(L("Frozen number manifests", "冻结的数字清单")) + '</a></li></ul></div>'
         '<div><h5>' + esc(L("The project", "项目")) + '</h5><ul>'
+        '<li><a href="' + SPACE_URL + '" rel="noopener">'
+        + esc(L("▶ Hear it in a browser (Space)", "▶ 在浏览器里听（Space）")) + '</a></li>'
+        '<li><a href="' + CARD_URL + '" rel="noopener">'
+        + esc(L("Model card on Hugging Face", "Hugging Face 模型卡")) + '</a></li>'
         '<li><a href="' + u + '../../README.md">README</a></li>'
         '<li><a href="' + u + '../../ROADMAP.md">' + esc(L("Roadmap and acceptance gates", "路线图与验收门")) + '</a></li>'
         '<li><a href="' + u + '../../CHANGELOG.md">' + esc(L("Change log", "变更记录")) + '</a></li>'
@@ -902,6 +928,7 @@ __ALTERNATES__
 <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Paradee-zh<span class="brand-sub">__BRAND_SUB__</span></a>
 __NAV__
 __LANG_SWITCH__
+__LISTEN__
 </div></header>
 <main id="main">__BODY__</main>
 __FOOTER__
@@ -923,6 +950,7 @@ def render(slug, title, desc, body, hero=""):
     page = page.replace("__ALTERNATES__", alternate_links(slug))
     page = page.replace("__NAV__", nav_html(slug + ".html"))
     page = page.replace("__LANG_SWITCH__", lang_switch(slug))
+    page = page.replace("__LISTEN__", listen_nav())
     page = page.replace("__FOOTER__", footer())
     page = page.replace("__UP__", up())
     page = page.replace("__BODY__", hero + body)

@@ -5,6 +5,10 @@ colorFrom: green
 colorTo: indigo
 sdk: static
 app_file: index.html
+# Declaring the model here is what puts this Space on the model page ("Spaces using this
+# model"): Hugging Face reads the association from the Space card, not from the model card.
+models:
+  - greenerdalii/paradee-zh-8m-bilingual
 pinned: false
 license: apache-2.0
 custom_headers:

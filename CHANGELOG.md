@@ -24,6 +24,13 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.1 之后
 
+- **Pages ⇄ Space 双向互链 + 模型页 "Spaces using this model"（2026-12-04 16:00–16:20，不动权重、不改运行时行为）**
+  · **Fixed** 模型页侧栏不显示我们的 Space（用户提问）：那个面板来自 **Space 卡片的 `models:` 字段**——HF 服务端把 `cardData.models` 反查成 `LinkedSpaceList`（模型页 HTML 里是 `linkedSpaces:[{id,…running:true}]`），模型卡里写多少链接都不会生成面板。`release/space/README.md` front matter 加 `models: [greenerdalii/paradee-zh-8m-bilingual]`；`build_space.py` 加构建门（少它不报错、只是面板消失，典型静默失败）。线上已出现 `Spaces using greenerdalii/paradee-zh-8m-bilingual`。
+  · **Added** Pages 图解站头部统一 **▶ Listen / ▶ 直接听** 胶囊（14 页同一份 shell）＋页脚 `▶ Hear it in a browser (Space)` 与模型卡两条；站点仍然不加载任何外部资源。
+  · **Changed** `check_presentations.py` 外链规则按用途判：资源（`src=`/`@import`/`url()`）仍一律禁外链；`<a href>` 只允许 `site_lib.EXTERNAL_LINKS` 声明的两个目标（Space + 模型卡），且**每页必须带 Space 链接**。负向测试：注入 `https://example.com/tracker` ⇒ `undeclared external link` + `stale page` 双 FAIL，还原后 OK。
+  · **Added** Space 页面页脚入口区四条外链（本页 / 图解导览（中英七章）/ 模型卡 / 源码与文档）；`build_space.py` 同时把 `models:` 关联纳入门。
+  · **验证**：嵌入页 e2e 修后仍 `crossOriginIsolated=true`、4 线程、**192 ms / 4.35 s ⇒ 22.7×**、`waveHash 3942685286`、零 console error；`build_web_demo --verify` **p1–p7 PASS**；`check_presentations` / `check_doc_links` / `check_docs_i18n` / `check_release_hygiene` / `check_repo_structure` / `make_figures --check` 全绿。
+
 - **修复静态 Space 嵌入页空白 + 模型卡加徽章墙/导航（2026-12-04 12:10–13:10，不动权重、不改运行时行为）**
   · **Fixed** Space 在 `huggingface.co/spaces/...` 里打不开（用户报障）：父页发 `COEP: require-corp`，而跨源 iframe 的**文档**缺 `Cross-Origin-Resource-Policy` ⇒ 整份文档被 COEP 丢弃（`ERR_BLOCKED_BY_RESPONSE.NotSameOriginAfterDefaultedToSameOriginByCoep`，`type=Document`，CDP 抓到的第一手证据）。`release/space/README.md` 的 `custom_headers` 补第三条 `cross-origin-resource-policy: cross-origin`（静态 Space 允许的自定义 header 就这三条）。
   · **Fixed** 没有跨源隔离时不再抛错：`demo/app.js` 的 `numThreads` 由 `window.crossOriginIsolated` 决定，拿不到隔离就退**单线程**并在状态栏写明。实测嵌入页 4 线程 `waveHash 3942685286`、20.6×；裸 `python -m http.server`（零 header）1 线程 `2239433380`、12.9×——修复前这条路会直接失败。
