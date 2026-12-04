@@ -80,6 +80,34 @@ PRESENTATION_LANGS = {"": "en", "zh-CN/": "zh-CN"}
 CJK = re.compile(r"[\u4e00-\u9fff]")
 
 
+_EXTERNAL_NAV = None
+
+
+def _declared_external_links():
+    """The builder's declared outbound destinations (one source of truth, not a copy)."""
+    global _EXTERNAL_NAV
+    if _EXTERNAL_NAV is None:
+        sys.path.insert(0, os.path.join(ROOT, "docs", "presentations", "tools"))
+        import site_lib
+        _EXTERNAL_NAV = set(site_lib.EXTERNAL_LINKS)
+    return _EXTERNAL_NAV
+
+
+def _external_refs(html):
+    """Split external URLs into what the page loads (resources) and where it links (<a href>)."""
+    resources, nav = [], []
+    for tag in re.finditer(r"<(\w+)\b([^>]*)>", html, re.S):
+        name, attrs = tag.group(1).lower(), tag.group(2)
+        for attr, value in re.findall(r'(src|href|poster|data-src)="([^"]+)"', attrs):
+            if not value.startswith(("http://", "https://", "//")):
+                continue
+            if name == "a" and attr == "href":
+                nav.append(value)
+            else:
+                resources.append((name, attr, value))
+    return resources, nav
+
+
 def test_presentations_site_is_complete_and_offline():
     site = os.path.join(ROOT, "docs", "presentations")
     for prefix in PRESENTATION_LANGS:
@@ -94,9 +122,16 @@ def test_presentations_site_is_complete_and_offline():
             assert '<main id="main">' in html, prefix + name
             assert '<nav class="lang"' in html, prefix + name
             assert 'hreflang="en"' in html and 'hreflang="zh-CN"' in html, prefix + name
-            # the only permitted absolute URL is the SVG namespace (not a network fetch)
-            assert "http://" not in html.replace("http://www.w3.org/", ""), prefix + name
-            assert "https://" not in html, prefix + name
+            # Nothing the browser *fetches* may be external (the site renders offline); the only
+            # absolute URLs allowed are <a href> navigation to the declared destinations, and every
+            # page must carry the hosted-demo link. Same policy as scripts/check_presentations.py.
+            body = html.replace("http://www.w3.org/", "")
+            assert "http://" not in body, prefix + name
+            resources, nav = _external_refs(body)
+            assert not resources, (prefix + name, resources[:2])
+            allowed = _declared_external_links()
+            assert nav, prefix + name
+            assert set(nav) <= allowed, (prefix + name, sorted(set(nav) - allowed))
 
 
 def test_presentations_speak_chinese_when_they_should():
