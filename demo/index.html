@@ -90,11 +90,13 @@
   </div>
 
   <footer>
-    模型：<span id="ver">–</span> · 采样率 24 kHz · int8 权重 8,462,409 B。<b>页面 gzip 传输</b>：首屏约 10.87 MB；
+    模型：<span id="ver">–</span> · 采样率 24 kHz · int8 权重 8,462,409 B。<b>页面传输</b>：
+    <span id="wire">首屏约 10.87 MB（服务端 gzip）／10.88 MB（本页自带 .gz）</span>；
     任意文字额外 <b>+6.45 MB</b>（中文全量词典 6.43 MB + JS G2P）或 <b>+2.58 MB</b>（英文词表），
     按输入语言<b>按需下载</b>；句内混读两份都下载 ·
     许可证与限制见仓库 <code>release/README.md</code> 与 <code>DEPLOY.md</code>。
-    同一句话重复播放<b>逐字节相同</b>（激励噪声由固定 seed 生成）。以上 gzip 数字假设服务端压缩；本机的 <code>python -m http.server</code> 不压缩。
+    同一句话重复播放<b>逐字节相同</b>（激励噪声由固定 seed 生成；<b>换线程数则不同</b>，见 <code>demo/README.md</code>）。
+    本机的 <code>python -m http.server</code> 既不压缩、也不改写 <code>.gz</code>，两种模式都能自测。
   </footer>
 </main>
 

@@ -93,6 +93,12 @@ async function boot() {
     ]);
     vocab = cfg.vocab; voices = cfg.voices; sentences = sents.sentences;
     $('ver').textContent = `${sents.version} · ${voices.length} 个音色 · ${sents.ort}` + (assets.gzip ? ' · .gz 预压缩' : '');
+    const wire = $('wire');
+    if (wire) {
+      wire.textContent = assets.gzip
+        ? '首屏约 10.88 MB（.gz 随页发布，页面自己解压）'
+        : '首屏约 10.87 MB（依赖服务端 gzip；裸字节 23.44 MB）';
+    }
     setPlayButton('idle');
     $('play').addEventListener('click', togglePlay);
 
