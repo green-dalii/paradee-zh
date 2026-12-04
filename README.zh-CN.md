@@ -99,14 +99,16 @@ with wave.open("out.wav", "wb") as f:
 ## 在浏览器里试用
 
 同一个 int8 模型可以直接在访客的浏览器里跑（onnxruntime-web / WebAssembly，链路里没有服务器）——
-<https://green-dalii.github.io/paradee-zh/> 就是这么做的。计算图 8.46 MB、浏览器词典约 29 MB，
-两者都不入库；从干净 clone 开始四步：
+<https://green-dalii.github.io/paradee-zh/> 就是这么做的；另有一份托管版
+<https://huggingface.co/spaces/greenerdalii/paradee-zh-demo>（静态 Space，开了跨源隔离，
+所以 wasm 运行时可多线程）。计算图 8.46 MB、浏览器词典约 29 MB，两者都不入库；从干净 clone 开始四步：
 
 ```bash
 mkdir -p models/paradee_zh_en_v1.2.1
 gh release download v1.2.1 -R green-dalii/paradee-zh --pattern '*' --dir models/paradee_zh_en_v1.2.1
 python scripts/browser_g2p/build_data.py && python scripts/browser_g2p/build_en_data.py  # 约 29 MB，不入库
 python scripts/build_web_demo.py && python3 -m http.server -d out/demo 8000
+# 加 --gzip 会额外产出 .gz 副本，给不做传输压缩的静态托管用（见 demo/README.md）
 # 打开 http://127.0.0.1:8000/       （必须走 HTTP，不能用 file://）
 ```
 

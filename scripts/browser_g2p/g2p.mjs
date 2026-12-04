@@ -1291,13 +1291,18 @@ export function createG2P(opts = {}) {
 // objects to the very same createG2P(). Nothing about the engine changes; only where bytes come
 // from. Measured on the demo: 6.43 MB gzip total, ~0.9-1.6 s to fetch+parse on a local server.
 export async function fetchG2PData(baseUrl = new URL("./data/", import.meta.url),
-                                   files = G2P_DATA_FILES) {
+                                   files = G2P_DATA_FILES, fetchAsset = null) {
   const data = {}, dataBytes = {};
   for (const f of files) {                       // sequential: keeps the status line honest
-    const url = new URL(f, baseUrl);
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`G2P data ${f}: HTTP ${r.status} ${r.statusText}`);
-    const buf = await r.arrayBuffer();
+    let buf;
+    if (fetchAsset) {                            // page-supplied loader: `.gz` when the host does not compress
+      buf = await fetchAsset(f);
+    } else {
+      const url = new URL(f, baseUrl);
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`G2P data ${f}: HTTP ${r.status} ${r.statusText}`);
+      buf = await r.arrayBuffer();
+    }
     dataBytes[f] = buf.byteLength;
     data[f] = JSON.parse(new TextDecoder().decode(buf));
     await new Promise((r2) => setTimeout(r2, 0));  // let the page paint between 1-9 MB parses
@@ -1315,7 +1320,7 @@ export const PAGE_OPTS = { prenorm: true };
 // Returns { engine, loadMs, dataBytes, load_breakdown } — loadMs = fetch + parse + trie build.
 export async function createG2PBrowser(opts = {}) {
   const t0 = performance.now();
-  const { data, dataBytes } = await fetchG2PData(opts.dataUrl, opts.files || G2P_DATA_FILES);
+  const { data, dataBytes } = await fetchG2PData(opts.dataUrl, opts.files || G2P_DATA_FILES, opts.fetchAsset);
   const fetchMs = performance.now() - t0;
   const engine = createG2P({ ...PAGE_OPTS, ...opts, data, dataBytes });
   return {

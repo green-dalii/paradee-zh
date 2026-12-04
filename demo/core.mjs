@@ -280,3 +280,68 @@ export function rtf(audioSamples, ms) {
   const audioS = audioSamples / SAMPLE_RATE;
   return audioS / (ms / 1000);
 }
+
+// ---------------------------------------------------------------- compressed assets (.gz mode)
+// Some hosts do not compress on the fly: Hugging Face static Spaces serve files byte-for-byte with
+// no `content-encoding` (measured 2026-12-03), so the demo's 10.87 MB gzip first screen would have
+// to be downloaded as 43.6 MB. `scripts/build_web_demo.py --gzip` ships the same bytes twice — the
+// raw file (for local use) and `gz/<path>.gz` — plus `gz/manifest.json`. The page decompresses in
+// flight with the platform's DecompressionStream and checks size + sha256 against the manifest.
+// WITHOUT the manifest nothing changes: createAssetLoader() never looks for a .gz file.
+export const GZ_MANIFEST_URL = './gz/manifest.json';
+
+export function hasDecompression() {
+  return typeof DecompressionStream !== 'undefined';
+}
+
+export async function sha256Hex(bytes) {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// `entry` is the manifest row {bytes, gz, sha256}. Checking both costs ~30 ms next to a graph load
+// and turns a truncated download or a stale .gz into a named error instead of a wrong waveform.
+export async function gunzip(bytes, entry = null) {
+  if (!hasDecompression()) throw new Error('这个浏览器不支持 DecompressionStream，打不开 .gz 版本');
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const out = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (entry) {
+    if (out.byteLength !== entry.bytes) {
+      throw new Error(`解压后大小不符：${out.byteLength} B，manifest 写 ${entry.bytes} B`);
+    }
+    if (entry.sha256 && (await sha256Hex(out)) !== entry.sha256) {
+      throw new Error('解压后 sha256 与 manifest 不符：下载损坏，或 .gz 与页面不是同一版');
+    }
+  }
+  return out;
+}
+
+// Absent manifest = raw mode. That is the default and must stay silent: no error, no retry, no .gz
+// request, so a plain checkout behaves exactly as before this feature existed.
+export async function loadGzManifest(url = GZ_MANIFEST_URL) {
+  try {
+    const r = await fetch(url, { cache: 'no-cache' });
+    if (!r.ok) return null;
+    const m = await r.json();
+    if (!m || m.mode !== 'gzip' || !m.files || typeof m.files !== 'object') return null;
+    return m;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function createAssetLoader(manifest) {
+  const files = (manifest && manifest.files) || {};
+  async function fetchAsset(path) {
+    const entry = files[path];
+    if (!entry) {                        // files too small to matter stay raw on every host
+      const r = await fetch('./' + path);
+      if (!r.ok) throw new Error(`${path}: HTTP ${r.status} ${r.statusText}`);
+      return new Uint8Array(await r.arrayBuffer());
+    }
+    const r = await fetch('./gz/' + path + '.gz');
+    if (!r.ok) throw new Error(`${path}.gz: HTTP ${r.status} ${r.statusText}（压缩模式下必须存在）`);
+    return gunzip(new Uint8Array(await r.arrayBuffer()), entry);
+  }
+  return { gzip: Object.keys(files).length > 0, files, fetchAsset };
+}

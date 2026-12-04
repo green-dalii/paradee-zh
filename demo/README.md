@@ -159,3 +159,42 @@ VERIFY PASS
    这是有意的——模型词表之外的符号没有任何音素，硬塞进去只会让整句失败。
 4. **中文词典内存**：6 张表在 JS 堆里约 154 MB（Node 侧 RSS 450 MB 量级）。产品化要换 typed-array trie，
    本演示没做。
+
+## 托管在没有传输压缩的静态站（HF Space / `--gzip`，2026-12-04）
+
+静态 Space（`sdk: static`）只把文件原样从 CDN 发出、**不做 gzip/brotli**（实测：响应里没有
+`content-encoding`，[hf-space-feasibility §2.4](../reference/research/hf-space-feasibility.md)）。
+于是「首屏 10.87 MB（gzip）」在那种站上会变成 **23.44 MB 原始字节**。为此 `build_web_demo.py --gzip`
+把 9 个体积大头文件额外压一份 `.gz` 并写 `gz/manifest.json`；页面启动时读 manifest，有就自己解压
+（`DecompressionStream` + 长度/sha256 校验），没有就**完全走原来的裸文件路径**——默认行为逐字节不变。
+
+```bash
+$PY scripts/build_web_demo.py --gzip                                 # 裸文件 + .gz（本地仍可直接开）
+$PY scripts/build_web_demo.py --gzip --prune-raw --out out/space     # 只留 .gz 的托管载荷
+$PY scripts/build_space.py --upload --repo-id <user>/<space>         # 组装 + 断言 + 上传
+```
+
+| 口径 | 数值 | 说明 |
+|---|---|---|
+| 首屏（服务端 gzip） | **10.87 MB** | 原有口径；GitHub Pages 这类会压缩的站适用 |
+| 首屏（原始字节） | **23.44 MB** | 静态 Space 的真实首屏（未压缩） |
+| 首屏（`--gzip` 模式） | **10.88 MB** | 页面自己解压，回到 gzip 档位 |
+| 全部 `.gz` 载荷 | **53.0 MB → 19.8 MB** | 9 个文件；Space 载荷 **20.07 MB / 21 文件** |
+| 中文/英文词表增量（`.gz`） | 6.43 / 2.58 MB | 与 gzip 口径相同 |
+
+**等价性是测出来的，不是推出来的**（headless Chrome + CDP，同机同句，v1.2.1 交付图）：
+
+| 用例 | 裸文件模式 | `.gz` 模式 | 结论 |
+|---|---|---|---|
+| 预置句「日常中文」 | `waveHash 2239433380`，104,400 样本 | `waveHash 2239433380`，104,400 样本 | **逐字节相同** |
+| 输入框混读句「这个 PR 我下午再 review 一下。」 | `waveHash 722667308`，81,000 样本 | `waveHash 722667308`，81,000 样本 | **逐字节相同**（中英两套词表都走 `.gz`） |
+| 模型加载耗时 | 738 ms | 746 ms | 解压 + sha256 校验合计 ≈ **8 ms** |
+
+⚠️ **线程数会改变数值**：页面 `numThreads` 默认 `min(4, hardwareConcurrency/2)`，**没有** COOP/COEP 时
+ORT 静默退单线程。同机实测同句同 seed：单线程 `waveHash 2239433380`、4 线程 `3942685286`（样本数相同）。
+所以「同一请求逐字节相同」的前提是**同一配置**；跨线程数不是同一配置，不要拿两边的 wav 做逐字节 A/B。
+Space 用 `custom_headers` 开了 COOP/COEP（静态 Space 只允许 COEP/COOP/CORP 这三个 header），
+访客页因此是**多线程**的。
+
+`--verify` 新增 **p7 COMPRESSED**：逐行 gunzip 后比对长度与 sha256（盘上还有裸文件时再逐字节比一次），
+并断言 `.gz` 首屏 < 16 MB。裸构建下该项打印「no gz/manifest.json」并 PASS（默认路径不变）。

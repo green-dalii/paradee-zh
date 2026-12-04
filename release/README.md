@@ -86,6 +86,7 @@ long-form audiobooks. See [Uses and limits](#uses-and-limits).
 |---|---|
 | Source, issues, contribution guide | https://github.com/green-dalii/paradee-zh |
 | Try it in the browser — illustrated guide with a client-side demo (7 chapters, English + 中文) | https://green-dalii.github.io/paradee-zh/ |
+| Try the hosted demo (static Space, no install, cross-origin isolated for multi-threaded wasm) | https://huggingface.co/spaces/greenerdalii/paradee-zh-demo |
 | Chinese README | https://github.com/green-dalii/paradee-zh/blob/main/README.zh-CN.md |
 | User documentation (quickstart, API, deployment, FAQ) | https://github.com/green-dalii/paradee-zh/tree/main/docs |
 | Fixed public benchmark (400 sentences + per-utterance scores) | [benchmarks/README.md](benchmarks/README.md) · https://github.com/green-dalii/paradee-zh/tree/main/release/benchmarks |

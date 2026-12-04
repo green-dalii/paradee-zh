@@ -88,8 +88,16 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-03 22:30）
+## 5. 当前进度（2026-12-04 11:30）
 
+### 2026-12-04：**浏览器 demo 支持传输压缩 + HF 静态 Space 上线（不动权重、不改运行时行为）**
+
+- **背景**：用户选择「先 B 再 A」——先把 demo 做成不依赖服务端压缩的形态，再上线静态 Space。调研结论（[hf-space-feasibility](reference/research/hf-space-feasibility.md) §0–§6）指出静态 Space **不做 gzip**，首屏会从 10.87 MB（gzip）变成原始字节；且免费账户**建不了 Gradio/Docker** Space。
+- **B：`--gzip` 构建开关**（默认关，原有构建逐字节不变）：9 个大头文件额外产出 `gz/<path>.gz` + `gz/manifest.json`；页面 `createAssetLoader` 读 manifest 后自己解压并校验长度/sha256；ORT wasm 走 `env.wasm.wasmBinary` 直喂；G2P 词表走 `fetchAsset` 钩子。新增 `--prune-raw` 产出只含 `.gz` 的托管载荷，新增 **p7 COMPRESSED** 门。
+- **实测**：静态托管首屏 **23.44 MB 原始字节 → 10.88 MB**（等于服务端 gzip 档位）；托管载荷 **20.07 MB / 21 文件**（裸 53.0 MB）；模型加载 738 → 746 ms（解压+校验 ≈ 8 ms）。等价性用 headless Chrome + CDP 在同一棵树上切换 manifest 验证：预置句 `waveHash 2239433380`、混读输入 `722667308`，两种模式**逐字节相同**。
+- **A：静态 Space** `greenerdalii/paradee-zh-demo`：`sdk: static`、`app_file: index.html`、`custom_headers` 开 COOP/COEP（多线程 wasm）；组装脚本 `scripts/build_space.py`（断言 + 可选 `--upload`）。README / 中文 README / 模型卡都加了入口。
+- **两个发布坑**：`hf upload --repo-type space` 免费账户 402（CLI 重发不带 `space_sdk` 的 create）⇒ 先建仓再 `HfApi.upload_folder`；Space 模板 `.gitattributes` 把 `*.gz` 划进 LFS 而本机无 git-lfs ⇒ 给 `gz/**` 解除 LFS 后走 API。
+- **新口径**：线程数改变波形（单线程 2239433380 / 4 线程 3942685286，同句同 seed 同样本数）⇒「逐字节相同」只限同一配置。
 ### 2026-12-03 晚：**文档打磨 —— 中英 README 对齐重写 + 模型卡重排 + HF Space 可行性（不动权重、不改运行时）**
 
 - **中英 README 对齐（用户指出的不一致）**：`README.zh-CN.md` 只有 **78 行**且停在「内部工程速查表」形态（版本 / 产物路径 / 训练链命令），而 `README.md` **242 行**是面向读者的结构（quickstart / 评测表 / 三张数据图 / 浏览器 demo / 许可）——两份文档讲的是两个不同的项目。以英文为基准重写两份：**12 节一一对应**（**262 / 243 行**），补 `Contents` 锚点、Python 3.11+ 与「不需要 GPU / 推理不联网」前提、**部署代价**行（8.46 MB 权重 / 138.8 MiB 运行时 / 567 MB 峰值 / 374.7 MiB 安装）、`Project status`（质量线已关、稳定契约、内部工程文档保持中文）、文档表增「语言」列。

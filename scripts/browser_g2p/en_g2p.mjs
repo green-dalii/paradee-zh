@@ -911,11 +911,16 @@ export function createEnG2P(opts = {}) {
 }
 
 // Browser: fetch the single JSON file, then build. Lazy like the Chinese bundle.
-export async function fetchEnG2PData(baseUrl = new URL('./data/', import.meta.url)) {
-  const url = new URL(EN_DATA_FILE, baseUrl);
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`EN G2P data ${EN_DATA_FILE}: HTTP ${r.status} ${r.statusText}`);
-  const buf = await r.arrayBuffer();
+export async function fetchEnG2PData(baseUrl = new URL('./data/', import.meta.url), fetchAsset = null) {
+  let buf;
+  if (fetchAsset) {                              // page-supplied loader (`.gz` on hosts that do not compress)
+    buf = await fetchAsset(EN_DATA_FILE);
+  } else {
+    const url = new URL(EN_DATA_FILE, baseUrl);
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`EN G2P data ${EN_DATA_FILE}: HTTP ${r.status} ${r.statusText}`);
+    buf = await r.arrayBuffer();
+  }
   return { data: JSON.parse(new TextDecoder().decode(buf)), bytes: buf.byteLength };
 }
 
@@ -927,7 +932,7 @@ export async function createEnG2PBrowser(opts = {}) {
     engine.dataBytes = opts.dataBytes || 0;
     return { engine, loadMs: engine.loadMs, dataBytes: engine.dataBytes };
   }
-  const { data, bytes } = await fetchEnG2PData(opts.dataUrl);
+  const { data, bytes } = await fetchEnG2PData(opts.dataUrl, opts.fetchAsset);
   const engine = new EnG2P(data, opts);
   engine.loadMs = performance.now() - t0;
   engine.dataBytes = bytes;

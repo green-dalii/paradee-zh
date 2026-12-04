@@ -10,6 +10,7 @@
 import {
   idsFromPhonemes, excitationNoise, splitPhonemes, joinPieces, rtf, SAMPLE_RATE, FRAME_HOP,
   checkInputText, checkPhonemes, waveFnv1a, repairPhonemes,
+  createAssetLoader, loadGzManifest,
 } from './core.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -25,9 +26,14 @@ const setStatus = (msg, cls = '', kind = '') => {
 const demo = { loaded: false, g2pReady: false, enReady: false, last: null, errors: 0 };
 window.__demo = demo;
 
+let assets = createAssetLoader(null);   // .gz loader; raw mode until boot() finds gz/manifest.json
 let session = null, vocab = null, voices = null, sentences = null, audioCtx = null;
 let g2pEngine = null, g2pPromise = null, g2pLoadMs = 0;
 let enEngine = null, enPromise = null, enLoadMs = 0, enBytes = 0;
+
+// One naming convention for the dictionaries: the page asks for a bare file name ('pinyin_phrases.json'),
+// the loader wants the path the build wrote into gz/manifest.json ('g2p/data/pinyin_phrases.json').
+const g2pAsset = (name) => assets.fetchAsset('g2p/data/' + name);
 
 // ------------------------------------------------------------------ lazy browser G2P
 // Nothing below this line runs on first paint: no import, no fetch. The Mandarin dictionary
@@ -39,7 +45,7 @@ async function ensureZhG2P() {
     g2pPromise = (async () => {
       const t0 = performance.now();
       const mod = await import('./g2p/g2p.mjs');
-      const { engine } = await mod.createG2PBrowser();   // fetch + parse + trie build (prenorm on)
+      const { engine } = await mod.createG2PBrowser({ fetchAsset: g2pAsset });   // fetch + parse + trie build (prenorm on)
       g2pLoadMs = Math.round(performance.now() - t0);
       g2pEngine = engine;
       demo.g2pReady = true;
@@ -55,7 +61,7 @@ async function ensureEnG2P() {
     enPromise = (async () => {
       const t0 = performance.now();
       const mod = await import('./g2p/en_g2p.mjs');
-      const built = await mod.createEnG2PBrowser();
+      const built = await mod.createEnG2PBrowser({ fetchAsset: g2pAsset });
       enLoadMs = Math.round(performance.now() - t0);
       enBytes = built.dataBytes;
       enEngine = built.engine;
@@ -80,12 +86,13 @@ function enVoice() {
 // ------------------------------------------------------------------ boot
 async function boot() {
   try {
+    assets = createAssetLoader(await loadGzManifest());   // no manifest -> raw mode, unchanged
     const [cfg, sents] = await Promise.all([
       fetch('./config.json').then((r) => r.json()),
       fetch('./sentences.json').then((r) => r.json()),
     ]);
     vocab = cfg.vocab; voices = cfg.voices; sentences = sents.sentences;
-    $('ver').textContent = `${sents.version} · ${voices.length} 个音色 · ${sents.ort}`;
+    $('ver').textContent = `${sents.version} · ${voices.length} 个音色 · ${sents.ort}` + (assets.gzip ? ' · .gz 预压缩' : '');
     setPlayButton('idle');
     $('play').addEventListener('click', togglePlay);
 
@@ -95,16 +102,24 @@ async function boot() {
     ort.env.wasm.wasmPaths = new URL('./ort/', document.baseURI).href;
     ort.env.wasm.numThreads = Math.max(1, Math.min(4, Math.floor((navigator.hardwareConcurrency || 2) / 2)));
     ort.env.logLevel = 'error';
+    if (assets.gzip && assets.files['ort/ort-wasm-simd-threaded.wasm']) {
+      // A host that does not compress (HF static Space) would send the 14.85 MB wasm raw. ORT accepts
+      // the bytes directly, so decompress here and skip its own fetch entirely.
+      ort.env.wasm.wasmBinary = await assets.fetchAsset('ort/ort-wasm-simd-threaded.wasm');
+    }
 
     const t0 = performance.now();
-    session = await ort.InferenceSession.create('./paradee_int8.onnx', {
+    const graph = assets.gzip ? await assets.fetchAsset('paradee_int8.onnx') : './paradee_int8.onnx';
+    session = await ort.InferenceSession.create(graph, {
       executionProviders: ['wasm'],
       graphOptimizationLevel: 'all',
     });
     const loadMs = Math.round(performance.now() - t0);
     demo.loaded = true;
     demo.modelLoadMs = loadMs;
-    setStatus(`模型已加载（${loadMs} ms，${ort.env.wasm.numThreads} 线程）。挑一句话，或输入任意中文。`, 'ok');
+    demo.gzip = assets.gzip;
+    const gzNote = assets.gzip ? '，.gz 预压缩' : '';
+    setStatus(`模型已加载（${loadMs} ms，${ort.env.wasm.numThreads} 线程${gzNote}）。挑一句话，或输入任意中文。`, 'ok');
 
     const list = $('list');
     for (const s of sentences) {

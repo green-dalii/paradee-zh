@@ -484,3 +484,73 @@ hf repos create --help | head -20;  hf upload --help | head -12
 | `crossOriginIsolated`（顶层文档需 COOP+COEP） | https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated |
 | 同项目浏览器侧细节（算子覆盖 / 体积 / COOP-COEP 代价 / 验收） | [browser-deployment](browser-deployment.md) |
 | 同项目 G2P 移植与一致性门 | [browser-g2p-port](browser-g2p-port.md) |
+
+---
+
+## 7. 实施记录（2026-12-04）：`--gzip` 与静态 Space 落地
+
+§1–§6 是 2026-12-03 的调研；这一节是照调研结论实施后的实测读数。
+
+### 7.1 做了什么
+
+| 件 | 位置 | 说明 |
+|---|---|---|
+| 构建开关 | `scripts/build_web_demo.py --gzip` | 9 个体积大头文件额外压一份 `gz/<path>.gz` + `gz/manifest.json`（`gzip.compress(..., mtime=0)`，字节可复现）；默认构建路径逐字节不变 |
+| 只发压缩件的载荷 | `--prune-raw` | 压完删掉裸文件，得到给静态托管的载荷；与 `--verify` 互斥（Node 校验要读裸文件），代码里直接拒绝 |
+| 页面加载器 | `demo/core.mjs::createAssetLoader` | 没有 manifest ⇒ 原有裸文件路径（默认）；有 ⇒ `fetch('.gz')` → `DecompressionStream` → 长度 + sha256 校验 |
+| wasm 直喂 | `demo/app.js` | ORT 1.31 的 dist 支持 `env.wasm.wasmBinary`（在压缩包源码里确认过分支），解压后直接给字节，**绕过 ORT 自己抓 14.85 MB 裸 wasm** |
+| 词表加载 | `g2p.mjs::fetchG2PData(…, fetchAsset)` / `en_g2p.mjs::fetchEnG2PData(…, fetchAsset)` | 页面把 `g2p/data/<name>` 交给同一个加载器；Node 路径不受影响 |
+| 门 | `--verify` 新增 **p7 COMPRESSED** | 逐行 gunzip + sha256 + 与盘上裸文件逐字节比较；断言 `.gz` 首屏 < 16 MB；裸构建下打印 `no gz/manifest.json` 并 PASS |
+| Space 组装 | `scripts/build_space.py` | 调 `build_web_demo.py --gzip --prune-raw`，断言必需文件齐全、没有裸副本残留、无 junk、载荷 < 25 MB，再复制 `release/space/README.md`（front matter：`sdk: static` + `custom_headers`） |
+
+### 7.2 实测数字（对照 §0 的估算）
+
+| 口径 | 2026-12-03 估算 | 2026-12-04 实测 | 说明 |
+|---|---|---|---|
+| 首屏原始字节 | 43.6 MB | **23.44 MB** | 模型 + wasm + 页面；词表本来按需（估算里含了中文词表） |
+| 首屏 `.gz` 模式 | 13 MB（估） | **10.88 MB** | 正好落在服务端 gzip 的 10.87 MB 档位 |
+| 全量载荷 | 53.26 MB / 11 文件 | **20.07 MB / 21 文件** | `--gzip --prune-raw` |
+| 9 个 `.gz` 文件 | — | 53.0 MB → **19.8 MB** | |
+| 模型加载耗时 | — | 738 ms（裸） vs **746 ms**（.gz） | 解压 + sha256 合计 ≈ **8 ms** |
+
+### 7.3 等价性证据（headless Chrome + CDP）
+
+方法：`node .tmp/e2e/cdp_test.mjs <url> 9333`（Chrome 158 headless，`Network.setCacheDisabled(true)`，
+每次新开 target）；**同一棵 `out/demo` 树**，只切换 `gz/manifest.json` 的有无，因此两次跑的是同一批字节。
+
+| 用例 | 裸文件模式 | `.gz` 模式 | 结论 |
+|---|---|---|---|
+| 预置句「日常中文」 | `waveHash 2239433380`，104,400 样本 | `waveHash 2239433380`，104,400 样本 | **逐字节相同** |
+| 输入框混读句「这个 PR 我下午再 review 一下。」 | `waveHash 722667308`，81,000 样本 | `waveHash 722667308`，81,000 样本 | **逐字节相同**（中英两套词表都走 `.gz`） |
+| 隔离环境（COOP/COEP，4 线程）下的预置句 | — | `waveHash 3942685286` | 与单线程**不同**，见 §7.4-2 |
+
+### 7.4 两个新坑（本次踩到并已绕开）
+
+1. **`hf upload --repo-type space` 在免费账户上 402。** 上传时 CLI 会再发一次
+   `POST /api/repos/create`，且**不带 `space_sdk`** ⇒ 服务端按 Gradio/Docker 处理 ⇒
+   `402 Payment Required`（"hosting Gradio and Docker Spaces on free cpu-basic requires a PRO"）。
+   而 `hf repo create <id> --type space --space-sdk static` 是成功的。可行路径：先建仓（`--space-sdk static`），
+   再用 **git push** `https://<user>:<token>@huggingface.co/spaces/<id>` 上传。
+   附带：`git -c http.extraHeader="Authorization: Bearer …"` 这种写法 HF 不认（`Invalid username or password`），
+   必须走 URL 里的 basic auth。
+2. **线程数会改变波形。** 同句、同 seed、同样本数：单线程 `waveHash 2239433380`，4 线程 `3942685286`。
+   原因是 wasm 线程化的归约顺序不同。所以「同一请求逐字节相同」只能在**同一配置**内声称；
+   Space 因为开了 COOP/COEP 是多线程的，与本地单线程页面**不能**做逐字节 A/B（要 A/B 就固定线程数）。
+
+
+### 7.5 线上验证（2026-12-04 11:15，`https://greenerdalii-paradee-zh-demo.static.hf.space`）
+
+| 项 | 结果 |
+|---|---|
+| Space 状态 | `sdk: static`、`stage: RUNNING`、`hardware.current: null`（不占算力、没有可休眠的容器） |
+| 首屏 headers | `cross-origin-opener-policy: same-origin` + `cross-origin-embedder-policy: require-corp` ⇒ `crossOriginIsolated`（`custom_headers` 生效） |
+| 索引页 | 200，`content-length 6652`（与本地 `index.html` 同尺寸） |
+| `.gz` 文件 | `gz/paradee_int8.onnx.gz` 200，7,030,370 B，sha256 与本地**逐字节相同** |
+| 裸文件 | `paradee_int8.onnx` → **404**（已 prune；页面必须走 `.gz`，这是对加载器的强约束测试） |
+| 页面自检（headless Chrome + CDP） | `ver` 行显示「.gz 预压缩」；预置句 `waveHash 3942685286`（4 线程值）；输入框混读句 `waveHash 272775085`；**零 console error** |
+| 冷启动耗时（本机→HF CDN 测） | 模型 28.9 s、首次混读输入的词表 45.7 s |
+
+⚠️ 那两个几十秒是**链路**数字（本机到 HF CDN 约 300–400 KB/s），不是页面的计算开销：同一份载荷在本机
+HTTP 服务上是模型 **746 ms**、词表 **1.15 s**、合成 **0.2–0.35 s/句**。CDN 预热后首屏会显著更快。
+
+**结论**：B（`.gz` 方案）与 A（静态 Space）都已落地并有线上证据；`sdk: static` 在免费账户上确实不需要付费计划。

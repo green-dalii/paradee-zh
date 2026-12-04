@@ -104,14 +104,17 @@ the error table are in [docs/en/deployment.md](docs/en/deployment.md).
 ## Run it in a browser, no install
 
 The same int8 graph runs in the visitor's browser through onnxruntime-web (WebAssembly) with no server
-in the loop — the guide at <https://green-dalii.github.io/paradee-zh/> does exactly that. The graph is
-8.46 MB and the browser dictionaries are ~29 MB, so neither is in git; from a fresh clone, four steps:
+in the loop — the guide at <https://green-dalii.github.io/paradee-zh/> does exactly that, and a hosted
+copy lives at <https://huggingface.co/spaces/greenerdalii/paradee-zh-demo> (a static Space with
+cross-origin isolation on, so the wasm runtime gets multiple threads). The graph is 8.46 MB and the
+browser dictionaries are ~29 MB, so neither is in git; from a fresh clone, four steps:
 
 ```bash
 mkdir -p models/paradee_zh_en_v1.2.1
 gh release download v1.2.1 -R green-dalii/paradee-zh --pattern '*' --dir models/paradee_zh_en_v1.2.1
 python scripts/browser_g2p/build_data.py && python scripts/browser_g2p/build_en_data.py  # ~29 MB, gitignored
 python scripts/build_web_demo.py && python3 -m http.server -d out/demo 8000
+# --gzip also ships .gz copies for hosts that do not compress in transit (see demo/README.md)
 # open http://127.0.0.1:8000/        (HTTP, not file://)
 ```
 

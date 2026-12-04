@@ -137,6 +137,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `g2p_reading.py` | **R8 读音修订层**：修 pypinyin 单字 `为` 默认 wei4 → wei2，保住 wèi 短语；`--selftest` 断言结构逐字不变 | 默认关闭；`PARADEE_ZH_READING_REV=1` 打开；**R8 线已关闭**，见 [reading-prize](reference/research/reading-prize.md) |
 | `g2p_b1.py` | **B1 读音层（v1.1.1 交付件）**：`tone_sandhi` 过度中和 + 4 个 A 级单字 POS 默认 + 18 条短语补丁；`--selftest` 报**双口径**准确率（可归属 490/515 = 95.15 %，全量 490/518 = 94.59 %） | 默认关闭；`PARADEE_B1=1` **且必须同时** `PARADEE_ZH_READING_REV=1`（一个开关两侧同源）；见 [v111-release](reference/research/v111-release.md) |
 | `seg_ab.py` | **P3 判定器**：音素原样 vs 合并单音节连续段两臂，六类门 + 预注册阈值 → `DECISION`；出 `montage_pairs.wav` | `--self-test` 零重依赖；结论=DISABLE |
+| `build_space.py` | **静态 Space 组装/上传**：调 `build_web_demo.py --gzip --prune-raw` 产出只含 `.gz` 的载荷（20.07 MB / 21 文件），断言必需文件/无裸副本/无 junk/< 25 MB；`--upload` 走 `HfApi.upload_folder`（`hf upload --repo-type space` 在免费账户会 402） | 发布浏览器 demo 时用；背景见 hf-space-feasibility |
 | `freeze_baseline.py` | **基准冻结工具**：`--freeze`（拒绝覆盖、`cp -c` clone、逐文件 sha256、抽指标快照）/ `--verify`（重算哈希）/ `--selftest` | 换基准必用，见 [baseline/README](baseline/README.md) |
 
 > `scripts/corpus_build/`（**子目录，不是单文件脚本**）：语料版本谱系 v3→v7b 的构建器 + 各自 K0 闸 + L0-v2 判官闭包，

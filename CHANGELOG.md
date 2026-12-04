@@ -24,6 +24,14 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.1 之后
 
+- **浏览器 demo 支持传输压缩 + 静态 Space 上线（2026-12-04，不动权重、不改运行时行为）**
+  · **Added** `build_web_demo.py --gzip`：把 9 个体积大头文件额外压一份 `gz/<path>.gz` + `gz/manifest.json`（`gzip.compress(..., mtime=0)`，字节可复现）；页面在 `demo/core.mjs::createAssetLoader` 里自己解压（`DecompressionStream` + 长度/sha256 校验），**没有 manifest 时逐字节走原路径**。ORT 的 14.85 MB wasm 用 `env.wasm.wasmBinary` 直接喂字节（dist 源码里确认该分支），绕开 ORT 自己抓裸 wasm；中文 6 张表 + 英文 1 张表通过 `g2p.mjs`/`en_g2p.mjs` 新增的 `fetchAsset` 钩子走同一加载器。
+  · **Added** `--prune-raw` 与 `scripts/build_space.py`：产出只含 `.gz` 的托管载荷（**20.07 MB / 21 文件**；裸文件 53.0 MB），并断言必需文件齐全、无裸副本、无 junk、载荷 < 25 MB，可 `--upload`。
+  · **Added** `--verify` 的 **p7 COMPRESSED** 门：逐行 gunzip 比对长度 + sha256（盘上还有裸文件时再逐字节比），并断言 `.gz` 首屏 < 16 MB；裸构建下打印 `no gz/manifest.json` 并 PASS（默认路径不变）。
+  · **实测（headless Chrome 158 + CDP，同一棵 `out/demo` 树只切换 manifest）**：预置句「日常中文」`waveHash 2239433380`（104,400 样本）、混读输入「这个 PR 我下午再 review 一下。」`waveHash 722667308`（81,000 样本）在裸/ `.gz` 两种模式下**完全一致**；模型加载 738 ms → **746 ms**（解压 + 校验 ≈ **8 ms**）。首屏从静态托管的 **23.44 MB 原始字节** 降到 **10.88 MB**。
+  · **Added** HuggingFace 静态 Space `greenerdalii/paradee-zh-demo`（`sdk: static` + `custom_headers` 开 COOP/COEP ⇒ wasm 可多线程，静态 Space 只允许 COEP/COOP/CORP 三个 header）；根 README、中文 README、模型卡的 `Resources` 都加了入口。
+  · **Fixed 发布路径两个坑**：① `hf upload --repo-type space` 在免费账户上 **402**——CLI 会再发一次**不带 `space_sdk`** 的 `POST /api/repos/create`，服务端按 Gradio/Docker 处理；改为「先 `hf repo create --type space --space-sdk static`，再用 `HfApi.upload_folder`」。② Space 模板的 `.gitattributes` 把 `*.gz` 划进 LFS，而本机**没有 git-lfs** ⇒ `git push` 被 pre-receive 拒（指针缺失）；给 `gz/**` 解除 LFS 规则后改走 API 上传。
+  · ⚠️ **新口径：线程数会改变波形。** 同句、同 seed、同样本数：单线程 `waveHash 2239433380`、4 线程 `3942685286`（wasm 线程化的归约顺序不同）。「同一请求逐字节相同」只在**同一配置**内成立；Space 因为开了 COOP/COEP 是多线程的，不能与本地单线程页面做逐字节 A/B。
 - **文档打磨：中英 README 对齐重写 + 模型卡重排与中文入口 + HF Space 可行性（2026-12-03 晚，不动权重）**
   · **Fixed** 中英 README 内容不一致：`README.zh-CN.md` 停在内部工程速查表（**78 行**：版本 / 产物路径 / 训练链命令），英文版 **242 行**是面向读者的结构（quickstart / 评测 / 三张图 / 浏览器 demo / 许可）——两份文档讲的是两个不同的项目。以英文为基准重写：**12 节一一对应**（**262 / 243 行**），补 `Contents` 锚点、Python 3.11+ 与「不需要 GPU / 推理不联网」前提、**部署代价**行（8.46 MB 权重 / 138.8 MiB 运行时 / 567 MB 峰值 / 374.7 MiB 安装）、`Project status`（质量线已关、稳定契约、内部工程文档保持中文）、文档表增「语言」列。
   · **Changed** 模型卡 `release/README.md` **396 → 354 行**：按「一句话 → At a glance → Resources → Quickstart / Samples → Evaluation → 上游关系 → 足迹 → 训练 → Uses / limits → 确定性 → 许可 → 中文摘要」重排；**新增顶部语言入口**（`#中文摘要` 锚 + GitHub 中文 README 绝对链接）；**修口径混用**（中文摘要原写「中文 CER 8.44 %（教师 8.66 %）」，那是另一套集合的读数，改回 held-out 600 的 **8.49 % / 8.84 %**）；RTF 统一为 **35–37× / 53–55×**（同权重、两次测量会话；原文只写 35.3×）；删掉已过期的「no web build ships」（浏览器 demo 与 Pages 站均已发布）。

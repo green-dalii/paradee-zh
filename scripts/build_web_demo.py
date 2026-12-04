@@ -219,6 +219,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="out/demo")
     ap.add_argument("--verify", action="store_true", help="also run the same path in Node and compare")
+    ap.add_argument("--gzip", action="store_true",
+                    help="also ship gz/<path>.gz + gz/manifest.json (hosts that do not compress)")
+    ap.add_argument("--prune-raw", action="store_true",
+                    help="delete the raw copies of the .gz assets (gz-only payload); refuses --verify")
     A = ap.parse_args()
 
     from paradee_zh import ParadeeZhEn  # noqa: E402  (heavy: builds the zh front end)
@@ -281,15 +285,30 @@ def main():
     json.dump({"version": version, "ort": "onnxruntime-web 1.31.1 (wasm)", "sentences": rows},
               open(os.path.join(out, "sentences.json"), "w", encoding="utf-8"), ensure_ascii=False)
 
+    if A.prune_raw and not A.gzip:
+        raise SystemExit("--prune-raw needs --gzip")
+    if A.prune_raw and A.verify:
+        raise SystemExit("--prune-raw deletes the raw files the Node verifier reads; run --verify first")
+    gz_manifest = write_gz(out) if A.gzip else None
+
     total = sum(os.path.getsize(os.path.join(dp, f)) for dp, _dn, fn in os.walk(out) for f in fn)
-    first_screen = sum(gz(os.path.join(out, f)) for f in
-                       ["index.html", "app.js", "core.mjs", "sentences.json", "config.json",
-                        "paradee_int8.onnx"] + ["ort/" + f for f in ORT_FILES])
+    first_files = ["index.html", "app.js", "core.mjs", "sentences.json", "config.json",
+                   "paradee_int8.onnx"] + ["ort/" + f for f in ORT_FILES]
+    first_screen = sum(gz(os.path.join(out, f)) for f in first_files)        # server-side gzip
+    first_raw = sum(os.path.getsize(os.path.join(out, f)) for f in first_files)
     print(f"built {A.out}  ({total/1e6:.1f} MB on disk, {len(rows)} sentences)")
     zh_extra = manifest['totals']['gzip'] + manifest['module']['gzip']
     en_extra = manifest['en']['totals']['gzip'] + manifest['en']['module']['gzip']
-    print(f"  first screen (gzip): {first_screen/1e6:.2f} MB   "
+    print(f"  first screen: raw {first_raw/1e6:.2f} MB  ·  server gzip {first_screen/1e6:.2f} MB   "
           f"arbitrary-text extra (gzip): zh {zh_extra/1e6:.2f} MB / en {en_extra/1e6:.2f} MB")
+    if gz_manifest:
+        small = sum(os.path.getsize(os.path.join(out, f)) for f in
+                    ["index.html", "app.js", "core.mjs", "sentences.json", "config.json"])
+        gz_first = small + sum(gz_manifest["files"][r]["gz"] for r in
+                               ["paradee_int8.onnx", "ort/ort-wasm-simd-threaded.wasm"])
+        print(f"  .gz mode: first screen {gz_first/1e6:.2f} MB (raw {first_raw/1e6:.2f} MB) · "
+              f"{len(gz_manifest['files'])} files "
+              f"{gz_manifest['total']['raw']/1e6:.1f} MB -> {gz_manifest['total']['gz']/1e6:.1f} MB")
     print(f"serve:  python3 -m http.server -d {A.out} 8000   ->  http://localhost:8000/")
 
     if A.verify:
@@ -311,10 +330,63 @@ def main():
             raise SystemExit("VERIFY FAILED")
         print("VERIFY PASS")
 
+    if A.prune_raw:
+        freed = prune_raw(out, gz_manifest)
+        left = sum(os.path.getsize(os.path.join(dp, f)) for dp, _dn, fn in os.walk(out) for f in fn)
+        print(f"pruned {len(gz_manifest['files'])} raw files ({freed/1e6:.1f} MB); payload "
+              f"{left/1e6:.1f} MB - gz-only build, the page MUST see gz/manifest.json")
+
 
 def gz(path):
     with open(path, "rb") as f:
         return len(gzip.compress(f.read(), 9))
+
+
+
+# ---- compressed-asset mode (--gzip) ---------------------------------------------------------
+# Rationale: a host that does not compress on the fly serves these bytes as-is. Measured on a
+# Hugging Face static Space (2026-12-03): no content-encoding on .html/.js/.onnx/.json, so the
+# 10.87 MB gzip first screen arrives as 43.6 MB. --gzip ships the same bytes twice (raw + .gz) and
+# gz/manifest.json; the page decompresses with DecompressionStream and checks size + sha256.
+GZ_TARGETS = (["paradee_int8.onnx", "ort/ort-wasm-simd-threaded.wasm"]
+              + ["g2p/data/" + f for f in G2P_DATA_FILES] + ["g2p/data/" + EN_DATA_NAME])
+
+
+def write_gz(out):
+    """Write gz/<path>.gz for every GZ_TARGET and gz/manifest.json (reproducible bytes)."""
+    files = {}
+    for rel in GZ_TARGETS:
+        src = os.path.join(out, rel)
+        if not os.path.exists(src):
+            raise SystemExit(f"--gzip: missing {src}")
+        with open(src, "rb") as f:
+            raw = f.read()
+        blob = gzip.compress(raw, 9, mtime=0)          # mtime=0: same bytes on every build
+        dst = os.path.join(out, "gz", rel) + ".gz"
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst, "wb") as f:
+            f.write(blob)
+        files[rel] = {"bytes": len(raw), "gz": len(blob),
+                      "sha256": hashlib.sha256(raw).hexdigest()}
+    manifest = {"mode": "gzip",
+                "note": "page decompresses with DecompressionStream; see demo/README.md",
+                "total": {"raw": sum(v["bytes"] for v in files.values()),
+                          "gz": sum(v["gz"] for v in files.values())},
+                "files": files}
+    with open(os.path.join(out, "gz", "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=1, sort_keys=True)
+    return manifest
+
+
+def prune_raw(out, manifest):
+    """Delete the raw originals of the .gz assets: the payload a non-compressing host needs."""
+    freed = 0
+    for rel in manifest["files"]:
+        path = os.path.join(out, rel)
+        if os.path.exists(path):
+            freed += os.path.getsize(path)
+            os.remove(path)
+    return freed
 
 
 # Node verifier -- five deterministic items, each printing PASS/FAIL:
@@ -325,7 +397,7 @@ def gz(path):
 #   p5 CHUNK   the pre-existing 9 chunk assertions (durations element-wise + length identity)
 #   p6 CONTRACT symbols the front ends cannot read are dropped + reported, never sent to the graph
 VERIFY_JS = r"""
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as ort from 'onnxruntime-web';
@@ -549,6 +621,48 @@ check('p6', 'CONTRACT', p6bad === 0 && p6stub === 0 && p6empty === 0 && p6droppe
   `${SYMBOL_BATTERY.length} symbol-laden inputs: oov ${p6bad}, stubs ${p6stub}, empty ${p6empty}, ` +
   `repaired ${p6dropped} (dropped chars reported, model only ever sees cfg.vocab); ` +
   `over_drop ${overDrop} (￥/€ readable in context must be kept)`);
+
+// ---- p7: compressed assets (.gz mode) ------------------------------------------------------
+// A host that does not compress on the fly (HF static Spaces) is served gz/<path>.gz. Prove that
+// every manifest row decompresses to the exact bytes of the raw file (and of the file on disk when
+// it is still there), then report what the first screen costs in .gz mode.
+const gzManifestPath = dir + '/gz/manifest.json';
+let p7rows = 0, p7bad = 0, p7first = 0, p7raw = 0, p7bytes = 0;
+if (existsSync(gzManifestPath)) {
+  const M = JSON.parse(readFileSync(gzManifestPath, 'utf8'));
+  const zlib = await import('node:zlib');
+  const { createHash } = await import('node:crypto');
+  for (const [rel, row] of Object.entries(M.files)) {
+    p7rows++;
+    let raw;
+    try {
+      raw = zlib.gunzipSync(readFileSync(dir + '/gz/' + rel + '.gz'));
+    } catch (e) {
+      p7bad++; console.log(`  FAIL ${rel}: gunzip ${e.message}`); continue;
+    }
+    p7bytes += raw.length;
+    if (raw.length !== row.bytes) { p7bad++; console.log(`  FAIL ${rel}: ${raw.length} != ${row.bytes} bytes`); }
+    const sha = createHash('sha256').update(raw).digest('hex');
+    if (sha !== row.sha256) { p7bad++; console.log(`  FAIL ${rel}: sha256 mismatch`); }
+    const onDisk = dir + '/' + rel;
+    if (existsSync(onDisk) && !readFileSync(onDisk).equals(raw)) {
+      p7bad++; console.log(`  FAIL ${rel}: .gz differs from the raw file on disk`);
+    }
+  }
+  const SMALL = ['index.html', 'app.js', 'core.mjs', 'sentences.json', 'config.json'];
+  for (const f of SMALL) { const n = readFileSync(dir + '/' + f).length; p7first += n; p7raw += n; }
+  for (const rel of ['paradee_int8.onnx', 'ort/ort-wasm-simd-threaded.wasm']) {
+    if (!M.files[rel]) { p7bad++; console.log(`  FAIL manifest is missing ${rel}`); continue; }
+    p7first += readFileSync(dir + '/gz/' + rel + '.gz').length;
+    p7raw += M.files[rel].bytes;
+  }
+}
+const p7ok = p7rows === 0 ? !existsSync(gzManifestPath) : (p7bad === 0 && p7rows >= 9 && p7first < 16e6);
+check('p7', 'COMPRESSED', p7ok,
+  p7rows === 0
+    ? 'no gz/manifest.json (raw build; --gzip builds get this gate)'
+    : `${p7rows} .gz rows, ${p7bad} bad, first screen ${(p7first / 1e6).toFixed(2)} MB via .gz ` +
+      `(raw ${(p7raw / 1e6).toFixed(2)} MB, budget 16 MB), ${(p7bytes / 1e6).toFixed(1)} MB decompressed`);
 
 console.log(`INFO g2p_ms total ${g2pMs} ms for ${S.sentences.length} presets ` +
             `(${(g2pMs / S.sentences.length).toFixed(1)} ms/sentence)`);
