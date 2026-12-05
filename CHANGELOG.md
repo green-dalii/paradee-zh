@@ -24,6 +24,13 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.1 之后
 
+- **教师天花板核查 + 四系统同音色对照（2026-12-05，不动权重、不改运行时行为）**
+  · **Added** [reference/research/teacher-ceiling-2026-12.md](reference/research/teacher-ceiling-2026-12.md)：把"教师 Kokoro-zh 质量不高 → 路线天花板"变成同句配对实测。本机跑 200 句（zh held-out）：学生 v1.2 UTMOS **3.5718** / CER **8.49 %**、教师 **3.9522** / **8.84 %**、Qwen3-TTS-1.7B-Base-4bit 用教师音色克隆 **4.0557** / **8.70 %**、VoxCPM1.5 克隆（n=40）**3.7303** / **7.71 %**、Qwen3-TTS-0.6B（异音色 vivian）**2.8180** / **10.19 %**。
+  · **读数**：同音色下 2026 第一梯队只比教师高 **+0.103 UTMOS**（148 好/52 差），而**学生比教师低 0.381（196/200 教师胜）**——按仪器，最大的可测落差在**我们自己的解码器/目标函数**，不在教师；异音色对照 UTMOS 掉 **1.134** 而 CER 只差 1.35 pp，**UTMOS 跨系统/跨音色不可排序**（与 SLT 2026 "Attacking UTMOS"、Qwen3-TTS "objective measures rank systems differently from listeners" 同向）。
+  · **方向重排**：门内首选 **A1 相位/谐波 buzz 修复（0 参数，1–3 天）** 与 **A2 F0 目标/掩码重训（≈10 h）**；门外只有 **int4 QAT 16–18M（8.8–9.5 MB）** 与 **双轨产品（8.46 MB 默认 + 可选 1.7B 质量档）** 值得立项；`re-target`（弃 N/`t_en`）保留为"耳朵判教师明显更差"时的唯一换教师路径。
+  · **产物**：`out/listen/quality_ceiling/index.html`（12 句 × 4 系统同音色盲听，答案在 `key.json`）；`out/listen/v121_join/index.html` 仍是待办的 24 对否决式听测。
+  · **复用**：模型已放进 HF 缓存（`models--mlx-community--Qwen3-TTS-12Hz-1.7B-Base-4bit` / `...-0.6B-CustomVoice-4bit` / `models--openbmb--VoxCPM1.5`），仓库内 1.7B 的 2.2 GB 临时副本已删除。
+
 - **Pages ⇄ Space 双向互链 + 模型页 "Spaces using this model"（2026-12-04 16:00–16:20，不动权重、不改运行时行为）**
   · **Fixed** 模型页侧栏不显示我们的 Space（用户提问）：那个面板来自 **Space 卡片的 `models:` 字段**——HF 服务端把 `cardData.models` 反查成 `LinkedSpaceList`（模型页 HTML 里是 `linkedSpaces:[{id,…running:true}]`），模型卡里写多少链接都不会生成面板。`release/space/README.md` front matter 加 `models: [greenerdalii/paradee-zh-8m-bilingual]`；`build_space.py` 加构建门（少它不报错、只是面板消失，典型静默失败）。线上已出现 `Spaces using greenerdalii/paradee-zh-8m-bilingual`。
   · **Added** Pages 图解站头部统一 **▶ Listen / ▶ 直接听** 胶囊（14 页同一份 shell）＋页脚 `▶ Hear it in a browser (Space)` 与模型卡两条；站点仍然不加载任何外部资源。
