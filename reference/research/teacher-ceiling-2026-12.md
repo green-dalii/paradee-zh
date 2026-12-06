@@ -170,7 +170,7 @@
 ## 7. 复现命令与产物
 
 ```bash
-cd /Users/greener/project/paradee-zh
+cd <repo-root>
 export HF_HUB_OFFLINE=1
 
 # 1) Qwen3-TTS 1.7B 同音色克隆（200 句，约 13 min，MLX 4bit，已缓存）
@@ -188,7 +188,7 @@ open out/listen/quality_ceiling/index.html
 ```
 
 产物（均在 `.tmp/bench/qwenref/`，gitignored）：`synth.py` / `synth17.py` / `synth_voxcpm.py` / `run_eval.sh` / `analyze.py` / `build_page4.py`、`summary.json`、`*_utmos.json`、`*_cer.json`。
-模型位置（HF 缓存，可复用）：`~/.cache/huggingface/hub/models--mlx-community--Qwen3-TTS-12Hz-1.7B-Base-4bit`、`...-0.6B-CustomVoice-4bit`、`models--openbmb--VoxCPM1.5`；旧的 `hf/qwen3tts/`（0.6B）仍在仓库内（文档引用），1.7B 的 2.2 GB 本地副本已删除、只留缓存。
+模型位置（HF 缓存，可复用）：`$HF_HOME/hub/models--mlx-community--Qwen3-TTS-12Hz-1.7B-Base-4bit`（默认 `~/.cache/huggingface`）、`...-0.6B-CustomVoice-4bit`、`models--openbmb--VoxCPM1.5`；旧的 `hf/qwen3tts/`（0.6B）仍在仓库内（文档引用），1.7B 的 2.2 GB 本地副本已删除、只留缓存。
 
 ---
 
