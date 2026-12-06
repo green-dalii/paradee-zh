@@ -19,6 +19,16 @@ Additions in v1.1 manifests (v1.0 is still verified, they are optional when read
   tool           which script + schema version wrote the manifest
   supersedes     the baseline version this one replaces (null for the first)
 
+Additions for v1.2.2 (schema 3; older manifests stay readable and verifiable):
+  weights_identical_to  assert BEFORE writing anything that the weights we freeze are byte-identical
+                        to an earlier baseline (`--weights-identical-to v1.2`). Used for releases that
+                        only change the runtime: the new version number records "the bytes on disk
+                        today" instead of re-pinning a frozen v1.x manifest in place (forbidden).
+  runtime[]      extra non-weight files whose bytes ARE the release (`--include scripts/paradee_zh.py`).
+                        Hashed and verified like files[]/reports[], but they carry no metric snapshot.
+                        A baseline that ships a runtime change without hashing it cannot detect the
+                        next drift -- v1.2.1 hit exactly that and needed a hand-made manifest.
+
 usage:
   # after R2 ACCEPT: freeze the new candidate as v1.1 (refuses if v1.1 already exists)
   python3 scripts/freeze_baseline.py --freeze --version v1.1 \\
@@ -33,8 +43,25 @@ usage:
   # integrity + delivery size gate (recomputes sha256 from disk; any mismatch -> exit 1)
   python3 scripts/freeze_baseline.py --verify v1.0
 
+  # runtime-only release: same weights as v1.2, current runtime bytes (v1.2.2 recipe)
+  python3 scripts/freeze_baseline.py --freeze --version v1.2.2 \\
+      --weights-identical-to v1.2 \\
+      --include scripts/paradee_zh.py --include scripts/input_battery.py \\
+      --text-ckpt checkpoints/baseline_v1.2/text_side.pt \\
+      --decoder   checkpoints/baseline_v1.2/decoder.pt \\
+      --onnx      models/paradee_zh_en_v1.2.1/paradee_int8.onnx \\
+      --config    models/paradee_zh_en_v1.2.1/config.json \\
+      --reports-dir out/eval/g3_v12 --rtf out/reports/rtf.json
+
   # end-to-end self test in a throw-away dir (freeze -> verify -> tamper -> red -> oversize -> red)
   python3 scripts/freeze_baseline.py --selftest
+
+Notes:
+  * `--weights-identical-to` runs BEFORE any copy: if the onnx or the config hash differs from that
+    baseline's manifest the run ABORTs with both hashes. This is how a "no new weights" release gets
+    a real baseline without touching (re-pinning) the frozen one it supersedes.
+  * `--include` takes repo-relative paths; they land in `checkpoints/baseline_<v>/runtime/` and are
+    hashed into `runtime[]`. Use it for delivery week runtime scripts, not for candidate weights.
 
 Notes:
   * copies use APFS clones (`cp -c`); if the filesystem cannot clone we SAY SO and fall back to a
@@ -56,12 +83,16 @@ import sys
 import tempfile
 from datetime import datetime
 
-SCHEMA = 2
+SCHEMA = 3
 TOOL = "scripts/freeze_baseline.py"
 ONNX_NAME = "paradee_int8.onnx"
 ONNX_MAX_BYTES = 9_000_000  # bytes/1e6 <= 9.0, same convention as run_m6_export.sh
 BUCKETS = ("zh", "cs", "en")
 REPORT_GLOBS = ("*.report.json", "*.report.md", "*.set.json")
+# Files that must match byte-for-byte for a release to be called "weights unchanged". The onnx is
+# the delivery artifact; the config pins the voice order and the vocabulary. Both are what a
+# "runtime-only" version is allowed to NOT change.
+WEIGHT_FILE_NAMES = (ONNX_NAME, "config.json")
 # 2026-11-16: allow a patch component (v1.1.1) for releases that keep the weights but ship a
 # front-end/docs change; v1.1 style stays valid. Directory names are derived from the version.
 VERSION_RE = re.compile(r"^v\d+\.\d+(\.\d+)?$")
@@ -135,6 +166,60 @@ def print_table(rows, headers):
 
 def rel(root, p):
     return os.path.relpath(os.path.abspath(p), root).replace(os.sep, "/")
+
+
+# ---------------------------------------------------------------- weights-identical preflight
+def load_manifest(root, version):
+    p = os.path.join(root, "baseline", f"{version}_manifest.json")
+    if not os.path.isfile(p):
+        raise SystemExit(f"ABORT: --weights-identical-to {version}: no manifest at {rel(root, p)}")
+    with open(p, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def assert_weights_identical(root, other_version, srcs):
+    """Prove the candidate's weights are the bytes another baseline already froze.
+
+    Runs before any copy, so a negative result costs nothing and (more importantly) cannot leave a
+    half-frozen snapshot behind. `srcs` is the `(name, path, role)` list from freeze().
+    Returns the `weights_identical_to` block to record, or raises SystemExit on mismatch.
+    """
+    man = load_manifest(root, other_version)
+    if man.get("baseline") and man["baseline"] != other_version:
+        raise SystemExit(f"ABORT: {rel(root, os.path.join('baseline', f'{other_version}_manifest.json'))} "
+                         f"says baseline={man['baseline']!r}")
+    recorded = {e["name"]: e for e in (man.get("files") or [])}
+    ours = {name: path for name, path, _ in srcs}
+
+    print(f"weights-identical preflight against {other_version} "
+          f"(frozen {man.get('frozen_at')}, git {(man.get('git_commit') or 'unknown')[:12]})")
+    rows, bad = [], []
+    for name in WEIGHT_FILE_NAMES:
+        if name not in ours:
+            raise SystemExit(f"ABORT: --weights-identical-to needs {name} among the frozen sources")
+        want = recorded.get(name)
+        if want is None:
+            raise SystemExit(f"ABORT: {other_version} manifest has no {name} entry -- cannot compare")
+        got_hash = sha256_file(ours[name])
+        got_bytes = os.path.getsize(ours[name])
+        ok = (got_hash == want.get("sha256")) and (got_bytes == want.get("bytes"))
+        rows.append((name, f"{got_bytes:,}", got_hash[:12], (want.get("sha256") or "-")[:12],
+                     "OK" if ok else "MISMATCH"))
+        if not ok:
+            bad.append(f"{name}: candidate {got_bytes} B / {got_hash} != "
+                       f"{other_version} {want.get('bytes')} B / {want.get('sha256')}")
+    print_table(rows, ("权重文件", "字节数", "sha256[:12]", f"{other_version}", "结果"))
+    if bad:
+        print()
+        for b in bad:
+            print(f"  - {b}")
+        raise SystemExit(f"ABORT: weights are NOT identical to {other_version} -- this version number "
+                         f"would claim a no-new-weights release that is not true. Pick a fresh version "
+                         f"number (a real candidate) instead of --weights-identical-to.")
+
+    return {"baseline": other_version,
+            "onnx_sha256": recorded[ONNX_NAME]["sha256"],
+            "config_sha256": recorded["config.json"]["sha256"]}
 
 
 # ---------------------------------------------------------------- metrics snapshot
@@ -270,6 +355,22 @@ def freeze(A, root):
         raise SystemExit("ABORT: not a git checkout (git rev-parse HEAD failed). "
                          "A baseline must name its commit; pass --allow-no-git to override.")
 
+    # 2b) runtime-only release: prove the weights are already-frozen bytes BEFORE copying anything
+    weights_block = None
+    if A.weights_identical_to:
+        weights_block = assert_weights_identical(root, A.weights_identical_to, srcs)
+
+    # 2c) extra runtime files whose bytes ARE the release (hashed like files, but no metrics)
+    extra = []
+    for p in (A.include or []):
+        ap = os.path.abspath(p)
+        if not os.path.isfile(ap):
+            raise SystemExit(f"ABORT: --include not a file: {p!r}")
+        r = rel(root, ap)
+        if r.startswith(".."):
+            raise SystemExit(f"ABORT: --include must be inside the repo root: {p!r}")
+        extra.append((os.path.basename(ap), ap))
+
     print(f"freeze {version}  (root: {root})")
     print(f"  git {git or 'unknown'}   frozen_at {local_iso()}")
 
@@ -281,7 +382,7 @@ def freeze(A, root):
     os.makedirs(staging)
     os.makedirs(os.path.join(root, "baseline"), exist_ok=True)
 
-    entries, report_entries = [], []
+    entries, report_entries, runtime_entries = [], [], []
     try:
         for name, src, role in srcs:
             dst = os.path.join(staging, name)
@@ -304,9 +405,22 @@ def freeze(A, root):
             report_entries.append({"name": "rtf.json", "role": "RTF 测量快照",
                                    "from": rtf_src, "mode": mode, "dst": dst})
 
+        if extra:
+            rt_dst_dir = os.path.join(staging, "runtime")
+            os.makedirs(rt_dst_dir, exist_ok=True)
+            for name, src in extra:
+                dst = os.path.join(rt_dst_dir, name)
+                mode = clone_copy(src, dst)
+                print(f"  {mode:5s} runtime/{name}  <-  {rel(root, src)}")
+                role = "交付运行时（代码）" if rel(root, src).startswith("scripts/") \
+                    else "运行时证据（测量快照）"
+                runtime_entries.append({"name": name, "role": role, "from": src,
+                                        "mode": mode, "dst": dst})
+
         # 4) hash what actually landed on disk, and prove it equals the source
         print("  sha256 (recomputed from the frozen copy):")
-        for coll, final_dir in ((entries, dst_dir), (report_entries, os.path.join(dst_dir, "reports"))):
+        for coll, final_dir in ((entries, dst_dir), (report_entries, os.path.join(dst_dir, "reports")),
+                                (runtime_entries, os.path.join(dst_dir, "runtime"))):
             for e in coll:
                 h_src = sha256_file(e["from"])
                 h_dst = sha256_file(e["dst"])
@@ -372,6 +486,7 @@ def freeze(A, root):
                         for e in entries},
             "reports_dir": A.reports_dir,
             "reports_sources": {e["name"]: e["from"] for e in report_entries},
+            "runtime_sources": {e["name"]: e["from"] for e in runtime_entries},
         },
         "files": [{k: e[k] for k in ("name", "role", "path", "bytes", "sha256")} for e in entries],
         "reports": [{k: e[k] for k in ("name", "role", "path", "bytes", "sha256")}
@@ -379,6 +494,11 @@ def freeze(A, root):
         "metrics": metrics,
         "tool": {"script": TOOL, "schema": SCHEMA},
     }
+    if runtime_entries:
+        manifest["runtime"] = [{k: e[k] for k in ("name", "role", "path", "bytes", "sha256")}
+                               for e in runtime_entries]
+    if weights_block:
+        manifest["weights_identical_to"] = weights_block
 
     tmp_manifest = manifest_path + ".tmp"
     with open(tmp_manifest, "w", encoding="utf-8") as f:
@@ -395,6 +515,7 @@ def freeze(A, root):
     print()
     rows = [(e["name"], f"{e['bytes']:,}", e["sha256"][:12]) for e in entries]
     rows += [(f"reports/{e['name']}", f"{e['bytes']:,}", e["sha256"][:12]) for e in report_entries]
+    rows += [(f"runtime/{e['name']}", f"{e['bytes']:,}", e["sha256"][:12]) for e in runtime_entries]
     print_table(rows, ("文件", "字节数", "sha256[:12]"))
     print()
     if onnx_bytes is not None:
@@ -427,7 +548,8 @@ def verify(version, root):
     print(f"  frozen_at {man.get('frozen_at')}   git {(man.get('git_commit') or 'unknown')[:12]}")
 
     failures, rows = [], []
-    checks = [("files", man.get("files") or []), ("reports", man.get("reports") or [])]
+    checks = [("files", man.get("files") or []), ("reports", man.get("reports") or []),
+              ("runtime", man.get("runtime") or [])]
     n_checked = 0
     for kind, coll in checks:
         for e in coll:
@@ -459,6 +581,23 @@ def verify(version, root):
             rows.append((name, f"{got_bytes:,}", got_hash[:12],
                          (want_hash or "-")[:12], "OK" if ok else "MISMATCH"))
     print_table(rows, ("文件", "字节数", "sha256[:12]", "manifest", "结果"))
+
+    # a "runtime-only" release must not be able to claim weights it does not hash
+    wit = man.get("weights_identical_to")
+    if isinstance(wit, dict) and wit.get("baseline"):
+        by_name = {e.get("name"): e for e in (man.get("files") or [])}
+        for fname, key in ((ONNX_NAME, "onnx_sha256"), ("config.json", "config_sha256")):
+            claim = wit.get(key)
+            have = (by_name.get(fname) or {}).get("sha256")
+            if not claim:
+                failures.append(f"weights_identical_to.{key}: missing from manifest")
+            elif claim != have:
+                failures.append(f"weights_identical_to.{key} {str(claim)[:12]} != files[{fname}] "
+                                f"{str(have)[:12]} -- manifest contradicts itself")
+        if not failures:
+            print(f"weights_identical_to: {wit['baseline']} "
+                  f"(onnx {str(wit.get('onnx_sha256'))[:12]}, config {str(wit.get('config_sha256'))[:12]}) "
+                  f"-> consistent with files[]")
 
     # delivery size gate: the onnx must fit the 9 MB on-device budget
     onnx_bytes = None
@@ -634,7 +773,64 @@ def selftest(A, root):
             if "体积门" in line or line.startswith("VERDICT") or "9 MB gate" in line:
                 print("    " + line)
 
-    # ---- 6. the real v1.0 baseline must still verify (tool口径 == frozen v1.0)
+    # ---- 6. runtime-only release: --weights-identical-to + --include (the v1.2.2 recipe)
+    rt_src = os.path.join(sandbox, "scripts")
+    os.makedirs(rt_src, exist_ok=True)
+    rt_file = os.path.join(rt_src, "paradee_zh.py")
+    with open(rt_file, "w", encoding="utf-8") as f:
+        f.write("# fake runtime\nEDGE_HEAD_KEEP_MS = 50\n")
+    rt_extra = ["--include", rt_file, "--weights-identical-to", "v9.9"]
+    ok9, out9 = case("S9 freeze v9.11 (weights-identical-to v9.9 + --include)", True,
+                     ["--freeze", "--version", "v9.11"] + base + rt_extra)
+    if ok9:
+        for line in out9.splitlines():
+            if "weights-identical preflight" in line or "runtime/" in line:
+                print("    " + line)
+    man11 = json.load(open(os.path.join(sandbox, "baseline", "v9.11_manifest.json"), encoding="utf-8"))
+    wit = man11.get("weights_identical_to") or {}
+    rt_frozen = os.path.join(sandbox, "checkpoints", "baseline_v9.11", "runtime", "paradee_zh.py")
+    onnx_entry = next((e for e in man11["files"] if e["name"] == ONNX_NAME), {})
+    cfg_entry = next((e for e in man11["files"] if e["name"] == "config.json"), {})
+    checks9 = [
+        ("weights_identical_to.baseline == v9.9", wit.get("baseline") == "v9.9"),
+        ("weights_identical_to.onnx == files[onnx]",
+         wit.get("onnx_sha256") == onnx_entry.get("sha256")),
+        ("weights_identical_to.config == files[config]",
+         wit.get("config_sha256") == cfg_entry.get("sha256")),
+        ("runtime[] has exactly 1 entry", len(man11.get("runtime") or []) == 1),
+        ("runtime copy on disk matches runtime[]",
+         os.path.isfile(rt_frozen) and sha256_file(rt_frozen) == (man11.get("runtime") or [{}])[0].get("sha256")),
+        ("runtime path points into the snapshot",
+         (man11.get("runtime") or [{}])[0].get("path", "").endswith("baseline_v9.11/runtime/paradee_zh.py")),
+        ("supersedes recorded", man11.get("supersedes") is None),
+    ]
+    rt_ok = all(ok for _, ok in checks9)
+    print(f"  [S9b weights_identical_to + runtime[] fields] {sum(ok for _, ok in checks9)}/{len(checks9)}"
+          f" -> {'PASS' if rt_ok else 'FAIL'}")
+    for label, ok in checks9:
+        if not ok:
+            print(f"    FAILED: {label}")
+    results.append(("S9b weights_identical_to + runtime[]", 0 if rt_ok else 1, "0",
+                    "PASS" if rt_ok else "FAIL"))
+
+    case("S10 verify v9.11 (runtime hashed)", True, ["--verify", "v9.11"])
+    raw_rt = bytearray(open(rt_frozen, "rb").read())
+    raw_rt[len(raw_rt) // 2] ^= 0x01
+    open(rt_frozen, "wb").write(bytes(raw_rt))
+    print("  tampered 1 byte of checkpoints/baseline_v9.11/runtime/paradee_zh.py")
+    case("S11 verify v9.11 after runtime tamper (must go red)", False, ["--verify", "v9.11"])
+
+    # a foreign onnx must ABORT *before* anything is written: claiming "no new weights" is a check
+    ok12, _ = case("S12 freeze v9.12 (weights differ -> must refuse)",
+                   False, ["--freeze", "--version", "v9.12"] + base_big + ["--weights-identical-to", "v9.9"])
+    no_leftovers = not os.path.exists(os.path.join(sandbox, "baseline", "v9.12_manifest.json")) and \
+        not os.path.exists(os.path.join(sandbox, "checkpoints", "baseline_v9.12")) and \
+        not os.path.exists(os.path.join(sandbox, "checkpoints", ".staging_baseline_v9.12"))
+    print(f"  [S12b nothing written by the refused freeze] -> {'PASS' if no_leftovers else 'FAIL'}")
+    results.append(("S12b no leftovers after ABORT", 0 if no_leftovers else 1, "0",
+                    "PASS" if no_leftovers else "FAIL"))
+
+    # ---- 7. the real v1.0 baseline must still verify (tool口径 == frozen v1.0)
     print()
     rc0, out0 = _run_tool(["--verify", "v1.0"], os.path.dirname(os.path.abspath(__file__)) + "/..")
     real_ok = rc0 == 0
@@ -681,6 +877,12 @@ def main(argv=None):
     ap.add_argument("--rtf", help="rtf.json source (default: <reports-dir>/rtf.json if present)")
     ap.add_argument("--note", default="", help="free-text provenance note stored in the manifest")
     ap.add_argument("--supersedes", default=None, help="version this one replaces (e.g. v1.0)")
+    ap.add_argument("--weights-identical-to", default=None, metavar="VERSION",
+                    help="assert the onnx+config hashes equal baseline/<VERSION> before freezing "
+                         "(runtime-only release; ABORTs on any difference)")
+    ap.add_argument("--include", action="append", default=[], metavar="PATH",
+                    help="extra repo-relative file whose bytes ARE the release (repeatable); "
+                         "copied to <snapshot>/runtime/ and hashed into runtime[]")
     ap.add_argument("--allow-no-git", action="store_true",
                     help="allow --freeze outside a git checkout (recorded as git_commit=null)")
     ap.add_argument("--root", default=None,
