@@ -33,7 +33,7 @@
 | 9 | 量化：**只量化权重** int8、**Snake 参数保持 fp32**、用 `ConvSTFT`、保留内部张量 `/Clip_output_0` | NaN / 掉 ~0.5 UTMOS / `with_timestamps` 静默失效 | fp32 vs int8 对比；ONNX 输出 vs PyTorch 逐字节 |
 | 10 | **不入库**语料/权重/日志/venv（见 `.gitignore`）；不改写 `reference/research/` 的历史结论（只追加） | 仓库膨胀、证据被污染 | 每次 commit 前 `git status` 检查 |
 | 11 | 热启动拷贝 embedding **= 105 个同 id 符号行 + pad 行 0**；72 行必须保持随机 | pad 行是学出来的非零向量（v1.3 `text_encoder.embedding` row0 norm 12.4），丢它等于丢真实参数；多拷那 9 个被声调复用的 v1.0 id 会污染声调 | `scripts/hotstart.py` 的 self-check + `data/vocab_map.json` |
-| 12 | 评测的参考文本必须**先过 `cn2an.transform(text,'an2cn')`**（即 G2P 实际读的那段） | 用原始数字当参考，"2024" 会给**所有**系统凭空加 14.3% CER | `manifest` 里同时存 `ref` 与 `ref_norm`；`asr_zh_cer.py` 优先用 `ref_norm` |
+| 12 | 评测的参考文本必须**先过 `cn2an.transform(text,'an2cn')`**（即 G2P 实际读的那段），且**打分只许用 `ref_norm`、禁止回退到 `ref`** | 用原始数字当参考，"2024" 会给**所有**系统凭空加 14.3% CER。⚠️ **2026-12-06 实测**：24 条里仅 4 条含数字，就足以把 zh 桶 CER 从 **0.0490 抬到 0.1092**（共模 +4.4…+6.0 pp），而因为是共模，**配对比较完全看不出来** | `manifest` 里同时存 `ref` 与 `ref_norm`；打分侧断言 `ref_norm == an2cn(ref)` 且**不许 `ref_norm or ref` 静默回退**，见 [preference-axes §2.5](reference/research/preference-axes-2026-12.md) |
 | 13 | 语料"字/秒"门按**正文**（能量裁剪后）算，不按整文件；且**判分布（p5/p95）不判每一行**（分桶带：zh 3.60–5.00、cs 2.60–4.20） | 整文件算会误判抢拍（含 0.30 s 头 + 0.76 s 尾）；**按行判会误杀合法语料**——cs 是术语密度分层语料，短句多，实测 37% 的行天然低于 3.2 字/秒 | `scripts/voice_ab.py` 的 `body_trim()`；`corpus_gate.py` 的 `RATE_BAND` |
 
 > 另：**不要引入新训练框架**（Unsloth / MLX 都不适用，理由见方案 §5.1）；**不要整段解码**做中文 CER（必须逐句，方案 §10）。
