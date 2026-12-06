@@ -88,7 +88,23 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-06 19:05）
+## 5. 当前进度（2026-12-06 22:45）
+
+### 2026-12-06 深夜：**v1.2.2 基准冻结 —— 权重零改动，登记当前运行时（不动权重）**
+
+- **为什么新建 v1.2.2**：`freeze_baseline --verify v1.2.1` 一直 **FAIL**——`scripts/paradee_zh.py` 冻结后又被两个**有意**提交改过
+  （`2551361` 加 `__version__`/`_selftest`，纯新增；`43033fc` tolerant 的 OOV 修复改成按上下文判断，**strict 仍默认**）。
+  漂移的只有运行时；**权重 `1edd554d…` 与 config `dc33abe5…` 一个字节没动**（`--verify v1.2` 仍 PASS）。
+  `baseline/README.md` 禁止原地改写已冻结 manifest ⇒ 新建 v1.2.2（`supersedes: v1.2.1`），**v1.2.1 原样保留、其 FAIL 是如实记录**。
+- **工具扩展（schema 2→3，自检 8→14 项全绿）**：`--weights-identical-to <旧版本>` 在**拷贝之前**断言 onnx+config 哈希等于旧基准（不等即 ABORT，
+  且不留 staging/manifest）；`--include PATH` 把交付运行时字节落到 `runtime/` 并哈希进 `runtime[]`，参与 `--verify`。
+  动机：v1.2.1 当时只能**手写** manifest，且"只登记权重、没登记运行时"⇒ 运行时漂移不可检测。
+- **冻结内容**：`--verify v1.2.2` **PASS 10/10**；`weights_identical_to: v1.2`；`runtime/paradee_zh.py` **51,063 B / `f4315fd3d15a`**。
+  v1.0/v1.1/v1.1.1/v1.2 逐版本 `--verify` 全 PASS（旧基准未被碰）。
+- **运行时证据全部重测**（拒用 11-25 旧读数，那批早于 tolerant 改动）：验收 **6/6 PASS**、RTF 1T **37.4×** / 2T **53.3×** / 4T 75.6×（空载）、
+  `input_battery` **31/31 + 24,000 句 0 改写**、G4 G2P **113+110+109（OOV 0）**、金句 **34 句**、金句中文 CER **6.32 %**。
+  附加结论：31 条输入与 24k 语料的判定 `rows` 与 11-25 **逐条相同** ⇒ tolerant 的上下文修复不影响"本来能读"的文本。
+- **交付产物零改动**：`models/paradee_zh_en_v1.2.1/` 一个字节未动。证据 [v122-baseline](reference/research/v122-baseline.md)。
 
 ### 2026-12-06 晚：**第二轮盲听判决 —— 两条可测的偏好轴（不动权重、不改运行时）**
 

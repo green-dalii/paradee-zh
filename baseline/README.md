@@ -1,6 +1,14 @@
 # baseline/ — 冻结的基准（只读）
 
-**当前基准：v1.2.1**（冻结于 2026-11-25，`baseline/v1.2.1_manifest.json`，**supersedes v1.2**）——
+**当前基准：v1.2.2**（冻结于 2026-12-06 22:37，`baseline/v1.2.2_manifest.json`，**supersedes v1.2.1**）——
+**权重与 v1.2 / v1.2.1 逐字节相同**（同一个 `1edd554d…` int8、同一个 `dc33abe5…` config，机器已断言：
+`--weights-identical-to v1.2` 预检两项 OK）；它登记的是 **12-02 之后的真实运行时**（`scripts/paradee_zh.py`
+**51,063 B / `f4315fd3d15a`**，tolerant 的 OOV 修复改为按上下文判断，strict 仍默认）。
+**为什么不就地修 v1.2.1**：本目录规则禁止原地覆盖已冻结 manifest，而 `43033fc` 让 v1.2.1 的 `paradee_zh.py` 哈希对不上
+⇒ **v1.2.1 的 `--verify` 保持 FAIL 是如实记录，不是待修的 bug**；今后现行基准看 v1.2.2。
+证词：[v122-baseline](../reference/research/v122-baseline.md)。
+
+**上一个（交付形态）基准：v1.2.1**（冻结于 2026-11-25，`baseline/v1.2.1_manifest.json`，**supersedes v1.2**）——
 **权重与 v1.2 逐字节相同**（同一个 `1edd554d…` int8、同一个 `config.json`）；v1.2.1 只改**运行时**：
 惰性英文前端（A）+ 接缝/句间死气拼接（长句接缝 810→150 ms、句间 290 ms、死气 15.5→8.19 %）+ 前端容错 strict/tolerant。
 ⇒ **它不产生新的模型候选**，所以 v1.2 仍是"权重质量"基准，v1.2.1 是"交付形态"基准。
@@ -12,7 +20,25 @@
 **口径**：这是**读音正确率**基准，**不是"更好听"**（预注册可听性判据 2–3/8 未达到）→ [v12-release](../reference/research/v12-release.md)。
 **v1.0 / v1.1 / v1.1.1 / v1.2 全部完整保留、同样禁止覆盖。**
 
-## v1.2.1（冻结于 2026-11-25；**当前基准**）
+## v1.2.2（冻结于 2026-12-06；**当前基准**）
+
+**权重零改动。** 这一版存在的唯一理由是"把当下运行时的字节登记进基准"（详见 [v122-baseline](../reference/research/v122-baseline.md)）。
+
+| 文件 | 作用 | 字节 | sha256 |
+|---|---|---|---|
+| `checkpoints/baseline_v1.2.2/paradee_int8.onnx` | 交付产物 int8（**与 v1.2 / v1.2.1 逐字节相同**） | **8,462,409** | `1edd554d…2013c9a3` |
+| `checkpoints/baseline_v1.2.2/config.json` | 交付配置（与 v1.1 / v1.2 / v1.2.1 逐字节相同） | 2,502 | `dc33abe5…3b88840f` |
+| `checkpoints/baseline_v1.2.2/text_side.pt` / `decoder.pt` | 与 v1.2 同一份两半权重 | 50,493,819 / 83,124,171 | `cc732522…` / `c0e89f73…` |
+| `checkpoints/baseline_v1.2.2/runtime/paradee_zh.py` | **本版登记的主角**：12-02 的运行时 | **51,063** | `f4315fd3d15a…` |
+| `checkpoints/baseline_v1.2.2/runtime/input_battery.py` | 前端容错门 | 10,155 | `291380e9…` |
+| `checkpoints/baseline_v1.2.2/reports/` | G3 报告（**与 v1.2 逐字节相同**）+ **本次重测**的 `rtf.json` | — | — |
+
+运行时证据**全部重测**，不引用 11-25 那批（那批早于 tolerant 改动）：交付验收 **6/6 PASS**、
+RTF 1T **37.4×** / 2T **53.3×** / 4T 75.6×（空载）、`input_battery` **31/31 + 24,000 句 0 改写**、
+G4 G2P **zh 113 + en 110 + cs 109 identical（OOV 0）**、金句 **34 句 PASS**、金句中文 CER **6.32 %**。
+manifest 记 `weights_identical_to: v1.2`、`supersedes: v1.2.1`、`tool.schema: 3`；`--verify v1.2.2` **PASS 10/10**。
+
+## v1.2.1（冻结于 2026-11-25；已被 v1.2.2 取代，**保留且不覆盖**）
 
 | 文件 | 作用 | 字节 | sha256 |
 |---|---|---|---|
@@ -104,14 +130,29 @@ CAM++ ratio 1.0216/1.0226/1.0238（raw vs 教师 zh **0.9493**）、混读英文
 3. 新候选只有在**预注册规则**全过时才替换基准。规则写在对应实验的脚本文件头。
 4. 替换基准 = 新建 `baseline/v1.1_manifest.json` + 复制成 `checkpoints/baseline_v1.1/`，
    并在本文件追加一节。**禁止原地改 v1.0。**
-5. `checkpoints/vh_zh_en_sf/`（stage 3）**不是基准**：2026-11-14 12:50 已判决 REJECT
+5. **冻结用工具，不手写**：`python3 scripts/freeze_baseline.py --freeze --version vX.Y.Z ...`（拒绝覆盖、`cp -c`、逐文件 sha256）。
+   - **"权重不变、只改运行时"的版本**用 `--weights-identical-to <旧版本>`：工具在**拷贝之前**断言 onnx 与 config 的哈希等于旧基准，
+     不等就 ABORT。这样"本版没有新权重"是一个会失败的检查，而不是 note 里的一句话。
+   - **交付运行时也要登记**：`--include scripts/paradee_zh.py`（可重复）会把运行时代码与测量证据落到
+     `checkpoints/baseline_<v>/runtime/` 并哈希进 `runtime[]`，参与 `--verify`。
+     **v1.2.1 就是只登记了权重、没登记运行时，于是运行时漂移不可检测**（见 [v122-baseline](../reference/research/v122-baseline.md)）。
+6. **冻结之后改运行时的正确做法**：当场新建版本号（本文件追加一节）。若选择不新建，
+   就在本文件写清"这一版会红"，并给出原因。**中间态（改了、没记、没人知道）最糟**——
+   红色的 `--verify` 会训练人忽略它。
+7. `checkpoints/vh_zh_en_sf/`（stage 3）**不是基准**：2026-11-14 12:50 已判决 REJECT
    （DTW 1.1284、UTMOS(en) 3.513）。
 
 ## 复核方式
 
 ```bash
-# 哈希
-shasum -a 256 checkpoints/baseline_v1.0/*
+# 冻结工具自检（14 项，含"权重不一致必须拒绝""改 runtime 一个字节必须红"）
+python3 scripts/freeze_baseline.py --selftest
+
+# 逐版本验哈希（现行基准是 v1.2.2）
+python3 scripts/freeze_baseline.py --verify v1.2.2      # 应 PASS 10/10
+for v in v1.0 v1.1 v1.1.1 v1.2; do python3 scripts/freeze_baseline.py --verify $v; done   # 应全 PASS
+python3 scripts/freeze_baseline.py --verify v1.2.1      # 按设计 FAIL（paradee_zh.py 漂移，见 v122-baseline）
+
 # 指标（读取已有报告，不重跑）
 $PY scripts/compare_reports.py --a out/eval/g3 --b out/eval/g3      # 自我对照，应全 0
 # 交付验收（空载机器；约 2 min）

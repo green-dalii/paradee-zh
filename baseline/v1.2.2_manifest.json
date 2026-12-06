@@ -1,0 +1,183 @@
+{
+ "baseline": "v1.2.2",
+ "frozen_at": "2026-12-06T22:37:08+08:00",
+ "git_commit": "7d40a70a2df8b705baa2cdfe33877062ac6fc75a",
+ "policy": "只读基准。任何新候选（解码器/文本端/量化）都必须与同一版本在同一评测集上对比；禁止原地覆盖这些文件。要改基准就新建版本号并在 baseline/README.md 记一条。",
+ "supersedes": "v1.2.1",
+ "provenance": {
+  "note": "v1.2.2 = v1.2.1 的权重/配置（逐字节相同，onnx 1edd554d… / config dc33abe5…）+ 12-02 之后的运行时。它不产生新的模型候选：只是把 2026-12-02 之后 scripts/paradee_zh.py 的真实字节（43033fc：tolerant 模式的 OOV 修复改为按上下文判断，strict 仍是默认）登记进基准，取代被禁止原地改写的 v1.2.1 manifest。运行时证据全部在 checkpoints/baseline_v1.2.2/reports/ 重新测过（非 11-25 旧读数）：verify_artifact 6/6 PASS、RTF 1T 37.4x / 2T 53.3x、input_battery 31/31 + 24,000 句 0 改写、G4 G2P 113+110+109、金句 34 句、金句中文 CER 6.32 %。G3 指标快照与 v1.2 同一批 600 句（zeroes 未变，因为权重逐字节相同）。",
+  "sources": {
+   "text_side.pt": {
+    "from": "checkpoints/baseline_v1.2/text_side.pt",
+    "role": "文本端 checkpoint",
+    "copy": "clone"
+   },
+   "decoder.pt": {
+    "from": "checkpoints/baseline_v1.2/decoder.pt",
+    "role": "解码器 checkpoint",
+    "copy": "clone"
+   },
+   "paradee_int8.onnx": {
+    "from": "models/paradee_zh_en_v1.2.1/paradee_int8.onnx",
+    "role": "交付产物 int8",
+    "copy": "clone"
+   },
+   "config.json": {
+    "from": "models/paradee_zh_en_v1.2.1/config.json",
+    "role": "交付配置（voices 顺序 + 词表）",
+    "copy": "clone"
+   }
+  },
+  "reports_dir": ".tmp/bench/v122/reports",
+  "reports_sources": {
+   "g3.report.json": ".tmp/bench/v122/reports/g3.report.json",
+   "g3.report.md": ".tmp/bench/v122/reports/g3.report.md",
+   "g3.set.json": ".tmp/bench/v122/reports/g3.set.json",
+   "rtf.json": ".tmp/bench/v122/reports/rtf.json"
+  },
+  "runtime_sources": {
+   "paradee_zh.py": "/Users/greener/project/paradee-zh/scripts/paradee_zh.py",
+   "input_battery.py": "/Users/greener/project/paradee-zh/scripts/input_battery.py"
+  }
+ },
+ "files": [
+  {
+   "name": "text_side.pt",
+   "role": "文本端 checkpoint",
+   "path": "checkpoints/baseline_v1.2.2/text_side.pt",
+   "bytes": 50493819,
+   "sha256": "cc732522b06cd50464a6ee69c26e068834820c5f210b24d9026b1de9db897f2f"
+  },
+  {
+   "name": "decoder.pt",
+   "role": "解码器 checkpoint",
+   "path": "checkpoints/baseline_v1.2.2/decoder.pt",
+   "bytes": 83124171,
+   "sha256": "c0e89f730f695745b2f75f83d8f7da1aae810bc3ff6778ddd60d467127761c81"
+  },
+  {
+   "name": "paradee_int8.onnx",
+   "role": "交付产物 int8",
+   "path": "checkpoints/baseline_v1.2.2/paradee_int8.onnx",
+   "bytes": 8462409,
+   "sha256": "1edd554dd60a1fd0f352efb56e0582bac007bf9e93d74405792336ad2013c9a3"
+  },
+  {
+   "name": "config.json",
+   "role": "交付配置（voices 顺序 + 词表）",
+   "path": "checkpoints/baseline_v1.2.2/config.json",
+   "bytes": 2502,
+   "sha256": "dc33abe55ee6e7a9ed558c9b99fb96619025d9e2827f691d0f748d883b88840f"
+  }
+ ],
+ "reports": [
+  {
+   "name": "g3.report.json",
+   "role": "report snapshot",
+   "path": "checkpoints/baseline_v1.2.2/reports/g3.report.json",
+   "bytes": 5705,
+   "sha256": "cfef3b1f36159ca8d5396ded70aaa79641f88abb0a71055bcc6344b872893c18"
+  },
+  {
+   "name": "g3.report.md",
+   "role": "report snapshot",
+   "path": "checkpoints/baseline_v1.2.2/reports/g3.report.md",
+   "bytes": 2014,
+   "sha256": "5d8babcaa017f6b6645f2a3bb48555a344ec63b920321438b5b8071ae640c237"
+  },
+  {
+   "name": "g3.set.json",
+   "role": "report snapshot",
+   "path": "checkpoints/baseline_v1.2.2/reports/g3.set.json",
+   "bytes": 389,
+   "sha256": "f9d3b38f4afd3f41a4e272c2bf72500e8eae45dec027e42636ef9960c0fd7259"
+  },
+  {
+   "name": "rtf.json",
+   "role": "RTF 测量快照",
+   "path": "checkpoints/baseline_v1.2.2/reports/rtf.json",
+   "bytes": 1310,
+   "sha256": "38eeaa4e74bf10414daea8419c909497071a8bee1182bf062adee86fa2a63140"
+  }
+ ],
+ "metrics": {
+  "g3": {
+   "gate": "G3",
+   "all_ok": false,
+   "dtw_l1": 1.0289,
+   "raw_l1": 2.5933,
+   "dur_delta_ms": 96.0,
+   "cer_mean": {
+    "zh": 0.0844,
+    "cs": 0.0792,
+    "en": 0.1458
+   },
+   "cer_teacher": {
+    "zh": 0.0884,
+    "cs": 0.0922,
+    "en": 0.146
+   },
+   "utmos": {
+    "zh": 3.5709,
+    "cs": 3.9949,
+    "en": 4.384
+   },
+   "utmos_teacher": {
+    "zh": 3.9522,
+    "cs": 4.2183,
+    "en": 4.5205
+   },
+   "spk_ratio": {
+    "zh": 1.0188,
+    "cs": 1.0196,
+    "en": 1.0224
+   },
+   "cs_recall": {
+    "student": 0.8375,
+    "teacher": 0.7983
+   },
+   "tone": {
+    "all_syllables": 0.0933,
+    "claim": 0.0593,
+    "decisive": 0.0204,
+    "mode": "legacy",
+    "window_offset": 0,
+    "n_syl": 5253
+   }
+  },
+  "rtf": {
+   "1t": 37.4,
+   "2t": 53.3,
+   "4t": 75.6
+  },
+  "_sources": {
+   "g3": "reports/g3.report.json",
+   "rtf": "reports/rtf.json"
+  }
+ },
+ "tool": {
+  "script": "scripts/freeze_baseline.py",
+  "schema": 3
+ },
+ "runtime": [
+  {
+   "name": "paradee_zh.py",
+   "role": "交付运行时（代码）",
+   "path": "checkpoints/baseline_v1.2.2/runtime/paradee_zh.py",
+   "bytes": 51063,
+   "sha256": "f4315fd3d15aa976a811bce76956fa906e405a25769568239de3e3d36ffd35de"
+  },
+  {
+   "name": "input_battery.py",
+   "role": "交付运行时（代码）",
+   "path": "checkpoints/baseline_v1.2.2/runtime/input_battery.py",
+   "bytes": 10155,
+   "sha256": "291380e9d624dfd695ac06df9507cb7a6b07640689675d6850136a69d6915627"
+  }
+ ],
+ "weights_identical_to": {
+  "baseline": "v1.2",
+  "onnx_sha256": "1edd554dd60a1fd0f352efb56e0582bac007bf9e93d74405792336ad2013c9a3",
+  "config_sha256": "dc33abe55ee6e7a9ed558c9b99fb96619025d9e2827f691d0f748d883b88840f"
+ }
+}

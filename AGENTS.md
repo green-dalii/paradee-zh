@@ -138,7 +138,7 @@ vendor/paradee/training/.venv/bin/python     # torch 2.14.0 / kokoro 0.9.4 / mis
 | `g2p_b1.py` | **B1 读音层（v1.1.1 交付件）**：`tone_sandhi` 过度中和 + 4 个 A 级单字 POS 默认 + 18 条短语补丁；`--selftest` 报**双口径**准确率（可归属 490/515 = 95.15 %，全量 490/518 = 94.59 %） | 默认关闭；`PARADEE_B1=1` **且必须同时** `PARADEE_ZH_READING_REV=1`（一个开关两侧同源）；见 [v111-release](reference/research/v111-release.md) |
 | `seg_ab.py` | **P3 判定器**：音素原样 vs 合并单音节连续段两臂，六类门 + 预注册阈值 → `DECISION`；出 `montage_pairs.wav` | `--self-test` 零重依赖；结论=DISABLE |
 | `build_space.py` | **静态 Space 组装/上传**：调 `build_web_demo.py --gzip --prune-raw` 产出只含 `.gz` 的载荷（20.07 MB / 21 文件），断言必需文件/无裸副本/无 junk/< 25 MB + **卡片 front matter 必须含 COEP/COOP/CORP 三条 header、`app.js` 必须含 `crossOriginIsolated` 回退、卡片必须声明 `models:` 关联**（少了模型页的 "Spaces using this model" 面板就不出现，且不报错）；`--upload` 先 `repo_info` 再 `HfApi.upload_folder`（CLI 的 `repo create --exist-ok`/`upload --repo-type space` 对**已存在**的静态 Space 仍 402） | 发布浏览器 demo 时用；**少 CORP ⇒ 在 `huggingface.co/spaces` 里空白**（直接开却正常），见 hf-space-feasibility §7.6 |
-| `freeze_baseline.py` | **基准冻结工具**：`--freeze`（拒绝覆盖、`cp -c` clone、逐文件 sha256、抽指标快照）/ `--verify`（重算哈希）/ `--selftest` | 换基准必用，见 [baseline/README](baseline/README.md) |
+| `freeze_baseline.py` | **基准冻结工具（schema 3）**：`--freeze`（拒绝覆盖、`cp -c` clone、逐文件 sha256、抽指标快照）/ `--verify`（重算哈希，含 `runtime[]` 与 `weights_identical_to` 自洽检查）/ `--selftest`（**14 项**）；**`--weights-identical-to <旧版本>`** 在拷贝前断言 onnx+config 与旧基准逐字节相同（运行时-only 发布用）；**`--include PATH`** 把交付运行时字节登记进 `runtime[]` | 换基准必用，**不要手写 manifest**，见 [baseline/README](baseline/README.md) 与 [v122-baseline](reference/research/v122-baseline.md) |
 
 > `scripts/corpus_build/`（**子目录，不是单文件脚本**）：语料版本谱系 v3→v7b 的构建器 + 各自 K0 闸 + L0-v2 判官闭包，
 > **只为复现，不参与训练/交付管线**。`CORPUS_DST=<临时目录>` 可试跑而不覆盖真实语料（默认路径会覆盖）。
@@ -294,11 +294,13 @@ G0b 判 **p5/p95 是否落在分桶带内**：zh 实测 p5/p50/p95 = 3.87/4.32/4
 基准 `baseline/v1.2_manifest.json`（supersedes v1.1.1），**v1.0 / v1.1 / v1.1.1 全部原样保留、禁止原地覆盖**。v1.2.1 的权重就是这一份（见下）。
 另两条口径结论已生效：**UTMOS 在臂间不可排序**（±0.05 是全局平移）、**重训方差未测**（训练脚本无种子）⇒ 选型只按「声调 + CER + 耳朵」。
 **音质改进线已于 2026-11-17 17:20 用户批准关闭**：**0.02 分档被测成混合结果**（1 好/6 平/1 差，n=8 不给信息），剩余办法的预期幅度 **≤0.05 分**、与这个量级同档；再打一发拿到「可交付的更好听」概率中位 **≈5 %**。重开此线必须先给「预期可听幅度 ≥1.5 倍阈值」的改动 + n=60 的否决式听测（[audibility-thresholds](reference/research/audibility-thresholds.md)）。
-**当前发布：v1.2.1（2026-11-25）—— 权重与 v1.2 逐字节相同，只改运行时。** 交付目录 `models/paradee_zh_en_v1.2.1/`（**8.1 MB**：onnx + config + `VERSION.txt` + `SHA256SUMS`），基准 `baseline/v1.2.1_manifest.json`（`supersedes: v1.2`，另记 `weights_identical_to`）。验收 `verify_artifact` **6/6 PASS**、`freeze_baseline --verify v1.2` **8/8**。
+**当前发布：v1.2.1（2026-11-25）—— 权重与 v1.2 逐字节相同，只改运行时。** 交付目录 `models/paradee_zh_en_v1.2.1/`（**8.1 MB**：onnx + config + `VERSION.txt` + `SHA256SUMS`）。验收 `verify_artifact` **6/6 PASS**、`freeze_baseline --verify v1.2` **8/8**。
 三件运行时改动（证据一律 [runtime-join-tolerance](reference/research/runtime-join-tolerance.md)、[runtime-slimming-acceptance](reference/research/runtime-slimming-acceptance.md)）：
 1. **惰性英文前端（A）**（2026-11-20 合并 `080ddcb`）：纯中文峰值 **953 → 567 MB**、算音素 **5.8 → 1.3 s**、音素串**逐字相同**、产物与基准**零改动**；**混读首句多 1.5–3.5 s（启动预热一句即可）**。
 2. **接缝 / 句间死气**：只裁每段**内侧边**（第一段的头、最后一段的尾**一个样本都不动** ⇒ 单句输入逐字节不变）⇒ 长句接缝 **810 → 150 ms**、句间 **0.76–0.94 s → 290 ms**、死气 **15.5 → 8.19 %**；被丢弃区间最大帧 **−41.37 dB**、保留样本 **7/7 逐样本相同**；`PARADEE_ZH_JOIN=0` 逐字节回退 v1.2。
 3. **前端容错 strict/tolerant**：**strict 仍是默认**（#2 不变，拒绝集合未扩大）；`PARADEE_ZH_TOLERANT=1` 时四段流水（链接 → 规范化 → 不可读字 → 逐字修 OOV），丢弃进 `tts.last_dropped` 并 warn，**绝不静默**。常设门 = `scripts/input_battery.py`（31 条 × 两档 + 24k 语料同一性）。
+**当前基准：v1.2.2（2026-12-06 冻结）—— 权重零改动，只是把 12-02 之后的运行时字节登记进基准。** `baseline/v1.2.2_manifest.json`（`supersedes: v1.2.1`、`weights_identical_to: v1.2`、`tool.schema: 3`），`--verify v1.2.2` **PASS 10/10**。⚠️ **`--verify v1.2.1` 按设计 FAIL**（`scripts/paradee_zh.py` 在冻结后被 `43033fc` 有意改过；规则禁止原地改写已冻结 manifest，故 v1.2.1 原样保留、它的红是如实记录）→ [v122-baseline](reference/research/v122-baseline.md)。
+**冻结/复核命令**：`--freeze` 带 `--weights-identical-to <旧版本>`（拷贝前断言权重一致）与 `--include scripts/paradee_zh.py`（登记运行时字节）；`--selftest` **14 项**（含「权重不一致必须拒绝」「改 runtime 一字节必须红」）。**不要手写 manifest。**
 **已实现但默认关**：多音字表裁剪（**C2**，411,957 → 22,469 条，再省 **195 MB** → 372 MB；语料内读音逐字相同，代价是**语料外新词的多音字退回单字默认**）⇒ 按场景决定。**C1（英文换 espeak）不采用**（改英文读音）。
 ⚠️ **新口径教训（别再踩）**：**UTMOS 对本栈的"静音时长"单调**（缝隙 159/290/570/800 ms → MOS 2.9086/2.9461/2.9882/3.0079，**r = +0.977**）⇒ 它**奖励死气**；任何"减少死气 / 裁静音"的改动**不能用 UTMOS 判决**，P2「裁静音 = NO-GO」的读数（−0.061）也据此作废。这条改动的判决权 = 物理量（缝隙长度）+ 逐样本"没动语音"证明 + **n=24 否决式耳测**（`out/listen/v121_join/index.html`）。
 **仍待做**：讨论/长文场景的进一步产品化（浏览器部署决策已有结论但未落地）、`verify_artifact` 之外的打包自检（`NOTICE` / 依赖锁未进仓库）。
