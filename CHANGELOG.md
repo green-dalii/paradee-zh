@@ -24,6 +24,14 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.1 之后
 
+- **磁盘清理（2026-12-06，一次性运维；不动权重、不改运行时行为）**
+  · 目录 **83 G → 47 G**，磁盘可用 **23 G → 60 G**（清理前 460 G 已用 95 %）。
+  · **删**：① 会话垃圾（8 个临时 venv、chrome profile、e2e 产物、全仓 .DS_Store/__pycache__）；② 可重建产物（`out/{demo,space,hf_release,candidates,diag}`、`models/{smoke_v2,smoke_m6,smoke_int8,cand_p4}`、十余次重复 golden 回归）及各证据目录里的**媒体**（wav/npz；**json/jsonl/md 证据一律保留**）；③ 54 个旧实验 `out/eval/*/wavs`（9.27 G，保留 g1/g2/g3/g3_v11/g3_v12/v121_join/v121_pause/floor 八个）；④ `.tmp/bench` 重体积中间件（quant int4、语料副本、ort_assets、gen_out* 等；脚本与 verdict 全留）；⑤ 4 份旧实验语料 `teacher_tonerep_{v3,v4,v7b}` + `teacher_t4`（21.5 G）。
+  · **可重建性（删除前逐字节验证）**：按 [tone-repair-v3 §6](reference/research/tone-repair-v3.md) 里 v5/v6 的先例，`CORPUS_DST` 指临时目录建 1 shard 比 sha256 —— v3 = `5f5c8c99b8f93fa7…`、v4 = `cb8b73a7a3713ed6…` 与落盘相同；删除后复建 v7b = `c10d47140cb0f6c8…`、t4 = `5d55f075a7327c61…`，cs/en 两桶同 `36b6b9e2…` / `e3fd7f04…`。⚠️ **t4 复建必须显式传 `--gamma 1.43`**（脚本不会从已删目录读标定值，不传即 ABORT），四份语料的 `REPAIR_SUMMARY_*.json` 已留档在 `.tmp/cleanup_2026-12-06/`。v3/v4/v7b 无参数、无随机性（纯 numpy 变换，每个 shard 1–2 min CPU）。
+  · **刻意保留**：`data/teacher`（唯一真源）、`data/evidence_voice3`（重建需重跑教师合成，小时级）、`data/teacher_v3_b1` —— 后者**重建脚本已与落盘不一致**（复建摘要 `target_per_tone.T3 = 9.0`，落盘 `7.0`），删了就是真丢，故不在删除名单内。
+  · **核实**：保留文件 `shasum -c` **0 FAILED**（teacher 86 / models 9 / baseline 12）；`freeze_baseline --verify v1.2` **PASS**（ONNX 8,462,409 B ≤ 9 MB）；`check_repo_structure` 283 文件 0 问题、`check_doc_links` 26 文件 0、`check_docs_i18n` 0；`pytest tests` **49 passed**；`build_web_demo.py` 重跑 rc=0（73.1 MB，首屏 10.87 MB gzip，与清理前一致）。
+  · **两处指针变成"指向已删素材"**（结论不变，重跑对应脚本即可再生成）：`harmonic-mechanism.md` 引用的 `.tmp/bench/quant/int4/work/wavs2/`、`reading-prize.md` 引用的 `.tmp/bench/prize/c_minpair/wavs/`。
+  · **两个预先存在的失败，与本次清理无关**（已核）：① `test_no_local_absolute_paths_in_tracked_docs` 挂在 `teacher-ceiling-2026-12.md:173` 的本机绝对路径（由 `73528b3` 引入，清理未触及）；② `freeze_baseline --verify v1.2.1` 的 `paradee_zh.py` 哈希不符：manifest 记 `49924 B / 27e3e35b…`，实际 `51063 B / f4315fd3…`，漂移来自 `43033fc`（音素契约）**冻结之后的有意改动**，只是未重新 repin。
 - **盲听复盘 + 第二轮页面（2026-12-06，不动权重、不改运行时行为）**
   · **用户第一轮选择**（12 行，5 行"差不多"、7 行判定）：Qwen1.7B **4/7**、VoxCPM **2/7**、学生 v1.2 **1/7**、**教师 0/7**；n=7 的功效只有 **0.32**，只能读成方向。
   · **发现并承认一个混淆项**：第一轮只随机了顺序，**没归一化播放条件** —— Qwen 主动段比别人响 **1.4 dB**、首尾静音少 **800 ms**（12/12 行最短、11/12 行最响）⇒「选 Qwen」与「选最响/最短」在数据上不可分（7 个判定句里 Qwen 正好是最响 3 次、静音最短 4 次）。本仓库已知 UTMOS 对静音时长 r=+0.977，人的偏好同向。
