@@ -32,6 +32,13 @@
   · **核实**：保留文件 `shasum -c` **0 FAILED**（teacher 86 / models 9 / baseline 12）；`freeze_baseline --verify v1.2` **PASS**（ONNX 8,462,409 B ≤ 9 MB）；`check_repo_structure` 283 文件 0 问题、`check_doc_links` 26 文件 0、`check_docs_i18n` 0；`pytest tests` **49 passed**；`build_web_demo.py` 重跑 rc=0（73.1 MB，首屏 10.87 MB gzip，与清理前一致）。
   · **两处指针变成"指向已删素材"**（结论不变，重跑对应脚本即可再生成）：`harmonic-mechanism.md` 引用的 `.tmp/bench/quant/int4/work/wavs2/`、`reading-prize.md` 引用的 `.tmp/bench/prize/c_minpair/wavs/`。
   · **两个预先存在的失败，与本次清理无关**（已核）：① `test_no_local_absolute_paths_in_tracked_docs` 挂在 `teacher-ceiling-2026-12.md:173` 的本机绝对路径（由 `73528b3` 引入，清理未触及）；② `freeze_baseline --verify v1.2.1` 的 `paradee_zh.py` 哈希不符：manifest 记 `49924 B / 27e3e35b…`，实际 `51063 B / f4315fd3…`，漂移来自 `43033fc`（音素契约）**冻结之后的有意改动**，只是未重新 repin。
+- **A1′ 页面就绪：`harm` 判据的否决式耳测（2026-12-07 中午，不动权重、不改运行时行为）**
+  · A1 降级后换成 **A1′**：`out/listen/a1_prime/index.html`，**24 行 × 3 档 = 72 wav**，槽位逐行随机化（seed 20261207）。
+  · **三个臂**（身份只在 `key.json`，HTML 不泄露）：**BASE** = 交付原样（harm **0.1816** / flat 0.4332）；**EQ** = 2–4 kHz 梳状 g=1.0 **零参数**后置滤波（harm **0.2049** / flat 0.4332）；**NEG** = 6–8 kHz 梳状 g=3.0 **单参数负对照**（harm **0.2042** / **flat 0.3310**）。EQ 与 NEG 的 harm 都越过 `+0.02` 门，NEG 的 flat 甚至低于 VoxCPM（0.331 vs 0.348）⇒ **两项指标都"更好"，而它只是把 6–8 kHz 抬了 3 dB**。这就是"判据分不清模型更干净与后置 EQ"的现成反例。
+  · **一处如实更正**：初版任务书把 NEG 写成"几乎肯定更闷"。**实测不是更闷**——电平对齐后它是 6–8 kHz **+3.05 dB**、其余带 ≤ ±0.05 dB，方向是**更亮/更硬**。不改变负对照的作用，但结论里不能读成"变闷"。
+  · **独立核验（不信构建脚本自述，用实际 wav 重测；脚本 `.tmp/bench/a1_prime/{audit_page,per_row_audit}.py`）**：72 个 `<audio src>` 全存在（missing 0 / orphans 0）、72/72 = 24 kHz 16-bit、**行内**响度 spread **0.0000 dB**、**行内** lead/tail spread **0.0/0.0 ms**、每（臂×槽）**8 次**、24 行映射全是三臂排列、HTML 无身份泄露。⚠️ 少数行**整体** lead 是 180–240 ms（替换静音受源音频两端限制），但**行内三档一致**，对比仍公平。
+  · **预注册判据（先写死再听）**：`EQ vs BASE`，PASS 需同时满足 ① `n_EQ − n_BASE ≥ +3` ② **`n_NEG < n_EQ`** ③ `n_dis ≥ 12` ④ 页面完整；FAIL = `n_EQ − n_BASE ≤ +2` **或** `n_NEG ≥ n_EQ`；INCOMPLETE = 缺文件/NaN/答复<24 行，**禁止折成 PASS 或 FAIL**。⚠️ `FAIL` 的含义是"该判据不能当决策规则"，**不是**"人耳必然不喜欢 EQ 版"。
+  · 证据 [preference-axes §4](reference/research/preference-axes-2026-12.md)；页面 `out/listen/a1_prime/`，判据 `.tmp/bench/a1_prime/PREREGISTRATION.md`，判决器 `.tmp/bench/a1_prime/judge.py`。
 - **A0′ 训练侧方案否决：`l_dur` 够不到停顿，改运行时钳位（2026-12-07 中午，不动权重、不改运行时行为）**
   · **否决的是实现方案，不是停顿轴。** 上一轮判定「停顿轴 PASS、倒 U、最优 ~310 ms」并写下"A0′ 走训练侧改 `train_text.py` 的 `l_dur`"。本轮实测证明 **`l_dur` 够不到停顿**。
   · **先验证对齐（不验证则后面全是垃圾）**：`pred_dur × 25 ms / audio_ms` = **1.000，sd 0.000（n=500）** ⇒ token 时长**精确铺满**整段音频，静音**确实在** token 预算内。这一步必须先做，否则任何"停顿 → token"的对齐都无意义。
