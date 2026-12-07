@@ -24,6 +24,23 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.1 之后
 
+- **Fix: 仪器校准推翻选型尺子（2026-12-08 凌晨；不动权重、不改运行时、0 GPU）**
+  · **根因**：用**已有 31 个人耳判定**（`ceiling_round2` n=16 + `round3_protocol` n=15）校准客观指标后发现，**UTMOS 与耳朵方向相反**：
+    人耳偏好「短 / 死气少」（时长 **19/31 = 61.3 %**，置换 **p = 0.002**；剔除 qwen17 后仍 **8/16，p = 0.049**），
+    而行内 **corr(时长, UTMOS) = −0.149**，UTMOS 选对率仅 **35.5 %**（4 选 1 随机 25 %，p = 0.21 不显著）。
+  · **关键更正**：**人耳在 8M 与 82M 之间分不出**（直接对决 **3:3**，n=6，Wilson CI [0.19,0.81]）
+    ⇒ 长期当作"能力差距"引用的 **−0.38 / −0.237 UTMOS 落差，在耳朵上不存在**。
+    但两台大模型 **25/31（p = 8.8e−4）**、且**我们与教师一起落后** ⇒ 瓶颈是「Kokoro 这一族」整体，**不是**「教师比学生强」。
+  · **MOS 回归器整类缺陷（外部证据）**：真人在 UTMOS 上只有 **2.478**（中文 AISHELL-3）/ **3.813**（英文 LibriSpeech），
+    均低于对应 TTS 教师（3.924 / 4.521）。已排除重采样、响度对齐、通路往返三个替代解释。
+    文献同型：[arXiv:2609.13150](https://arxiv.org/abs/2609.13150) 指"两段都干净时无单一预测器可靠，有些还不如选最长的"。
+  · **新增物理发现**：**静音段底噪**真人比我们高 **22–25 dB**（−12.5 vs −49.3 dB；静音帧条件 −22.6 vs −44.7 dB），
+    且已排除"我们自己裁剪造成"（交付 int8 `zero_frac` = 0.007、最长数字静音 1 ms）⇒ 是教师继承。
+    同期测得**谱形状我们已比教师更近真人**（D_spec 3.02 vs 3.12 dB）⇒ 那条轴无空间。
+  · **产出**：`out/listen/ours_vs_teacher/`（24 行强制二选一，独立核验无泄露/无混杂，预注册 ≥17/24）。
+  · **明确不做**：真人判别器（越像人 ⇒ UTMOS 越低，PASS 门要求改动必须失败）、LJSpeech（英文，非瓶颈）、换教师（净 −0.13）、继续用 UTMOS 当选型门。
+  · 证据 [instrument-calibration-2026-12](reference/research/instrument-calibration-2026-12.md)；脚本 `.tmp/bench/{overnight,realprobe}/`。
+
 - **磁盘清理（2026-12-06，一次性运维；不动权重、不改运行时行为）**
   · 目录 **83 G → 47 G**，磁盘可用 **23 G → 60 G**（清理前 460 G 已用 95 %）。
   · **删**：① 会话垃圾（8 个临时 venv、chrome profile、e2e 产物、全仓 .DS_Store/__pycache__）；② 可重建产物（`out/{demo,space,hf_release,candidates,diag}`、`models/{smoke_v2,smoke_m6,smoke_int8,cand_p4}`、十余次重复 golden 回归）及各证据目录里的**媒体**（wav/npz；**json/jsonl/md 证据一律保留**）；③ 54 个旧实验 `out/eval/*/wavs`（9.27 G，保留 g1/g2/g3/g3_v11/g3_v12/v121_join/v121_pause/floor 八个）；④ `.tmp/bench` 重体积中间件（quant int4、语料副本、ort_assets、gen_out* 等；脚本与 verdict 全留）；⑤ 4 份旧实验语料 `teacher_tonerep_{v3,v4,v7b}` + `teacher_t4`（21.5 G）。
