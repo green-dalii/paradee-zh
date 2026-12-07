@@ -299,3 +299,64 @@ $PY .tmp/bench/overnight/verify_patched.py    # §10.2 时长收益 + 生成两�
 $PY .tmp/bench/overnight/cer_check.py         # 生成 CER manifest
 ~/miniconda3/envs/ai/bin/python scripts/asr_zh_cer.py --manifest .tmp/bench/overnight/man_trim.jsonl --out ...
 ```
+
+---
+
+## 11. 耳测页已就绪（2026-12-08 01:25）—— 唯一剩余的门
+
+`out/listen/tail_trim/`：**23 行 × 2 臂 = 46 wav，强制二选一，无「差不多」。**
+
+### 11.1 为什么是"否决式"而不是"增益式"
+
+这是**否决门**（同 v1.2.1 接缝裁耳测），判的是**"变差没有"**，不是"更好没有"。
+理由：本改动是"少扣分"，不该要求耳朵证明它变好。
+
+### 11.2 构造
+
+| 项 | 值 |
+|---|---|
+| 语料 | `g3_v12` held-out：12 zh + 12 cs |
+| 两臂 | 交付原样 vs 同产物 `tail=120 ms` |
+| **不统一长度** | **这是刻意的**——长度差（≈550 ms）就是被测变量本身 |
+| 槽位 | A/B 各 12/11 行（近平衡） |
+
+### 11.3 独立核验（不信构建自述）
+
+| 检查 | 结果 |
+|---|---|
+| 前段**逐样本相同** | **23/23** |
+| trim 臂确实更短 | **23/23** |
+| **剔除的无效行** | **1 行**（r007：原尾部已短，`trim_piece` 的 `max(0,...)` 让它成为 no-op，两臂**逐字节相同**）⇒ 已剔除，否则该行是必答噪声 |
+| 槽位平衡 | A: orig 12 / trim 11；B: trim 12 / orig 11 |
+| **HTML 泄露** | **0**（无 `orig`/`trim`/`teacher`/`ours`/`v121`） |
+
+### 11.4 预注册判据（`tail_judge.py`）
+
+| 判决 | 条件 | 含义 |
+|---|---|---|
+| **PASS** | trim 被选 **8–16 / 23** | **无证据说变差** ⇒ 可上线 |
+| **TRIM_PREFERRED** | trim > 16 | 更好（额外收益） |
+| **FAIL** | trim **≤ 7** | 耳朵明确喜欢长尾巴 ⇒ 回滚 |
+
+同时报 slot A 偏置与双侧精确二项 p。
+
+### 11.5 上线剩余清单
+
+| 项 | 状态 |
+|---|---|
+| 金句门 34 句（补丁后） | ✅ PASS |
+| 时长收益 | ✅ 9.0 %（24 句） |
+| CER 不劣 | ✅ CI 含 0 |
+| UTMOS 不劣 | ✅ CI 含 0 |
+| **耳测（本页）** | ⏳ **等用户听** |
+| 改 `paradee_zh.py` 后重跑 `verify_artifact` | ⏳ |
+| 新建 v1.2.3 基准 | ⏳（`runtime[]` 会红，禁止原地改写 v1.2.2） |
+
+### 11.6 复现
+
+```bash
+$PY .tmp/bench/overnight/tail_page.py       # 生成 46 wav（自动剔除 no-op 行）
+$PY .tmp/bench/overnight/tail_buildpage.py  # 页面
+$PY .tmp/bench/overnight/tail_audit.py      # 独立核验
+$PY .tmp/bench/overnight/tail_judge.py <picks.json>
+```
