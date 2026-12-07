@@ -153,3 +153,69 @@ $PY .tmp/bench/overnight/edge_sim2.py     # §4.2 正确的精确性证明（前
 2. `intra%`（句内停顿 10.06 % vs 真人 2.96 %）**本方案完全没碰**——运行时够不到，训练侧 `l_dur` 也已被证够不到（[a0prime-reject](a0prime-reject.md) §11）。
 3. 首尾裁剪对**长文本多句**的影响未测（多句时 `is_first and is_last` 不成立，走的是既有路径，理论上不受影响）。
 4. 「真人也只有 12.1 % edge」说明 **Qwen 的 2.8 % 是更激进的策略**，是否值得照搬（甚至裁到 50 ms）**未测**。
+
+---
+
+## 9. 端到端验证（2026-12-08 01:20）：**不发货、先证明可行**
+
+§4–§5 是离线模拟。本节在**真实交付产物 + 真实运行时**上验证。
+
+### 9.1 先确认：现有构造参数**改不动单句**
+
+`ParadeeZhEn.__init__` 已经接受 `edge_tail_keep_ms`（`paradee_zh.py:341`），
+但实测**一行都不省**：
+
+```
+baseline      : 154800 samples = 6.450 s
+edge_tail=120 : 154800 samples = 6.450 s
+saved         : 0 samples = 0 ms
+identical?    True
+```
+
+原因就是 §3 说的：`if is_first and is_last: return wave, 0` 在参数生效**之前**就返回了。
+⇒ **这不是配置问题，必须改代码。** 这条断言很重要——它排除了"其实早就有开关"的可能。
+
+### 9.2 改法（monkeypatch 验证，**未提交**）
+
+只替换单句分支：
+
+```python
+if is_first and is_last:
+    sr = self.sample_rate
+    kept, _ = trim_piece(wave, None, round(TRIM_MS*sr/1000.0), sample_rate=sr)
+    return kept, 0
+```
+
+`trim_piece` 本身**完全不改**（它早已支持 `keep_head=None` + `keep_tail=N`）。
+
+### 9.3 端到端结果（交付 int8 v1.2.1，voice `zf_002`，同一句话）
+
+| | 样本 | 时长 |
+|---|---|---|
+| 基线 | 154 800 | **6.450 s** |
+| `tail=120 ms` | 142 080 | **5.920 s** |
+| **省** | 12 720 | **530 ms = 8.2 %** |
+
+**精确性（三件同时成立）**：
+1. 保留区正文 `w1[:L]` 与 `w0[:L]` **逐样本相同**（`np.array_equal` = True）；
+2. 唯一改动是末尾 5 ms 淡出窗，尾部数值归零（`[-0. 0. 0. -0. 0.]`）；
+3. **被丢弃区最大电平 −124.9 dB**（数字静音，比 §4.2 离线测的 −76.5 dB 还干净）。
+
+### 9.4 为什么它比离线测的还干净
+
+离线 §4.2 测的是 `out/eval/g3_v12/*_student.wav`（torch 侧渲染）；
+本节测的是**交付 int8 运行时**。后者的尾部是真正的零填充。
+⇒ **交付路径上的收益与安全性都优于离线估计。**
+
+### 9.5 上线前仍缺的三件事
+
+1. **n=24 否决式耳测**（未做）。
+2. **`verify_artifact` 6/6 + RTF 不变**（改后要重跑）。
+3. **金句门 34 句**必须 PASS（`golden_check.py`）——单句路径变了，这是最需要复核的门。
+
+### 9.6 复现
+
+```bash
+$PY .tmp/bench/overnight/runtime_probe.py   # §9.1 证明构造参数改不动
+$PY .tmp/bench/overnight/patch_probe.py     # §9.2-9.3 monkeypatch 端到端验证
+```
