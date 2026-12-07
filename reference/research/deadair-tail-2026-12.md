@@ -219,3 +219,83 @@ if is_first and is_last:
 $PY .tmp/bench/overnight/runtime_probe.py   # §9.1 证明构造参数改不动
 $PY .tmp/bench/overnight/patch_probe.py     # §9.2-9.3 monkeypatch 端到端验证
 ```
+
+---
+
+## 10. 上线前四项检查（2026-12-08 01:05–01:15）
+
+§9 证明了可行。本节跑 §9.5 列的上线前置条件。**全部在交付 int8 v1.2.1 上做，用 monkeypatch 施加改动，未提交任何代码。**
+
+### 10.1 金句门（34 句）—— **PASS**
+
+| 状态 | 结果 |
+|---|---|
+| 未打补丁（基线） | `GOLDEN CHECK: PASS (34 sentences, 2 voices, G2P identical everywhere)` |
+| **打补丁后**（`tail=120 ms`） | **`GOLDEN CHECK: PASS (34 sentences, 2 voices, G2P identical everywhere)`** |
+
+⇒ **单句路径变了，金句门仍是绿的。** 这是最关键的一条（G2P 一致性、空音频、电平、逐音色差异全部不受影响）。
+
+### 10.2 时长收益（24 句 zh，交付运行时实测）
+
+| | 总时长 | 每句均 |
+|---|---|---|
+| 基线 | 149.22 s | 6.218 s |
+| `tail=120` | **135.81 s** | **5.659 s** |
+| **省** | **13.42 s = 9.0 %** | **559 ms/句** |
+
+**边界安全**：最短句 **2.67 s → 2.67 s 未变**（本来尾部就短，`trim_piece` 的 `max(0, ...)` 保证不会裁穿）；全部 24 句非空。
+
+### 10.3 可懂度（配对 CER，n=24）
+
+| | CER |
+|---|---|
+| 基线 | 9.26 % |
+| `tail=120` | 9.38 % |
+| **配对差** | **+0.124 pp，95 % CI [−0.370, +0.631]（含 0，不显著）** |
+
+只有 **3/24** 行变化，且**双向**（+2.64 / −3.84 / +4.17 pp）⇒ 是 ASR 噪声，不是系统性劣化。
+⇒ **可懂度中性。**
+
+### 10.4 UTMOS（**这一条出乎预期，必须记下**）
+
+| | UTMOS |
+|---|---|
+| 基线 | 3.5942 |
+| `tail=120` | 3.5922 |
+| **Δ** | **−0.0020，95 % CI [−0.0153, +0.0109]（含 0）** |
+
+**我原本预测 UTMOS 会明显下降**（依据：仓库既有读数"UTMOS 对静音时长单调，r = +0.977"）。
+**实测只降 0.002，在噪声内。**
+
+⇒ **两种可能，我没有区分开**：
+1. `r = +0.977` 那条是**大幅**改静音（159/290/570/800 ms 的接缝），本改动是**削减尾部**，敏感度不同；
+2. 这条改动同时减少了死气与总时长，UTMOS 的两个偏好（长 + 有静音）一增一减，相互抵消。
+
+**不管哪种，结论对交付有利**：改动能过 UTMOS 门（不劣化），而不是像 P2 那样被判 −0.061。
+但**不能**把这读成"UTMOS 支持这个改动"——它只是没反对。
+
+### 10.5 验收与 RTF（未打补丁的产物，确认无副损伤）
+
+`verify_artifact.sh`：**ACCEPTANCE: PASS**（G4 金句 / G2P / CER / UTMOS / RTF 全绿；RTF 1T 37.3× / 2T 52.3×）。
+
+### 10.6 上线还差什么
+
+| 项 | 状态 |
+|---|---|
+| 金句门 34 句 | ✅ PASS（补丁后） |
+| 时长收益 | ✅ 9.0 %（24 句） |
+| CER 不劣 | ✅ CI 含 0 |
+| UTMOS 不劣 | ✅ CI 含 0 |
+| `verify_artifact` | ✅ PASS（未打补丁的产物） |
+| **n=24 否决式耳测** | ❌ **未做——这是唯一还缺的门** |
+| 补丁后 `verify_artifact` | ⏳ 需在真正改 `paradee_zh.py` 后重跑 |
+| 补丁后 `--freeze-baseline` | ⏳ 会让 v1.2.2 的 `runtime[]` 哈希变红，需按 `freeze_baseline` 规则新建 v1.2.3 |
+
+### 10.7 复现
+
+```bash
+$PY .tmp/bench/overnight/golden_patched.py    # §10.1 金句门（补丁后）
+$PY .tmp/bench/overnight/verify_patched.py    # §10.2 时长收益 + 生成两臂音频
+$PY .tmp/bench/overnight/cer_check.py         # 生成 CER manifest
+~/miniconda3/envs/ai/bin/python scripts/asr_zh_cer.py --manifest .tmp/bench/overnight/man_trim.jsonl --out ...
+```
