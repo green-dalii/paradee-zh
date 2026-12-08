@@ -88,7 +88,28 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-08 凌晨）
+## 5. 当前进度（2026-12-08 上午）
+
+> **接手先读这一段（2026-12-08 09:25 交接）**
+> **状态**：交付产物 `models/paradee_zh_en_v1.2.1/` **一个字节未动**；权重未训；`--verify v1.2.2` PASS、`verify_artifact` PASS；四门全绿。
+> **夜里做了什么**：把客观尺子修对（两次重大自我更正），并做出**短句语料**（已合成过门）。
+> **唯一进行中的事**：**解码器续训**（数据已就绪，见本节最后一条）。
+>
+> **三条必须知道的教训**（都踩过）：
+> ① **不要用 UTMOS 判「像不像人」** —— 它给真人打分（**2.478**）低于我们（3.593）。见 [instrument-calibration §4](reference/research/instrument-calibration-2026-12.md)。
+> ② **SPEAR 只能用同句比较** —— 其嵌入被「句子内容」主导 **22.8 倍**，跨内容比较无效。见 [spear §20](reference/research/spear-instrument-2026-12.md)，已修好的 40 对同句构造在 §21。
+> ③ **不要报「÷ 地板」倍数** —— 地板随窗口长度摆 3 倍（0.00021–0.00062）。见 [spear §18](reference/research/spear-instrument-2026-12.md)。**报绝对距离 + 配对差 + CI。**
+>
+> **环境**：`export HF_HUB_OFFLINE=1`；训练/测量用 `vendor/paradee/training/.venv/bin/python`；
+> ASR 用 `~/miniconda3/envs/ai/bin/python`；临时脚本放 `.tmp/bench/`（**不要放 `/tmp`**，会撞 `h2` 模块）；
+> Whisper large-v3 用 **128 mel 通道**，须传 `n_mels=int(m.dims.n_mels)`。
+>
+> **三个耳测页等用户拍板**（均已独立核验无泄露）：
+> `tail_trim`（23×2，尾裁能否上线）、`floor_choice`（24×3，「太干净」是不是缺陷）、`ours_vs_teacher`（24×2）。
+> 服务：`python3 -m http.server 8765 --bind 127.0.0.1 --directory out/listen`。
+>
+> **尚未验证的事**：补短句能否真的收窄 Δ（**只有方案 + 预注册判据，没有实测**）；
+> 教师→真人那 **60 %** 缺口怎么拿（**没有任何已知方法**）；真人参照 n=41/20 偏小；无 HuBERT 类自监督编码器。
 
 ### 2026-12-08 凌晨②：**SPEAR 仪器建成 —— 一把不会反向的「离真人多远」尺子（0 GPU）**
 
