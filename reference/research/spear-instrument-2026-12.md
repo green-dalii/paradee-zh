@@ -2187,3 +2187,110 @@ is_t4 = (band == "high") and (shape == "fall")
 $PY scripts/utmos_score.py --manifest .tmp/bench/overnight/utmos_base.jsonl --out .tmp/bench/overnight/utmos_base.json
 $PY scripts/utmos_score.py --manifest .tmp/bench/overnight/utmos_v2.jsonl   --out .tmp/bench/overnight/utmos_v2.json
 ```
+
+---
+
+## 37. 🔴 **方案 A′ 失败：降低短句比例在两个轴上都更差**（2026-12-08 17:10）
+
+§35.5 我建议"降短句比例 4,000 → 1,000"作为修复。**实测否证，而且方向是反的。**
+
+### 37.1 做法
+
+从交付解码器重训 2,000 步，**只改一件事**：短句语料从 4,000 条（8 shard）减到 **1,000 条（2 shard）**，
+占 zh 桶 7.8 %（v2 是 25 %）。其余超参、步数、起点全部与 v2 相同。
+
+- zh 桶：**12,800 train / 200 held-out**（26 shard）
+- `dtw_l1`：**0.5874**（v2 是 0.5875 —— 几乎相同，说明训练本身正常）
+
+### 37.2 结果：两个轴都比 v2 差
+
+| 臂 | 短句占比 | **UTMOS** | **音频侧三声 T4 率** | `low_rate` | `onset_p50` | high 带占比 |
+|---|---|---|---|---|---|---|
+| 基线 | 0 % | 3.5462 | **2.96 %** | 83.9 % | 1.28 | 10.5 % |
+| **v2（4,000 条，25 %）** | 25 % | **3.6864（+0.1403）** | **11.96 %** | 51.5 % | 2.20 | 18.1 % |
+| **A′（1,000 条，7.8 %）** | 7.8 % | **3.6555（+0.1093）** | **14.60 %** | 48.5 % | 2.30 | **20.5 %** |
+
+**⇒ A′ 被 v2 严格支配：自然度更低（+0.1093 < +0.1403）、声调更差（14.60 % > 11.96 %）。**
+
+### 37.3 这否证了什么
+
+| 假设 | 状态 |
+|---|---|
+| "减少短句比例会减轻声调损伤" | ❌ **否证**（比例降到 1/4，声调反而从 11.96 % 升到 14.60 %） |
+| "减少短句比例只损失一部分自然度收益" | ✅ 成立（+0.1403 → +0.1093，损失 22 %） |
+| "收益与代价可以用剂量调平衡" | ❌ **否证**：**剂量降了，代价没有降，收益降了** |
+
+**⇒ 代价不是"剂量过大"造成的副作用，而是"短句数据改变了 F0 渲染方式"这个机制本身的结果。**
+减剂量只是让机器**更没训练充分**（`low_rate` 更低、`high%` 更高、`once` 更偏），**没有触及机制**。
+
+### 37.4 这让 B′ / D′ 成为唯一剩下的方向
+
+| 方案 | 内容 | 状态 |
+|---|---|---|
+| ~~A′ 降比例~~ | 4,000 → 1,000 | ❌ **已否证**（本节） |
+| **B′ 按桶加权损失** | 只在短句行上算梯度，别让长句吃 | **未测**，需改训练循环 |
+| C′ 归一化短句 F0 目标 | 消除 +0.103 的起音偏移 | 不推荐（会改掉短句自然韵律） |
+| **D′ 冻结 F0 渲染通道** | 只更新其他通道 | **未测**，需先定位通道 |
+
+**⇒ 与"降剂量"不同，B′/D′ 是直接针对机制（"长句不该学短句的起音"）**，方向上是正确的。
+
+### 37.5 复现
+
+```bash
+# 减短句 shard 到 2 个后重训
+$PY scripts/train_vhead.py --head v2 --dim 160 --blocks 4 --fine-stft --harm-weight 2 \
+    --mod-weight 5 --voices en_af_heart,zh_zf_023 --ignore-unlisted-corpora --gan \
+    --mel-weight 3 --bs 8 --init-from checkpoints/vh_zh_en_gan/last.pt --steps 2000 \
+    --shards 999 --data-glob 'data/teacher/*/shard_*.pt' --device mps --tag _short_q --lr 2e-4
+export PYTHONPATH="$PWD/scripts/corpus_build:$PYTHONPATH"
+$PY .tmp/bench/v2/audio_tone_check.py --arm base=... --arm v2=... --arm q=out/eval/g3_q100 ...
+$PY scripts/utmos_score.py --manifest .tmp/bench/overnight/utmos_q.jsonl --out .tmp/bench/overnight/utmos_q.json
+```
+
+---
+
+## 38. n=60 否决式耳测页已就绪（2026-12-08 17:15）—— 满足 AGENTS §8 的规模要求
+
+§36 指出重开音质线要求 **n=60**。§31 的页面只有 n=24，**不满足**。本轮按要求重做。
+
+### 38.1 页面
+
+`out/listen/short_v2_60/` —— **60 行 × 2 臂 = 120 wav**。
+
+| 项 | 值 |
+|---|---|
+| 对照 | 交付基线 vs **v2（短句 4,000 条 + 2000 步）** |
+| **行构成** | **30 短句 + 30 长句**（短=预期改善区，长=回退检查区） |
+| 规模 | **n=60**（AGENTS §8 硬要求） |
+| 混杂控制 | 统一 −23 dBFS；两端各加 50 ms 相同房间底噪；槽位 A/B 各 30 |
+| **独立核验** | lead ≤50 ms、tail ≤40 ms、**响度 spread ≤0.07 dB**、**零泄露**、槽位 30/60、kind 30/30 |
+
+### 38.2 可复用工具（已入库到 `.tmp/bench/overnight/`）
+
+| 文件 | 作用 |
+|---|---|
+| `page60.py` | 生成 30 短 + 30 长，参数化 `--n/--n-long/--cand` |
+| `page60_html.py` | 出页面 |
+| `page60_judge.py` | **三值判决**（`PASS` / `FAIL_WORSE` / `CLEARLY_BETTER` / `INCOMPLETE`） |
+
+判决器三分支已自测：全选 cand ⇒ `CLEARLY_BETTER`；全选 base ⇒ `FAIL_WORSE`；不足 60 行 ⇒ `INCOMPLETE`（符合 §6.4 的三值语义）。
+
+### 38.3 预注册判据
+
+| 判决 | 条件 |
+|---|---|
+| **CLEARLY_BETTER** | cand ≥ **40/60** |
+| **NO_EVIDENCE_OF_HARM** | **20–39/60** |
+| **FAIL_WORSE** | cand **≤19/60**，或短句子集 ≤9/30 |
+| **INCOMPLETE** | 不足 60 行 —— **禁止折成 PASS/FAIL** |
+
+同时报总数、短句子集、长句子集、槽位偏置、双侧精确二项 p。
+
+### 38.4 这一页要同时看两件事（缺一不可）
+
+| 轴 | 已有仪器读数 |
+|---|---|
+| **听起来好不好** | **本页**（n=60，人耳） |
+| **声调有没有坏** | 音频侧三声 T4 率 **2.96 % → 11.96 %（4 倍）** |
+
+**⇒ 即使本页 PASS，声调那一项仍是硬回退。两件事必须一起看。**
