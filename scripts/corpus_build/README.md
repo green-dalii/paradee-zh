@@ -10,6 +10,7 @@
 
 | 文件 | 作用 |
 |---|---|
+| `build_short_sents.py` | **短句句源构建器**：把 AISHELL-3 官方转录（63,262 行）筛成 4,000 条 **4–15 字纯汉字** 短句，写 `data/sents/zh_short.json`（`--seed` 可逐字节重建）。**动机**：语料 ≤7 字仅 0.8 %，而学生 vs 教师的差距全在 ≤15 字短句上（见 [spear §22](../../reference/research/spear-instrument-2026-12.md)） |
 | `build_v3.py` | v3 = F0 replan-v3（左边界台阶 clamp 到 zh 自然 p90 **327¢**） |
 | `build_v4.py` | v4 = v3 + zh 三声**时长 ×1.43**（`stretch_durations` 也在这里，v6 复用同一份代码） |
 | `build_v5.py` | v5 = v3 的 zh/en hardlink + cs 重夹到 **cs 自身** p90 252.5¢（**语料已删**，线已关） |
