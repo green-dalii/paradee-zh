@@ -164,3 +164,35 @@ flowchart LR
 1. 导出两段神经 ONNX（`.tmp/bench/v20_s0/{text_dur,acoustic_dec}_int8.onnx`），确认总字节数与数值精度；
 2. 建极简 `native/`（Cargo workspace，或在 `.tmp/bench/v20_s0/probe_rs/` 先做 0 侵入探针），用 `tract-onnx`（及对比手写纯 Rust `int8+NEON` 推理核的可行性）跑通真实前向并测 `max|Δ|` 与 1T RTF；
 3. S0 达标后立项合并 `native/` 至仓库根并进入 S1（`paradee-g2p`）。
+
+---
+
+## 8. S0 正式结项：B1 (`tract-onnx`) 证伪 vs B3 零框架纯 Rust 引擎全绿通过（2026-12-11 实测）
+
+在 `.tmp/bench/v20_s0/` 零侵入完成全部 S0-1 / S0-2 / S0-3 实测对比（M1 Pro / arm64，单线程，中/英/混读 3 句：`zh` 5.83 s / `en` 4.25 s / `cs` 6.90 s）：
+
+### 8.1 B1（`tract-onnx 0.21.20`）—— **REJECT（三项硬门均未通过）**
+1. **体积门 FAIL**：`lto="fat" + strip=true` 编译出的探针二进制高达 **`11.0 MB`**（超 `≤ 4 MB` 引擎门近 3 倍；叠加权重与词典达 `~26.7 MB > 20 MB` 门），且拉入 145 个传递 crate，增量 LTO 耗时 1m 47s。
+2. **内存门 FAIL**：未跑完图分析即触发 **`79.8 MB` Max RSS / `74.9 MB` footprint**（已超 `≤ 60 MB` 全栈门）。
+3. **图兼容 FAIL**：在 PyTorch 标准 `CustomAlbert` 位置编码 `Range`（`Impossible to unify TDim with I64`）与动态 `Concat_1` 上均无法通过 `tract` 符号推导。
+
+### 8.2 B3（零框架纯 Rust 原生 Paradee 引擎 + `.p8m` 零拷贝格式）—— **GO（全部硬门大比分超标）**
+放弃通用 ONNX 编译器，直接把 Paradee-8M 仅有的 7 类层（`Embedding` / `Linear` / `Conv1d` / `ConvTranspose1d` / `BiLSTM` / `MHA` / `AdaLayerNorm·AdaIN1d`）写为 ~700 行纯 Rust 引擎（仅依赖 `realfft` + `matrixmultiply` + `memmap2` + `serde`，全量 24 个极简 MIT/Apache crate，编译仅 14s），并配 64B 对齐零拷贝权重格式 `.p8m`（`8.136 MB`，比 `.onnx` 小 326 KB，且对 LSTM/Linear 全按行独立 `f32` scale 量化）：
+
+| 指标 | 当前交付 (`v1.2.1` Python+ORT 1T) | B1 `tract-onnx` | **B3 纯 Rust (`Accelerate` Mac)** | **B3 纯 Rust (`matrixmultiply` 全平台/WASM)** | `v2.0` 硬门 |
+|---|---:|---:|---:|---:|---:|
+| **引擎二进制 (stripped)** | ~45 MiB (`onnxruntime`) | 11.0 MB ❌ | **`911 KB` (`0.91 MB`)** ✅ | **`911 KB` (`0.91 MB`)** ✅ | `≤ 4 MB` |
+| **权重体积** | 8.46 MB (`.onnx`) | 8.27 MB | **`8.14 MB` (`.p8m`)** ✅ | **`8.14 MB` (`.p8m`)** ✅ | `≤ 9 MB` |
+| **全栈总磁盘推算**（+ `7.44 MB` 全量 `paradee_g2p.bin`） | ~213 MiB / 374.7 MiB | ~26.7 MB ❌ | **`~16.5 MB`** ✅ | **`~16.5 MB`** ✅ | `≤ 20 MB` |
+| **冷启加载（mmap+FFT plan）** | ~2,400 ms | FAIL | **`0.20–0.97 ms`** ✅ | **`0.19 ms`** ✅ | — |
+| **单句冷启动总耗时（进程起→整句 5.83s 合成完）** | ~2,400 ms | FAIL | **`88.0 ms`** ✅ | **`108.5 ms`** ✅ | `≤ 150 ms` |
+| **单句峰值内存（footprint / Max RSS）** | **567–953 MB** | 79.8 MB ❌ | **`26.5 MB` / `39.0 MB`** ✅ | **`23.3 MB` / `35.8 MB`** ✅ | `≤ 60 MB` |
+| **1T 端到端稳态 RTF（含 DSP）** | 33–37× | FAIL | **`81.3× – 86.8×`** ✅ | **`52.5× – 55.9×`** ✅ | `≥ 40×` |
+| **1T 纯神经 RTF** | 91–97× (切分 ORT) | FAIL | **`111× – 121×`** ✅ | **`64× – 69×`** ✅ | `≥ 45×` |
+| **1T 纯 Rust DSP RTF**（O(1) 狄利克雷核 + `realfft`） | ~50× (ONNX `ConvSTFT`) | — | **`295× – 305×`** ✅ | **`295× – 305×`** ✅ | — |
+| **FP32 精确对齐 (vs PyTorch/ORT FP32)** | — | FAIL | **`dur_diff=0`, `d_rms=2.6e-7`, `o_rms=1.6e-6`** ✅ | 同左 ✅ | `≤ 5e-4` |
+| **INT8 精度 (vs FP32)** | `d_rms=8.88e-3` | — | **`d_rms=4.37e-3`（比 ONNX int8 精 2×!）** ✅ | 同左 ✅ | — |
+
+### 8.3 决策与 S1 启动条件
+- **锁定主后端 = B3（零框架纯 Rust `paradee-infer` + `paradee-dsp` + `.p8m` 权重）**：macOS 默认零字节链接 `Accelerate` (`cblas_sgemm`，`81–87×` 1T)，Linux/Windows/WASM 无缝切纯 Rust `matrixmultiply`（`53–56×` 1T），零 ONNX Runtime、零 CMake、零 GPL，且同一份源码可直接编为 ~300 KB `.wasm` 替换浏览器里 15 MB 的 `onnxruntime-web`。
+- **立即进入 S1**：将 S0 已验证的 `paradee-dsp` + `paradee-infer` 晋升至顶层 `native/` Cargo workspace（同步更新 `scripts/check_repo_structure.py`），并构建 `scripts/native_g2p/build_g2p_bin.py` + `native/crates/paradee-g2p`（硬门：`16,589/16,589 = 100.00%` 中文逐字符一致、英文 `≥ 99.5%`、混读 `≥ 99.9%`、`paradee_g2p.bin ≤ 8 MB`）。

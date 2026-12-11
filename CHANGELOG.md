@@ -24,6 +24,14 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.1 之后
 
+- **Feat/Spike: v2.0 Spike S0 全绿通关 —— 证伪 `tract-onnx`，锁定 B3 零框架纯 Rust 引擎（2026-12-11）**
+  · S0 实测证伪 `tract-onnx`（stripped 11.0 MB 超 4 MB 门、未跑完即 79.8 MB RSS、ALBERT `Range` 符号推导失败）。
+  · 完成 **B3 零框架纯 Rust 原生 Paradee 引擎**（`.tmp/bench/v20_s0/bespoke_rs/`）+ 64B 对齐零拷贝权重 `.p8m`（`8.136 MB`，比 `.onnx` 小 326 KB）+ O(1) 狄利克雷核 `realfft` DSP（295–305× 实时）：
+    - FP32 对齐 PyTorch/ORT：`dur_diff=0`、`d_rms=2.6e-7`、`o_rms=1.6e-6`（301 张量全链路零 Bug）；
+    - INT8 精度比 ONNX int8 精 2×（`d_rms 4.37e-3` vs `8.88e-3`）；
+    - stripped 二进制 **`911 KB`**、冷启 `mmap` **`0.20 ms`**、单句冷启总耗时 **`88.0 ms`（Accelerate）/ `108.5 ms`（纯 Rust `matrixmultiply`）**；
+    - 1T 稳态端到端 **`81.3–86.8×`（Mac）/ `52.5–55.9×`（纯 Rust 跨平台/WASM）**；单句真实峰值 **`23.3–26.5 MB` footprint（`35.8–39.0 MB` RSS）**；全栈推算 **`~16.5 MB`**。详情见 [v20-native-runtime-plan §8](reference/research/v20-native-runtime-plan.md)。
+
 - **Docs/Roadmap: 全面深度审计 + 下一代中英双语战略路线（2026-12-11）**
   · 新增 [strategic-audit-2026-12.md](reference/research/strategic-audit-2026-12.md)：代码级实测模型参数/算子分解（7.81M 活跃参数、零 Snake 算子、`sine_bank` 36.25 MB 瞬时峰值、`Conv` 41.55%）、全栈磁盘真实开销核对（`bench_size.py` 漏计 `pypinyin_dict` 71.17 MB + `jieba/posseg` ~7.2 MB，真实必需磁盘 ~213 MiB）、20+ 踩坑根因分类、2025–2026 中英双语 SOTA 竞品对标与 `Phase 0 → v2.0 → v3.0` 路线图。
   · 新增 [v20-native-runtime-plan.md](reference/research/v20-native-runtime-plan.md)：`v2.0` 原生零依赖中英运行时 RFC（硬门：全栈 ≤20 MB、RSS ≤60 MB、冷启 TTFA ≤150 ms、zh G2P 100.00% 一致、en G2P ≥99.5%、1T ≥40×、0 GPL；mmap DA-Trie `paradee_g2p.bin` + 80 Hz 神经子图切分 + 原生流式 `sine_bank/iFFT` DSP；S0–S3 尖刺计划）。
