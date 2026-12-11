@@ -46,6 +46,9 @@
 | **M4** | 解码器 stage1 20k + stage2 GAN 3000 | **G2** | ✅ stage1/2 = 交付解码器；**stage 3 ❌ REJECT** |
 | **M5** | 拼装评测与迭代 | **G3** | ✅ 3/5 PASS（2 条 FAIL = 门的问题）|
 | **M6** | int8 导出 + 部署联调 | **G4** | ✅ **6/6 PASS**（v1.0 2026-11-14 14:22；**v1.1 / v1.1.1 / v1.2 同门同判 6/6 PASS**，v1.2 = 2026-11-17） |
+| **Phase 0** | 工程止血：修 `HEAD` 4 处实时缺陷（CI 绝对路径 / `rtf_bench --profile` / 永真版本检查 / 文档勘误与口径说明） | 全门绿 CI | 🔄 2026-12-11 进行中 |
+| **`v2.0`** | **极简原生运行时（零重训，复用 v1.2 权重）**：mmap DA-Trie 双语前端（0 GPL）+ 轻量原生推理核 + 流式 `sine_bank` | 全栈 `≤20 MB` / RSS `≤60 MB` / 1T `≥40×` / 0 GPL | 🔄 RFC 已落，待启 S0 → [v20-native-runtime-plan](reference/research/v20-native-runtime-plan.md) |
+| **`v3.0`** | **中英特化 `CALM-MeanFlow` 下一代模型**：`12.5/6.25 Hz` 连续 AudioVAE (`≤3M` 解码器) + `15–22M` 字/拼音掩码主干 + 1–2 步 MeanFlow/LSD + GRPO + GGUF | 全栈 `≤25–30 MB` / TTFA `≤100 ms` / 盲测逼近 Qwen3-TTS | ⬜ 战略已定 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
 | **R1'** | 从零复刻论文（对照） | — | ⏭️ 可选，+22 h |
 
 **实验线（不是阶段，判完即止）**：
@@ -88,9 +91,20 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-08 上午）
+## 5. 当前进度（2026-12-11 更新）
 
-> **接手先读这一段（2026-12-08 09:25 交接）**
+> **接手先读这一段（2026-12-11 战略重排与交接）**
+> **战略定调（用户批准，详见 [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md)）**：
+> 在 Kokoro/Paradee 点回归范式内继续追音质已遇结构上限（盲测大模型 31/38 vs Kokoro 族 7/38；`vh_short_v2` 陷入 UTMOS +0.13 换三声 4× 退化的翘翘板）。项目在**仅支持中英双语（含句内混读）**的约束下正式切入三段新主线：
+> 1. **Phase 0（当前执行）**：修复 `HEAD ce4327c` 审计抓出的实时工程缺陷（`baseline/v1.2.2_manifest.json` 绝对路径 CI 阻塞、`freeze_baseline.py` 相对路径修复、`test_contract.py` 补 `.json`、`rtf_bench.py --profile` 输入契约、`check_release_hygiene.py:115` 永真检查、Snake fp32 过时文案、6 处 UTMOS 0.38 MOS 口径限定）。
+> 2. **`v2.0` 极简原生运行时（RFC 已落，[v20-native-runtime-plan](reference/research/v20-native-runtime-plan.md)）**：零重训，Rust/C++ 单体引擎 + `mmap` 双数组 Trie 双语前端（复用 `en_g2p` 彻底去 spaCy/espeak/GPL）+ 80 Hz 外提流式 `sine_bank/iFFT` 核，把全栈从 `~213 MiB / 567–914 MB RAM` 压至 **`≤ 20 MB / ≤ 60 MB RAM / 0 GPL / 1T ≥ 40×`**，下一步 = **启动 S0 后端探针（`tract` vs `ncnn`）**。
+> 3. **`v3.0` 范式跃迁（`CALM-MeanFlow` 中英特化）**：跳出 Kokoro 5 接口，构建 `12.5/6.25 Hz` 连续 AudioVAE (`≤3M` 蒸馏解码器) + `15–22M` 字/拼音 Bernoulli 掩码主干 + 1–2 步 MeanFlow/LSD + 真实人声 & Apache-2.0 大模型（Qwen3-TTS / VoxCPM 1.5 / CosyVoice 3）合成数据 + Multi-Reward GRPO（禁 UTMOS）+ 单文件 GGUF，在 **全栈 `18–25 MB`** 内冲击 0.6B–1.7B 级听感。
+>
+> **遗留实验状态（2026-12-08）**：`models/paradee_zh_en_v1.2.1/` 交付产物未动；`vh_short_v2` 的 Kokoro 解码器调优暂停（不再投入 B′），`ours_vs_teacher` / `tail_trim` 盲测页可作为 v1.2 终局封档参考。
+>
+> ---
+>
+> **历史交接快照（2026-12-08 09:25，保留追溯）**
 > **状态**：交付产物 `models/paradee_zh_en_v1.2.1/` **一个字节未动**；权重未训；`--verify v1.2.2` PASS、`verify_artifact` PASS；四门全绿。
 > **夜里做了什么**：把客观尺子修对（两次重大自我更正），并做出**短句语料**（已合成过门）。
 > **唯一进行中的事**：**解码器续训**（数据已就绪，见本节最后一条）。
@@ -819,6 +833,7 @@
 | 20 | **TiTL（stage-1 整句重渲染）不投、关线** | ✅ **2026-11-30 复核判决**（推翻"≈1 h 探针"的建议）：① 片段级目标**先天**过不了 P-A（目标自身 DTW **1.4937** > 门槛 0.8370）；② 唯一可行口径（整句重渲再裁）把它自己的 DTW 打到 **0.1599** ⇒ **P-A 变成必然通过，失去判别力**；③ TiTL 只动激励那一份（**0.1437 / 1.1448 = 12.6 %**），AdaIN 整句统计量占 100 %，而我们学生已在 **0.5513**（比片段条件教师渲染近 2.07×）；④ 真正的判决器 P-C 要 30k 步 ≈25.8 h，而本栈同类改动实测可动空间 **+0.0218**（400 步内饱和）⇒ 预期 1× 阈值 < 1.5× 重开线。**推翻条件与可执行探针规格**已写死 | [titl-verdict](reference/research/titl-verdict.md) |
 | 21 | **浏览器端中文 G2P：能做、实测逐字符 100%，代价 6.4 MB 数据；是否接入演示 = 产品决定** | ✅ **2026-12-01 实测评估**（推翻了 2026-11-16「纯 JS 到不了 100%、15–25 人日」的旧估算）：照抄**同一算法 + 同一词表**的纯 JS 移植（无 npm、无网络）在 **16,589 句上句子级 exact match 100.00%**（zh 12,000 + cs 4,000 + 金句 26 + 电池 31 + 语料外 532），另用**公开评测集 198 句**（该集在移植之后撰写、从未用于调参）独立复核 **198/198**；风险上界 Clopper-Pearson 95 % **0.0187 %（≈1/5,360 句）**。代价在**数据**不在算法：全量短语表 **6.43 MB gzip / 4.71 MB brotli**（裁剪表 3.38/2.66，代价语料外 0.117 % 音素字符静默错读）；Node 加载 **0.99 s**、每句 p50 **0.244 ms**；内存 404–625 MB（原型级，需改 typed-array trie）。消融：去 jieba **12.10 %**、保留分词去词性 **92.45 %** ⇒ **分词 + 词性是不可绕过的依赖**；「只做汉字+标点」省 **0 字节**却让 31.1 % 句子读错 ⇒ 不是精简档。**混读英文仍做不到逐字一致**（spaCy 无 JS 等价物）⇒ 英文要 100 % 只能服务端 G2P。**默认路径不变**（预音素化）；给演示加"任意文字"输入是页面重量 +60 % 的产品决定，待人拍板 | [browser-g2p-port](reference/research/browser-g2p-port.md)；门 `python scripts/browser_g2p/check_parity.py` |
 | 18 | **耳测协议：否决 n=60 / 证明 n≈100；只许引上界** | ✅ 2026-11-17：以后"未发现劣化"必须同时给 **n 与 95 % 上界**（0/24 ⇒ 11.7 %；0/60 ⇒ 4.9 %）；"更好听"需 **n≥60 且 better≥15、worse≤1**（80 % 功效检出 25 % 偏好需 n≈100）；**禁止再出现 n=8 的 ≥6/8**；禁止用 UTMOS 差代替偏好 | 同上 §3 |
+| 23 | **战略切轨：Phase 0 止血 → `v2.0` 原生极简运行时 → `v3.0` 中英 `CALM-MeanFlow`** | ✅ **2026-12-11 用户批准**：限定**仅支持中英双语（含混读）**，不再在 Kokoro 范式内追音质；先收口 Phase 0 实时缺陷，立即起草并推进 `v2.0` 全栈 `≤20 MB` 无 GPL 原生运行时（S0–S3），同步规划 `v3.0` 连续低帧率生成式架构冲击 2026 SOTA | [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md)、[v20-native-runtime-plan](reference/research/v20-native-runtime-plan.md) |
 
 ### 6.1 打开读音修订的 trade-off（决定第 4 项时要权衡的只有这三条）
 
@@ -1001,6 +1016,22 @@ GAN 跑到 ≈step 1000/3000（3.5 s/步 → ETA ≈11:50）；**主链已在 GA
 - **D 免费容量形状**：`--head-dilation 1,2,4`（核恒 7，参数/FLOPs 不变）已实现，1.5 k 步 GAN + 300 句配对判；`head.out` 路由专家 ΔFLOPs=0。
 - **发布阶梯**：**v1.1.1**（权重不变：前端词表 + 图内声调修正）→ **v1.2**（仅当训练侧 WIN）。两档都用 `freeze_baseline.py` 新建基准，**不覆盖前版**。
 - **不做**：放宽门扩容 / int4 / 判别器族 / 谐波轴 / P2 / 片段级 TiTL / 用 CER 判读音 / 用 UTMOS 单独当音色门。
+
+---
+
+## 7.5 下一代战略路线（2026-12-11 起：Phase 0 → `v2.0` → `v3.0`，仅中英双语）
+
+> 战略依据 → **[strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md)** ｜ `v2.0` 技术规格 → **[v20-native-runtime-plan](reference/research/v20-native-runtime-plan.md)**
+
+| 阶段 | 核心目标 | 硬验收门 | 预估周期 |
+|---|---|---|---|
+| **Phase 0（止血）** | 修 `freeze_baseline.py` 绝对路径、`v1.2.2_manifest.json`、`test_contract.py` `.json` 扫描、`rtf_bench.py --profile`、`check_release_hygiene.py:115` 永真断言、`Snake fp32` 过时文案、6 处 UTMOS 0.38 MOS 口径限定 | `check_release_hygiene` + `pytest` + `check_doc_links` + `check_docs_i18n` + `check_repo_structure` + `make_figures --check` 全绿 | 1–2 天（0 GPU） |
+| **`v2.0`（极简原生运行时）** | **不重训权重**，复用 `v1.2` 模型：S0 后端探针（`tract` vs `ncnn`）→ S1 `mmap` 双数组 Trie `paradee_g2p.bin`（中文 B1 100% + 移植零 GPL `en_g2p`）→ S2 80 Hz 外提流式 `sine_bank/iFFT` DSP 核 + 轻量推理 → S3 C ABI / Python wheel / WASM 打包 | 全栈磁盘 **`≤20 MB`**、混读峰值 RSS **`≤60 MB`**、冷启 **`≤150 ms`**、zh G2P **100%**、en **`≥99.5%`**、1T RTF **`≥40×`**、**0 GPL** | 2–4 周（0 GPU） |
+| **`v3.0`（范式跃迁：`CALM-MeanFlow`）** | 跳出 Kokoro 5 接口与确定性点回归：`12.5/6.25 Hz` 无码本连续 AudioVAE（`2.5–3.5M` 因果蒸馏解码器）+ `15–22M` 中英字/拼音 Bernoulli 掩码主干 + 1–2 步 MeanFlow/LSD + 真实人声 & Apache-2.0 大模型（Qwen3-TTS / VoxCPM 1.5 / CosyVoice 3）合成数据 + Multi-Reward GRPO（**禁 UTMOS**）+ 单文件 GGUF / GGML-Rust 引擎 | 全栈含运行时 **`≤25–30 MB`**、RSS **`≤100 MB`**、TTFA **`≤100 ms`**、CPU 1T **`≥15×`**、双盲测对抗 Qwen3-TTS-1.7B 突破 Kokoro 族 10% 胜率天花板 | 2–3 月（含云端 GPU 训练） |
+
+**`v3.0` 不可违背的新评测宪章**（继承历史踩坑）：
+1. 横向基线仅对标 **2025–2026 近两年强者**（Qwen3-TTS / IndexTTS 2.5 / VoxCPM 1.5 / CosyVoice 3 / ZipVoice-Distill / LeanTTS / Pocket TTS v4 / Phonon），不再用 Piper/MeloTTS 当主要参照；
+2. 严禁把 UTMOS 当选型门或 RL 奖励；可懂度强制双 ASR + `ref_norm`；声调强制**音频侧**判官；参考锚定表征距离强制**同句内容匹配**（WavLM/HuBERT + Whisper）；体积强制报「全栈含运行时 + 峰值 RSS + TTFA」。
 
 ---
 
