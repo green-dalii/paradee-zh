@@ -72,7 +72,8 @@ Design rules that matter when reading the numbers:
 
 ## How the table is produced
 
-Three systems, one machine, one process per system, the instruments this repo already uses for its
+Six system arms (`v2_native` pure-Rust `v2.0.0`, `ours` `v1.2.1` int8 ONNX, Kokoro-82M, Piper, MeloTTS,
+PrimeTTS v2.1), one machine, one process per system, the instruments this repo already uses for its
 own gates (`asr_zh_cer.py`, `asr_en_wer.py`, `whisper_cs.py`, `utmos_score.py`).
 
 ```bash
@@ -81,7 +82,11 @@ PY=vendor/paradee/training/.venv/bin/python
 SET=release/benchmarks/eval_set.jsonl
 OUT=out/bench/$(date +%Y%m%d)
 
-# 1) ours — the shipped int8 artifact through the shipped runtime (join ON, 2 threads)
+# 0) v2_native — v2.0.0 pure-Rust native runtime (1 thread, .p8m + PG2P mmap, 0 Python/ORT)
+./native/target/release/paradee-cli --model paradee_v12.p8m --g2p paradee_g2p.bin \
+  --synth-jsonl reqs.jsonl --out-dir $OUT/v2_native/wav
+
+# 1) ours — the v1.2.1 int8 ONNX artifact through Python runtime (join ON, 2 threads)
 $PY scripts/public_bench.py synth --system ours --set $SET --out $OUT/ours --threads 2
 
 # 2) Kokoro-82M upstream via the pip package (zh = v1.1-zh, en = v1.0),

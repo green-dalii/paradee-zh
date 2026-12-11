@@ -5,13 +5,18 @@ language:
   - en
 library_name: onnx
 pipeline_tag: text-to-speech
-pretty_name: Paradee-zh 8M — bilingual (Mandarin + English) TTS
+pretty_name: Paradee-zh 8M (v2.0.0 Pure-Rust Native + int8 ONNX) — bilingual Mandarin + English TTS
 base_model:
   - hexgrad/Kokoro-82M-v1.1-zh
   - sahilmahendrakar/Paradee-8M-v1.3
 tags:
   - text-to-speech
   - tts
+  - rust
+  - native
+  - zero-dependency
+  - no-gpl
+  - streaming
   - onnx
   - int8
   - quantized
@@ -32,7 +37,7 @@ metrics:
   - utmos
   - speaker-similarity
 model-index:
-  - name: Paradee-zh-8M-v1.2.1
+  - name: Paradee-zh-8M-v2.0.0
     results:
       - task:
           type: text-to-speech
@@ -56,9 +61,25 @@ model-index:
           - type: utmos
             value: 3.57
             name: UTMOS22 zh ↑ (relative only)
+      - task:
+          type: text-to-speech
+          name: Text-to-Speech
+        dataset:
+          name: Paradee-zh Public-400 (200 Mandarin / 100 English / 100 code-switch, v2.0.0 Rust)
+          type: paradee-zh-public-400
+        metrics:
+          - type: cer
+            value: 1.64
+            name: Mandarin CER ↓ (v2.0.0 Rust, Paraformer-zh)
+          - type: wer
+            value: 0.16
+            name: English WER ↓ (v2.0.0 Rust, Whisper large-v3)
+          - type: cer
+            value: 3.36
+            name: Code-switch CER ↓ (v2.0.0 Rust, Whisper large-v3)
 ---
 
-# Paradee-zh — 8M bilingual TTS (Mandarin + English, in-sentence code-switching)
+# Paradee-zh v2.0.0 — 8M bilingual TTS (16.7 MiB Pure-Rust Native + 8.46 MB int8 ONNX)
 
 **English** | **中文** → [中文摘要](#中文摘要) · [完整中文 README](https://github.com/green-dalii/paradee-zh/blob/main/README.zh-CN.md)
 
@@ -66,29 +87,42 @@ model-index:
 [![GitHub stars](https://img.shields.io/github/stars/green-dalii/paradee-zh?style=flat&label=GitHub&logo=github&color=181717)](https://github.com/green-dalii/paradee-zh)
 [![CI](https://github.com/green-dalii/paradee-zh/actions/workflows/ci.yml/badge.svg)](https://github.com/green-dalii/paradee-zh/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/green-dalii/paradee-zh/blob/main/LICENSE)
-[![Model: 8.46 MB int8](https://img.shields.io/badge/model-8.46%20MB%20int8-2f6f4e.svg)](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)
-![Parameters: 7.885M](https://img.shields.io/badge/params-7.885M-6a5acd.svg)
-![Speed: 35-37x real time on one CPU thread](https://img.shields.io/badge/RTF-35--37%C3%97%20on%201%20thread-0a7ea4.svg)
-![ONNX Runtime 1.30](https://img.shields.io/badge/onnxruntime-1.30.0-005ced.svg)
+![v2.0.0 Pure-Rust: 16.7 MiB full stack](https://img.shields.io/badge/v2.0.0%20Rust-16.7%20MiB%20full%20stack-1f6f50.svg)
+![Speed: 76.6x RT on 1 thread](https://img.shields.io/badge/RTF-76.6%C3%97%20on%201%20thread-0a7ea4.svg)
+![Memory: 55.6 MB RSS](https://img.shields.io/badge/RSS-55.6%20MB%20single%20utt-6a5acd.svg)
+[![Model: 8.46 MB int8 ONNX](https://img.shields.io/badge/ONNX-8.46%20MB%20int8-2f6f4e.svg)](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)
 
-**▶ No install, runs in your browser:** [**hosted demo**](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo) — the int8 graph is executed client-side by ONNX Runtime Web (wasm); no backend, no API key, your text never leaves the tab.
+**▶ No install, runs in your browser:** [**hosted demo**](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo) — executed client-side by ONNX Runtime Web (wasm); no backend, no API key, your text never leaves the tab.
 
-**Contents:** [Try it](#try-it) · [Quickstart](#quickstart) · [Samples](#samples) · [Evaluation](#evaluation) · [Upstream relationship](#upstream) · [Footprint](#footprint) · [Training](#training) · [Uses and limits](#limits) · [Determinism](#determinism) · [License](#license-and-attribution) · [Citation](#citation) · [中文摘要](#中文摘要)
+**Contents:** [What's new in v2.0.0](#whats-new) · [Try it](#try-it) · [Quickstart](#quickstart) · [Samples](#samples) · [Evaluation](#evaluation) · [Upstream relationship](#upstream) · [Footprint](#footprint) · [Training](#training) · [Uses and limits](#limits) · [Determinism](#determinism) · [License](#license-and-attribution) · [Citation](#citation) · [中文摘要](#中文摘要)
 
-An **8.46 MB int8 ONNX** text-to-speech model with **7.885M parameters** that speaks Mandarin, English,
-and sentences that mix them (`这个 PR 我下午再 review 一下`). It is a distilled student of
-[Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh), built on the two-half
-architecture of [Paradee](https://github.com/sahilmahendrakar/paradee): a text side predicts durations,
-F0, energy and phoneme features; a decoder turns them into 24 kHz audio.
+An **8M-parameter (7.885M)** bilingual text-to-speech model that speaks Mandarin, English, and sentences that
+mix them (`这个 PR 我下午再 review 一下`). Distilled from
+[Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) on the two-half architecture of
+[Paradee](https://github.com/sahilmahendrakar/paradee), this repository now ships **two production runtimes**
+for the exact same `v1.2` weights:
 
-| At a glance | |
-|---|---|
-| Weights | `paradee_int8.onnx` — **8.46 MB** (8,462,409 B), 7.885M parameters, weight-only int8, ONNX opset 17 |
-| Input / output | 178-slot token vocabulary (171 symbols) + speed + voice + excitation noise → 24 kHz mono `float32` |
-| Speed | **35–37× real time on one CPU thread**, 53–55× on two (Apple M1 Pro, onnxruntime 1.30.0; same weights, two measurement sessions) |
-| Voices | `zf_023` (Mandarin) and `af_heart` (English); the Mandarin voice also reads in-sentence English |
-| Held-out 600 sentences | Mandarin CER **8.49 %** · English WER **3.31 %** · code-switch CER **3.79 %** · UTMOS22 zh 3.57 |
-| Licence | Apache-2.0 (weights and runtime); attribution in [NOTICE](https://github.com/green-dalii/paradee-zh/blob/main/NOTICE) and [THIRD_PARTY_LICENSES.md](https://github.com/green-dalii/paradee-zh/blob/main/THIRD_PARTY_LICENSES.md) |
+1. **`v2.0.0` Pure-Rust Native Runtime (Recommended for local / edge / embedded):** `paradee_v12.p8m` (`8.14 MB`
+   64B-aligned mmap weights) + `paradee_g2p.bin` (`7.83 MB` mmap bilingual front end) + `1.49 MB` CLI / `1.41 MB`
+   C ABI (`libparadee_ffi` + `include/paradee.h`) + stdlib-only zero-dependency `paradee_native.py`.
+   **Zero Python, zero ONNX Runtime, zero spaCy, zero espeak-ng, zero GPL.**
+2. **`v1.2.1` int8 ONNX Runtime (Browser / legacy Python compat):** single `8.46 MB` `paradee_int8.onnx` +
+   `config.json` + `paradee_zh.py`, also powers the client-side WebAssembly demo.
+
+<a id="whats-new"></a>
+## At a glance (`v2.0.0` Pure-Rust vs `v1.2.1` ONNX)
+
+| Metric | `v2.0.0` Pure-Rust Native (`paradee_v12.p8m`) | `v1.2.1` int8 ONNX (`paradee_int8.onnx`) |
+|---|---|---|
+| Full-stack disk | **16.7 MiB** (22.4× smaller; weights + G2P + CLI) | 374.7 MiB fresh `pip install` (138.8 MiB runtime) |
+| Weight file | **`paradee_v12.p8m` — 8.14 MB** (per-row int8, 2× lower quant error) | `paradee_int8.onnx` — 8.46 MB (8,462,409 B, opset 17) |
+| Peak RSS | **55.6 MB** longest single utt · **98 MB** 400-utt bilingual batch (16.1× lower) | 567 MB (Mandarin) · 1,570 MB (bilingual batch) |
+| Cold load / TTFA | **15.4 ms** load (`5.8 ms` warm) · **37.7 ms** cold `--stream-pcm` TTFA | 260 ms ORT load + ~2.4 s first call |
+| Speed (Apple M1 Pro, CPU) | **76.6× RT** (1T Accelerate) · **50.4× RT** (1T portable pure Rust) | 35–37× RT (1T) · 47–55× RT (2T) |
+| Public-400 quality | zh CER 1.64 % · en WER **0.16 %** · **cs CER 3.36 %** · **cs EN recall 0.899** | zh CER **1.36 %** · en WER **0.16 %** · cs CER 3.70 % · cs EN recall 0.877 |
+| Features | `--b1` (340/340 exact), `--tolerant`, `--timestamps`, `--stream-pcm`, C ABI, `from_bytes()` | Python API, `stream()`, `with_timestamps()`, browser ORT-Web |
+| Voices | `zf_023` (Mandarin + in-sentence English) and `af_heart` (English) | same |
+| Licence | **Apache-2.0, 0 GPL** (code, G2P tables, weights) | Apache-2.0 (`espeak-ng` fallback via pip is GPL-3.0) |
 
 **Not for**: voice cloning, languages other than Mandarin/English, singing or emotional control,
 long-form audiobooks. See [Uses and limits](#uses-and-limits).
@@ -98,32 +132,63 @@ long-form audiobooks. See [Uses and limits](#uses-and-limits).
 
 | Route | What you get | What it costs |
 |---|---|---|
-| **[Hosted demo](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)** — static Space, no backend | The same `paradee_int8.onnx`, executed in your tab by ONNX Runtime Web. Preset sentences plus free text: Chinese, English, or both in one sentence. | Nothing to install. First screen ≈ 10.9 MB; model load ≈ 0.7 s warm, a few seconds cold; **21–22× real time** on 4 wasm threads. |
-| **[Illustrated guide](https://green-dalii.github.io/paradee-zh/)** | Seven chapters (English / 中文) that build the model up — data, architecture, training, benchmarks, limits — with samples played inline. | Static HTML, works offline. |
-| **Local (`v2.0.0` pure-Rust native)** — [`native/README.md`](https://github.com/green-dalii/paradee-zh/blob/main/native/README.md) | Same `v1.2` weights repacked into `8.14 MB` `.p8m` + `7.83 MB` mmap `paradee_g2p.bin` + CLI / C ABI / zero-dep Python `ctypes`. **76.6× RT on 1 thread** (Accelerate) / **50.4×** pure Rust; **37.7 ms** cold TTFA. | **16.7 MiB full stack** on disk, **55.6 MB** single-utterance RSS (**98 MB** 400-utt batch), 0 Python, 0 ONNX Runtime, 0 GPL. |
-| **Local (`v1.2.1` Python + ONNX)** — see [Quickstart](#quickstart) | `pip install` + one 8.46 MB ONNX file, **35–37× real time on one CPU thread**. | 374.7 MiB for a fresh install; no GPU, no network at inference. |
-
-The Space is a **static** Space: no container, no inference server, no upload — the model is fetched once
-and every phoneme, tensor and sample stays in the browser. Two details make that work: the graph, the wasm
-runtime and both G2P dictionaries ship **pre-gzipped** (`.gz`, decompressed by the page, because static
-hosting does not compress on the fly), and the Space sends COOP/COEP so the wasm runtime can use several
-threads. Without cross-origin isolation the page still runs, on one thread, and says so in its status line.
+| **Local (`v2.0.0` Pure-Rust Native)** — recommended | `paradee_v12.p8m` + `paradee_g2p.bin` + CLI / C ABI / zero-dep `paradee_native.py`. **76.6× RT on 1 thread** (Accelerate) / **50.4×** pure Rust; **37.7 ms** cold TTFA; `--b1`, `--tolerant`, `--timestamps`, `--stream-pcm`. | **16.7 MiB full stack**, **55.6 MB** single-utterance RSS (**98 MB** 400-utt batch), **0 Python / 0 ONNX Runtime / 0 GPL**. |
+| **[Hosted demo](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)** — static Space, no backend | `paradee_int8.onnx` executed in your tab by ONNX Runtime Web. Preset sentences plus free Chinese / English / code-switched text. | Nothing to install. First screen ≈ 10.9 MB; **21–22× real time** on 4 wasm threads. |
+| **[Illustrated guide](https://green-dalii.github.io/paradee-zh/)** | Seven chapters (English / 中文) — data, architecture, training, 6-arm benchmarks, versions (`v1.0`–`v2.0`), limits. | Static HTML, works offline. |
+| **Local (`v1.2.1` Python + ONNX)** — compat path | `pip install` + `paradee_int8.onnx` (`8.46 MB`), **35–37× RT on 1 CPU thread**. | 374.7 MiB fresh install; 567–1,570 MB RSS. |
 
 ## Resources
 
 | What | Where |
 |---|---|
-| Source, issues, contribution guide | https://github.com/green-dalii/paradee-zh |
-| Try it in the browser — illustrated guide with a client-side demo (7 chapters, English + 中文) | https://green-dalii.github.io/paradee-zh/ |
-| **Hosted demo** — static Space, runs client-side, no backend (details in [Try it](#try-it)) | https://huggingface.co/spaces/greenerdalii/paradee-zh-demo |
+| Source, native Rust workspace (`native/`), issues | https://github.com/green-dalii/paradee-zh |
+| Native Rust runtime guide (CLI, C ABI, `paradee_native.py`) | https://github.com/green-dalii/paradee-zh/blob/main/native/README.md |
+| Illustrated guide (7 chapters, English + 中文, offline) | https://green-dalii.github.io/paradee-zh/ |
+| **Hosted demo** — static Space, runs client-side, no backend | https://huggingface.co/spaces/greenerdalii/paradee-zh-demo |
 | Chinese README | https://github.com/green-dalii/paradee-zh/blob/main/README.zh-CN.md |
 | User documentation (quickstart, API, deployment, FAQ) | https://github.com/green-dalii/paradee-zh/tree/main/docs |
-| Fixed public benchmark (400 sentences + per-utterance scores) | [benchmarks/README.md](benchmarks/README.md) · https://github.com/green-dalii/paradee-zh/tree/main/release/benchmarks |
+| Fixed Public-400 benchmark (6 system arms + per-utterance scores) | [benchmarks/README.md](benchmarks/README.md) · https://github.com/green-dalii/paradee-zh/tree/main/release/benchmarks |
 | Runnable example and post-download self-check | [example.py](example.py) · [self_check.py](self_check.py) |
 | Frozen number manifests (sha256-pinned) | https://github.com/green-dalii/paradee-zh/tree/main/baseline |
 | How to cite | [CITATION.cff](https://github.com/green-dalii/paradee-zh/blob/main/CITATION.cff) |
 
 ## Quickstart
+
+### Option A — `v2.0.0` Pure-Rust Native Runtime (16.7 MiB full stack, 0 Python / 0 ORT / 0 GPL)
+
+Download `paradee_v12.p8m` (`8.14 MB`) and `paradee_g2p.bin` (`7.83 MB`) from this repo, then build the
+standalone CLI and C ABI shared library from source (`native/`):
+
+```bash
+git clone https://github.com/green-dalii/paradee-zh && cd paradee-zh
+cargo build --manifest-path native/Cargo.toml --release
+
+# Synthesize Mandarin / code-switched / English WAV:
+./native/target/release/paradee-cli \
+  --model paradee_v12.p8m --g2p paradee_g2p.bin \
+  --voice zh --b1 --tolerant \
+  --text "这个 PR 我下午再 review 一下，订单金额 12,500 元。" \
+  --out out.wav
+
+# Streaming 24 kHz s16le PCM to stdout (37.7 ms cold TTFA, byte-identical to WAV):
+./native/target/release/paradee-cli \
+  --model paradee_v12.p8m --g2p paradee_g2p.bin \
+  --voice zh --stream-pcm --text "第一句马上出声。第二句紧随其后。" > out.pcm
+```
+
+**Zero-dependency Python (`paradee_native.py`, stdlib `ctypes` only — works on bare `/usr/bin/python3`, 0 pip packages):**
+
+```python
+from paradee_native import ParadeeNative
+
+tts = ParadeeNative("paradee_v12.p8m", "paradee_g2p.bin", b1=True, tolerant=True)
+tts.to_wav("帮我 check 一下 latency。", "out.wav", voice="zh")
+pcm, words = tts.with_timestamps("今天天气很好。", voice="zh")
+```
+
+For C / C++ / Swift / Kotlin / Go embedding, link `libparadee_ffi` against `include/paradee.h`.
+
+### Option B — `v1.2.1` Python + ONNX Runtime
 
 ```bash
 pip install -r requirements.txt
@@ -142,18 +207,9 @@ wav = tts("这个 PR 我下午再 review 一下。", voice="zh")       # in-sent
 wav, words = tts.with_timestamps("hello there", voice="en") # word-level timestamps
 ```
 
-| API | Purpose |
-|---|---|
-| `tts(text, voice=None, speed=1.0)` | synthesize, returns `float32` numpy |
-| `tts.stream(text, voice=None, speed=1.0)` | yield per sentence (first audio in ~100–200 ms) |
-| `tts.with_timestamps(text, voice)` | `(wav, [(word, start, end)])` |
-| `tts.synth_phonemes(ps, voice)` | phoneme string → wav (no G2P needed) |
-| `tts.phonemize(text, voice)` | text → phoneme string |
-| `tts.last_dropped` | tolerant mode: what was dropped, and why |
-
 `voice` accepts a voice name or a language alias (`"zh"` → `zf_023`, `"en"` → `af_heart`).
-Unreadable input raises `OOVError` (strict by default) instead of silently dropping words; set
-`PARADEE_ZH_TOLERANT=1` to drop-and-record instead.
+Unreadable input raises `OOVError` (strict by default) instead of silently dropping words; enable tolerant mode
+(`--tolerant` in v2.0.0 / `PARADEE_ZH_TOLERANT=1` in v1.2.1) to drop-and-record instead.
 
 ## Samples
 
@@ -168,10 +224,35 @@ All samples are generated by `example.py` with the shipped graph, `threads=1` an
 | [zh_mixed](samples/zh_mixed.wav) | zf_023 | 这个 PR 我下午再 review 一下，CI 通过就 merge。 |
 | [cs_latency](samples/cs_latency.wav) | zf_023 | 把这个 API 的 latency 从 120 毫秒降到 80 毫秒。 |
 | [en_demo](samples/en_demo.wav) | af_heart | The quick brown fox jumps over the lazy dog. |
+
 ## Evaluation
 
-**Set**: 600 held-out sentences — 200 Mandarin, 200 English, 200 code-switch — synthesized by the
-teacher and never seen in training. Same instruments on both arms; lower is better for CER/WER.
+### 1. Public-400 Horizontal Benchmark (6 System Arms, Same Machine & Instruments)
+
+Fixed public 400-sentence set (200 zh / 100 en / 100 cs, Apache-2.0) comparing **`v2.0.0` pure-Rust native**
+and **`v1.2.1` int8 ONNX** against Kokoro-82M, Piper, MeloTTS and PrimeTTS v2.1. Every single row is traceable
+to per-utterance JSONL under [`benchmarks/results/`](benchmarks/README.md).
+
+| System | Full stack | Peak RSS | Load | Speed (M1 Pro) | zh CER ↓ | en WER ↓ | cs CER ↓ | cs EN recall ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`v2.0.0` Pure-Rust (`v2_native`)** | **16.7 MiB** | **98 MB** (55.6 MB 1-utt) | **15.4 ms** | **76.6× (1T Acc) / 50.4× (1T Rust)** | 1.64 % | **0.16 %** | **3.36 %** | **0.899** |
+| `v1.2.1` int8 ONNX (`ours`) | 374.7 MiB | 1,570 MB (567 MB zh) | 260 ms | 47.0× (2T ORT) | **1.36 %** | **0.16 %** | 3.70 % | 0.877 |
+| Kokoro-82M (teacher, fp32) | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× | 2.34 % | 0.08 % | 4.40 % | 0.864 |
+| Piper (VITS fp32) | 268.9 MiB | 768 MB | 0.39 s | 39.0× | 10.35 % | 0.23 % | n/a | n/a |
+| MeloTTS (VITS + BERT) | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× | 6.24 % | 0.85 % | 13.05 % | 0.633 |
+| PrimeTTS v2.1 (16 kHz) | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× | 8.88 % | 3.81 % | 10.73 % | 0.724 |
+
+![Full-stack size vs Mandarin accuracy](figures/fig_horizontal.png)
+
+*What to look at*: the shaded lower-left corner is "smaller **full-stack install** and fewer errors".
+**`v2.0.0` Pure-Rust** sits far to the left — **16.7 MiB full stack, 76.6× real time on 1 CPU thread, 0 Python/ORT/GPL** —
+and achieves the best code-switching CER (**3.36 %**) and English-term recall (**0.899**) in the entire table.
+On Mandarin (`zh`), 192/200 ASR hypotheses between `v2.0.0` and `v1.2.1` are identical (the 1.64 % vs 1.36 % delta
+is within deterministic noise-seed variance).
+
+### 2. Against the Teacher (600 Held-Out Sentences)
+
+200 Mandarin, 200 English, 200 code-switch — synthesized by the teacher, never seen in training.
 
 | Metric | Student | Teacher (Kokoro-82M-v1.1-zh) |
 |---|---|---|
@@ -183,95 +264,58 @@ teacher and never seen in training. Same instruments on both arms; lower is bett
 | UTMOS22 en ↑ | 4.38 | 4.52 |
 | UTMOS22 cs ↑ | 3.99 | 4.22 |
 | Speaker similarity vs teacher (CAM++) ↑ | 0.9445 | — (self 0.9272) |
-| Real-time factor, 1 thread / 2 threads (M1 Pro) | **35–37× / 53–55×** | — |
+| Speed (`v2.0.0` Rust 1T / `v1.2.1` ONNX 1T–2T) | **76.6× (Acc) / 50.4× (Rust)** · 35–37× / 53–55× | — |
 
 ![Quality against the teacher](figures/fig_heldout_vs_teacher.png)
 
-*Left*: intelligibility matches the teacher and beats it on code-switching. *Right*: naturalness is
-the one axis where the student loses — 0.2–0.4 MOS — because a pure distillation student cannot
-exceed its teacher.
-
-**What this table does not say**: the student is not more natural than its teacher (on the UTMOS22
-instrument Mandarin stays ~0.38 lower: 3.57 vs 3.95 on this draw; note that UTMOS22 reverses on real
-human Mandarin recordings and is not a calibrated human MOS — see
-[`instrument-calibration`](https://github.com/green-dalii/paradee-zh/blob/main/reference/research/instrument-calibration-2026-12.md)). English WER appears for the first time in this release:
-earlier internal reports used a Chinese ASR for every bucket, whose "English CER" is not an English
-measurement. Protocol and per-utterance scores: [`benchmarks/README.md`](benchmarks/README.md);
-instrument caveats (UTMOS is monotone in silence on this stack):
-[`measurement-caveats`](https://github.com/green-dalii/paradee-zh/blob/main/reference/research/measurement-caveats.md).
+**What this table does not say**: on the UTMOS22 instrument Mandarin stays ~0.38 lower than the teacher
+(3.57 vs 3.95 on this draw; note that UTMOS22 is monotone in silence `r=+0.977` and **reverses on real human
+Mandarin recordings**, so it is not a calibrated human MOS — see
+[`instrument-calibration`](https://github.com/green-dalii/paradee-zh/blob/main/reference/research/instrument-calibration-2026-12.md)).
 
 ### There is no human MOS (deliberate)
 
-No listening panel was run, and none should be inferred. The only human listening in this project was
-an **admissibility veto** ("does this change sound *worse*?") on small blind pairs, which cannot
-produce a rating. Every naturalness statement here is instrument-based (UTMOS22, relative only) or a
-comparison against the teacher on the same instrument. We declare the gap instead of manufacturing a
-number; a listener study is tracked as P1-6 in `reference/research/hf-release-readiness.md`.
-
-### Where it sits against other systems
-
-A fixed public 400-sentence set (200 zh / 100 en / 100 cs), same machine, same instruments: this model
-vs Kokoro (v1.1-zh + v1.0), Piper, MeloTTS and PrimeTTS v2.1. The sentence list and the rendered table
-ship with this model — [`benchmarks/README.md`](benchmarks/README.md) — including what it does not
-measure.
-
-![Size vs Mandarin accuracy](figures/fig_horizontal.png)
-
-*What to look at*: the shaded lower-left corner is "smaller weights and fewer errors", and this model
-is alone in it — 8.1 MiB, 47× real time, and the only system in the set that also reads code-switched
-zh+en sentences. Numbers come from the fixed 400-sentence set, **not** from the held-out 600 above.
+No MOS panel was run, and none should be inferred. Human listening in this project is strictly blind
+admissibility / preference testing, never a manufactured MOS score.
 
 <a id="upstream"></a>
 ## Relationship to Paradee (upstream)
 
-This model is a **downstream derivative** of Paradee, the 8M two-half architecture by Sahil
-Mahendrakar. It is not maintained by the upstream author and is not affiliated with them.
+This model is a **downstream derivative** of Paradee, the 8M two-half architecture by Sahil Mahendrakar. It is
+not maintained by the upstream author and is not affiliated with them.
 
 - **Paper**: [Paradee: Distilling Kokoro-82M into an 8M-Parameter Single-Voice Text-to-Speech Model](https://huggingface.co/papers/2610.06817)
-  · [arXiv:2610.06817](https://arxiv.org/abs/2610.06817) (the paper describes v1.0)
-- **Upstream model this work hot-starts from**: [sahilmahendrakar/Paradee-8M-v1.3](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.3)
-- **Upstream code** (Apache-2.0, vendored at build time, not redistributed): [github.com/sahilmahendrakar/paradee](https://github.com/sahilmahendrakar/paradee)
+  · [arXiv:2610.06817](https://arxiv.org/abs/2610.06817)
+- **Upstream model**: [sahilmahendrakar/Paradee-8M-v1.3](https://huggingface.co/sahilmahendrakar/Paradee-8M-v1.3)
+- **Upstream code** (Apache-2.0): [github.com/sahilmahendrakar/paradee](https://github.com/sahilmahendrakar/paradee)
 
-**Inherited unchanged**: the two-half decomposition (a *text side* predicts durations, F0, energy and
-phoneme features; a *decoder* is an iSTFT head), the ~8M parameter budget, the distillation recipe
-(synthesise a corpus with a frozen Kokoro teacher, keep its durations / pitch / energy / features, then
-train each half against those targets), and the v1.3 `text_side.pt` + `decoder.pt` checkpoints used to
-hot-start both halves.
-
-| | Upstream Paradee-8M v1.3 | This model |
+| | Upstream Paradee-8M v1.3 | Paradee-zh `v2.0.0` |
 |---|---|---|
 | Languages | English, Hindi, French, Spanish — one language per sentence | **Mandarin + English** |
 | In-sentence code-switching | no | **yes** (`这个 PR 我下午再 review 一下`) |
-| Teacher | `Kokoro-82M` (the paper describes v1.0) | `Kokoro-82M-v1.1-zh` |
+| Teacher | `Kokoro-82M` | `Kokoro-82M-v1.1-zh` |
 | Vocabulary | upstream phoneme set | **178-slot / 171-symbol Mandarin vocabulary, unchanged** |
 | Voices | 8 Kokoro voices, one language each | 2 (`zf_023` Mandarin, `af_heart` English) |
-| Extra work | — | 24,022-sentence zh/en/cs corpus, tone-3 register repair, weight-only int8 export + runtime |
-
-Upstream has **no Mandarin support**, so that — plus code-switching — is the whole delta. The 8.46 MB,
-7.885M parameters and the two-half structure are inherited, not invented here.
+| Runtime | Python / ONNX Runtime | **`v2.0.0` zero-dependency pure-Rust runtime (16.7 MiB full stack, 0 GPL)** + int8 ONNX |
 
 <a id="footprint"></a>
 ## Footprint and dependencies
 
-| Item | Value |
-|---|---|
-| Weights | **8.46 MB** (8,462,409 B). An fp32 reference (34.78 MB) exists in the build tree only. |
-| Runtime | **138.8 MiB** — weights + G2P data + ONNX Runtime. A fresh `.[zh,en]` **install** is **374.7 MiB**; Mandarin-only (`.[zh]`) is **203 MB**. |
-| Peak RSS, Mandarin-only | **567 MB** (dictionary-dominated; the graph itself is ~59 MB) |
-| First audio (cold process) | ~2.4 s; then 35–37× real time on one CPU thread (M1 Pro, onnxruntime 1.30.0) |
-| Python deps | `onnxruntime==1.30.0`, `numpy`, `misaki`, `pypinyin`, `jieba`, `espeakng-loader`, `spacy` |
+| Item | `v2.0.0` Pure-Rust Native | `v1.2.1` Python + ONNX |
+|---|---|---|
+| Weights | **`paradee_v12.p8m` — 8.14 MB** (`7.8 MiB`) | `paradee_int8.onnx` — 8.46 MB (`8.1 MiB`) |
+| Bilingual front end | **`paradee_g2p.bin` — 7.83 MB** (`7.5 MiB`, 24 KB zlib block mmap, 1,075,820 entries) | pypinyin + jieba + misaki + spaCy + espeak-ng |
+| Engine binary | **`paradee-cli` `1.49 MB`** / **`libparadee_ffi` `1.41 MB`** | `onnxruntime==1.30.0` + `numpy` (~101 MB) |
+| Full stack on disk | **16.7 MiB** (22.4× smaller) | 374.7 MiB fresh `pip install` (138.8 MiB runtime) |
+| Peak RSS | **55.6 MB** (longest single utt) · **98 MB** (400-utt bilingual batch) | 567 MB (Mandarin) · 1,570 MB (bilingual) |
+| Cold load / TTFA | **15.4 ms** load · **37.7 ms** cold `--stream-pcm` TTFA | 260 ms ORT load + ~2.4 s first call |
 
-![What an install really costs](figures/fig_footprint.png)
+![Full-stack footprint: v2.0.0 Rust vs v1.2.1 ONNX](figures/fig_footprint.png)
 
-*What to look at*: the 8.46 MB graph is the small bar. The text front end is the real footprint — the
-pypinyin polyphone table and jieba dominate the 567 MB peak, and the English path pulls spaCy in
-lazily. Feed phonemes directly with `synth_phonemes()` and only `onnxruntime` + `numpy` are required. A
-reduced-dictionary mode (`PARADEE_ZH_REDUCED_PINYIN=1`, −195 MB) is implemented but off by default: it
-changes readings for words outside the training corpus.
-
-**Why only int8 is published**: the fp32 graph is a 34.78 MB reference for A/B; the measured
-int8-vs-fp32 delta is inside the measurement noise floor (±0.011 UTMOS). Shipping int8 only keeps
-`SHA256SUMS` small and self-consistent — `self_check.py` verifies every listed file.
+*What to look at*: in `v1.2.1`, an 8.1 MiB ONNX graph still turned into a **374.7 MiB** Python install and
+**567–1,570 MB** of RAM. **`v2.0.0` replaces Python, ONNX Runtime, spaCy, and espeak-ng with 5 pure-Rust
+crates** (`paradee-dsp` O(1) Dirichlet-kernel `realfft`, `paradee-infer` 7-op engine, `paradee-g2p` mmap block-KV,
+`paradee-cli`, `paradee-ffi`), cutting full-stack disk **22.4×** and bilingual RAM **16.1×**.
 
 <a id="training"></a>
 ## Training and distillation
@@ -284,74 +328,62 @@ int8-vs-fp32 delta is inside the measurement noise floor (±0.011 UTMOS). Shippi
 - Text sources: Chinese sentences from Wikipedia `20231101.zh` (CC BY-SA 4.0), English from the
   WikiText-derived sentence list shipped with Paradee, code-switch sentences written for this project.
   No corpus text or audio is redistributed with this model.
-- Quantization: weight-only int8 (`DequantizeLinear`) for matrices with `size >= 1024`; small norms/biases
-  stored in fp16; tiny `<64`-element tensors and Hann STFT windows kept fp32 (`vhead v2` has no Snake ops).
+- Quantization: weight-only int8 for matrices (`size >= 1024`); small norms/biases fp16; tiny `<64`-element
+  tensors and Hann STFT windows fp32 (`vhead v2` has no Snake ops). In `v2.0.0` `.p8m`, per-row int8 scales
+  halve quantization RMS error vs ONNX int8.
 
 <a id="bias-risks-and-limitations"></a>
 <a id="limits"></a>
 ## Uses and limits
 
-**Good for** — on-device / edge speech where one CPU thread matters (35–37× real time): offline apps,
-screen readers, prompts, bilingual narration. Batch generation and A/B tests where determinism (same
-request → byte-identical audio) and a single 8.46 MB file matter. Wrapping behind an HTTP/CLI service,
-or feeding pre-computed phonemes to `synth_phonemes()` when the front end is too heavy for the target.
+**Good for** — on-device, embedded, desktop, and server CPU speech where **16.7 MiB full-stack disk**,
+**55.6 MB RAM**, **37.7 ms cold first audio**, **76.6× 1-thread speed**, determinism, and **0 GPL** matter:
+offline apps, assistants, screen readers, prompts, bilingual technical narration, and C/C++/Rust/Python/mobile
+integration via `libparadee_ffi`.
 
-**Out of scope** — voice cloning, speaker adaptation, multi-speaker dialogue or impersonation (two
-fixed voices, no speaker embedding); emotional control, singing, whispering, audiobook prosody
-(sentences beyond ~250 phonemes leave the training distribution); languages other than Mandarin and
-English; safety-critical announcements without human review.
+**Out of scope** — voice cloning, speaker adaptation, multi-speaker dialogue or impersonation (two fixed voices,
+no speaker embedding); emotional control, singing, whispering, audiobook prosody (sentences beyond ~250 phonemes
+leave the training distribution); languages other than Mandarin and English; safety-critical announcements
+without human review.
 
 **Measured limitations**
 
 - **Two voices only**, one per language; no cloning, no zero-shot speaker adaptation.
-- **Quality ceiling = teacher.** That teacher had a short Mandarin training run (100 added speakers), so
-  Mandarin naturalness is its weak spot — and therefore this model. Reported, not hidden.
+- **Quality ceiling = Kokoro teacher.** `v2.0.0` transforms the runtime (`22.4×` smaller, `16.1×` less RAM,
+  `2×` faster per thread), while keeping the `v1.2` weights. Next-generation acoustic distillation from
+  Apache-2.0 SOTA bilingual teachers is underway in `v2.5`.
 - **`speed≠1` is untested for CER.** Duration scales linearly (0.7–1.3, ±0.4 %) and pitch stays put.
-- **Mandarin timestamps are approximate** (character-level, proportional to phoneme count, first
-  timestamp ~90 ms early). English timestamps are word-level.
-- **Strict by default**: URLs, emoji, rare characters and non-Chinese scripts raise `OOVError` unless
-  tolerant mode is enabled. Silent word drops are worse than an error.
-- **Native CPU only is benchmarked; the browser build is a demo, not a supported deployment.** The same
-  int8 graph runs client-side through onnxruntime-web (WebAssembly, 56/56 operators) at
-  <https://green-dalii.github.io/paradee-zh/> — single-threaded by default, ~10.9 MB gzip for the first
-  screen, plus ~6.5 MB gzip when the Mandarin front end loads. WebGPU is not recommended (int8 there is
-  bandwidth, not compute).
-- **No human MOS.** See above: naturalness is bounded by instruments, not listener ratings.
-
-**Bias and misuse.** The voices are Kokoro-82M voices, not recordings of a specific person; all
-training audio is teacher-synthesized. Mandarin text came from Wikipedia and English from the
-WikiText-derived list, so register skews encyclopedic/news-like: dialect, accented Mandarin and
-domain-specific wording are under-represented. A fixed-voice, CPU-fast TTS lowers the cost of synthetic
-speech; the two fixed voices limit impersonation, but no watermark or provenance signal is embedded —
-add disclosure appropriate to your jurisdiction.
+- **Mandarin timestamps are approximate** (character-level, proportional to phoneme count). English timestamps
+  are word-level.
+- **Strict by default**: URLs, emoji, rare characters and non-Chinese scripts raise an error unless tolerant mode
+  is enabled (`--tolerant` / `PARADEE_ZH_TOLERANT=1`).
+- **No human MOS.** Naturalness is bounded by instruments and blind admissibility tests, not MOS panels.
 
 <a id="determinism"></a>
 ## Determinism
 
-The graph takes excitation noise as a 4th input; the runtime derives it from
-`(PARADEE_ZH_NOISE_SEED, phonemes, voice, speed)`. The same request twice is **byte-identical** (same
-ORT version, same thread count), which makes A/B tests, caching and regression hashes meaningful.
-Changing the seed changes the waveform (audibly) but stays deterministic.
+Both runtimes derive excitation noise deterministically from `(seed, phonemes, voice, speed)`. Repeated calls
+with identical inputs produce **byte-identical audio** (including `--stream-pcm` matching the WAV `data` chunk
+byte-for-byte in `v2.0.0`).
 
 <a id="license-and-attribution"></a>
 ## Licence and attribution
 
-- Weights and runtime: **Apache-2.0**. Derived from Paradee (Apache-2.0, © Sahil Mahendrakar) and
-  Kokoro-82M-v1.1-zh (Apache-2.0).
-- The English front end uses espeak-ng through `espeakng-loader` / `phonemizer-fork` (GPL-3.0 family),
-  installed by the user via pip, not bundled here. Read THIRD_PARTY_LICENSES.md before redistributing a
-  bundled application.
-- Corpus text: Wikipedia (CC BY-SA 4.0). Attribution requirements apply to the text, not to the weights.
+- **`v2.0.0` pure-Rust runtime, `.p8m` weights, and `paradee_g2p.bin` tables: Apache-2.0, zero GPL.**
+- Derived from Paradee (Apache-2.0, © Sahil Mahendrakar) and Kokoro-82M-v1.1-zh (Apache-2.0).
+- In the legacy `v1.2.1` Python/ONNX path only, the optional English front end uses `espeak-ng` via pip
+  (`espeakng-loader` / `phonemizer-fork`, GPL-3.0 family). Using `v2.0.0` removes all GPL dependencies completely.
+  See `NOTICE` and `THIRD_PARTY_LICENSES.md`.
 
 <a id="citation"></a>
 ## Citation
 
 ```bibtex
 @misc{paradee_zh_2026,
-  title  = {Paradee-zh: an 8M bilingual (Mandarin + English) TTS distilled from Kokoro-82M-v1.1-zh},
+  title  = {Paradee-zh: an 8M bilingual (Mandarin + English) TTS with a 16.7 MiB pure-Rust native runtime},
   author = {the Paradee-zh authors},
   year   = {2026},
-  note   = {Model v1.2.1}
+  note   = {Release v2.0.0 (weights v1.2, native Rust runtime v2.0.0)}
 }
 @misc{mahendrakar2026paradee,
   title  = {Paradee: Distilling Kokoro-82M into an 8M-Parameter Single-Voice Text-to-Speech Model},
@@ -362,37 +394,40 @@ Changing the seed changes the waveform (audibly) but stays deterministic.
 
 ## Contact and version
 
-**v1.2.1** (2026-11-29): weights byte-identical to v1.2; runtime adds the lazy English front end,
-junction trimming (long-sentence seam 810 → 150 ms) and opt-in tolerant input. v1.2 (2026-11-17):
-tone-repair text side (third-tone misclassification 17.90 % → 5.79 %). Hash manifest: `SHA256SUMS`;
-verify with `python self_check.py`. Problems with the card, the runtime or the published numbers:
-https://github.com/green-dalii/paradee-zh/issues. Security reports:
+- **`v2.0.0` (2026-12-11):** Zero-dependency 5-crate pure-Rust native runtime (`paradee_v12.p8m` 8.14 MB +
+  `paradee_g2p.bin` 7.83 MB + `paradee-cli` 1.49 MB / `libparadee_ffi` 1.41 MB + zero-dep `paradee_native.py`).
+  Full stack **16.7 MiB** (22.4× smaller), single-utterance RSS **55.6 MB** (400-utt batch **98 MB**, 16.1×
+  lower), cold load **15.4 ms**, cold TTFA **37.7 ms**, 1T **76.6×** (Accelerate) / **50.4×** (pure Rust),
+  B1 `340/340` exact, tolerant, timestamps, streaming PCM, **0 GPL**.
+- **`v1.2.1` (2026-11-29):** Legacy Python + int8 ONNX runtime (`paradee_int8.onnx` 8,462,409 B, weights
+  byte-identical to `v1.2`), lazy English front end, junction trimming, opt-in tolerant mode.
+- **`v1.2.0` (2026-11-17):** Tone-repair text side (third-tone misclassification 17.90 % → 5.79 %).
+
+Hash manifest: `SHA256SUMS`; verify ONNX compat files with `python self_check.py`. Issues:
+https://github.com/green-dalii/paradee-zh/issues. Security:
 [SECURITY.md](https://github.com/green-dalii/paradee-zh/blob/main/SECURITY.md).
 
 ---
 
 ## 中文摘要
 
-**8.46 MB / 7.885M 参数**的中英双语（含句内混读）int8 ONNX 语音合成模型，蒸馏自 Kokoro-82M-v1.1-zh，
-沿用 Paradee 的两半结构（文本端预测时长 / 音高 / 能量 / 音素特征，解码器出 24 kHz 波形）。
+**`v2.0.0` 零依赖纯 Rust 原生运行时 + `8.46 MB` int8 ONNX 双轨交付** —— 7.885M 参数中英双语（含句内中英混读）
+语音合成模型，蒸馏自 Kokoro-82M-v1.1-zh，沿用 Paradee 两半结构。
 
-**在线试听（无需安装）**：<https://huggingface.co/spaces/greenerdalii/paradee-zh-demo> —— 静态 Space，
-模型在你的标签页里跑（ONNX Runtime Web），没有后端、不上传文字；首屏约 10.9 MB，4 线程时约 21–22× 实时。
-
-**一句话用法**：装好 `requirements.txt` 后 `tts = ParadeeZhEn("paradee_int8.onnx", "config.json")`，再
-`tts("这个 PR 我下午再 review 一下。", voice="zh")` 即可；纯中文、纯英文、句内混读共用同一个接口。
-
-**关键数字（held-out 600 句：200 中文 / 200 英文 / 200 混读，教师同集对比）**：中文 CER **8.49 %**
-（教师 8.84 %）、英文 WER 3.31 %（3.45 %）、混读 CER 3.79 %（5.75 %）、混读英文词召回 0.8467
-（0.7983）；单线程 **35–37× 实时**（M1 Pro）。
-
-**代价**：模型只有 8.46 MB，但真正开销是中文前端（pypinyin 词典 + jieba）——峰值内存 **567 MB**、
-运行时 138.8 MiB、全新安装 374.7 MiB；只喂音素时只需 `onnxruntime` + `numpy`。只有两个固定音色
-（`zf_023` / `af_heart`），不支持克隆；普通话 UTMOS22 仪器读数比教师低约 0.38（仅作相对参考，非真人 MOS），教师即上限。
-
-**许可与归属**：权重与运行时 Apache-2.0；上游 Paradee（论文 arXiv:2610.06817）与 Kokoro-82M-v1.1-zh
-均为 Apache-2.0；英文前端经 pip 引入 GPL 系的 espeak-ng，细节见 NOTICE / THIRD_PARTY_LICENSES.md。
+- **`v2.0.0` 纯 Rust 原生运行时（端侧/本地首选）**：`paradee_v12.p8m`（8.14 MB 零拷贝按行 int8 权重）+
+  `paradee_g2p.bin`（7.83 MB mmap 双语词库，16,200 句普通话 100.00% 一致，B1 金标 340/340 一致）+
+  `1.49 MB` CLI / `1.41 MB` C ABI / 零依赖 `paradee_native.py`。**零 Python、零 ONNX Runtime、零 spaCy、
+  零 espeak-ng、零 GPL**；全栈仅 **16.7 MiB**（较 v1.2.1 缩小 **22.4×**）、最长单句峰值内存 **55.6 MB**
+  （400 句双语批 **98 MB**，降 **16.1×**）、冷加载 **15.4 ms**、冷启流式首包 **37.7 ms**、单核 **76.6×**
+  （Accelerate）/ **50.4×**（纯 Rust 跨平台）。
+- **在线免安装试听**：<https://huggingface.co/spaces/greenerdalii/paradee-zh-demo> —— 静态 Space，
+  `paradee_int8.onnx` 在浏览器内跑 ONNX Runtime Web，无后端、不上传文字。
+- **Public-400 横向基准（`v2.0.0` 纯 Rust）**：普通话 CER **1.64 %**、英文 WER **0.16 %**、混读 CER **3.36 %**
+  （表内最优）、混读英文词召回 **0.899**（表内最优）；留出 600 句（对比 Kokoro-82M 教师）：中文 CER **8.49 %**
+  （教师 8.84 %）、英文 WER **3.31 %**（3.45 %）、混读 CER **3.79 %**（5.75 %）、混读召回 **0.8467**（0.7983）。
+- **边界与许可**：只有两个固定音色（`zf_023` / `af_heart`），不支持克隆；普通话 UTMOS22 读数比教师低约 0.38
+  （仅作相对参考，在真人普通话录音上会反向，非真人 MOS）。**`v2.0.0` 纯 Rust 运行时与权重全链路 Apache-2.0、零 GPL**。
 
 更多：[GitHub 中文 README](https://github.com/green-dalii/paradee-zh/blob/main/README.zh-CN.md) ·
 [在线图解导览（中英）](https://green-dalii.github.io/paradee-zh/) ·
-[HF Space 试听](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)
+[v2.0.0 原生运行时文档](https://github.com/green-dalii/paradee-zh/blob/main/native/README.md)

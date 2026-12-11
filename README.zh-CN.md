@@ -56,13 +56,13 @@
 
 ## 这是什么
 
-**它是什么：** 一个为端侧/边缘场景准备的小而快、且结果确定的 TTS——一个计算图、只用 CPU，
-中英混读是**一等公民**而不是兜底路径。
+**它是什么：** 一个为端侧/边缘/嵌入式场景打造的小而快、且结果确定的双语 TTS——纯 CPU 运行，
+在 **`v2.0.0` 纯 Rust 原生运行时**下实现 **全栈 16.7 MiB、单句 55.6 MB RSS、单核 76.6× 实时、零 Python / 零 ONNX Runtime / 零 GPL**，
+把句内中英混读当作**一等公民**而不是兜底路径。
 
 **它不是什么：**
 
-- **不是端到端模型。** 文本要先过真正的 G2P 前端（普通话用 pypinyin + jieba，英文用 misaki）——
-  567 MB 内存花在这个前端上，不是花在权重上。
+- **不是端到端模型。** 文本要先过真正的 G2P 前端。在 **`v2.0.0`（纯 Rust）**里，中英双语前端已打包为一个 `7.83 MB` mmap `paradee_g2p.bin`（零 Python / 零 spaCy / 零 espeak-ng / 零 GPL，单句峰值仅 `55.6 MB`）；在既有 `v1.2.1` Python/ONNX 运行时里，`pypinyin + jieba + misaki` 仍占 `567–1,570 MB` 内存。
 - **不是音色克隆模型。** 只有两个固定音色，没有零样本说话人，没有对话能力。
 - **不比它的教师更好听。** 纯蒸馏学生不可能超过教师分布：在留出集上，普通话 **UTMOS22 仪器读数比教师低 0.38**
   （3.57 vs 3.95；注意 UTMOS22 仅为相对完整性信号，在真人普通话录音上会反向，见
@@ -171,19 +171,24 @@ CER / WER 越低越好。
 写出来而不是藏起来，同时须知 UTMOS22 在普通话上不是经标定的真人 MOS
 （见 [仪器标定](reference/research/instrument-calibration-2026-12.md)）。
 
-**固定公开集上的横向表**——本模型 vs Kokoro、Piper、MeloTTS、PrimeTTS，同机、同句、同仪器——在
-[release/benchmarks](release/benchmarks/README.md)。读那张总表要连带读它的拆分：普通普通话文本上
-学生其实略低于教师（正文 CER **1.58 % vs 1.13 %**），总表之所以反过来，是因为本运行时在 G2P 之前
-会把数字、货币、日期、时刻规范化。模型质量与前端能力分开报，正是为了这个。
+**固定公开集上的横向表**——**`v2.0.0` 纯 Rust 原生**与 **`v1.2.1` int8 ONNX** 对标 Kokoro-82M、Piper、MeloTTS、PrimeTTS，同机、同 400 句（200 zh / 100 en / 100 cs）、同仪器——见 [release/benchmarks](release/benchmarks/README.md)（[完整总表](release/benchmarks/BENCHMARKS.md)）：
 
-![体积与普通话准确率](release/figures/fig_horizontal.png)
+| 系统 | 全栈体积 | 峰值内存 | 冷加载 | 速度（M1 Pro） | zh CER ↓ | en WER ↓ | cs CER ↓ | cs 英文召回 ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`v2.0.0` 纯 Rust（`v2_native`）** | **16.7 MiB** | **98 MB**（单句 55.6 MB） | **15.4 ms** | **76.6×（1 核 Acc）/ 50.4×（1 核纯 Rust）** | 1.64 % | **0.16 %** | **3.36 %** | **0.899** |
+| `v1.2.1` int8 ONNX（`ours`） | 374.7 MiB | 1,570 MB（纯中 567 MB） | 260 ms | 47.0×（2 核 ORT） | **1.36 %** | **0.16 %** | 3.70 % | 0.877 |
+| Kokoro-82M（教师，fp32） | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× | 2.34 % | 0.08 % | 4.40 % | 0.864 |
+| Piper（VITS fp32） | 268.9 MiB | 768 MB | 0.39 s | 39.0× | 10.35 % | 0.23 % | n/a | n/a |
+| MeloTTS（VITS + BERT） | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× | 6.24 % | 0.85 % | 13.05 % | 0.633 |
+| PrimeTTS v2.1（16 kHz） | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× | 8.88 % | 3.81 % | 10.73 % | 0.724 |
 
-*看图重点。* 左下角是"更好"的方向：体积更小、错误更少。本模型独自落在那里——**8.1 MiB、47× 实时**——
-而且它是表里唯一还能读中英混读句子的系统（Piper 没有这种音色，所以整行没有混读数据）。这些数字来自
-固定 400 句公开集，**不是**上面的留出 600 句。
+读总表要连带读拆分：普通普通话散文上学生略低于教师（正文 CER **1.58 % / 1.91 % vs 1.13 %**），总表反超来自运行时前置数字/货币/日期/时刻规范化（格式句 CER **0.59 % / 0.68 % vs 6.63 %**）；在**句内中英混读**上，`v2.0.0` 全面领先表内所有引擎（**CER 3.36 %**、**英文词召回 0.899**）。模型质量与前端能力分开报，正是为了透明。
 
-UTMOS 只作为完整性指标：在本栈上它**随静音时长单调**（r = +0.977），不能用来给系统排序。见
-[docs/en/deployment.md §5](docs/en/deployment.md)。
+![全栈体积与普通话准确率](release/figures/fig_horizontal.png)
+
+*看图重点。* 左下角是"更好"的方向：**全栈安装体积**（权重 + 运行时 + 前端）更小、错误更少。**`v2.0.0`（纯 Rust）** 独占极左象限——**全栈 16.7 MiB、单核 76.6× 实时、零 Python/ORT/GPL**——且在 zh+en 混读上领先所有竞品（Piper 无混读音色）。数字来自固定 400 句公开集，**不是**上面的留出 600 句。
+
+UTMOS 只作完整性参考：在本栈上它**随静音时长单调**（r = +0.977）且在真人普通话上反向，不能用来给系统排序。见 [仪器标定](reference/research/instrument-calibration-2026-12.md)。
 
 ## 上游 Paradee
 
@@ -193,40 +198,42 @@ UTMOS 只作为完整性指标：在本栈上它**随静音时长单调**（r = 
 （文本端预测时长 / F0 / 能量 / 音素特征，解码器把特征变成音频）、约 8M 的参数预算、教师合成语料的
 蒸馏配方，以及本项目热启动所用的 v1.3 `text_side.pt` + `decoder.pt`。
 
-**上游没有做、因此本项目补上的部分，是普通话与句内 zh↔en 混读。** 上游 v1.3 说英语、印地语、法语、
-西班牙语，且一句只用一种语言；论文描述的是 v1.0（单一英文音色）。让这个模型"能混读"的一切都是我们的
-工作：普通话教师、178 槽共享词表、24,022 句 zh/en/cs 语料、三声修复、int8 导出与运行时。结构与蒸馏
-方法来自他们。完整归属链见 [NOTICE](NOTICE)。
+**上游没有做、因此本项目补上的部分，是普通话、句内 zh↔en 混读，以及 `v2.0.0` 零依赖纯 Rust 原生运行时。**
+上游 v1.3 说英语、印地语、法语、西班牙语，且一句只用一种语言；论文描述的是 v1.0（单一英文音色）。让本项目成为
+16.7 MiB 独立端侧双语 TTS 的全部增量工作都在这里：普通话教师、178 槽共享词表、24,022 句 zh/en/cs 语料、B1 读音层、
+三声修复、int8 ONNX 导出与 5 crate 纯 Rust 运行时（`native/`）。完整归属链见 [NOTICE](NOTICE)。
 
 ## 权重与发布包
 
-权重不入库。HuggingFace 风格的发布目录是**构建出来的，不是手工拷的**：
+权重不入库。**`v2.0.0` 原生产物**（`paradee_v12.p8m` + `paradee_g2p.bin` + `paradee_native.py` + `paradee.h`）与
+**`v1.2.1` ONNX 产物**（`paradee_int8.onnx` + `config.json` + `paradee_zh.py`）均由 `scripts/build_hf_release.py` 构建并
+全量 SHA-256 校验，发布至 [Hugging Face](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual) 与
+[GitHub Releases](https://github.com/green-dalii/paradee-zh/releases)：
 
 ```bash
 python scripts/build_hf_release.py
-# -> out/hf_release/paradee-zh-8m-bilingual-v1.2.1/
-#    onnx + config + tokens.txt + runtime + license + samples + SHA256SUMS
-python self_check.py --dir out/hf_release/paradee-zh-8m-bilingual-v1.2.1
+# -> out/hf_release/paradee-zh-8m-bilingual-v2.0.0/
+#    paradee_v12.p8m + paradee_g2p.bin + paradee_native.py + include/paradee.h
+#    paradee_int8.onnx + config.json + paradee_zh.py + benchmarks/ + figures/ + samples/ + SHA256SUMS
 ```
 
-构建过程会强制体积门（≤ 9 MB）、冻结 config 的哈希与样例音频哈希，然后跑一遍与用户下载后相同的
-自检。已发布的模型卡是 [release/README.md](release/README.md)；已发布的仓库只提供 int8 计算图。
+![全栈体积对比：v2.0.0 纯 Rust vs v1.2.1 ONNX](release/figures/fig_footprint.png)
 
-![安装到底要花多少体积](release/figures/fig_footprint.png)
-
-*看图重点。* 8.1 MiB 的计算图**不等于** 8.1 MiB 的部署：真正的大头是文本前端（pypinyin 多音字表 +
-jieba）。如果目标设备付不起这笔开销，用 `synth_phonemes()` 直接喂音素，运行时就可以退化成
-`onnxruntime` + `numpy`。
+*看图重点。* 在 `v1.2.1` 里，8.1 MiB 的 ONNX 文件实际需要 **374.7 MiB** 全新 Python 安装与 **567–1,570 MB** 内存
+（大头在 ONNX Runtime、pypinyin 41 万短语表、jieba 与 spaCy）。**`v2.0.0` 用 5 个纯 Rust crate 彻底替换整套栈**，
+把全栈磁盘压缩 **22.4×**（至 **16.7 MiB**）、双语内存压缩 **16.1×**（单句 **55.6 MB** / 400 句批 **98 MB**），且 **零 GPL**。
 
 ## 项目状态
 
-当前发布 **`v1.2.1`**（2026-11-25）：权重与 `v1.2` 逐字节相同，只改运行时（惰性英文前端、接缝裁剪、
-可选容错输入）。
+当前稳定发布 **`v2.0.0`**（2026-12-11）：零依赖纯 Rust 原生运行时（`paradee-cli`、C ABI `libparadee_ffi`、零依赖
+`scripts/paradee_native.py`），沿用经过充分验证的 `v1.2` 7.885M 权重（全栈 `16.7 MiB`、单核 `76.6×` Accelerate /
+`50.4×` 纯 Rust、冷启流式首包 `37.7 ms`、B1 读音 `340/340` 精确一致、`0 GPL`）。
 
-- **质量线已关闭。** 最后一次质量改进是 `v1.2`（三声误判 17.90 % → 5.79 %）；之后的改动实测幅度都在
-  可听阈值附近或以下，预算转向工程面。学生无法超过教师，差距就写在上面。
-- **稳定契约：** 计算图输入输出、`config.json`、两个音色、运行时 API、重复调用逐字节相同。冻结哈希在
-  [baseline/](baseline/README.md)。
+- **稳定契约：** `v2.0.0` 原生运行时（`.p8m` / `paradee_g2p.bin` / C ABI / CLI）与 `v1.2.1` int8 ONNX 图接口、
+  `config.json`、双音色与逐字节确定性均已冻结。哈希清单在 [baseline/](baseline/README.md)。
+- **下一阶段（`v2.5` → `v3.0`）：** 运行时膨胀已根除，当前正在 `feat/v2.5-strong-teacher` 分支推进下一代强教师数据
+  （Apache-2.0 `Qwen3-TTS-1.7B` / `VoxCPM 1.5`）与 `≤3.2M` 因果 24 kHz ConvNeXt-iSTFT AudioVAE + 1–2 步 MeanFlow 架构，
+  目标在同样 `≤20–25 MB` 纯 Rust 端侧预算内突破 Kokoro 家族的声学天花板。
 - **工程记录用中文写，是刻意的：** [ROADMAP.md](ROADMAP.md)（验收门与当前进度）、
   [CHANGELOG.md](CHANGELOG.md)（按版本）、[reference/research/](reference/research/README.md)（每个数字的出处）。
 
@@ -234,11 +241,12 @@ jieba）。如果目标设备付不起这笔开销，用 `synth_phonemes()` 直�
 
 | 文档 | 语言 | 回答什么 |
 |---|---|---|
+| [native/README.md](native/README.md) | EN | **`v2.0.0` 纯 Rust 运行时**：编译、CLI、`.p8m`/`paradee_g2p.bin` 打包、C ABI、零依赖 Python |
 | [docs/en/quickstart.md](docs/en/quickstart.md) | EN | 五分钟从 clone 到出声，以及失败模式 |
 | [docs/en/api.md](docs/en/api.md) | EN | 每个方法、计算图 I/O、环境变量、确定性 |
-| [docs/en/deployment.md](docs/en/deployment.md) · [中文](docs/zh-CN/deployment.md) | EN / 中文 | 依赖、内存分解、错误对照表、契约 |
-| [docs/en/faq.md](docs/en/faq.md) | EN | 为什么 8 MB 却要 567 MB 内存、多音字、许可、Android、MOS |
-| [release/benchmarks/README.md](release/benchmarks/README.md) | EN | 固定公开集、横向表、测量契约 |
+| [docs/en/deployment.md](docs/en/deployment.md) · [中文](docs/zh-CN/deployment.md) | EN / 中文 | `v2.0.0` Rust 与 `v1.2.1` ONNX 文件、内存分解、错误对照表、契约 |
+| [docs/en/faq.md](docs/en/faq.md) | EN | 体积对比（16.7 MiB Rust vs 567 MB Python）、多音字、许可、移动端、MOS |
+| [release/benchmarks/README.md](release/benchmarks/README.md) | EN | 固定 400 句公开集、6 组横向表、测量契约 |
 | [release/README.md](release/README.md) | EN / 中文 | HuggingFace 模型卡 |
 | [docs/presentations/index.html](docs/presentations/index.html) | [中文](docs/presentations/zh-CN/index.html) / EN | 图解导览：写给第一次接触这个模型的人（7 章、离线、可交互） |
 | [demo/README.md](demo/README.md) | EN | 浏览器 demo：WebAssembly、G2P 移植、`--verify` |
@@ -249,11 +257,15 @@ jieba）。如果目标设备付不起这笔开销，用 `synth_phonemes()` 直�
 ## 仓库结构
 
 ```
-paradee_zh.py        运行时（单文件，只依赖 onnxruntime）      release/   模型卡与发布源
-scripts/             训练、评测、导出、发布                    docs/en/   英文用户文档
-tests/               契约 / 运行时 / G2P 金句测试              demo/      浏览器 demo
-baseline/            冻结的产物基准（哈希锁）                  reference/ 研究与证据
-docs/presentations/  图解导览（中英双语）                      configs/   冻结 config 与词表
+native/              v2.0.0 纯 Rust 5-crate 原生运行时（CLI、C ABI、DSP、G2P、7 算子引擎）
+scripts/             paradee_native.py（零依赖）、paradee_zh.py（ONNX）、训练/评测/导出
+release/             HF 模型卡、发布图表、Public-400 横向基准与逐句结果
+docs/                用户文档（EN + zh-CN）与 14 页双语图解站 presentations/
+demo/                浏览器免安装演示（ORT-Web / WASM）
+tests/               契约 / 文档 / G2P 金标 / 原生 Rust 一致性测试
+baseline/            冻结的产物基准（SHA-256 哈希锁）
+configs/             规范冻结 config 与 178 槽词表
+reference/           架构方案与实证研究记录
 ```
 
 ## 参与贡献

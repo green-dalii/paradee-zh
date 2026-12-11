@@ -34,8 +34,9 @@ import wave
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VERSION = "1.2.1"
-RELEASE_DATE = "2026-11-29"
+VERSION = "2.0.0"
+ONNX_BASELINE_VERSION = "1.2.1"
+RELEASE_DATE = "2026-12-11"
 SIZE_GATE = 9_000_000
 
 
@@ -96,7 +97,7 @@ def build(args):
         raise SystemExit("config contract failed: expected 171 symbols / 178 slots")
 
     # frozen-artifact identity
-    man = os.path.join(ROOT, "baseline", f"v{VERSION}_manifest.json")
+    man = os.path.join(ROOT, "baseline", f"v{ONNX_BASELINE_VERSION}_manifest.json")
     if os.path.exists(man):
         want = json.load(open(man, encoding="utf-8"))
         entry = None
@@ -124,11 +125,27 @@ def build(args):
         ("requirements.txt", os.path.join(ROOT, "release", "requirements.txt")),
         ("samples.json", os.path.join(ROOT, "release", "samples.json")),
         ("paradee_zh.py", os.path.join(ROOT, "scripts", "paradee_zh.py")),
+        ("paradee_native.py", os.path.join(ROOT, "scripts", "paradee_native.py")),
         ("LICENSE", os.path.join(ROOT, "LICENSE")),
         ("NOTICE", os.path.join(ROOT, "NOTICE")),
         ("THIRD_PARTY_LICENSES.md", os.path.join(ROOT, "THIRD_PARTY_LICENSES.md")),
     ]:
         copy(src, staging, name)
+
+    # v2.0.0 pure-Rust native assets (.p8m + paradee_g2p.bin + C ABI header)
+    native_dir = os.path.abspath(args.native_dir)
+    for fname in ("paradee_v12.p8m", "paradee_g2p.bin"):
+        src = os.path.join(native_dir, fname)
+        if os.path.exists(src):
+            copy(src, staging, fname)
+            print(f"ok  v2.0 native {fname}: {os.path.getsize(src)} B")
+        else:
+            print(f"WARN v2.0 native asset not found at {src}")
+    hdr = os.path.join(ROOT, "native", "crates", "paradee-ffi", "include", "paradee.h")
+    if os.path.exists(hdr):
+        os.makedirs(os.path.join(staging, "include"), exist_ok=True)
+        copy(hdr, os.path.join(staging, "include"), "paradee.h")
+        print("ok  v2.0 native include/paradee.h")
 
     # the published benchmark set + its rendered table travel with the model: a reader who
     # downloads the weights can re-run the same 400 sentences instead of trusting a screenshot.
@@ -189,12 +206,20 @@ def build(args):
                              f"copy it again from the staging dir")
         print(f"ok  sample {item['id']}: {len(wav)/tts.sample_rate:.2f}s sha={got[:12]}")
 
+    p8m_path = os.path.join(staging, "paradee_v12.p8m")
+    g2p_path = os.path.join(staging, "paradee_g2p.bin")
+    native_lines = ""
+    if os.path.exists(p8m_path) and os.path.exists(g2p_path):
+        native_lines = (
+            f"Native (v2.0.0 Rust): paradee_v12.p8m {os.path.getsize(p8m_path)} B "
+            f"(sha256 {sha256(p8m_path)}), paradee_g2p.bin {os.path.getsize(g2p_path)} B "
+            f"(sha256 {sha256(g2p_path)})\n"
+        )
     version_txt = f"""paradee-zh v{VERSION} ({RELEASE_DATE})
 
-8M-parameter bilingual (Mandarin + English, in-sentence code-switching) TTS, int8 ONNX.
-Weights: {os.path.basename(onnx)} {size} B, sha256 {sha256(os.path.join(staging, 'paradee_int8.onnx'))}
-Runtime: paradee_zh.py {__version__}
-License: Apache-2.0 (see LICENSE / NOTICE / THIRD_PARTY_LICENSES.md)
+8M-parameter bilingual (Mandarin + English, in-sentence code-switching) TTS.
+{native_lines}ONNX (v{__version__} compat): {os.path.basename(onnx)} {size} B, sha256 {sha256(os.path.join(staging, 'paradee_int8.onnx'))}
+License: Apache-2.0 (v2.0.0 pure-Rust runtime has 0 GPL; see LICENSE / NOTICE / THIRD_PARTY_LICENSES.md)
 Verify:  python self_check.py
 """
     with open(os.path.join(staging, "VERSION.txt"), "w", encoding="utf-8") as f:
@@ -230,7 +255,7 @@ JUNK_DIRS = {"__pycache__", ".ipynb_checkpoints"}
 JUNK_FILES = {".DS_Store", "Thumbs.db"}
 
 
-def source_pairs(model_dir, fp32_dir, no_fp32=False):
+def source_pairs(model_dir, fp32_dir, no_fp32=False, native_dir=None):
     """(path inside the staging dir, path in this repository) for every file copied verbatim."""
     pairs = [
         ("README.md", "release/README.md"),
@@ -239,12 +264,17 @@ def source_pairs(model_dir, fp32_dir, no_fp32=False):
         ("requirements.txt", "release/requirements.txt"),
         ("samples.json", "release/samples.json"),
         ("paradee_zh.py", "scripts/paradee_zh.py"),
+        ("paradee_native.py", "scripts/paradee_native.py"),
+        ("include/paradee.h", "native/crates/paradee-ffi/include/paradee.h"),
         ("LICENSE", "LICENSE"),
         ("NOTICE", "NOTICE"),
         ("THIRD_PARTY_LICENSES.md", "THIRD_PARTY_LICENSES.md"),
         ("config.json", os.path.join(model_dir, "config.json")),
         ("paradee_int8.onnx", os.path.join(model_dir, "paradee_int8.onnx")),
     ]
+    if native_dir:
+        for fname in ("paradee_v12.p8m", "paradee_g2p.bin"):
+            pairs.append((fname, os.path.join(native_dir, fname)))
     if not no_fp32:
         pairs.append(("paradee_fp32.onnx", os.path.join(fp32_dir, "paradee.onnx")))
     bench = os.path.join("release", "benchmarks")
@@ -264,9 +294,9 @@ def source_pairs(model_dir, fp32_dir, no_fp32=False):
     return [(rel, os.path.join(ROOT, src)) for rel, src in pairs]
 
 
-def assert_sources_fresh(staging, model_dir, fp32_dir, no_fp32=False):
+def assert_sources_fresh(staging, model_dir, fp32_dir, no_fp32=False, native_dir=None):
     stale, missing, checked = [], [], 0
-    for rel, src in source_pairs(model_dir, fp32_dir, no_fp32):
+    for rel, src in source_pairs(model_dir, fp32_dir, no_fp32, native_dir=native_dir):
         if not os.path.exists(src):
             continue
         dst = os.path.join(staging, rel)
@@ -328,35 +358,23 @@ def verify_sums(staging):
 
 
 def upload(staging, repo_id, private=False):
-    hf = shutil.which("hf")
-    if not hf:
-        raise SystemExit("hf CLI not found (pip install -U huggingface_hub)")
-    endpoint = os.environ.get("HF_ENDPOINT", "")
-    if "hf-mirror" in endpoint:
-        raise SystemExit("HF_ENDPOINT=" + endpoint + " is a read mirror; unset it before uploading")
-    who = subprocess.run([hf, "auth", "whoami"], capture_output=True, text=True)
-    if who.returncode != 0:
-        raise SystemExit("not logged in to the Hub: run 'hf auth login' first")
-    cmd = [hf, "upload", repo_id, staging, ".",
-           "--commit-message", "paradee-zh v" + VERSION]
-    if private:  # hf upload has no --public: repos are public unless --private is passed
-        cmd.append("--private")
-    print("RUN " + " ".join(cmd))
-    proc = subprocess.run(cmd, text=True, capture_output=True)
-    tail = (proc.stdout + proc.stderr).strip().splitlines()
-    for line in tail[-6:]:
-        print("    " + line)
-    if proc.returncode != 0:
-        hint = ""
-        blob = proc.stdout + proc.stderr
-        if "403" in blob or "rights to create" in blob:
-            hint = ("\n  the stored token cannot write to " + repo_id.split("/")[0] +
-                    " -- create a WRITE token at https://huggingface.co/settings/tokens,")
-            hint += "\n  then: unset HF_ENDPOINT && hf auth login --force"
-        raise SystemExit("hf upload FAILED (exit %d)%s" % (proc.returncode, hint))
+    os.environ["HF_HUB_DISABLE_XET"] = "1"
+    os.environ.pop("HF_ENDPOINT", None)
+    from huggingface_hub import HfApi
+
+    api = HfApi()
+    print("user:", api.whoami()["name"])
+    api.create_repo(repo_id, repo_type="model", private=private, exist_ok=True)
+    api.upload_folder(
+        repo_id=repo_id,
+        repo_type="model",
+        folder_path=staging,
+        commit_message="paradee-zh v" + VERSION + " (pure-Rust native runtime + int8 ONNX + Public-400)",
+    )
     print("OK  uploaded -> https://huggingface.co/" + repo_id)
 
-def check(staging, model_dir=None, fp32_dir=None, no_fp32=False):
+
+def check(staging, model_dir=None, fp32_dir=None, no_fp32=False, native_dir=None):
     staging = os.path.abspath(staging)
     print(f"checking {staging}")
     removed = purge_junk(staging)
@@ -365,7 +383,7 @@ def check(staging, model_dir=None, fp32_dir=None, no_fp32=False):
     if model_dir:
         assert_sources_fresh(staging, os.path.abspath(model_dir),
                              os.path.abspath(fp32_dir or os.path.join(ROOT, "models", "paradee_zh_en_v1.2")),
-                             no_fp32)
+                             no_fp32, native_dir=os.path.abspath(native_dir) if native_dir else None)
     verify_sums(staging)
     out = subprocess.run([sys.executable, os.path.join(staging, "self_check.py"),
                           "--dir", staging], capture_output=True, text=True)
@@ -387,8 +405,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model-dir", default=os.path.join(ROOT, "models", "paradee_zh_en_v1.2.1"))
     ap.add_argument("--fp32-dir", default=os.path.join(ROOT, "models", "paradee_zh_en_v1.2"))
+    ap.add_argument("--native-dir", default=os.path.join(ROOT, ".tmp", "native"))
     ap.add_argument("--out", default=os.path.join(ROOT, "out", "hf_release",
-                                                  "paradee-zh-8m-bilingual-v1.2.1"))
+                                                  "paradee-zh-8m-bilingual-v" + VERSION))
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--no-fp32", action="store_true")
     ap.add_argument("--check", action="store_true", help="only verify an existing staging dir")
@@ -400,14 +419,14 @@ def main():
                     help="create the Hub repo public on first upload (the default; accepted for symmetry)")
     A = ap.parse_args()
     if A.check:
-        check(A.out, A.model_dir, A.fp32_dir, A.no_fp32)
+        check(A.out, A.model_dir, A.fp32_dir, A.no_fp32, A.native_dir)
         if A.upload:
             if not A.repo_id:
                 raise SystemExit("--upload needs --repo-id user/name")
             upload(A.out, A.repo_id, A.private)
         return
     staging = build(A)
-    check(staging, A.model_dir, A.fp32_dir, A.no_fp32)
+    check(staging, A.model_dir, A.fp32_dir, A.no_fp32, A.native_dir)
     print("BUILD OK ->", staging)
     if A.upload:
         if not A.repo_id:

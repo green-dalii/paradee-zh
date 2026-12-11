@@ -59,13 +59,11 @@ training, benchmarks, limits — and plays samples as it goes. It is static HTML
 
 ## What it is, and what it is not
 
-**It is** a small, fast, deterministic TTS for on-device and edge use: one graph, CPU only, with
-bilingual code-switching treated as a first-class case rather than a fallback.
+**It is** a small, fast, deterministic TTS for on-device and edge use: CPU only, **zero Python / zero ONNX Runtime / zero GPL** in `v2.0.0` (**16.7 MiB full stack**, **55.6 MB** single-utterance RSS, **76.6×** real time on 1 CPU thread), with bilingual code-switching treated as a first-class case rather than a fallback.
 
 **It is not:**
 
-- **Not end-to-end.** Text passes through a real G2P front end (pypinyin + jieba for Mandarin, misaki
-  for English) — that front end, not the weights, is where 567 MB of RAM goes.
+- **Not end-to-end.** Text passes through a real G2P front end. In **`v2.0.0` (pure Rust)**, both Mandarin and English front ends compile into one `7.83 MB` mmap `paradee_g2p.bin` (0 Python, 0 spaCy, 0 espeak-ng, 0 GPL, `55.6 MB` single-utterance RSS). In the legacy `v1.2.1` Python/ONNX runtime, `pypinyin + jieba + misaki` take `567–1,570 MB` of RAM.
 - **Not a voice-cloning model.** Two fixed voices, no zero-shot speaker, no dialogue.
 - **Not better-sounding than its teacher.** A pure distillation student cannot exceed its teacher on
   the teacher's distribution: Mandarin scores **0.38 lower on the UTMOS22 instrument** (3.57 vs 3.95 on
@@ -181,22 +179,33 @@ UTMOS22 instrument the student reads **0.38 lower than the teacher on Mandarin**
 0.14 lower on English — stated rather than hidden, with the caveat that UTMOS22 is not a calibrated
 human MOS on Mandarin ([instrument calibration](reference/research/instrument-calibration-2026-12.md)).
 
-A **horizontal table on a fixed public set** — this model against Kokoro, Piper, MeloTTS and PrimeTTS,
-same machine, same sentences, same instruments — is in [release/benchmarks](release/benchmarks/README.md).
-Read the aggregate with its split: on ordinary Mandarin text the student is slightly behind the teacher
-(core-text CER **1.58 % vs 1.13 %**); the aggregate flips because this runtime normalises numbers,
-currency, dates and times before the G2P. Model quality and front-end capability are reported
-separately for that reason.
+A **horizontal table on a fixed public set** — **`v2.0.0` pure-Rust native** and **`v1.2.1` int8 ONNX** against Kokoro-82M, Piper, MeloTTS and PrimeTTS, same machine, same 400 sentences (200 zh / 100 en / 100 cs), same instruments — is in [release/benchmarks](release/benchmarks/README.md) ([full table](release/benchmarks/BENCHMARKS.md)):
 
-![Size vs Mandarin accuracy](release/figures/fig_horizontal.png)
+| System | Full stack | Peak RSS | Load | Speed (M1 Pro) | zh CER ↓ | en WER ↓ | cs CER ↓ | cs EN recall ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`v2.0.0` Pure-Rust (`v2_native`)** | **16.7 MiB** | **98 MB** (55.6 MB 1-utt) | **15.4 ms** | **76.6× (1T Acc) / 50.4× (1T Rust)** | 1.64 % | **0.16 %** | **3.36 %** | **0.899** |
+| `v1.2.1` int8 ONNX (`ours`) | 374.7 MiB | 1,570 MB (567 MB zh) | 260 ms | 47.0× (2T ORT) | **1.36 %** | **0.16 %** | 3.70 % | 0.877 |
+| Kokoro-82M (teacher, fp32) | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× | 2.34 % | 0.08 % | 4.40 % | 0.864 |
+| Piper (VITS fp32) | 268.9 MiB | 768 MB | 0.39 s | 39.0× | 10.35 % | 0.23 % | n/a | n/a |
+| MeloTTS (VITS + BERT) | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× | 6.24 % | 0.85 % | 13.05 % | 0.633 |
+| PrimeTTS v2.1 (16 kHz) | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× | 8.88 % | 3.81 % | 10.73 % | 0.724 |
 
-*What to look at.* Lower-left is the good corner: fewer MiB, fewer errors. This model sits there alone
-— **8.1 MiB, 47× real time** — and it is the only system in the set that also reads code-switched
-zh+en sentences (Piper has no such voice, so it has no code-switch row at all). Numbers are from the
-fixed 400-sentence public set, **not** the held-out 600 above.
+Read the aggregate with its split: on ordinary Mandarin prose the student is slightly behind the teacher
+(core-text CER **1.58 % / 1.91 % vs 1.13 %**); the aggregate flips because our runtime normalises numbers,
+currency, dates and times before G2P (formatting CER **0.59 % / 0.68 % vs 6.63 %**). On code-switching,
+`v2.0.0` beats every engine in the table (**3.36 % CER**, **0.899 EN-term recall**). Model quality and
+front-end capability are reported separately for that reason.
+
+![Full-stack size vs Mandarin accuracy](release/figures/fig_horizontal.png)
+
+*What to look at.* Lower-left is the good corner: smaller **full-stack install** (weights + runtime + front
+end) and fewer errors. **`v2.0.0` (pure Rust)** sits far to the left — **16.7 MiB full stack, 76.6× real time
+on 1 CPU thread, 0 Python/ORT/GPL** — and leads every system on zh+en code-switching (Piper has no such
+voice). Numbers come from the fixed 400-sentence public set, **not** the held-out 600 above.
 
 UTMOS is reported for completeness only: on this stack it is **monotone in silence duration**
-(r = +0.977), so it does not rank systems. See [docs/en/deployment.md §5](docs/en/deployment.md).
+(r = +0.977) and reverses on real human Mandarin recordings, so it does not rank systems. See
+[instrument calibration](reference/research/instrument-calibration-2026-12.md).
 
 ## Built on Paradee
 
@@ -208,44 +217,50 @@ two-half split (a text side predicts durations / F0 / energy / phoneme features,
 into audio), the ~8M parameter budget, the teacher-synthesised-corpus distillation recipe, and the
 v1.3 `text_side.pt` + `decoder.pt` checkpoints this project hot-starts from.
 
-**What upstream does not do — and therefore what this project adds — is Mandarin and in-sentence
-zh↔en code-switching.** Upstream v1.3 speaks English, Hindi, French and Spanish, one language per
-sentence; the paper describes v1.0 (one English voice). Everything that makes *this* model
-bilingual-with-code-switching is our part: the Mandarin teacher, the 178-slot shared vocabulary, the
-24,022-sentence zh/en/cs corpus, the tone-3 repair, the int8 export and the runtime. The structure and
-the distillation method are theirs. See [NOTICE](NOTICE) for the full attribution chain.
+**What upstream does not do — and therefore what this project adds — is Mandarin, in-sentence zh↔en
+code-switching, and the `v2.0.0` zero-dependency pure-Rust runtime.** Upstream v1.3 speaks English, Hindi,
+French and Spanish, one language per sentence; the paper describes v1.0 (one English voice). Everything that
+makes *this* project a 16.7 MiB standalone bilingual TTS is our part: the Mandarin teacher, the 178-slot
+shared vocabulary, the 24,022-sentence zh/en/cs corpus, the B1 reading layer, the tone-3 repair, the int8
+ONNX export, and the 5-crate pure-Rust runtime (`native/`). See [NOTICE](NOTICE) for the full attribution chain.
 
 ## Model weights and release package
 
-Weights are not committed to git. The HuggingFace-style release directory is **built, not copied**:
+Weights are not committed to git. Both the **`v2.0.0` native assets** (`paradee_v12.p8m` + `paradee_g2p.bin`
++ `paradee_native.py` + `paradee.h`) and the **`v1.2.1` ONNX assets** (`paradee_int8.onnx` + `config.json` +
+`paradee_zh.py`) ship on [Hugging Face](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual) and
+[GitHub Releases](https://github.com/green-dalii/paradee-zh/releases), built and SHA-256 verified by
+`scripts/build_hf_release.py`:
 
 ```bash
 python scripts/build_hf_release.py
-# -> out/hf_release/paradee-zh-8m-bilingual-v1.2.1/
-#    onnx + config + tokens.txt + runtime + license + samples + SHA256SUMS
-python self_check.py --dir out/hf_release/paradee-zh-8m-bilingual-v1.2.1
+# -> out/hf_release/paradee-zh-8m-bilingual-v2.0.0/
+#    paradee_v12.p8m + paradee_g2p.bin + paradee_native.py + include/paradee.h
+#    paradee_int8.onnx + config.json + paradee_zh.py + benchmarks/ + figures/ + samples/ + SHA256SUMS
 ```
 
-The build enforces the size gate (≤ 9 MB), the frozen-config hash and the sample-audio hashes, then
-runs the same self-check a user runs after downloading. The published model card is
-[release/README.md](release/README.md); the published repositories ship the int8 graph only.
+![Full-stack footprint: v2.0.0 Rust vs v1.2.1 ONNX](release/figures/fig_footprint.png)
 
-![What an install really costs](release/figures/fig_footprint.png)
-
-*What to look at.* An 8.1 MiB graph is **not** an 8.1 MiB deployment: the text front end (pypinyin's
-polyphone table plus jieba) is what the runtime actually costs. If the target cannot afford it, feed
-phonemes directly with `synth_phonemes()` and the runtime drops to `onnxruntime` + `numpy`.
+*What to look at.* In `v1.2.1`, an 8.1 MiB ONNX file still required a **374.7 MiB** Python install and
+**567–1,570 MB** of RAM because of ONNX Runtime, pypinyin's 411k table, jieba, and spaCy. **`v2.0.0`
+replaces that entire stack with 5 pure-Rust crates**, shrinking the complete bilingual footprint **22.4×**
+(to **16.7 MiB** on disk) and peak RAM **16.1×** (to **55.6 MB** single utterance / **98 MB** 400-utt batch)
+with **zero GPL** dependencies.
 
 ## Project status
 
-`v1.2.1` (2026-11-25) is the current release: weights byte-identical to `v1.2`, runtime-only changes
-(lazy English front end, junction trimming, opt-in tolerant input).
+**`v2.0.0` (2026-12-11) is the current stable release:** a zero-dependency pure-Rust native runtime
+(`paradee-cli`, C ABI `libparadee_ffi`, and stdlib-only `scripts/paradee_native.py`) running the same
+battle-tested `v1.2` 7.885M parameters (`16.7 MiB` full stack, `76.6×` 1T Accelerate / `50.4×` 1T pure Rust,
+`37.7 ms` cold streaming TTFA, `340/340` B1 exact parity, `0 GPL`).
 
-- **The quality line is closed.** The last quality change was `v1.2` (third-tone misclassification
-  17.90 % → 5.79 %); further gains were measured at or below the audibility threshold, so budget moved
-  to engineering. The student cannot pass its teacher, and that gap is reported above.
-- **What is stable:** the graph I/O, `config.json`, the two voices, the runtime API, and
-  byte-identical repeat calls. Frozen hashes are in [baseline/](baseline/README.md).
+- **What is stable:** both the `v2.0.0` native runtime (`.p8m` / `paradee_g2p.bin` / C ABI / CLI) and the
+  `v1.2.1` int8 ONNX graph I/O, `config.json`, two voices, and byte-identical determinism. Frozen hashes live
+  in [baseline/](baseline/README.md).
+- **What is next (`v2.5` → `v3.0`):** now that runtime bloat is solved, active R&D on `feat/v2.5-strong-teacher`
+  is breaking out of the Kokoro distillation ceiling using recent Apache-2.0 bilingual teachers (Qwen3-TTS-1.7B,
+  VoxCPM 1.5) and a `≤3.2M` causal 24 kHz ConvNeXt-iSTFT AudioVAE + 1–2 step MeanFlow backbone inside the same
+  `≤20–25 MB` pure-Rust budget.
 - **The engineering record is in Chinese by design:** [ROADMAP.md](ROADMAP.md) (gates and current
   state), [CHANGELOG.md](CHANGELOG.md) (per version) and
   [reference/research/](reference/research/README.md) (every measured number with its source).
@@ -254,11 +269,12 @@ phonemes directly with `synth_phonemes()` and the runtime drops to `onnxruntime`
 
 | Document | Language | Answers |
 |---|---|---|
+| [native/README.md](native/README.md) | EN | **`v2.0.0` pure-Rust runtime**: build, CLI, `.p8m`/`paradee_g2p.bin` packing, C ABI, zero-dep Python |
 | [docs/en/quickstart.md](docs/en/quickstart.md) | EN | five minutes from clone to audio, plus failure modes |
 | [docs/en/api.md](docs/en/api.md) | EN | every method, graph I/O, environment variables, determinism |
-| [docs/en/deployment.md](docs/en/deployment.md) · [中文](docs/zh-CN/deployment.md) | EN / 中文 | dependencies, memory breakdown, error table, contracts |
-| [docs/en/faq.md](docs/en/faq.md) | EN | why 8 MB but 567 MB RAM, polyphones, licenses, Android, MOS |
-| [release/benchmarks/README.md](release/benchmarks/README.md) | EN | the fixed public set, the horizontal table, measurement contracts |
+| [docs/en/deployment.md](docs/en/deployment.md) · [中文](docs/zh-CN/deployment.md) | EN / 中文 | `v2.0.0` Rust & `v1.2.1` ONNX files, memory breakdown, error table, contracts |
+| [docs/en/faq.md](docs/en/faq.md) | EN | footprint (16.7 MiB Rust vs 567 MB Python), polyphones, licenses, mobile, MOS |
+| [release/benchmarks/README.md](release/benchmarks/README.md) | EN | the fixed 400-sentence public set, 6-arm horizontal table, measurement contracts |
 | [release/README.md](release/README.md) | EN / 中文 | the HuggingFace model card |
 | [docs/presentations/index.html](docs/presentations/index.html) | EN / [中文](docs/presentations/zh-CN/index.html) | the model explained for a first-time reader — 7 chapters, offline, interactive |
 | [demo/README.md](demo/README.md) | EN | the browser demo: WebAssembly, G2P ports, `--verify` |
@@ -269,11 +285,15 @@ phonemes directly with `synth_phonemes()` and the runtime drops to `onnxruntime`
 ## Repository layout
 
 ```
-paradee_zh.py        runtime (single file, onnxruntime only)   release/   HF release source
-scripts/             training, evaluation, export, release     docs/en/   user docs (English)
-tests/               contract / runtime / G2P golden tests     demo/      browser demo
-baseline/            frozen artifact manifests (hash-locked)   reference/ research + evidence
-docs/presentations/  the illustrated guide (EN + zh-CN)        configs/   frozen config + vocab
+native/              v2.0.0 pure-Rust 5-crate runtime (CLI, C ABI, DSP, G2P, 7-op engine)
+scripts/             paradee_native.py (zero-dep), paradee_zh.py (ONNX), training, eval, export
+release/             HF model card, figures, Public-400 benchmarks & per-utterance results
+docs/                user guides (EN + zh-CN) and 14-page bilingual presentations/ site
+demo/                client-side browser demo (ORT-Web / WASM)
+tests/               contract, docs, G2P golden, and native Rust parity tests
+baseline/            frozen artifact manifests (SHA-256 hash-locked)
+configs/             canonical frozen config + 178-slot vocab
+reference/           architecture design & empirical research records
 ```
 
 ## Contributing

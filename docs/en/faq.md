@@ -5,20 +5,19 @@ Short answers, with the number that backs each one. If a claim here conflicts wi
 
 ## Is the model really 8 MB?
 
-The **weights** are 8,462,409 B. The **runtime** is not small: a Mandarin-only process peaks at
-**567 MB** of RSS. The model is ~59 MB of that; the rest is Python, onnxruntime's arena, and the
-Chinese front end (pypinyin's 411,957-entry polyphone table plus the jieba dictionary, ~270 MB).
-An English-containing sentence additionally builds the English front end lazily (spaCy and
-espeak-ng); the default `.[zh,en]` extra no longer installs torch, so that stack is no longer part
-of the footprint (the `en-full` extra keeps it for comparison).
+- **In `v2.0.0` (pure-Rust native runtime, recommended):** the entire standalone bilingual stack is
+  **16.7 MiB on disk** (`8.14 MB` `.p8m` weights + `7.83 MB` mmap `paradee_g2p.bin` + `1.49 MB` CLI),
+  peaks at **55.6 MB RSS** for the longest single utterance (**98 MB** for a 400-utterance bilingual batch),
+  loads in **15.4 ms**, streams first audio in **37.7 ms cold**, and has **0 Python / 0 ONNX Runtime / 0 GPL**.
+- **In `v1.2.1` (legacy Python + ONNX Runtime):** the **weights** are 8,462,409 B, but a Mandarin-only
+  Python process peaks at **567 MB** RSS (bilingual **1,570 MB**) and a fresh `pip install` is **374.7 MiB**
+  because Python, ONNX Runtime, pypinyin's 411,957-entry table, jieba, and spaCy dominate memory.
 
-If 567 MB is too much:
-
-| option | saves | costs |
-|---|---|---|
-| feed phonemes yourself (`synth_phonemes`) | **everything** except ~106 MB | you own the G2P |
-| `PARADEE_ZH_REDUCED_PINYIN=1` | ~195 MB (→ ~372 MB) | polyphones **outside the training corpus** fall back to single-character defaults |
-| nothing else | — | the table *is* the front end; there is no smaller free lunch |
+| option | disk | peak RSS | notes |
+|---|---|---|---|
+| **`v2.0.0` Pure-Rust (`native/`)** | **16.7 MiB** | **55.6 MB** (1-utt) / **98 MB** (batch) | CLI, C ABI `libparadee_ffi`, zero-dep `paradee_native.py`; **0 GPL** |
+| `v1.2.1` `synth_phonemes()` | ~109 MiB | ~106 MB | `onnxruntime` + `numpy` only; you own the G2P |
+| `v1.2.1` `PARADEE_ZH_REDUCED_PINYIN=1` | ~375 MiB | ~372 MB | polyphones outside training corpus fall back to single-char defaults |
 
 ## Why not end-to-end (characters in, audio out)?
 
@@ -77,15 +76,14 @@ This matters because an unseeded `RandomNormalLike` used to make the same senten
 
 ## Can it run on a phone / in a browser?
 
-- **Browser**: yes for the graph. onnxruntime-web (WebAssembly) covers 56/56 operators in use, and
-  `durations` matches Python element for element in Node. The shipping demo runs the int8 model
-  with pre-phonemised sentences. A JavaScript port of the Chinese G2P was **measured**, not
-  assumed: 16,589 sentences character-identical, 6.43 MB gzip of dictionaries — so *typing*
-  Chinese in a browser is a size decision, not a blocker. English words inside a Chinese sentence
-  are the part a browser build cannot match (spaCy has no JS equivalent).
-- **Phone**: there is no Android/iOS package. A sherpa-onnx integration was evaluated and judged
-  **not worth it** for this project (6–9 person-days, loses `durations`, pronunciation gates have
-  to be redone).
+- **Mobile / Embedded (`v2.0.0`):** `native/crates/paradee-ffi` compiles to a **1.41 MB** C ABI shared/static
+  library (`include/paradee.h`) with **0 Python, 0 ONNX Runtime, 0 GPL**, **16.7 MiB** total stack, and
+  **55.6 MB** single-utterance RSS — ready to cross-compile for Android (NDK) and iOS (Swift FFI) using
+  pure-Rust `matrixmultiply` (**50.4× RT on 1 thread** on M1 Pro) or Apple Accelerate (**76.6× RT**).
+- **Browser:** yes. The hosted demo at <https://huggingface.co/spaces/greenerdalii/paradee-zh-demo> runs
+  `paradee_int8.onnx` client-side via onnxruntime-web (WebAssembly) with JS G2P ports (100% zh parity,
+  99.5% en parity). In `v2.0.0`, `ParadeeEngine::from_bytes()` and `BilingualG2p::from_bytes()` also
+  support pure-memory loading with no filesystem dependency (WASM-ready).
 
 ## Is there a human MOS?
 
