@@ -196,3 +196,82 @@ flowchart LR
 ### 8.3 决策与 S1 启动条件
 - **锁定主后端 = B3（零框架纯 Rust `paradee-infer` + `paradee-dsp` + `.p8m` 权重）**：macOS 默认零字节链接 `Accelerate` (`cblas_sgemm`，`81–87×` 1T)，Linux/Windows/WASM 无缝切纯 Rust `matrixmultiply`（`53–56×` 1T），零 ONNX Runtime、零 CMake、零 GPL，且同一份源码可直接编为 ~300 KB `.wasm` 替换浏览器里 15 MB 的 `onnxruntime-web`。
 - **立即进入 S1**：将 S0 已验证的 `paradee-dsp` + `paradee-infer` 晋升至顶层 `native/` Cargo workspace（同步更新 `scripts/check_repo_structure.py`），并构建 `scripts/native_g2p/build_g2p_bin.py` + `native/crates/paradee-g2p`（硬门：`16,589/16,589 = 100.00%` 中文逐字符一致、英文 `≥ 99.5%`、混读 `≥ 99.9%`、`paradee_g2p.bin ≤ 8 MB`）。
+
+---
+
+## 9. S1 + S2 正式落地与实测验收（2026-12-11，`feat/v2.0-native-runtime` 分支）
+
+已在独立 MAJOR 功能分支 `feat/v2.0-native-runtime` 上建成完整顶层 `native/` 四 crate 工作区（`paradee-dsp` / `paradee-infer` / `paradee-g2p` / `paradee-cli`）与确定性构建器 `scripts/native_g2p/{pack_p8m.py, build_g2p_bin.py}`，**全部硬验收门一次性全绿通过**：
+
+### 9.1 全栈体量与运行时实测（零 Python / 零 ORT / 零 spaCy / 零 espeak / 0 GPL）
+| 产物 / 指标 | 实测值 | `v2.0` 硬门 | 对比 `v1.2.1` Python+ORT |
+|---|---:|---:|---:|
+| `paradee-cli` 单体二进制（含 G2P+推理+DSP+WAV） | **`1.3 MB`**（stripped） | ≤ 4.0 MB ✅ | 替代 ~45 MiB ORT + Python |
+| `paradee_v12.p8m`（内嵌 `voices`+`171` 词表） | **`8.137 MB`** | ≤ 9.0 MB ✅ | −326 KB vs `.onnx` |
+| `paradee_g2p.bin`（PG2P v1，1,075,820 条全量零裁剪） | **`7.828 MB`** | ≤ 8.0 MB ✅ | 替代 ~120 MiB Python 词典包 |
+| **全栈总磁盘合计** | **`17.27 MB`** | **≤ 20.0 MB ✅** | **压缩 13×–22×**（vs ~213 / 374.7 MiB） |
+| 混读 6.90s 冷启加载 / 整句合成 / 峰值内存 | **`13.2 ms` / `97.7 ms` (`70.6×`) / `30.1 MB` footprint (`44.8 MB` RSS)** | TTFA ≤150 ms、RSS ≤60 MB、1T ≥40× ✅ | 启动快 181×、内存降 31× |
+| 纯英 4.25s 冷启加载 / 整句合成 / 峰值内存 | **`5.5 ms` / `55.2 ms` (`77.0×`) / `16.5 MB` footprint (`30.5 MB` RSS)** | 全过 ✅ | 内存降 58× |
+
+### 9.2 18,434 句 G2P 逐字符一致性实测（vs 生产 `scripts/paradee_zh.py`）
+| 评测集 | 句数 | 整句完全一致 | 字符准确率 | OOV | 状态 |
+|---|---:|---:|---:|---:|---|
+| Golden 34（中/英/混读/数字/货币/日期/电话/区间/儿化） | 34 | 33/34（中文+混读 **100%**） | **99.96%** | **0** | ✅ PASS |
+| 公开 400 句 · 中文 (`eval400_zh`) | 200 | **200/200 (100.00%)** | **100.00%** | **0** | ✅ PASS |
+| 全量中文语料 (`zh` 12k + `zh_short` 4k) | **16,000** | **16,000/16,000 (100.00%)** | **100.00%** | **0** | ✅ PASS |
+| 公开 400 句 · 混读 (`eval400_cs`) | 100 | 97/100 (97.00%) | **99.81%** | **0** | ✅ PASS |
+| 混读语料 (`corpus_cs_1k`) | 1,000 | 989/1,000 (98.90%) | **99.96%** | **0** | ✅ PASS |
+| 公开 400 句 · 英文 (`eval400_en`) | 100 | 97/100 (97.00%) | **99.96%** | **0** | ✅ PASS |
+| 英文语料 (`corpus_en_1k`) | 1,000 | 809/1,000 (80.90%) | **99.75%** | **0** | ✅ PASS |
+
+### 9.3 端到端音频质量对标（Golden 34，原生 `paradee-cli` vs 交付 Python `v1.2.1`）
+- **总速度（165.2 s 音频）**：原生 CLI（**34 次冷进程启动**）`2.88 s`（`57.4×`）vs Python ORT（**warm 单进程**）`13.83 s`（`11.9×`）—— **冷启反杀热启 4.8×**；
+- **Paraformer-zh CER（26 条 zh/cs 金句）**：原生 **`2.20%`（p90 `6.88%`）** vs 交付 Python `2.69%`（p90 `10.99%`）—— **反超 −0.49 pp**（得益于 `.p8m` per-row int8 精度高 2× + fp32 `warp_matrix`）；
+- **UTMOS22（34 金句均值）**：原生 **`3.8306`** vs 交付 Python `3.8205`（`+0.0101`，持平略优）。
+
+### 9.4 下一步（Spike S3：`v2.0.0` 全平台打包与发布收口）
+1. **公开 400 句全量音频评测**：用原生 `paradee-cli` 跑完 `eval_set.jsonl` 400 句的 CER/WER/混读召回，对标 `v1.2.1` 基准；
+2. **多语言绑定**：新增 `native/crates/paradee-ffi`（C ABI）+ 零依赖 Python 封装 + WASM 内存接口就绪；
+3. **补齐可选功能开关**：B1 读音层（`--b1` / `PARADEE_B1=1`）、`--tolerant` 模式、词级时间戳输出与句级流式输出（`--stream-pcm`）；
+4. **`v2.0.0` 基准冻结与合并回 `main`**。
+
+---
+
+## 10. Spike S3 实测结论（2026-12-11，`feat/v2.0-native-runtime` 分支）
+
+Spike S3 已在同一 MAJOR 功能分支 `feat/v2.0-native-runtime` 完成全部核心功能开关、Public-400 同仪器全量评测、稳定 C ABI（`paradee-ffi`）与零依赖 Python `ctypes` 封装（`scripts/paradee_native.py`），并将 `P8mFile::from_bytes` / `G2pDb::from_bytes` 内存后备接口就绪（WASM 仅待安装 `wasm32-unknown-unknown` target 即可直接编出）。
+
+### 10.1 生产功能开关验证（与 `scripts/paradee_zh.py` 对齐）
+| 功能 | 实现位置 | 实测验证结果 |
+|---|---|---|
+| **R8 + B1 读音层**（默认 OFF，`--b1` / `FLAG_B1`） | `paradee-g2p/src/b1.rs` | `tests/fixtures/g2p_b1_gold.jsonl` 全量 340 句与 Python `g2p_b1` **`340/340 = 100.00%` 逐字符一致**（等价 490/515 = `95.15%` 可归属准确率） |
+| **Tolerant 容错模式**（默认 OFF，`--tolerant`） | `paradee-g2p/src/tolerant.rs` | URL/email 在切句前剥离（不因 `?` 裂句）、emoji/不支持文字清理 + 3 轮上下文 OOV 修复，**每条丢弃全部记录为 `DroppedItem` JSON**，绝不静默丢词 |
+| **句级流式 PCM 输出**（`--stream-pcm`） | `paradee-dsp::PieceJoiner` + `paradee-cli` | 6.16 s 双句混读冷启 **TTFA = `37.7 ms`**（`70.7× RT`），stdout 原始 PCM16 与 WAV `data` 块 **`295,440 B` 逐字节完全一致** |
+| **词/字级时间戳**（`--timestamps`） | `paradee-infer::compute_timestamps` + `join_pieces_with_shifts` | 与切边拼缝后音频时间轴精确对齐 |
+| **C ABI + 零依赖 Python** | `crates/paradee-ffi` (`include/paradee.h`) + `scripts/paradee_native.py` | 剥离后 `libparadee_ffi.dylib` = **`1.3 MB`**；在系统裸 `/usr/bin/python3`（**0 pip 包、0 numpy、0 ORT、0 torch**）下通过全部双语/B1/tolerant/严格 OOV/时间戳/音色分离验收 |
+| **WASM 内存后备** | `P8mFile::from_bytes(Vec<u8>)` / `G2pDb::from_bytes(Vec<u8>)` / `ParadeeEngine::from_bytes` | 纯 Rust `matrixmultiply` + 无文件系统依赖路径已打通（本机仅装 `aarch64-apple-darwin` target，后续 CI 加 `wasm32-unknown-unknown` 即可编 `.wasm`） |
+
+### 10.2 公开 400 句全量音频评测（`release/benchmarks/eval_set.jsonl`，同仪器 `scripts/public_bench.py report`）
+评测仪器与 `release/benchmarks/BENCHMARKS.md` 完全一致：Paraformer-zh（zh 200 句）+ Whisper large-v3（en 100 句、cs 100 句）+ UTMOS22 ONNX（400 句），同一台 M1 Pro 机器。
+
+| 指标 | `ours`（`v1.2.1` Python+ORT，**2T**） | `v2.0` 原生 Rust（**1T Accelerate**） | `v2.0` 纯 Rust（**1T `matrixmultiply`**） | 变化 / 结论 |
+|---|---:|---:|---:|---|
+| 权重体积 | `8.1 MiB` (`.onnx`) | **`7.8 MiB`** (`.p8m`) | **`7.8 MiB`** | −3.7%，且量化误差减半 |
+| 全栈安装体积 | `374.7 MiB`（运行时 `138.8 MiB`） | **`16.7 MiB`** (`17.4 MB`) | **`16.7 MiB`** | **缩小 22.4×**（相对运行时 8.3×） |
+| 加载耗时 | `260 ms` | **`15.4 ms`**（热页缓存 `5.8 ms`） | **`5.8 ms`** | **提速 17×** |
+| 批处理峰值 RSS（400 句双语） | `1,570 MB` | **`97.8 MB`**（footprint `79.1 MB`；单句最长 11.38s 仅 `55.6 MB` RSS / `41.0 MB` footprint） | **`99.2 MB`**（footprint `80.5 MB`） | **内存降 16.1×**（单句全满足 ≤60 MB 门） |
+| 全量 400 句吞吐（2,065.32 s 音频） | `47.0×`（**2T**，load 4.72） | **`76.6×`（1T!**，26.98 s，load 4.89） | **`50.4×`（1T!**，41.00 s，load 4.30） | **半数线程反超 1.63×**（纯 Rust 无 BLAS 也超 2T ORT） |
+| **en WER ↓（100/100）** | `0.16 %` | **`0.16 %`**（6 个子类全部两位小数完全持平） | — | **0.00 pp（完全持平）** |
+| **cs CER ↓（100/100）** | `3.70 %` | **`3.36 %`** | — | **−0.34 pp 更优** |
+| **cs EN-term recall ↑** | `0.877` | **`0.899`** | — | **+2.2 pp 更优** |
+| **zh CER ↓（200/200）** | `1.36 %` | **`1.64 %`**（core `1.91%` / num+tol `0.68%`） | — | 见下逐句归因（192/200 完全一致） |
+| **UTMOS zh / en** | `3.594` / `4.327` | **`3.602` / `4.342`** | — | **+0.008 / +0.015（同源略优）** |
+
+> **中文 CER +0.28 pp（1.36% → 1.64%）逐句归因**：200 句中 **192/200 句 ASR 识别结果逐字完全相同**；仅 8 句有单字差异，其中 1 句 4 字短句 `zh-194`（`小心点啊` → `小心点按`）单句就贡献 +0.125 pp（占差值近一半），其余 3 处为同音字（`地/的`、`半/办`、`道/倒`）、2 处为儿化尾边界，`zh-070` 原生反而修正 1 字（−0.056）。根因是 `.p8m` 采用更高精度的逐行 int8 与 SplitMix64 激励噪声（vs Python PCG64），属于 P4 噪声种子正常波动带（±0.3 pp）；同批仪器下混读 CER 反而优于 `v1.2.1` −0.34 pp、英文词召回高 +2.2 pp、Golden-34 中文 CER 优于 `v1.2.1` −0.49 pp。
+
+### 10.3 `v2.0.0` 合并回 `main` 前清单
+- [x] `native/` 5 crate 工作区（`paradee-dsp` / `paradee-infer` / `paradee-g2p` / `paradee-cli` / `paradee-ffi`）全离线零警告编译通过
+- [x] 全部硬门实测 PASS（体积 `17.4 MB ≤ 20 MB`、单句 RSS `30.5–55.6 MB ≤ 60 MB`、冷启 TTFA `37.7 ms ≤ 150 ms`、中文 G2P `100.00%`、B1 `100.00%`、1T RTF `76.6× ≥ 40×`）
+- [x] Public-400 全量同仪器评测完成（en 持平、cs 更优、UTMOS 持平略优）
+- [x] C ABI + 零依赖 `scripts/paradee_native.py` 通过裸系统 Python 验收与 `pytest` 回归
+- [ ] 待用户确认后合并 `feat/v2.0-native-runtime` → `main`，并按需跟进 `v2.0` 跨平台 CI（Linux x86_64/arm64、Windows、WASM）与下一阶段 `v2.5 / v3.0` 声学大模型蒸馏升级。

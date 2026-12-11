@@ -1,7 +1,9 @@
 # demo/ — 浏览器演示（ORT Web / WebAssembly）
 
 把交付的 int8 模型放进访客浏览器里跑：没有服务器、没有 API、不上传任何东西。
-**这不是部署方案，是"能听见"的演示**——它故意只做浏览器该做的那一半，边界见下。
+**这不是本地部署方案，是"免安装、打开即听"的浏览器演示**——它故意只做浏览器该做的那一半，边界见下。
+
+> **本地 / 端侧 / 嵌入式部署（`v2.0.0`）**：请使用仓库内的纯 Rust 原生运行时 [`native/`](../native/README.md)（CLI、`libparadee_ffi` C ABI 与零依赖 `scripts/paradee_native.py`）：全栈 **16.7 MiB**（8.14 MB `.p8m` + 7.83 MB `paradee_g2p.bin` + 1.49 MB CLI），单句 RSS **55.6 MB**（400 句双语批 98 MB），冷启首包 **37.7 ms**，单核 **76.6×**（Accelerate）/ **50.4×**（纯 Rust），零 Python / 零 ONNX Runtime / 零 GPL。其核心引擎（`ParadeeEngine::from_bytes` + `BilingualG2p::from_bytes`）已完成零文件系统内存加载接口，为后续纯 Rust WASM 替换 ORT-Web 做好了铺垫。
 
 ## 两条路径，同一个合成函数
 

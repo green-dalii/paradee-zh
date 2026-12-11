@@ -4,26 +4,38 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Model: 8.46 MB int8](https://img.shields.io/badge/model-8.46%20MB%20int8-2f6f4e.svg)](release/README.md)
+[![原生运行时: v2.0.0 Rust · 16.7 MiB](https://img.shields.io/badge/v2.0.0%20Rust-16.7%20MiB%20%E5%85%A8%E6%A0%88-1f6f50.svg)](native/README.md)
 [![ONNX Runtime 1.30](https://img.shields.io/badge/onnxruntime-1.30.0-005ced.svg)](release/requirements.txt)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model%20card-yellow)](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)
 [![HF Space](https://img.shields.io/badge/%F0%9F%A4%97%20Space-demo-yellow)](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)
 
-**中文** | [English](README.md) · [在线试听（浏览器）](https://green-dalii.github.io/paradee-zh/) · [模型卡](release/README.md)
+**中文** | [English](README.md) · [在线试听（浏览器）](https://green-dalii.github.io/paradee-zh/) · [模型卡](release/README.md) · [v2.0.0 纯 Rust 原生运行时](native/README.md)
 
-一个 **8.46 MB / 7.885M 参数** 的 int8 ONNX 语音合成模型：既能说普通话、说英文，也能读**中文句子里夹着
+一个 **7.885M（8M 级）参数** 的中英双语语音合成模型：既能说普通话、说英文，也能读**中文句子里夹着
 英文单词**的句子——由同一个普通话音色把英文词读出来，不换音色、不丢词。它是
 [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 的蒸馏学生，结构沿用
-[Paradee](https://github.com/sahilmahendrakar/paradee) 的两半式架构，**单 CPU 线程 35–37× 实时**。
-不需要 GPU、不需要服务器、推理时不需要联网：一个 ONNX 文件，一个进程，`onnxruntime`。
+[Paradee](https://github.com/sahilmahendrakar/paradee) 的两半式架构。
 
-| 项 | 值 |
-|---|---|
-| 产物 | `paradee_int8.onnx` — 8,462,409 B（8.1 MiB），7.885M 参数，权重 int8 量化，ONNX opset 17 |
-| 音频 | 24 kHz 单声道 `float32`；单线程下 5 秒句子约 140 ms；同一请求**两次调用逐字节相同** |
-| 速度 | **单 CPU 线程 35–37× 实时**，双线程 53–55×（Apple M1 Pro，onnxruntime 1.30.0，空载） |
-| 音色 | `zf_023`（普通话）与 `af_heart`（英文）；普通话音色同时负责句内英文 |
-| 部署代价 | 权重 8.46 MB，但**跑起来要 138.8 MiB**（权重 + ONNX Runtime + 前端数据）；纯中文峰值内存 **567 MB**；全新 `pip install` 为 **374.7 MiB** |
-| 许可 | 代码与权重均为 Apache-2.0 — 见 [NOTICE](NOTICE) 与 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) |
+同一份 `v1.2` 权重同时提供两套生产级运行时：
+
+- **`v2.0.0` 纯 Rust 原生运行时（本地 / 端侧 / 嵌入式首选）**：**全栈仅 16.7 MiB**
+  （`8.14 MB` 零拷贝 `.p8m` 权重 + `7.83 MB` mmap `paradee_g2p.bin` + `1.49 MB` CLI / `1.41 MB` C ABI），
+  **零 Python、零 ONNX Runtime、零 spaCy、零 espeak-ng、零 GPL**。单核速度达 **76.6× 实时**（Apple Accelerate）或
+  **50.4× 实时**（100% 跨平台纯 Rust），冷加载 **15.4 ms**，冷启流式首包 **37.7 ms**，峰值内存
+  **55.6 MB**（最长单句）/ **98 MB**（400 句双语批）。同时提供零依赖纯标准库 Python 封装（`scripts/paradee_native.py`）。
+- **`v1.2.1` int8 ONNX 运行时（浏览器 / 既有 Python 兼容）**：单个 `8.46 MB` `paradee_int8.onnx` 文件，
+  **单核 35–37× 实时**（双核 53–55×），并支持浏览器侧 ONNX Runtime Web 免安装运行。
+
+| 项 | `v2.0.0` 纯 Rust 原生（[`native/`](native/README.md)） | `v1.2.1` int8 ONNX（`scripts/paradee_zh.py`） |
+|---|---|---|
+| 全栈磁盘体积 | **16.7 MiB**（权重 + 词库 + CLI，零 Python/ORT） | 374.7 MiB 全新 `pip install`（运行时 138.8 MiB） |
+| 权重文件 | `paradee_v12.p8m` — 8.14 MB（7.8 MiB），64B 对齐 mmap | `paradee_int8.onnx` — 8.46 MB（8.1 MiB），opset 17 |
+| 冷加载 / 首包 | **15.4 ms** 加载（热启 5.8 ms）· **37.7 ms** 冷启首包 | 260 ms ORT 加载 + 约 2.4 s 首次调用 |
+| 速度（M1 Pro，CPU） | **76.6×**（1 核 Accelerate）· **50.4×**（1 核纯 Rust） | 35–37×（1 核）· 47–55×（2 核） |
+| 峰值内存（RSS） | **55.6 MB**（最长单句）· **98 MB**（400 句双语批） | 567 MB（纯中文）· 1,570 MB（双语批） |
+| 音频与特性 | 24 kHz 单声道，逐字节确定性；`--b1`、`--tolerant`、`--timestamps`、`--stream-pcm`、C ABI 与零依赖 Python | 24 kHz 单声道，逐字节确定性；Python API + 浏览器 ORT-Web |
+| 音色 | `zf_023`（普通话 + 句内英文）与 `af_heart`（英文） | 同左 |
+| 许可 | **Apache-2.0，零 GPL**（代码、G2P 词库、权重） | Apache-2.0（英文 wheel 回退含 GPL-3.0 `espeak-ng`） |
 
 **想先听效果：** <https://green-dalii.github.io/paradee-zh/> 是一份七章图解导览（中英双语），
 按"数据 → 结构 → 训练 → 指标 → 局限"的顺序把模型讲出来，每章都能直接试听；纯静态页面，离线可读。
@@ -59,6 +71,24 @@
   [模型卡](release/README.md#bias-risks-and-limitations) 与 [FAQ](docs/en/faq.md#is-there-a-human-mos) 里。
 
 ## 快速上手
+
+### 方式 A — `v2.0.0` 纯 Rust 原生运行时（全栈 16.7 MiB，零 Python/ORT）
+
+构建独立 CLI 与 C 动态库（`.p8m` / `paradee_g2p.bin` 打包命令、C 头文件 `include/paradee.h` 及零依赖 `scripts/paradee_native.py` 详见 [`native/README.md`](native/README.md)）：
+
+```bash
+cargo build --manifest-path native/Cargo.toml --release
+./native/target/release/paradee-cli \
+  --model paradee_v12.p8m --g2p paradee_g2p.bin \
+  --voice zh --b1 --tolerant \
+  --text "这个 PR 我下午再 review 一下，订单金额 12,500 元。" \
+  --out out.wav
+# 流式输出 24 kHz s16le PCM 到 stdout（冷启首包 37.7 ms）：加 --stream-pcm
+# 零依赖 Python（仅用标准库 ctypes，裸 /usr/bin/python3 直接跑）：
+#   from paradee_native import ParadeeNative
+```
+
+### 方式 B — `v1.2.1` Python + ONNX Runtime
 
 **环境要求：** Python 3.11 以上（onnxruntime 1.30 没有 cp310 轮子）、任意 x86-64 或 arm64 CPU，
 不需要 GPU。英文前端会装 `espeakng-loader`（自带 espeak-ng 动态库），因此不用另装系统包。

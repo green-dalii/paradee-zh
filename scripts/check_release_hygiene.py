@@ -21,7 +21,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEXT_EXT = (".md", ".py", ".sh", ".toml", ".yml", ".yaml", ".cff", ".json", ".txt")
 SKIP_DIRS = {".git", "vendor", ".tmp", "out", "checkpoints", "models", "hf", "data",
-             ".venvs", "__pycache__", "node_modules"}
+             ".venvs", "__pycache__", "node_modules", "target"}
 MANDATORY = ["LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md", "pyproject.toml",
              "README.md", "README.zh-CN.md",
              "CONTRIBUTING.md", "CONTRIBUTING.zh-CN.md",

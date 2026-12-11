@@ -74,3 +74,23 @@ jobs:
           PY
       - name: Tests that need the front end (must not skip)
         run: python -m pytest -q -rs
+
+  native:
+    # v2.0.0 zero-dependency pure-Rust runtime (CLI + C ABI + DSP + G2P + 7-op engine).
+    name: native rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run Rust unit & contract tests (0 warnings)
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: cargo test --manifest-path native/Cargo.toml
+      - name: Build release CLI and C ABI library
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: cargo build --manifest-path native/Cargo.toml --release

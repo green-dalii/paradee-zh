@@ -1,8 +1,12 @@
 # Quickstart — from clone to audio in five minutes
 
-This page takes you from a fresh machine to a WAV file. It assumes Linux or macOS, Python 3.11+,
-and **no GPU**. Expect a few hundred MB of Python wheels (onnxruntime, spaCy and — on the English
-path — torch); the model itself is 8.46 MB.
+This page takes you from a fresh machine to a WAV file. It assumes Linux or macOS, and **no GPU**.
+
+> **Want zero Python / zero ONNX Runtime (`16.7 MiB` full stack, `55.6 MB` single-utterance RSS, `76.6×` 1T)?**
+> Jump to the **`v2.0.0` pure-Rust native runtime** in [`native/README.md`](../../native/README.md)
+> (CLI, C ABI, and zero-dependency stdlib-only `scripts/paradee_native.py`).
+> The steps below cover the **`v1.2.1` Python + ONNX Runtime** path (Python 3.11+, ~375 MiB wheels;
+> the model weights themselves are 8.46 MB).
 
 > Terms used below. **G2P** = grapheme-to-phoneme: turns text into phonemes. **Front end** = the
 > G2P plus text normalisation (numbers, currency, dates). **int8** = 8-bit integer weights.

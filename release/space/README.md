@@ -37,6 +37,12 @@ G2P dictionary and does everything locally.
   wasm runtime can use multiple threads when the device allows it — both on the direct URL and inside
   the `huggingface.co/spaces` iframe. If isolation is unavailable the page still runs, on one thread,
   and says so in the status line.
+- **Local / edge deployment (`v2.0.0` pure-Rust runtime):** for production or embedded use without
+  Python or ONNX Runtime, see `native/` in the source repo — **16.7 MiB** full stack (`.p8m` + mmap
+  `paradee_g2p.bin` + CLI), **55.6 MB** single-utterance RSS (**98 MB** 400-utterance batch),
+  **15.4 ms** cold load, **37.7 ms** cold first audio, **76.6× RT** on 1 thread (Accelerate) /
+  **50.4× RT** pure Rust, with `--b1`, `--tolerant`, `--timestamps`, `--stream-pcm`, C ABI and
+  zero-dependency Python `ctypes`, 0 GPL.
 
 **Model card:** <https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual> ·
 **Source, docs and benchmarks:** <https://github.com/green-dalii/paradee-zh> ·
@@ -47,9 +53,10 @@ G2P dictionary and does everything locally.
 **8.46 MB / 7.885M 参数**的中英双语（含句内混读）int8 ONNX 语音合成模型，在**你的浏览器里**用 ONNX
 Runtime Web（WebAssembly）推理：没有服务器、没有 API、不上传任何文字。图与中文词表都在本地加载。
 
-- 直接输入中文/英文，或点预置句试听；
+- 直接输入中文/英文，或点预置句试听（页面默认开启 tolerant 容错并如实列出跳过的符号）；
 - 首屏约 11 MB（模型与 wasm 以 `.gz` 预压缩随页发布，页面自己解压——静态 Space 不做传输压缩）；
 - 中文词表 6.43 MB、英文词表 2.58 MB，按需、只下载一次；
-- 本 Space 用 `custom_headers` 开了跨源隔离，wasm 运行时可以用多线程。
+- 本 Space 用 `custom_headers` 开了跨源隔离，wasm 运行时可以用多线程；
+- **本地/端侧部署（`v2.0.0` 纯 Rust 原生运行时）**：见源码仓库 `native/`，零 Python / 零 ONNX Runtime / 零 GPL，全栈仅 **16.7 MiB**、单句峰值内存 **55.6 MB**、冷启首包 **37.7 ms**、单核 **76.6×**（Accelerate）/ **50.4×**（纯 Rust）。
 
-模型只有两个固定音色、不支持克隆，自然度低于教师约 0.38 MOS；这些限制与数字都在模型卡里。
+模型只有两个固定音色、不支持克隆，在 UTMOS22 仪器读数上普通话比教师低约 0.38（UTMOS22 仅作相对参考信号，在真人普通话录音上会反向）；这些限制与完整口径都在模型卡里。

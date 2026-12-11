@@ -6,6 +6,29 @@
 > 为什么这样做 / 训练怎么复现 → [README](../../README.md) 与 [AGENTS](../../AGENTS.md)；数字出处 → [research 索引](../../reference/research/README.md)。
 > 本文每个数字都有落盘出处；新增读数与复现命令见文末 [§8](#sec8)。
 
+<a id="sec0"></a>
+## 0. `v2.0.0` 纯 Rust 原生运行时（本地 / 端侧 / 嵌入式首选）
+
+如果希望在 **零 Python、零 ONNX Runtime、零 spaCy、零 espeak-ng、零 GPL** 的前提下运行同一套 7.885M 中英双语模型，
+请直接使用 [`native/`](../../native/README.md) 纯 Rust 原生运行时（含独立 CLI、C ABI `libparadee_ffi` / `include/paradee.h`
+以及仅用 Python 标准库的 [`scripts/paradee_native.py`](../../scripts/paradee_native.py)）：
+
+| 指标 | `v2.0.0` 纯 Rust 原生 | `v1.2.1` Python + ONNX |
+|---|---|---|
+| 全栈磁盘体积 | **16.7 MiB**（8.14 MB `.p8m` + 7.83 MB `paradee_g2p.bin` + 1.49 MB CLI） | 374.7 MiB（全新 `pip`）/ 138.8 MiB 运行时 |
+| 峰值内存（RSS） | **55.6 MB**（最长单句 11.38 s）· **98 MB**（400 句双语批） | 567 MB（纯中文）· 1,570 MB（双语批） |
+| 冷加载 / 首包 | **15.4 ms** 加载（热启 5.8 ms）· **37.7 ms** 冷启 `--stream-pcm` 首包 | 260 ms ORT 加载 + 约 2.4 s 首次调用 |
+| 速度（M1 Pro，CPU） | **76.6×**（1 核 Accelerate）· **50.4×**（1 核纯 Rust 跨平台） | 35.3×（1 核）· 47.0–53.2×（2 核） |
+| 能力对齐 | `--b1`（340/340 逐字一致）、`--reading-rev`、`--tolerant`、`--timestamps`、`--stream-pcm`、`from_bytes()`（WASM 就绪） | 完整 Python API + 浏览器 ORT-Web |
+
+```bash
+cargo build --manifest-path native/Cargo.toml --release
+./native/target/release/paradee-cli --model paradee_v12.p8m --g2p paradee_g2p.bin \
+  --voice zh --b1 --tolerant --text "这个 PR 我下午再 review 一下。" --out out.wav
+```
+
+下文 §1–§8 为 **`v1.2.1` Python + ONNX Runtime** 部署路径的详细说明。
+
 <a id="sec1"></a>
 ## 1. 交付物只有三个文件
 

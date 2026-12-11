@@ -23,6 +23,10 @@ vendor/
 
 # 浏览器 G2P 的构建产物（29 MB，脚本生成，不入库）：根锚定后需显式列出，见 demo/README。
 scripts/browser_g2p/data/
+# v2.0 原生引擎构建产物与二进制权重/词典（脚本生成，不入库）
+/native/target/
+*.p8m
+paradee_g2p.bin
 *.pt
 *.pth
 *.safetensors

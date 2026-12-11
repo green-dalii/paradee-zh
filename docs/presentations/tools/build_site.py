@@ -34,10 +34,10 @@ import pages_evidence  # noqa: E402
 PAGES = [
     ("index", "index.html",
      Z("Overview - an 8M bilingual text-to-speech model", "总览 - 一个 8M 的中英双语语音合成模型"),
-     Z("A text-to-speech model that fits in 8.46 MB, reads Mandarin, English and sentences "
-       "that mix them, and runs on one CPU thread. Explained from the ground up.",
-       "一个只有 8.46 MB 的语音合成模型：会读普通话、英文，也会读把两者混在一起的句子，"
-       "一个 CPU 线程就能跑。从零讲起。"),
+     Z("A text-to-speech model that fits in 16.7 MiB full stack (v2.0 pure-Rust native runtime, "
+       "76.6x on one CPU thread) or 8.46 MB int8 ONNX, reading Mandarin, English and mixed sentences.",
+       "一个全栈仅 16.7 MiB（v2.0 纯 Rust 原生运行时，单核 76.6× 实时）或 8.46 MB int8 ONNX 的"
+       "语音合成模型：会读普通话、英文，也会读中英混读句子。从零讲起。"),
      pages_story.page_index),
     ("background", "background.html",
      Z("Background - why a small bilingual voice is hard", "背景 - 一个又小又会两种语言的嗓子难在哪"),
@@ -62,16 +62,16 @@ PAGES = [
      pages_story.page_training),
     ("benchmarks", "benchmarks.html",
      Z("Benchmarks - how it compares", "评测 - 和其他引擎比怎么样"),
-     Z("400 fixed sentences, five engines, one machine. Model quality separated from front-end "
-       "quality, and what the table does not say.",
-       "400 句固定测试集、五个引擎、同一台机器。把模型质量和前端质量分开看，"
-       "以及这张表没有说的事。"),
+     Z("400 fixed sentences, six system arms (including v2.0 pure-Rust native and v1.2.1 ONNX), "
+       "one machine. Model quality separated from front-end quality, and what the table does not say.",
+       "400 句固定测试集、六组系统（含 v2.0 纯 Rust 原生运行时与 v1.2.1 ONNX）、同一台机器。"
+       "把模型质量和前端质量分开看，以及这张表没有说的事。"),
      pages_evidence.page_benchmarks),
     ("journey", "journey.html",
      Z("Versions - what changed, and what did not", "版本 - 改了什么，没改什么"),
-     Z("Five deliveries: a new voice, a reading layer, a tone fix, and a runtime-only release "
-       "with byte-identical weights.",
-       "五次交付：换音色、补读音层、修声调，以及一次权重逐字节相同的纯运行时发布。"),
+     Z("Six deliveries: a new voice, a reading layer, a tone fix, a slimmed Python runtime, "
+       "and the v2.0 pure-Rust native runtime.",
+       "六次交付：换音色、补读音层、修声调、Python 瘦身，以及零依赖的 v2.0 纯 Rust 原生运行时。"),
      pages_evidence.page_journey),
     ("limits", "limits.html",
      Z("Limits - what it cannot do", "边界 - 它做不到什么"),

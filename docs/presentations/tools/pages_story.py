@@ -332,14 +332,14 @@ def page_index():
             "以及它做不到什么。")
         + '</p>'
         + keynums([
-            ("8.46", L("megabytes of weights", "权重体积"),
-             L("8,462,409 bytes", "8,462,409 字节"), "MB"),
+            ("16.7", L("MiB full stack (v2.0 Rust)", "全栈体积（v2.0 Rust）"),
+             L("7.8 MiB .p8m + 7.5 MiB G2P + 1.4 MiB CLI", "7.8 MiB 权重 + 7.5 MiB 前端 + 1.4 MiB 引擎"), "MiB"),
             ("7.9", L("million parameters", "参数量"),
              L("about a tenth of its teacher", "大约只有教师模型的十分之一"), "M"),
-            ("35&times;", L("faster than real time", "比实时快"),
-             L("one CPU thread, Apple M1 Pro", "单 CPU 线程，Apple M1 Pro"), ""),
-            ("3", L("kinds of text", "种文本"),
-             L("Mandarin, English, mixed", "普通话、英文、中英混读"), ""),
+            ("76.6&times;", L("faster than real time (1T)", "单核实时倍率"),
+             L("1T Accelerate (50.4&times; pure Rust; 35&times; ONNX)", "单核 Accelerate（纯 Rust 50.4&times;；ONNX 35&times;）"), ""),
+            ("37.7", L("ms cold first audio", "毫秒冷启首包"),
+             L("55.6 MB single-utterance RSS, 0 Python/ORT", "单句 55.6 MB 内存，零 Python/ORT"), "ms"),
         ])
         + '</div></div>'
     )
@@ -484,16 +484,15 @@ def page_index():
         '<a href="benchmarks.html"><span class="num">04</span><span><span class="t">'
         + L("Benchmarks: how it compares", "评测：和其他引擎比怎么样")
         + '</span><span class="d">'
-        + L("One fixed set of 400 sentences, five engines, the same machine and the same "
-            "measurement tools.",
-            "400 句固定测试集、五个引擎、同一台机器、同一套测量工具。")
+        + L("One fixed set of 400 sentences, six system arms (including v2.0 Rust & v1.2.1 ONNX), "
+            "the same machine and measurement tools.",
+            "400 句固定测试集、六组系统（含 v2.0 纯 Rust 与 v1.2.1 ONNX）、同一台机器与同一套工具。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="journey.html"><span class="num">05</span><span><span class="t">'
         + L("Versions: what changed", "版本：改了什么")
         + '</span><span class="d">'
-        + L("Five deliveries, one of them a pure tone fix, one of them with no new weights at "
-            "all.",
-            "五次交付：一次只修声调，一次一个字节的权重都没换。")
+        + L("Six deliveries: voice swap, reading layer, tone fix, slimmed Python, and v2.0 pure-Rust.",
+            "六次交付：换音色、读音层、修声调、Python 瘦身，以及 v2.0 纯 Rust 原生运行时。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="limits.html"><span class="num">06</span><span><span class="t">'
         + L("Limits: how to read the numbers", "边界：数字该怎么读")
@@ -517,30 +516,38 @@ def page_index():
             "说白一点：<b>文件是权重，内存是词典、分词器和引擎。</b>")
         + '</p>'
         '<p>'
-        + L("If you need the small number to be the whole story, skip the front end and feed "
-            "phonemes directly - <span class=\"mono\">synth_phonemes()</span> needs only "
-            "<span class=\"mono\">onnxruntime</span> and <span class=\"mono\">numpy</span>.",
-            "如果你就是要那个小数字代表全部，那就跳过前端、直接喂音素——"
-            "<span class=\"mono\">synth_phonemes()</span> 只需要 "
-            "<span class=\"mono\">onnxruntime</span> 和 <span class=\"mono\">numpy</span>。")
+        + L("In v1.2.1 (Python + ONNX Runtime), the weight file is 8.46 MB, while the <i>process</i> "
+            "peaks at 567 MB (Mandarin) or 1,570 MB (bilingual) because the reading dictionary, "
+            "spaCy and ONNX Runtime dominate memory. <b>v2.0.0 eliminates that entire Python/ORT "
+            "stack</b>: a 5-crate pure-Rust runtime reads 8.14 MB <span class=\"mono\">.p8m</span> "
+            "weights and a 7.83 MB block-compressed <span class=\"mono\">paradee_g2p.bin</span> "
+            "over <span class=\"mono\">mmap</span>, bringing the <b>entire stack down to 16.7 MiB "
+            "on disk and 55.6 MB RSS for a single utterance (98 MB for a 400-utterance bilingual "
+            "batch)</b>.",
+            "在 v1.2.1（Python + ONNX Runtime）里，权重文件是 8.46 MB，但进程峰值内存高达 "
+            "567 MB（纯中文）或 1,570 MB（双语），因为读音词典、spaCy 与 ONNX Runtime 占了大头。"
+            "<b>v2.0.0 彻底移除了整套 Python/ORT 栈</b>：5 个纯 Rust crate 通过 "
+            "<span class=\"mono\">mmap</span> 直接读取 8.14 MB <span class=\"mono\">.p8m</span> "
+            "权重与 7.83 MB 分块压缩 <span class=\"mono\">paradee_g2p.bin</span>，把<b>全栈磁盘压到 "
+            "16.7 MiB、单句峰值内存压到 55.6 MB（400 句双语批处理仅 98 MB）</b>。")
         + '</p>'
         '</div>'
         + keynums([
-            ("8.46", L("the weight file", "权重文件"),
-             L("what you download", "你下载的那一个文件"), "MB"),
-            ("138.8", L("the runtime", "运行时"),
-             L("weights + tables + engine", "权重 + 表 + 引擎"), "MiB"),
-            ("374.7", L("a fresh install", "全新安装"),
-             L("new virtual environment", "一个新建的虚拟环境"), "MiB"),
-            ("567", L("peak memory", "峰值内存"),
-             L("Mandarin only, one process", "纯普通话，单进程"), "MB"),
+            ("16.7", L("v2.0 Rust full stack", "v2.0 Rust 全栈"),
+             L("vs 374.7 MiB Python install (22.4&times; smaller)", "对比 Python 374.7 MiB（小 22.4 倍）"), "MiB"),
+            ("55.6", L("v2.0 single-utt RSS", "v2.0 单句峰值内存"),
+             L("98 MB bilingual 400-utt batch vs 1,570 MB", "400 句双语批 98 MB（对比 1,570 MB）"), "MB"),
+            ("15.4", L("v2.0 cold load", "v2.0 冷加载耗时"),
+             L("vs 260 ms ORT + 2.4 s Python front end", "对比 ORT 260 ms + Python 前端 2.4 s"), "ms"),
+            ("8.46", L("v1.2.1 int8 ONNX", "v1.2.1 int8 ONNX"),
+             L("kept for browser ORT-Web & Python compat", "保留用于浏览器 ORT-Web 与 Python 兼容"), "MB"),
         ])
-        + note(L("All four numbers are measured, not estimated, by "
-                 "<span class=\"mono\">release/benchmarks/sizes.json</span> and the model card. "
-                 "The <a href=\"model.html#size\">model chapter</a> breaks the 567 MB down.",
-                 "这四个数都是实测，不是估算，出处是 "
-                 "<span class=\"mono\">release/benchmarks/sizes.json</span> 和模型卡。"
-                 "567 MB 由哪些部分组成，<a href=\"model.html#size\">模型那一章</a>里逐项拆开。"))
+        + note(L("All numbers are measured by <span class=\"mono\">release/benchmarks/sizes.json</span> "
+                 "and <span class=\"mono\">table.json</span>. The <a href=\"model.html#size\">model "
+                 "chapter</a> contrasts the v1.2.1 Python breakdown against v2.0.0 pure Rust.",
+                 "以上数字均由 <span class=\"mono\">release/benchmarks/sizes.json</span> 与 "
+                 "<span class=\"mono\">table.json</span> 实测。<a href=\"model.html#size\">模型"
+                 "那一章</a>逐项对照了 v1.2.1 Python 与 v2.0.0 纯 Rust 的开销。"))
         + '</section>'
 
         '<section class="chapter">'
@@ -1219,26 +1226,32 @@ def page_model():
             ([L("English front end", "英文前端"), "+~390 MB",
               L("spaCy and torch, loaded lazily on the first sentence that contains English",
                 "spaCy 和 torch，只在第一句含英文的输入到来时才惰性加载")], ""),
-            ([L("process peak, Mandarin only", "进程峰值，纯普通话"), "567 MB",
-              L("measured, one process, one thread", "实测，单进程、单线程")], "ours"),
-            ([L("process peak, bilingual", "进程峰值，中英双语"), "1,570 MB",
+            ([L("process peak, Mandarin only (v1.2.1 Python)", "进程峰值，纯普通话（v1.2.1 Python）"), "567 MB",
+              L("measured, one process, one thread", "实测，单进程、单线程")], ""),
+            ([L("process peak, bilingual (v1.2.1 Python)", "进程峰值，中英双语（v1.2.1 Python）"), "1,570 MB",
               L("measured on the benchmark run, both front ends resident",
                 "评测那一跑实测，两个前端都常驻")], ""),
+            ([L("v2.0.0 pure-Rust native (full stack on disk)", "v2.0.0 纯 Rust 原生（全栈磁盘）"), "<b>16.7 MiB</b>",
+              L("8.14 MB .p8m + 7.83 MB PG2P mmap + 1.49 MB CLI (0 Python, 0 ORT, 0 GPL)",
+                "8.14 MB .p8m + 7.83 MB PG2P 词库 + 1.49 MB CLI（零 Python/ORT/GPL）")], "ours"),
+            ([L("v2.0.0 pure-Rust native (peak RSS)", "v2.0.0 纯 Rust 原生（峰值内存）"), "<b>55.6 / 98 MB</b>",
+              L("55.6 MB longest standalone utterance (11.38 s); 98 MB across all 400 bilingual utterances",
+                "最长单句（11.38 秒）55.6 MB；400 句双语批处理 98 MB（16.1&times; 低于 Python）")], "ours"),
         ])
-        + plain(L("This is the single most misread pair of numbers on the site. 8.46 MB is the "
-                  "weights and nothing else. 567 MB is what it costs to accept text instead of "
-                  "ids: a 411,957-entry polyphone table, a word segmenter, an inference engine, "
-                  "and the int8 weights expanded to floats at run time. Hand the runtime "
-                  "phoneme ids and the dictionary and the segmenter never load.",
-                  "这是全站最容易被读错的一对数字。8.46 MB 只是权重，别的什么都没有。567 MB "
-                  "是「收文本、而不是收 id」要付的代价：411,957 条的多音字表、一个分词器、一个"
-                  "推理引擎，以及运行时展开成浮点的 int8 权重。如果你直接喂音素 id，词典和"
-                  "分词器根本不会被加载。"))
-        + note(L("This is why the project ships both a runtime that takes text and a lower-level "
-                 "call that takes phonemes. On a memory-constrained device, do the reading "
-                 "elsewhere and send ids.",
-                 "这也是为什么项目同时提供一个收文本的运行时和一个收音素的底层调用。在内存"
-                 "吃紧的设备上，把读字这一步放到别处做，然后只发 id 过来。"))
+        + plain(L("v1.2.1 proved why 8.46 MB of weights still needed 567–1,570 MB in Python: "
+                  "the text front end and ONNX Runtime dominated the process. v2.0.0 solves that "
+                  "at the root by replacing both with a bespoke 7-op Rust engine, O(1) Dirichlet-kernel "
+                  "DSP, and a block-compressed mmap G2P table.",
+                  "v1.2.1 暴露了 8.46 MB 权重在 Python 里仍要吃 567–1,570 MB 的根因：文本前端与 "
+                  "ONNX Runtime 占了绝大部分开销。v2.0.0 从根上解决了这个问题——用自研 7 算子纯 Rust 引擎、"
+                  "O(1) 狄利克雷核 DSP 与分块压缩 mmap 词库彻底替代它们。"))
+        + note(L("Both runtimes remain available: use <span class=\"mono\">native/</span> (CLI, C ABI "
+                 "or zero-dependency <span class=\"mono\">paradee_native.py</span>) for edge/local "
+                 "deployments, and <span class=\"mono\">paradee_int8.onnx</span> for browser ORT-Web "
+                 "or existing ONNX pipelines.",
+                 "两套运行时并行保留：端侧/本地部署首选 <span class=\"mono\">native/</span>（CLI、C ABI "
+                 "或零依赖 <span class=\"mono\">paradee_native.py</span>），浏览器 ORT-Web 或既有 "
+                 "ONNX 管线继续用 <span class=\"mono\">paradee_int8.onnx</span>。"))
         + '</section>'
 
         '<section class="chapter">'
@@ -1247,24 +1260,28 @@ def page_model():
         '<p>'
         + L("Speed is reported as a <b>real-time factor</b>: how many seconds of audio are "
             "produced per second of wall clock. Higher is better. These are single-machine "
-            "numbers from an idle Apple M1 Pro, CPU only.",
+            "numbers from an Apple M1 Pro, CPU only.",
             "速度用<b>实时倍率</b>（real-time factor）表示：每过一秒墙上时间，能产出多少秒"
-            "音频。越大越好。下面是同一台机器上的数：空闲的 Apple M1 Pro，只用 CPU。")
+            "音频。越大越好。下面是同一台 Apple M1 Pro 上的实测数，只用 CPU。")
         + '</p>'
         '</div>'
         + table([L("setting", "设置"), L("real-time factor", "实时倍率"),
                  L("what it means", "含义")], [
-            ([L("one thread", "单线程"), "<b>35.3&times;</b>",
+            ([L("v2.0.0 Rust, one thread (Accelerate BLAS)", "v2.0.0 Rust，单线程（Accelerate BLAS）"), "<b>76.6&times;</b>",
+              L("400-sentence bilingual batch (2,065 s audio in 26.98 s); cold TTFA 37.7 ms",
+                "400 句双语批（26.98 秒渲完 2,065 秒音频）；冷启首包 37.7 毫秒")], "ours"),
+            ([L("v2.0.0 Rust, one thread (pure-Rust matrixmultiply)", "v2.0.0 Rust，单线程（纯 Rust 跨平台）"), "<b>50.4&times;</b>",
+              L("zero vendor BLAS, portable to Linux/Windows/WASM; beats v1.2.1 2-thread ONNX",
+                "零平台 BLAS，跨 Linux/Windows/WASM；单核仍快过 v1.2.1 双核 ONNX")], "ours"),
+            ([L("v2.0.0 Rust, cold load", "v2.0.0 Rust，冷加载"), "<b>15.4 ms</b>",
+              L("mmap .p8m + PG2P header (5.8 ms warm); 17&times; faster than ONNX load",
+                "mmap 映射权重与词库（热启 5.8 毫秒）；比 ONNX 加载快 17 倍")], "ours"),
+            ([L("v1.2.1 ONNX, one thread (idle)", "v1.2.1 ONNX，单线程（空载）"), "35.3&times;",
               L("a 5-second sentence renders in about 140 ms",
-                "5 秒的句子约 140 毫秒渲完")], "ours"),
-            ([L("two threads", "双线程"), "<b>53.2&times;</b>",
-              L("the default in the benchmark harness", "评测脚本的默认设置")], "ours"),
-            ([L("first call in a cold process", "冷进程里的第一次调用"), "&asymp; 2.4 s",
-              L("importing the front end and warming the graph, once per process",
-                "导入前端并预热计算图，每个进程一次")], ""),
-            ([L("400-sentence batch, two threads", "400 句批量、双线程"), "47.0&times;",
-              L("the public benchmark run; slower than 53.2 because the machine was busier",
-                "公开评测那一跑；比 53.2 慢，因为当时机器更忙")], ""),
+                "5 秒的句子约 140 毫秒渲完")], ""),
+            ([L("v1.2.1 ONNX, two threads (idle / 400-utt batch)", "v1.2.1 ONNX，双线程（空载 / 400 句批）"), "53.2&times; / 47.0&times;",
+              L("first cold call &asymp; 2.4 s (Python front end + ORT graph warm-up)",
+                "冷进程首次调用约 2.4 秒（导入 Python 前端 + 预热计算图）")], ""),
         ])
         + warn(L("A real-time factor measured on a busy machine is not a property of the model. "
                  "The benchmark harness refuses to measure when the load average is high, and "

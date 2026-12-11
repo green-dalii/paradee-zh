@@ -47,12 +47,16 @@
      点一句话听合成结果，或者自己输入任意中英文（句内混读也可以）；页面会显示它在你这台机器上用了多少毫秒。</p>
 
   <div class="card note">
-    <h2>中英两个 G2P 都在浏览器里</h2>
-    <p>「文字 → 音素」两条链路都移植成了纯 JS：中文 <code>scripts/browser_g2p/g2p.mjs</code>（与 Python
-       运行时<b>逐字符一致</b>），英文 <code>scripts/browser_g2p/en_g2p.mjs</code>（misaki.en 的移植；
-       spaCy 的分词/词性标注用规则近似，公开语料上 <b>99.5% 字符一致</b>，见
-       <code>reference/research/browser-g2p-port.md</code>）。词表<b>按需下载</b>：纯中文 6.43 MB、
-       纯英文 2.6 MB、句内混读两份都要（gzip）。预置句仍用预先算好的音素，首屏不增加任何下载。</p>
+    <h2>中英两个 G2P 都在浏览器里 · 本地端侧另有 v2.0.0 纯 Rust 原生运行时</h2>
+    <p>本页为免安装浏览器演示：「文字 → 音素」两条链路移植为纯 JS（中文 <code>g2p.mjs</code> 与 Python
+       <b>逐字符一致</b>，英文 <code>en_g2p.mjs</code> 在公开语料上 <b>99.5% 字符一致</b>，
+       词表按需下载：中文 6.43 MB / 英文 2.6 MB gzip；预置句直接用预计算音素）。
+       本页默认开启 <b>tolerant</b> 模式，读不了的符号会自动修复并在下方「跳过的符号」如实列出。</p>
+    <p style="margin:6px 0 0"><b>需要本地 / 端侧 / 嵌入式部署？</b>请直接用 <b>v2.0.0 纯 Rust 原生运行时</b>
+       （<code>native/</code>，提供 CLI、C ABI 与零依赖 <code>paradee_native.py</code>）：零 Python、零 ONNX Runtime、
+       零 spaCy/espeak、零 GPL；全栈仅 <b>16.7 MiB</b>、单句峰值内存 <b>55.6 MB</b>（400 句批 98 MB）、
+       冷加载 <b>15.4 ms</b>、冷启首包 <b>37.7 ms</b>、单核 <b>76.6×</b>（Mac Accelerate）/ <b>50.4×</b>（纯 Rust），
+       内置 <code>--b1</code> 读音层、<code>--tolerant</code>、<code>--timestamps</code> 与 <code>--stream-pcm</code>。</p>
   </div>
 
   <div class="card">

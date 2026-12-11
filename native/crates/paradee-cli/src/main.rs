@@ -1,0 +1,392 @@
+//! Zero-dependency native bilingual TTS CLI (`paradee-cli`).
+//!
+//! Modes:
+//!   1. Synthesize text -> 24 kHz WAV (or raw s16le PCM streaming via `--stream-pcm`):
+//!      paradee-cli --model paradee_v12.p8m --g2p paradee_g2p.bin --voice zh --text "你好 world" --out out.wav
+//!      [--speed 1.0] [--reading-rev] [--b1] [--tolerant] [--timestamps ts.json] [--stream-pcm]
+//!      [--backend accelerate|matrixmultiply] [--no-prenorm]
+//!   2. Batch G2P parity check (JSONL `{"text", "lang"}` -> JSONL `{"ps", "dropped"?}`):
+//!      paradee-cli --g2p paradee_g2p.bin --phonemize-jsonl in.jsonl --out out.jsonl
+//!      [--reading-rev] [--b1] [--tolerant] [--model paradee_v12.p8m] [--no-prenorm]
+//!   3. Batch single-process WAV synthesis (JSONL `{"id", "text", "voice", "out", "speed"?}`):
+//!      paradee-cli --model paradee_v12.p8m --g2p paradee_g2p.bin --synth-jsonl in.jsonl
+//!      [--reading-rev] [--b1] [--tolerant] [--backend accelerate|matrixmultiply] [--no-prenorm]
+
+use paradee_dsp::{
+    encode_pcm16_le, join_pieces_with_shifts, write_wav_pcm16, PieceJoiner, SR,
+};
+use paradee_g2p::tolerant::{strip_links, DroppedItem};
+use paradee_g2p::zh_tn::{split_phonemes, split_sentences};
+use paradee_g2p::{BilingualG2p, G2pOpts};
+use paradee_infer::{compute_timestamps, BlasBackend, ParadeeEngine};
+use serde::{Deserialize, Serialize};
+use std::fs::{self, File};
+use std::io::{BufRead, BufReader, BufWriter, Write};
+use std::path::Path;
+use std::time::Instant;
+
+#[derive(Deserialize)]
+struct G2pReq {
+    text: String,
+    #[serde(default = "default_lang")]
+    lang: String,
+}
+
+fn default_lang() -> String {
+    "zh".to_string()
+}
+
+fn default_speed() -> f32 {
+    1.0
+}
+
+#[derive(Deserialize)]
+struct SynthReq {
+    #[serde(default)]
+    id: String,
+    text: String,
+    #[serde(default = "default_lang")]
+    voice: String,
+    out: String,
+    #[serde(default = "default_speed")]
+    speed: f32,
+}
+
+#[derive(Serialize)]
+struct G2pResp {
+    ps: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    dropped: Vec<DroppedItem>,
+}
+
+#[derive(Serialize)]
+struct TsEntry {
+    text: String,
+    start: f64,
+    end: f64,
+}
+
+#[derive(Serialize)]
+struct BatchRow {
+    id: String,
+    out: String,
+    dur_s: f64,
+    synth_ms: f64,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    dropped: Vec<DroppedItem>,
+}
+
+fn arg_val(args: &[String], flag: &str) -> Option<String> {
+    args.iter()
+        .position(|a| a == flag)
+        .and_then(|i| args.get(i + 1))
+        .cloned()
+}
+
+fn has_flag(args: &[String], flag: &str) -> bool {
+    args.iter().any(|a| a == flag)
+}
+
+fn open_engine(model_path: &str, backend_arg: Option<&str>) -> Result<ParadeeEngine, String> {
+    match backend_arg {
+        Some("matrixmultiply") => {
+            ParadeeEngine::open_with_backend(Path::new(model_path), BlasBackend::MatrixMultiply)
+        }
+        _ => ParadeeEngine::open(Path::new(model_path)),
+    }
+}
+
+fn synth_text_full(
+    engine: &ParadeeEngine,
+    g2p: &BilingualG2p,
+    text: &str,
+    voice: &str,
+    speed: f32,
+    opts: G2pOpts,
+    want_timestamps: bool,
+) -> Result<(Vec<f32>, Vec<TsEntry>, Vec<DroppedItem>), String> {
+    let is_zh = BilingualG2p::is_zh_voice(voice);
+    let mut all_dropped: Vec<DroppedItem> = Vec::new();
+    let cleaned = if opts.tolerant {
+        strip_links(text, &mut all_dropped)
+    } else {
+        text.to_string()
+    };
+    let sents = split_sentences(&cleaned);
+    let mut pieces: Vec<(Vec<f32>, bool)> = Vec::new();
+    let mut meta: Vec<(String, Vec<i64>)> = Vec::new();
+
+    for sent in &sents {
+        let (ps, dropped) = g2p.phonemize_with_opts(
+            sent,
+            voice,
+            opts,
+            Some(|c: char| engine.p8m.in_vocab(c)),
+        );
+        all_dropped.extend(dropped);
+        if ps.is_empty() {
+            continue;
+        }
+        let chunks = split_phonemes(&ps);
+        let n_ch = chunks.len();
+        for (ci, ch) in chunks.into_iter().enumerate() {
+            let piece = engine.synth_phonemes(&ch, voice, speed)?;
+            pieces.push((piece.waveform, ci + 1 == n_ch));
+            if want_timestamps {
+                meta.push((sent.clone(), piece.durations));
+            }
+        }
+    }
+
+    let (wav, shifts) = join_pieces_with_shifts(&pieces);
+    let mut timestamps = Vec::new();
+    if want_timestamps {
+        for ((sent, durs), shift) in meta.into_iter().zip(shifts.into_iter()) {
+            for wt in compute_timestamps(&sent, &durs, shift, is_zh) {
+                timestamps.push(TsEntry {
+                    text: wt.text,
+                    start: (wt.start * 1000.0).round() / 1000.0,
+                    end: (wt.end * 1000.0).round() / 1000.0,
+                });
+            }
+        }
+    }
+    Ok((wav, timestamps, all_dropped))
+}
+
+fn main() -> Result<(), String> {
+    let args: Vec<String> = std::env::args().collect();
+    let g2p_path = arg_val(&args, "--g2p").ok_or("missing --g2p <paradee_g2p.bin>")?;
+    let b1 = has_flag(&args, "--b1");
+    let reading_rev = has_flag(&args, "--reading-rev") || b1;
+    let opts = G2pOpts {
+        prenorm: !has_flag(&args, "--no-prenorm"),
+        reading_rev,
+        b1,
+        tolerant: has_flag(&args, "--tolerant"),
+    };
+
+    let t0 = Instant::now();
+    let g2p = BilingualG2p::open(Path::new(&g2p_path))?;
+    let g2p_load_ms = t0.elapsed().as_secs_f64() * 1000.0;
+
+    // Mode 2: batch G2P parity check
+    if let Some(in_jsonl) = arg_val(&args, "--phonemize-jsonl") {
+        let out_jsonl = arg_val(&args, "--out").ok_or("missing --out <out.jsonl>")?;
+        let opt_model = if let Some(mp) = arg_val(&args, "--model") {
+            Some(ParadeeEngine::open(Path::new(&mp))?)
+        } else {
+            None
+        };
+        let reader =
+            BufReader::new(File::open(&in_jsonl).map_err(|e| format!("open {in_jsonl}: {e}"))?);
+        let mut writer = BufWriter::new(
+            File::create(&out_jsonl).map_err(|e| format!("create {out_jsonl}: {e}"))?,
+        );
+        let t_run = Instant::now();
+        let mut count = 0usize;
+        for line in reader.lines() {
+            let line = line.map_err(|e| format!("read line: {e}"))?;
+            if line.trim().is_empty() {
+                continue;
+            }
+            let req: G2pReq =
+                serde_json::from_str(&line).map_err(|e| format!("json line {count}: {e}"))?;
+            let (ps, dropped) = if let Some(ref eng) = opt_model {
+                g2p.phonemize_with_opts(&req.text, &req.lang, opts, Some(|c| eng.p8m.in_vocab(c)))
+            } else {
+                g2p.phonemize_with_opts::<fn(char) -> bool>(&req.text, &req.lang, opts, None)
+            };
+            serde_json::to_writer(&mut writer, &G2pResp { ps, dropped })
+                .map_err(|e| e.to_string())?;
+            writer.write_all(b"\n").map_err(|e| e.to_string())?;
+            count += 1;
+        }
+        writer.flush().map_err(|e| e.to_string())?;
+        let dt_ms = t_run.elapsed().as_secs_f64() * 1000.0;
+        eprintln!(
+            "[paradee-cli] g2p load={g2p_load_ms:.2}ms | phonemized {count} sentences in {dt_ms:.1}ms ({:.3} ms/sent)",
+            dt_ms / (count.max(1) as f64)
+        );
+        return Ok(());
+    }
+
+    let model_path = arg_val(&args, "--model").ok_or("missing --model <paradee_v12.p8m>")?;
+    let backend_arg = arg_val(&args, "--backend");
+    let t_m = Instant::now();
+    let engine = open_engine(&model_path, backend_arg.as_deref())?;
+    let model_load_ms = t_m.elapsed().as_secs_f64() * 1000.0;
+
+    // Mode 3: single-process batch synthesis
+    if let Some(in_jsonl) = arg_val(&args, "--synth-jsonl") {
+        let report_out = arg_val(&args, "--out");
+        let reader =
+            BufReader::new(File::open(&in_jsonl).map_err(|e| format!("open {in_jsonl}: {e}"))?);
+        let mut rep_writer = match report_out {
+            Some(ref p) => Some(BufWriter::new(
+                File::create(p).map_err(|e| format!("create {p}: {e}"))?,
+            )),
+            None => None,
+        };
+        let t_batch = Instant::now();
+        let mut total_audio_s = 0.0f64;
+        let mut count = 0usize;
+        for line in reader.lines() {
+            let line = line.map_err(|e| format!("read line: {e}"))?;
+            if line.trim().is_empty() {
+                continue;
+            }
+            let req: SynthReq =
+                serde_json::from_str(&line).map_err(|e| format!("json line {count}: {e}"))?;
+            let t_one = Instant::now();
+            let (wav, _, dropped) =
+                synth_text_full(&engine, &g2p, &req.text, &req.voice, req.speed, opts, false)?;
+            let synth_ms = t_one.elapsed().as_secs_f64() * 1000.0;
+            let out_p = Path::new(&req.out);
+            if let Some(parent) = out_p.parent() {
+                if !parent.as_os_str().is_empty() {
+                    fs::create_dir_all(parent).map_err(|e| format!("mkdir {parent:?}: {e}"))?;
+                }
+            }
+            let f = File::create(out_p).map_err(|e| format!("create {}: {e}", req.out))?;
+            write_wav_pcm16(BufWriter::new(f), &wav).map_err(|e| format!("write wav: {e}"))?;
+            let dur_s = wav.len() as f64 / SR as f64;
+            total_audio_s += dur_s;
+            count += 1;
+            if let Some(ref mut w) = rep_writer {
+                let row = BatchRow {
+                    id: req.id,
+                    out: req.out,
+                    dur_s,
+                    synth_ms,
+                    dropped,
+                };
+                serde_json::to_writer(&mut *w, &row).map_err(|e| e.to_string())?;
+                w.write_all(b"\n").map_err(|e| e.to_string())?;
+            }
+        }
+        if let Some(ref mut w) = rep_writer {
+            w.flush().map_err(|e| e.to_string())?;
+        }
+        let wall_s = t_batch.elapsed().as_secs_f64();
+        let rtf = if wall_s > 0.0 {
+            total_audio_s / wall_s
+        } else {
+            0.0
+        };
+        eprintln!(
+            "[paradee-cli] batch {count} utts | load(g2p={g2p_load_ms:.2}ms, model={model_load_ms:.2}ms) | audio={total_audio_s:.2}s wall={wall_s:.3}s ({rtf:.2}x RT)"
+        );
+        return Ok(());
+    }
+
+    // Mode 1: single-text synthesis (WAV or --stream-pcm)
+    let text = arg_val(&args, "--text").ok_or("missing --text <text>")?;
+    let voice = arg_val(&args, "--voice").unwrap_or_else(|| "zh".to_string());
+    let speed: f32 = arg_val(&args, "--speed")
+        .as_deref()
+        .unwrap_or("1.0")
+        .parse()
+        .map_err(|e| format!("bad --speed: {e}"))?;
+    let stream_pcm = has_flag(&args, "--stream-pcm");
+    let ts_path = arg_val(&args, "--timestamps");
+
+    if stream_pcm {
+        let t_syn = Instant::now();
+        let mut all_dropped: Vec<DroppedItem> = Vec::new();
+        let cleaned = if opts.tolerant {
+            strip_links(&text, &mut all_dropped)
+        } else {
+            text.clone()
+        };
+        let sents = split_sentences(&cleaned);
+        let mut planned: Vec<(String, bool)> = Vec::new();
+        for sent in &sents {
+            let (ps, dropped) = g2p.phonemize_with_opts(
+                sent,
+                &voice,
+                opts,
+                Some(|c: char| engine.p8m.in_vocab(c)),
+            );
+            all_dropped.extend(dropped);
+            if ps.is_empty() {
+                continue;
+            }
+            let chunks = split_phonemes(&ps);
+            let n_ch = chunks.len();
+            for (ci, ch) in chunks.into_iter().enumerate() {
+                planned.push((ch, ci + 1 == n_ch));
+            }
+        }
+        let n_tot = planned.len();
+        let mut joiner = PieceJoiner::new();
+        let stdout = std::io::stdout();
+        let mut out_lock = stdout.lock();
+        let mut first_audio_ms: Option<f64> = None;
+        let mut total_samples = 0usize;
+        for (idx, (ch, last_of_sent)) in planned.into_iter().enumerate() {
+            let piece = engine.synth_phonemes(&ch, &voice, speed)?;
+            let (part, _) = joiner.push(&piece.waveform, idx == 0, idx + 1 == n_tot, last_of_sent);
+            if first_audio_ms.is_none() {
+                first_audio_ms = Some(t0.elapsed().as_secs_f64() * 1000.0);
+            }
+            let bytes = encode_pcm16_le(&part);
+            out_lock
+                .write_all(&bytes)
+                .map_err(|e| format!("write stdout pcm: {e}"))?;
+            out_lock.flush().map_err(|e| format!("flush stdout: {e}"))?;
+            total_samples += part.len();
+        }
+        let synth_ms = t_syn.elapsed().as_secs_f64() * 1000.0;
+        let dur_s = total_samples as f64 / SR as f64;
+        if !all_dropped.is_empty() {
+            eprintln!(
+                "[paradee-cli] dropped={}",
+                serde_json::to_string(&all_dropped).unwrap_or_default()
+            );
+        }
+        eprintln!(
+            "[paradee-cli] stream-pcm voice={voice} dur={dur_s:.2}s | ttfa={:.1}ms synth={synth_ms:.1}ms ({:.1}x RT)",
+            first_audio_ms.unwrap_or(0.0),
+            if synth_ms > 0.0 {
+                dur_s * 1000.0 / synth_ms
+            } else {
+                0.0
+            }
+        );
+        return Ok(());
+    }
+
+    let out_wav = arg_val(&args, "--out").unwrap_or_else(|| "out.wav".to_string());
+    let t_syn = Instant::now();
+    let (wav, timestamps, all_dropped) =
+        synth_text_full(&engine, &g2p, &text, &voice, speed, opts, ts_path.is_some())?;
+    let synth_ms = t_syn.elapsed().as_secs_f64() * 1000.0;
+    let total_cold_ms = t0.elapsed().as_secs_f64() * 1000.0;
+
+    let f = File::create(&out_wav).map_err(|e| format!("create {out_wav}: {e}"))?;
+    write_wav_pcm16(BufWriter::new(f), &wav).map_err(|e| format!("write wav: {e}"))?;
+
+    if let Some(ref tp) = ts_path {
+        let tf = File::create(tp).map_err(|e| format!("create {tp}: {e}"))?;
+        serde_json::to_writer_pretty(BufWriter::new(tf), &timestamps)
+            .map_err(|e| format!("write timestamps: {e}"))?;
+    }
+    if !all_dropped.is_empty() {
+        eprintln!(
+            "[paradee-cli] dropped={}",
+            serde_json::to_string(&all_dropped).unwrap_or_default()
+        );
+    }
+
+    let dur_s = wav.len() as f64 / SR as f64;
+    eprintln!(
+        "[paradee-cli] voice={voice} dur={dur_s:.2}s | load(g2p={g2p_load_ms:.2}ms, model={model_load_ms:.2}ms) synth={synth_ms:.1}ms ({:.1}x RT) cold_total={total_cold_ms:.1}ms -> {out_wav}",
+        if synth_ms > 0.0 {
+            dur_s * 1000.0 / synth_ms
+        } else {
+            0.0
+        }
+    );
+    Ok(())
+}

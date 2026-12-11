@@ -15,14 +15,31 @@
 | **`1.1.1`** | 运行时/前端交付 | **权重不变**（同一份 8,462,409 B 的 int8 + 2,502 B config）：新交付**读音前端 B1**（默认关，`PARADEE_ZH_READING_REV=1 PARADEE_B1=1` 启用），表面读音 **76.89 % → 95.15 %**（可归属口径 490/515；全量 490/518 = 94.59 %）；**无声调修正、无权重改动** | 2026-11-16 15:10 |
 | **`1.2.0`** | M6（第三次交付） | **v1.2 = 三声读法更准**（只换文本端权重，解码器/音色/前端不变）：三声被判成四声 zh **17.90 → 5.79 %**（三档同向）、音频侧 2.28 → 0.97 %、zh CER 8.44 %；**明确不声称"更好听"**（预注册可听性判据 2–3/8 未达到） | 2026-11-17 14:30 |
 | **`1.2.1`** | 运行时交付 | **权重不变**（与 `1.2.0` 逐字节相同）：惰性英文前端（纯中文峰值 **953 → 567 MB**）、接缝/句间死气（长句接缝 **810 → 150 ms**、死气 **15.5 → 8.19 %**）、前端 strict/tolerant；验收 **6/6 PASS**，2026-12-03 发布到 GitHub Release 与 HuggingFace | 2026-11-25 夜 |
-| `Unreleased` | 1.2.1 之后 | 发布工程、图解站、浏览器 demo、横向基准、其余优化 | 2026-11-25 → |
+| **`2.0.0`** | **原生运行时里程碑** | **权重不变**（同一份 `v1.2` 7.885M 参数，改为按行 int8 `.p8m` 打包）：5 crate 零依赖纯 Rust 运行时（CLI / C ABI / 零依赖 Python `paradee_native.py`），**全栈 16.7 MiB**（缩 **22.4×**）、单句 RSS **55.6 MB**（400 句批 **98 MB**，降 **16.1×**）、冷加载 **15.4 ms**、冷启首包 **37.7 ms**、单核 **76.6×**（Accelerate）/ **50.4×**（纯 Rust）、**0 Python / 0 ORT / 0 GPL**；内置 B1（340/340 精确一致）/ tolerant / 时间戳 / 流式 PCM / `from_bytes()` | 2026-12-11 |
+| `Unreleased` | 2.0.0 之后 | `v2.5` 强教师数据与下一代超紧凑架构探索 | 2026-12-11 → |
 
-> 读法：只想用模型 → 看 [`1.2.1`](#v121)（当前发布，权重与 v1.2 相同）；想知道"权重质量"那版 → [`1.2.0`](#v120)；想接续工作 → [ROADMAP §5](ROADMAP.md#now) + [交接快照 §19](reference/research/run-state-2026-11-17.md#s20)。
+> 读法：端侧/本地零依赖部署 → 看 [`2.0.0`](#v200)（[`native/README.md`](native/README.md)）；既有 ONNX/浏览器部署 → 看 [`1.2.1`](#v121)；想知道"权重质量"那版 → [`1.2.0`](#v120)；想接续工作 → [ROADMAP §5](ROADMAP.md#now)。
 
 ---
 
+<a id="v200"></a>
+## [2.0.0] — 2026-12-11（零依赖纯 Rust 原生运行时里程碑）
+
+- **纯 Rust 5-Crate 运行时（`native/`，0 警告，Apache-2.0 / 0 GPL）**：
+  · `paradee-dsp`：O(1) 狄利克雷核 `sine_bank` + `realfft` iSTFT（~300× 实时）、P4 确定性激励噪声、内侧静音接缝裁剪与有状态 `PieceJoiner` 流式 PCM 输出（`--stream-pcm` 冷启首包 **37.7 ms**，与 WAV 数据块逐字节完全一致）。
+  · `paradee-infer`：自研 7 算子原生推理引擎读取 64B 对齐零拷贝 `.p8m`（`8.14 MB`；按行 int8 缩放，精度优于 ONNX int8 2×）；macOS 启用 Accelerate BLAS，跨平台回退纯 Rust `matrixmultiply`；支持 `compute_timestamps()` 词级时间戳与 `from_bytes()` 纯内存加载（WASM 就绪）。
+  · `paradee-g2p`：分块压缩（24 KB zlib 前缀编码）mmap 词库 `paradee_g2p.bin`（`7.83 MB`，收录全量 1,075,820 词条），无正则中文文本规范化 `zh_tn` + 中文/英文/混读 G2P + B1 读音修订层（`340/340 = 100.00%` 逐字对齐 `g2p_b1.py`）+ `tolerant` 链接先清洗与 3 轮上下文 OOV 修复。16,200 句普通话 G2P **100.00%** 逐字一致，中英混读/英文字符准确率 `99.81%–99.96%`，0 OOV。
+  · `paradee-cli`（`1.49 MB` stripped）：支持 `--b1`、`--reading-rev`、`--tolerant`、`--timestamps`、`--stream-pcm`、`--synth-jsonl`。
+  · `paradee-ffi`（`1.41 MB` `libparadee_ffi.dylib` + `include/paradee.h`）与零依赖纯标准库 `scripts/paradee_native.py`（裸 `/usr/bin/python3` 直接运行，0 pip 依赖）。
+- **Public-400 全量评测（`release/benchmarks/BENCHMARKS.md` 与 `table.json` 新增 `v2_native` 臂）**：
+  · 全栈磁盘 **16.7 MiB**（vs `v1.2.1` `374.7 MiB`，**22.4× 更小**）；冷加载 **15.4 ms**（热启 **5.8 ms**，快 **17×**）；400 句批峰值 **97.8 MB RSS / 79.1 MB footprint**（vs `1,570 MB`，降 **16.1×**），最长单句（`zh-169`, `11.38 s`）**55.6 MB RSS / 41.0 MB footprint**。
+  · 单核吞吐（2,065.32 s 音频）：Accelerate **76.6× RT**、纯 Rust `matrixmultiply` **50.4× RT**（双双超过 `v1.2.1` 2 核 ORT `47.0×`）。
+  · 质量对照 `v1.2.1`：`en WER 0.16%`（精确持平）、`cs CER 3.36%`（vs `3.70%`，**−0.34 pp**）、`cs EN-term recall 0.899`（vs `0.877`，**+2.2 pp**）、`UTMOS zh 3.602 / en 4.342`（vs `3.594 / 4.327`）、`zh CER 1.64%`（vs `1.36%`，192/200 句 ASR 转写完全一致，在噪声种子方差内）。
+- **文档、图表、Demo、图解站与 CI 全同步收口**：
+  · 同步更新 `README.md`、`README.zh-CN.md`、`docs/{en,zh-CN}/deployment.md`、`docs/en/quickstart.md`、`docs/README.md`、`release/README.md`、`release/benchmarks/`、`release/figures/`（重绘 `fig_horizontal.png` 与 `fig_footprint.png`）、`demo/`（含 `release/space/README.md` 并通过 `build_web_demo.py --verify` + `build_space.py` 检查）、`docs/presentations/`（14 页中英双语全量重构并通过 `check_presentations.py`）及 `.github/workflows/ci.yml`（新增 `native` Rust CI 任务）。详情见 [v20-native-runtime-plan.md](reference/research/v20-native-runtime-plan.md)。
+
 <a id="unreleased"></a>
-## [Unreleased] — 1.2.1 之后
+## [Unreleased] — 1.2.1 → 2.0.0 过程记录
 
 - **Feat/Spike: v2.0 Spike S0 全绿通关 —— 证伪 `tract-onnx`，锁定 B3 零框架纯 Rust 引擎（2026-12-11）**
   · S0 实测证伪 `tract-onnx`（stripped 11.0 MB 超 4 MB 门、未跑完即 79.8 MB RSS、ALBERT `Range` 符号推导失败）。

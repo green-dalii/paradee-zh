@@ -26,7 +26,7 @@ ROOT_FILES = {
     "README.md", "README.zh-CN.md", "ROADMAP.md", "SECURITY.md", "SUPPORT.md",
     "THIRD_PARTY_LICENSES.md", "pyproject.toml",
 }
-ROOT_DIRS = {".github", "baseline", "configs", "demo", "docs", "reference", "release",
+ROOT_DIRS = {".github", "baseline", "configs", "demo", "docs", "native", "reference", "release",
              "scripts", "tests"}
 # data-only files that legitimately live in scripts/ (shipped runtime data or corpus-builder input)
 SCRIPT_DATA = {

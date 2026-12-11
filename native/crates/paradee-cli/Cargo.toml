@@ -1,0 +1,12 @@
+[package]
+name = "paradee-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+paradee-dsp = { path = "../paradee-dsp" }
+paradee-g2p = { path = "../paradee-g2p" }
+paradee-infer = { path = "../paradee-infer" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

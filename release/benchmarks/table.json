@@ -1,10 +1,262 @@
 {
- "generated_at": "2026-12-01T19:10:38",
+ "generated_at": "2026-12-11T12:42:16",
  "bench_dir": "out/bench/p13",
  "set": "release/benchmarks/eval_set.jsonl",
  "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
  "asr_python": "conda env 'ai' (sherpa-onnx Paraformer-zh + mlx Whisper large-v3)",
  "systems": {
+  "v2_native": {
+   "n": 400,
+   "n_scored": 400,
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    }
+   },
+   "instrument_errors": [],
+   "stats": {
+    "system": "v2_native",
+    "n": 400,
+    "n_ok": 400,
+    "n_err": 0,
+    "audio_s": 2065.32,
+    "wall_s": 26.976,
+    "rtf_batch": 76.56,
+    "t_wall_incl_load_s": 27.993,
+    "load_s": 0.0154,
+    "threads": 1,
+    "sample_rate": 24000,
+    "peak_rss_mb": 97.8,
+    "peak_footprint_mb": 79.1,
+    "load_avg_1m": 4.89,
+    "params_m": 7.885,
+    "weights_bytes": 8137216,
+    "runtime_bytes": 17460636,
+    "install_bytes": 17460636,
+    "artifact": "Paradee v2.0 pure-Rust int8 .p8m + PG2P mmap (1T Accelerate)",
+    "license": "Apache-2.0",
+    "deterministic": true,
+    "checkpoints": [
+     "paradee_v12.p8m",
+     "paradee_g2p.bin"
+    ],
+    "frontend": "pure-Rust paradee-g2p (PG2P v1 mmap, 0 Python/spaCy/espeak)",
+    "rss_note": "single-process bilingual 400 utts: peak RSS 97.8 MB (footprint 79.1 MB); standalone longest utterance (11.38 s): 55.6 MB RSS (41.0 MB footprint); pure-Rust matrixmultiply 1T RTF=50.37x",
+    "matrixmultiply": {
+     "backend": "matrixmultiply",
+     "load_s": 0.0058,
+     "audio_s": 2065.32,
+     "wall_s": 41.0,
+     "rtf_batch": 50.37,
+     "t_wall_incl_load_s": 41.017,
+     "peak_rss_mb": 99.2,
+     "peak_footprint_mb": 80.5,
+     "load_avg_1m": 4.3
+    }
+   },
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.0164,
+    "cer_median": 0.0,
+    "cer_p90": 0.0592,
+    "perfect": 160,
+    "worst": 0.25
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0263,
+     "p90": 0.072
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.1004,
+     "p90": 0.1538
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0034,
+     "p90": 0.0227
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.0054,
+     "p90": 0.0335
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.0012,
+     "p90": 0.0
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.0151,
+     "p90": 0.0625
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0114,
+     "p90": 0.0526
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0208,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.0217,
+     "p90": 0.0473
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.0191
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.0068
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.005
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.01
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.001554001554001554,
+    "mean_utterance_wer": 0.0015000000000000002,
+    "ci95_corpus_wer": [
+     0.0,
+     0.003937007874015748
+    ],
+    "ref_words": 1287,
+    "n": 100
+   },
+   "cs": {
+    "n": 100,
+    "cer_mean": 0.0336,
+    "cer_p90": 0.1255,
+    "cer_ok": 86,
+    "latin_rows": 99,
+    "latin_recall_mean": 0.899,
+    "latin_recall_full": 83,
+    "missed_terms": [
+     [
+      "baseline"
+     ],
+     [
+      "readme"
+     ],
+     [
+      "cer"
+     ],
+     [
+      "bug",
+      "cache"
+     ],
+     [
+      "docker",
+      "local"
+     ],
+     [
+      "cache"
+     ],
+     [
+      "main"
+     ],
+     [
+      "cer"
+     ],
+     [
+      "pdf"
+     ],
+     [
+      "batch"
+     ]
+    ],
+    "pass": false
+   },
+   "cs_by_category": {
+    "cs1": {
+     "n": 40,
+     "mean": 0.0362,
+     "p90": 0.1674
+    },
+    "cs2": {
+     "n": 28,
+     "mean": 0.0363,
+     "p90": 0.1153
+    },
+    "cs3": {
+     "n": 22,
+     "mean": 0.0213,
+     "p90": 0.0683
+    },
+    "cs_term": {
+     "n": 10,
+     "mean": 0.0425,
+     "p90": 0.1255
+    }
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 3.6019,
+     "mos_median": 3.6322,
+     "mos_min": 2.7468,
+     "mos_max": 4.1966
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 4.3419,
+     "mos_median": 4.4273,
+     "mos_min": 3.7574,
+     "mos_max": 4.5114
+    },
+    "cs": {
+     "n": 100,
+     "mos_mean": 3.8249,
+     "mos_median": 3.8344,
+     "mos_min": 2.9865,
+     "mos_max": 4.3908
+    }
+   }
+  },
   "ours": {
    "n": 400,
    "n_scored": 400,

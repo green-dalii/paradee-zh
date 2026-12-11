@@ -4,28 +4,40 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Model: 8.46 MB int8](https://img.shields.io/badge/model-8.46%20MB%20int8-2f6f4e.svg)](release/README.md)
+[![Native Runtime: v2.0.0 Rust · 16.7 MiB](https://img.shields.io/badge/v2.0.0%20Rust-16.7%20MiB%20full%20stack-1f6f50.svg)](native/README.md)
 [![ONNX Runtime 1.30](https://img.shields.io/badge/onnxruntime-1.30.0-005ced.svg)](release/requirements.txt)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model%20card-yellow)](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)
 [![HF Space](https://img.shields.io/badge/%F0%9F%A4%97%20Space-demo-yellow)](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)
 
-**English** | [中文](README.zh-CN.md) · [Hear it in a browser](https://green-dalii.github.io/paradee-zh/) · [Model card](release/README.md)
+**English** | [中文](README.zh-CN.md) · [Hear it in a browser](https://green-dalii.github.io/paradee-zh/) · [Model card](release/README.md) · [v2.0.0 Native Rust Runtime](native/README.md)
 
-An **8.46 MB int8 ONNX** text-to-speech model with **7.885M parameters** that speaks Mandarin, English,
+An **8M-parameter (7.885M)** text-to-speech model that speaks Mandarin, English,
 and Chinese sentences containing English words — one Mandarin voice reads the English words inside the
 sentence instead of switching voice or dropping them. It is a distilled student of
 [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh), built on the two-half
-architecture of [Paradee](https://github.com/sahilmahendrakar/paradee), and it runs on **one CPU thread
-at 35–37× real time**. No GPU, no server, no network at inference: one ONNX file, one process,
-`onnxruntime`.
+architecture of [Paradee](https://github.com/sahilmahendrakar/paradee).
 
-| | |
-|---|---|
-| Artifact | `paradee_int8.onnx` — 8,462,409 B (8.1 MiB), 7.885M parameters, weight-only int8, ONNX opset 17 |
-| Audio | 24 kHz mono `float32`; ~140 ms for a 5-second sentence on one thread; the same request twice is **byte-identical** |
-| Speed | **35–37× real time on one CPU thread**, 53–55× on two (Apple M1 Pro, onnxruntime 1.30.0, idle) |
-| Voices | `zf_023` (Mandarin) and `af_heart` (English); the Mandarin voice also reads in-sentence English |
-| Deployment cost | 8.46 MB of weights, but **138.8 MiB to run** (weights + ONNX Runtime + front-end data), **567 MB peak RSS** with the Mandarin front end, **374.7 MiB** for a fresh `pip install` |
-| License | Apache-2.0, code and weights — see [NOTICE](NOTICE) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) |
+Two production runtimes ship for the exact same `v1.2` weights:
+
+- **`v2.0.0` Pure-Rust Native Runtime (Recommended for local / edge / embedded):** **16.7 MiB full stack**
+  (`8.14 MB` zero-copy `.p8m` weights + `7.83 MB` mmap `paradee_g2p.bin` + `1.49 MB` CLI / `1.41 MB` C ABI),
+  **0 Python, 0 ONNX Runtime, 0 spaCy, 0 espeak-ng, 0 GPL**. Runs at **76.6× real time on 1 CPU thread**
+  (Apple Accelerate) or **50.4× on 1 thread** (100% portable pure Rust), loads in **15.4 ms**, streams
+  first audio in **37.7 ms cold**, and peaks at **55.6 MB RSS** (single utterance) / **98 MB** (400-utterance bilingual batch).
+  Also includes a stdlib-only zero-dependency Python wrapper (`scripts/paradee_native.py`).
+- **`v1.2.1` int8 ONNX Runtime (Browser / Python compat):** `8.46 MB` single `paradee_int8.onnx` file,
+  **35–37× real time on 1 CPU thread** (`53–55×` on 2), also runs client-side in browsers via ONNX Runtime Web.
+
+| | `v2.0.0` Pure-Rust Native ([`native/`](native/README.md)) | `v1.2.1` int8 ONNX (`scripts/paradee_zh.py`) |
+|---|---|---|
+| Full-stack disk | **16.7 MiB** (weights + G2P + CLI, 0 Python/ORT) | 374.7 MiB fresh `pip install` (138.8 MiB runtime) |
+| Weight file | `paradee_v12.p8m` — 8.14 MB (7.8 MiB), 64B-aligned mmap | `paradee_int8.onnx` — 8.46 MB (8.1 MiB), opset 17 |
+| Cold load / TTFA | **15.4 ms** load (`5.8 ms` warm) · **37.7 ms** cold TTFA | 260 ms ORT load + ~2.4 s first call |
+| Speed (Apple M1 Pro, CPU) | **76.6× RT** (1T Accelerate) · **50.4× RT** (1T pure Rust) | 35–37× RT (1T) · 47–55× RT (2T) |
+| Peak RSS | **55.6 MB** (longest single utt) · **98 MB** (400-utt bilingual batch) | 567 MB (Mandarin only) · 1,570 MB (bilingual batch) |
+| Audio & features | 24 kHz mono, byte-deterministic; `--b1`, `--tolerant`, `--timestamps`, `--stream-pcm`, C ABI + zero-dep Python | 24 kHz mono, byte-deterministic; Python API + browser ORT-Web |
+| Voices | `zf_023` (Mandarin + in-sentence English) and `af_heart` (English) | same |
+| License | **Apache-2.0, 0 GPL** (code, G2P tables, weights) | Apache-2.0 (`espeak-ng` fallback via wheel is GPL-3.0) |
 
 **Best place to start:** the seven-chapter illustrated guide at
 <https://green-dalii.github.io/paradee-zh/> (English and 中文) builds the model up — data, architecture,
@@ -63,6 +75,24 @@ bilingual code-switching treated as a first-class case rather than a fallback.
   [model card](release/README.md#bias-risks-and-limitations) and the [FAQ](docs/en/faq.md#is-there-a-human-mos).
 
 ## Quickstart
+
+### Option A — `v2.0.0` Pure-Rust Native Runtime (16.7 MiB full stack, 0 Python/ORT)
+
+Build the standalone CLI and C shared library (`native/README.md` covers packing `.p8m` + `paradee_g2p.bin`, C ABI `include/paradee.h`, and zero-dependency `scripts/paradee_native.py`):
+
+```bash
+cargo build --manifest-path native/Cargo.toml --release
+./native/target/release/paradee-cli \
+  --model paradee_v12.p8m --g2p paradee_g2p.bin \
+  --voice zh --b1 --tolerant \
+  --text "这个 PR 我下午再 review 一下，订单金额 12,500 元。" \
+  --out out.wav
+# Streaming 24 kHz s16le PCM to stdout (37.7 ms cold TTFA): add --stream-pcm
+# Zero-dependency Python (stdlib ctypes only, works with bare /usr/bin/python3):
+#   from paradee_native import ParadeeNative
+```
+
+### Option B — `v1.2.1` Python + ONNX Runtime
 
 **Requirements:** Python 3.11 or newer (onnxruntime 1.30 ships no cp310 wheel), any x86-64 or arm64
 CPU, no GPU. The English front end installs `espeakng-loader`, which bundles the espeak-ng library, so

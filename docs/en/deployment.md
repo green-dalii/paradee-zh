@@ -3,6 +3,30 @@
 How to run the released model, what it costs in memory, and where to look when something fails.
 Chinese counterpart: [../zh-CN/deployment.md](../zh-CN/deployment.md). API details: [api.md](api.md).
 
+## 0. `v2.0.0` Pure-Rust Native Runtime (Recommended for local / edge / embedded)
+
+If you want the 7.885M bilingual model **without Python, ONNX Runtime, spaCy, espeak-ng, or GPL**,
+use the pure-Rust native runtime in [`native/`](../../native/README.md) (CLI, C ABI `libparadee_ffi` /
+`include/paradee.h`, and stdlib-only zero-dependency [`scripts/paradee_native.py`](../../scripts/paradee_native.py)):
+
+| Item | `v2.0.0` Pure-Rust Native | `v1.2.1` Python + ONNX |
+|---|---|---|
+| Full stack on disk | **16.7 MiB** (`8.14 MB` `.p8m` + `7.83 MB` `paradee_g2p.bin` + `1.49 MB` CLI) | 374.7 MiB (`pip install`) / 138.8 MiB runtime |
+| Peak RSS | **55.6 MB** longest single utterance · **98 MB** 400-utterance bilingual batch | 567 MB (Mandarin) · 1,570 MB (bilingual) |
+| Cold load / TTFA | **15.4 ms** load (`5.8 ms` warm) · **37.7 ms** cold `--stream-pcm` TTFA | 260 ms ORT load + ~2.4 s first call |
+| Speed (Apple M1 Pro, 1T) | **76.6× RT** (Accelerate) · **50.4× RT** (pure Rust `matrixmultiply`) | 35.3× RT (1T) · 47.0–53.2× RT (2T) |
+| Feature parity | `--b1` (340/340 exact), `--reading-rev`, `--tolerant`, `--timestamps`, `--stream-pcm`, `from_bytes()` WASM-ready | full Python API + browser ORT-Web |
+
+Quick build & run (see [`native/README.md`](../../native/README.md) for packing `.p8m` and `paradee_g2p.bin` and C ABI / Python `ctypes` usage):
+
+```bash
+cargo build --manifest-path native/Cargo.toml --release
+./native/target/release/paradee-cli --model paradee_v12.p8m --g2p paradee_g2p.bin \
+  --voice zh --b1 --tolerant --text "这个 PR 我下午再 review 一下。" --out out.wav
+```
+
+The sections below cover the **`v1.2.1` Python + ONNX Runtime** deployment path.
+
 ## 1. Files you need
 
 | File | Size | Purpose |
