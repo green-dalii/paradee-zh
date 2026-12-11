@@ -124,6 +124,8 @@ for the exact same `v1.2` weights:
 | Voices | `zf_023` (Mandarin + in-sentence English) and `af_heart` (English) | same |
 | Licence | **Apache-2.0, 0 GPL** (code, G2P tables, weights) | Apache-2.0 (`espeak-ng` fallback via pip is GPL-3.0) |
 
+![Paradee-zh v2.0.0 Pure-Rust Native vs v1.2.1 Python + ONNX](figures/fig_v2_overview.png)
+
 **Not for**: voice cloning, languages other than Mandarin/English, singing or emotional control,
 long-form audiobooks. See [Uses and limits](#uses-and-limits).
 

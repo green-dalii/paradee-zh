@@ -60,4 +60,10 @@ with ParadeeNative(".tmp/native/paradee_v12.p8m", ".tmp/native/paradee_g2p.bin")
 | `en` WER (100) / `cs` CER (100) / `cs` EN recall | `0.16%` / `3.70%` / `0.877` | **`0.16%`** / **`3.36%`** / **`0.899`** | — |
 | `zh` CER (200) / UTMOS `zh` / `en` | `1.36%` / `3.594` / `4.327` | **`1.64%`** / **`3.602`** / **`4.342`** | — |
 
+![Paradee-zh v2.0.0 Pure-Rust Native vs v1.2.1 Python + ONNX](../release/figures/fig_v2_overview.png)
+
+![Full-stack size vs Mandarin accuracy & v1.0.0 -> v2.0.0 evolution](../release/figures/fig_horizontal.png)
+
+![Full-stack disk & peak RSS footprint](../release/figures/fig_footprint.png)
+
 See [reference/research/v20-native-runtime-plan.md](../reference/research/v20-native-runtime-plan.md) for full architecture, gates, and utterance-level audit.

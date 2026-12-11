@@ -37,6 +37,8 @@
 | 音色 | `zf_023`（普通话 + 句内英文）与 `af_heart`（英文） | 同左 |
 | 许可 | **Apache-2.0，零 GPL**（代码、G2P 词库、权重） | Apache-2.0（英文 wheel 回退含 GPL-3.0 `espeak-ng`） |
 
+![Paradee-zh v2.0.0 纯 Rust 原生 vs v1.2.1 Python + ONNX 核心对比](release/figures/fig_v2_overview.png)
+
 **想先听效果：** <https://green-dalii.github.io/paradee-zh/> 是一份七章图解导览（中英双语），
 按"数据 → 结构 → 训练 → 指标 → 局限"的顺序把模型讲出来，每章都能直接试听；纯静态页面，离线可读。
 

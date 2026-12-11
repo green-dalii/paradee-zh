@@ -1,0 +1,68 @@
+{
+  "description": "Measured Paradee-zh release evolution trajectory on the fixed Public-400 Mandarin set (200 zh sentences from release/benchmarks/eval_set.jsonl, scored with sherpa-onnx Paraformer-zh against the same normalized ref_norm). Every point is directly measured from its frozen release artifact.",
+  "eval_set": "release/benchmarks/eval_set.jsonl",
+  "eval_subset": "zh (n=200)",
+  "instrument": "sherpa-onnx Paraformer-zh (scripts/asr_zh_cer.py)",
+  "versions": [
+    {
+      "version": "v1.0.0",
+      "short": "v1.0.0",
+      "milestone": "initial 8M (zf_002)",
+      "install_bytes": 952068877,
+      "install_mib": 908.0,
+      "zh_cer_pct": 1.21,
+      "perfect_of_200": 162,
+      "rtf": 42.3,
+      "stack": "Python + ORT + misaki[en] (pulls torch)",
+      "provenance": "models/paradee_zh_en/paradee_int8.onnx (zf_002); pre-slimming install_bytes from git commit d161ecf sizes.json"
+    },
+    {
+      "version": "v1.1.0",
+      "short": "v1.1.0",
+      "milestone": "voice zf_023",
+      "install_bytes": 952068877,
+      "install_mib": 908.0,
+      "zh_cer_pct": 1.59,
+      "perfect_of_200": 162,
+      "rtf": 51.8,
+      "stack": "Python + ORT + misaki[en] (pulls torch)",
+      "provenance": "models/paradee_zh_en_v1.1/paradee_int8.onnx (zf_023); held-out cs CER improved -2.46 pp"
+    },
+    {
+      "version": "v1.2.0",
+      "short": "v1.2.0",
+      "milestone": "tone-3 fix",
+      "install_bytes": 952068877,
+      "install_mib": 908.0,
+      "zh_cer_pct": 1.36,
+      "perfect_of_200": 163,
+      "rtf": 52.0,
+      "stack": "Python + ORT + misaki[en] (pulls torch)",
+      "provenance": "models/paradee_zh_en_v1.2/paradee_int8.onnx (zf_023, tone-3 repaired); pre-slimming install_bytes"
+    },
+    {
+      "version": "v1.2.1",
+      "short": "v1.2.1",
+      "milestone": "slim Python (-torch)",
+      "install_bytes": 392890914,
+      "install_mib": 374.7,
+      "zh_cer_pct": 1.36,
+      "perfect_of_200": 163,
+      "rtf": 47.0,
+      "stack": "Python + ORT (torch dropped, lazy EN, seam join)",
+      "provenance": "release/benchmarks/table.json (ours) & sizes.json; weights byte-identical to v1.2.0"
+    },
+    {
+      "version": "v2.0.0",
+      "short": "v2.0.0",
+      "milestone": "Pure Rust (76.6x 1T)",
+      "install_bytes": 17460636,
+      "install_mib": 16.7,
+      "zh_cer_pct": 1.64,
+      "perfect_of_200": 160,
+      "rtf": 76.6,
+      "stack": "Pure-Rust native (.p8m + paradee_g2p.bin + CLI, 0 GPL)",
+      "provenance": "release/benchmarks/table.json (v2_native) & sizes.json; same v1.2 7.885M weights"
+    }
+  ]
+}

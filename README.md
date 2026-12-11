@@ -39,6 +39,8 @@ Two production runtimes ship for the exact same `v1.2` weights:
 | Voices | `zf_023` (Mandarin + in-sentence English) and `af_heart` (English) | same |
 | License | **Apache-2.0, 0 GPL** (code, G2P tables, weights) | Apache-2.0 (`espeak-ng` fallback via wheel is GPL-3.0) |
 
+![Paradee-zh v2.0.0 Pure-Rust Native vs v1.2.1 Python + ONNX](release/figures/fig_v2_overview.png)
+
 **Best place to start:** the seven-chapter illustrated guide at
 <https://green-dalii.github.io/paradee-zh/> (English and 中文) builds the model up — data, architecture,
 training, benchmarks, limits — and plays samples as it goes. It is static HTML and works offline.
