@@ -57,7 +57,7 @@ def read(path):
 
 def parse_horizontal():
     """Rows of the main table in release/benchmarks/BENCHMARKS.md, keyed by system name."""
-    wanted = ("ours", "kokoro82m", "piper", "melotts", "primetts21")
+    wanted = ("v2_native", "ours", "kokoro82m", "piper", "melotts", "primetts21")
     rows = {}
     for line in read(BENCH).splitlines():
         if not line.startswith("|"):
@@ -169,39 +169,50 @@ def fig_horizontal(path):
     import matplotlib.pyplot as plt
 
     rows = parse_horizontal()
-    order = ["ours", "kokoro82m", "piper", "melotts", "primetts21"]
-    fig, ax = plt.subplots(figsize=(7.6, 4.4), dpi=200)
+    order = ["v2_native", "ours", "kokoro82m", "piper", "melotts", "primetts21"]
+    fig, ax = plt.subplots(figsize=(7.8, 4.6), dpi=200)
     for name in order:
         r = rows.get(name)
         if not r:
             continue
-        is_ours = name == "ours"
-        ax.scatter(r["weights_mib"], r["cer_zh"], s=190 if is_ours else 110,
-                   color=ACCENT if is_ours else MUTED, zorder=3,
+        is_v2 = name == "v2_native"
+        is_v1 = name == "ours"
+        color = ACCENT if is_v2 else ("#5b8c73" if is_v1 else MUTED)
+        size = 210 if is_v2 else (140 if is_v1 else 110)
+        ax.scatter(r["install_mib"], r["cer_zh"], s=size,
+                   color=color, zorder=4 if is_v2 else 3,
                    edgecolor="white", linewidth=1.2)
-        label = name if not is_ours else "ours (also does zh-en code-switching)"
-        ax.annotate("%s\n%s MiB . %.1fx real time" % (label, ("%.1f" % r["weights_mib"]).rstrip("0").rstrip("."), r["rtf"]),
-                    (r["weights_mib"], r["cer_zh"]),
-                    xytext=(9, 8), textcoords="offset points", fontsize=8,
-                    color=ACCENT if is_ours else INK, fontweight="bold" if is_ours else "normal")
+        if is_v2:
+            label = "Paradee v2.0 (Rust 1T)"
+            offset = (10, 10)
+        elif is_v1:
+            label = "Paradee v1.2.1 (ONNX 2T)"
+            offset = (-18, -28)
+        else:
+            label = name
+            offset = (9, 6)
+        ax.annotate("%s\n%s MiB full stack · %.1fx RT" % (
+                        label, ("%.1f" % r["install_mib"]).rstrip("0").rstrip("."), r["rtf"]),
+                    (r["install_mib"], r["cer_zh"]),
+                    xytext=offset, textcoords="offset points", fontsize=8,
+                    color=ACCENT if is_v2 else INK, fontweight="bold" if (is_v2 or is_v1) else "normal")
     ax.set_xscale("log")
-    ax.set_xlabel("weights on disk (MiB, log scale) - smaller is lighter", fontsize=9)
+    ax.set_xlabel("full install size on disk (MiB, log scale) - weights + runtime + front end", fontsize=9)
     ax.set_ylabel("Mandarin CER on the fixed 400-sentence set (%), lower is better", fontsize=9)
+    ax.set_xlim(10, max(r["install_mib"] for r in rows.values() if r.get("install_mib")) * 3.0)
     ax.set_ylim(0, max(r["cer_zh"] for r in rows.values() if r.get("cer_zh")) * 1.25)
     # The visual argument: the good corner is the lower-left (smaller AND more accurate).
-    # Shade that triangle and draw the frontier as a dashed diagonal so the eye reads it as one
-    # direction rather than two unrelated axes.
     ax.fill([0, 1, 0], [0, 0, 1], transform=ax.transAxes, color=ACCENT, alpha=0.065,
             zorder=1, linewidth=0)
     ax.plot([0, 1], [1, 0], transform=ax.transAxes, color=ACCENT, alpha=0.55,
             linewidth=1.1, linestyle=(0, (5, 4)), zorder=2)
-    ax.annotate("better: smaller and more accurate",
-                xy=(0.15, 0.30), xycoords="axes fraction",
-                xytext=(0.40, 0.62), textcoords="axes fraction",
+    ax.annotate("better: smaller full stack and more accurate",
+                xy=(0.14, 0.25), xycoords="axes fraction",
+                xytext=(0.38, 0.62), textcoords="axes fraction",
                 fontsize=8.5, color=ACCENT, fontweight="bold",
                 arrowprops=dict(arrowstyle="->", color=ACCENT, lw=1.1,
                                 shrinkA=4, shrinkB=6))
-    _title(ax, "Size vs Mandarin accuracy: one int8 file, 8.1 MiB, 47x real time")
+    _title(ax, "Full-stack size vs Mandarin accuracy: v2.0 Rust hits 16.7 MiB & 76.6x RT (1T)")
     _style(ax)
     fig.tight_layout()
     fig.savefig(path, facecolor="white")
@@ -213,23 +224,28 @@ def fig_footprint(path):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    sizes = json.load(open(SIZES, encoding="utf-8"))["systems"]["ours"]
+    all_sizes = json.load(open(SIZES, encoding="utf-8"))["systems"]
+    v1 = all_sizes["ours"]
+    v2 = all_sizes["v2_native"]
     items = [
-        ("weights\n(int8 ONNX)", sizes["weights_bytes"] / 1048576.0, ACCENT),
-        ("runtime\n(weights + front end + engine)", sizes["runtime_bytes"] / 1048576.0, MUTED),
-        ("fresh install\n(runtime + wheels)", sizes["install_bytes"] / 1048576.0, MUTED),
+        ("v2.0 Rust weights\n(.p8m, zero-copy mmap)", v2["weights_bytes"] / 1048576.0, ACCENT),
+        ("v2.0 Rust full stack\n(weights + G2P + CLI, 0 Python/ORT)", v2["install_bytes"] / 1048576.0, ACCENT),
+        ("v1.2.1 ONNX weights\n(paradee_int8.onnx)", v1["weights_bytes"] / 1048576.0, "#6d8f7d"),
+        ("v1.2.1 ONNX runtime\n(weights + front end + ORT)", v1["runtime_bytes"] / 1048576.0, MUTED),
+        ("v1.2.1 Python install\n(fresh pip venv + models)", v1["install_bytes"] / 1048576.0, MUTED),
     ]
-    fig, ax = plt.subplots(figsize=(8.2, 3.3), dpi=200)
+    fig, ax = plt.subplots(figsize=(8.4, 4.1), dpi=200)
     y = list(range(len(items)))[::-1]
     ax.barh(y, [v for _, v, _ in items], color=[c for _, _, c in items], height=0.55, zorder=3)
     for yi, (_, v, _) in zip(y, items):
-        ax.text(v * 1.06, yi, "%.1f MiB" % v, va="center", fontsize=9, color=INK)
+        ax.text(v * 1.07, yi, "%.1f MiB" % v, va="center", fontsize=9, color=INK,
+                fontweight="bold" if v < 20 else "normal")
     ax.set_xscale("log")
     ax.set_yticks(y)
     ax.set_yticklabels([n for n, _, _ in items], fontsize=9)
     ax.set_xlabel("size on disk (MiB, log scale)", fontsize=9)
-    ax.set_xlim(5, max(v for _, v, _ in items) * 2.4)
-    _title(ax, "8.1 MiB of weights is not an 8.1 MiB install\n(the text front end is the real footprint)")
+    ax.set_xlim(5, max(v for _, v, _ in items) * 2.5)
+    _title(ax, "v2.0 pure-Rust shrinks full-stack footprint 22.4x: 374.7 MiB -> 16.7 MiB")
     _style(ax)
     fig.tight_layout()
     fig.savefig(path, facecolor="white")

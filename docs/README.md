@@ -9,7 +9,8 @@ behind them. Start with [README.md](../README.md) if you have not read it yet.
 |---|---|
 | [quickstart](en/quickstart.md) | clone → audio in five minutes; failure modes |
 | [api](en/api.md) | every method, graph I/O, environment variables, determinism |
-| [deployment](en/deployment.md) | files, dependencies, memory breakdown, error table, contracts |
+| [deployment](en/deployment.md) | files, dependencies, memory breakdown, error table, contracts (v2.0.0 Rust & v1.2.1 ONNX) |
+| [native runtime](../native/README.md) | **`v2.0.0` pure-Rust native runtime**: 16.7 MiB full stack, CLI, C ABI (`paradee.h`), zero-dependency `paradee_native.py` |
 | [FAQ](en/faq.md) | 8 MB vs 567 MB RAM, polyphones, licenses, Android, MOS |
 | [presentations/](presentations/README.md) | **presentations/**: seven illustrated pages that explain background, model, training, benchmarks, versions and limits to a first-time reader |
 | [benchmarks](../release/benchmarks/README.md) | fixed public evaluation set and horizontal table |

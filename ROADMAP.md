@@ -46,9 +46,10 @@
 | **M4** | 解码器 stage1 20k + stage2 GAN 3000 | **G2** | ✅ stage1/2 = 交付解码器；**stage 3 ❌ REJECT** |
 | **M5** | 拼装评测与迭代 | **G3** | ✅ 3/5 PASS（2 条 FAIL = 门的问题）|
 | **M6** | int8 导出 + 部署联调 | **G4** | ✅ **6/6 PASS**（v1.0 2026-11-14 14:22；**v1.1 / v1.1.1 / v1.2 同门同判 6/6 PASS**，v1.2 = 2026-11-17） |
-| **Phase 0** | 工程止血：修 `HEAD` 4 处实时缺陷（CI 绝对路径 / `rtf_bench --profile` / 永真版本检查 / 文档勘误与口径说明） | 全门绿 CI | 🔄 2026-12-11 进行中 |
-| **`v2.0`** | **极简原生运行时（零重训，复用 v1.2 权重）**：mmap DA-Trie 双语前端（0 GPL）+ 轻量原生推理核 + 流式 `sine_bank` | 全栈 `≤20 MB` / RSS `≤60 MB` / 1T `≥40×` / 0 GPL | 🔄 RFC 已落，待启 S0 → [v20-native-runtime-plan](reference/research/v20-native-runtime-plan.md) |
-| **`v3.0`** | **中英特化 `CALM-MeanFlow` 下一代模型**：`12.5/6.25 Hz` 连续 AudioVAE (`≤3M` 解码器) + `15–22M` 字/拼音掩码主干 + 1–2 步 MeanFlow/LSD + GRPO + GGUF | 全栈 `≤25–30 MB` / TTFA `≤100 ms` / 盲测逼近 Qwen3-TTS | ⬜ 战略已定 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
+| **Phase 0** | 工程止血：修 `HEAD` 7 处实时缺陷（绝对路径 / `rtf_bench --profile` / 永真版本检查 / Snake 与 UTMOS 口径） | 全门绿 CI | ✅ 2026-12-11（`e6862ec`） |
+| **`v2.0.0`** | **零依赖纯 Rust 原生运行时（复用 v1.2 权重）**：5 crate（CLI / C ABI / 零依赖 Python）+ 7 算子 `.p8m` 引擎 + O(1) 狄利克雷核 DSP + `paradee_g2p.bin` mmap 前端 + B1/tolerant/流式/时间戳 | 全栈 `≤20 MB` / RSS `≤60 MB` / 1T `≥40×` / zh 100% / 0 GPL | ✅ 2026-12-11（全门通关，Public-400 `16.7 MiB` / `76.6×` / `55.6 MB` 单句 RSS）→ [v20-native-runtime-plan](reference/research/v20-native-runtime-plan.md) |
+| **`v2.5`** | **强教师数据与架构探索（中英双语 + 句内混读）**：对标近两年 Apache-2.0 大教师（Qwen3-TTS / CosyVoice3 / VoxCPM 1.5），探索可无缝落入 `v2.0` 极简原生运行时（≤20–25 MB 全栈）的下一代声学/韵律升级与蒸馏数据方案 | 教师评测 + 架构 RFC + S0 实测 | 🔄 下一阶段启动（独立分支 `feat/v2.5-strong-teacher`） |
+| **`v3.0`** | **中英特化下一代小模型**：在 `v2.5` 架构定型基础上构建 `≤25–30 MB` 全栈端侧模型，冲击 0.6B–1.7B 级听感 | 全栈 `≤25–30 MB` / TTFA `≤100 ms` / 盲测逼近 SOTA | ⬜ 战略已定 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
 | **R1'** | 从零复刻论文（对照） | — | ⏭️ 可选，+22 h |
 
 **实验线（不是阶段，判完即止）**：
@@ -97,8 +98,12 @@
 > **战略定调（用户批准，详见 [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md)）**：
 > 在 Kokoro/Paradee 点回归范式内继续追音质已遇结构上限（盲测大模型 31/38 vs Kokoro 族 7/38；`vh_short_v2` 陷入 UTMOS +0.13 换三声 4× 退化的翘翘板）。项目在**仅支持中英双语（含句内混读）**的约束下正式切入三段新主线：
 > 1. **Phase 0（✅ 已完成，commit `e6862ec`）**：全部 7 项实时工程缺陷已清零，`check_release_hygiene.py` / `check_repo_structure.py` / `check_doc_links.py` / `check_docs_i18n.py` / `make_figures.py --check` / `check_presentations.py` / `freeze_baseline.py --selftest & --verify v1.2.2` / `rtf_bench.py --profile` 全绿。
-> 2. **`v2.0` 极简原生运行时（✅ S0 已通关，见 [v20-native-runtime-plan §8](reference/research/v20-native-runtime-plan.md)）**：S0 实测证伪 `tract-onnx`（二进制 11 MB、RSS 79.8 MB、图分析报错），转而验证 **B3 零框架纯 Rust 引擎（`.p8m` 8.14 MB + `911 KB` stripped 二进制 + O(1) 狄利克雷核 `realfft` DSP）** 全面碾压硬门：FP32 对齐 `d_rms=2.6e-7`（零 Bug）、INT8 比 ONNX 精 2×、单线程 **`81.3–86.8×`（Mac Accelerate）/ `52.5–55.9×`（纯 Rust 全平台）**、单句冷启动 **`88.0 ms`**、真实峰值内存 **`23.3–26.5 MB` footprint（`35.8–39.0 MB` RSS）**，叠加 `7.44 MB` 全量 `paradee_g2p.bin` 全栈仅 **`~16.5 MB`**。下一步 = **启动 S1（晋升 `native/` workspace + 实现 `paradee-g2p` 与 `paradee_g2p.bin`，硬门 16,589 句 100.00% 中文一致）**。
-> 3. **`v3.0` 范式跃迁（`CALM-MeanFlow` 中英特化）**：跳出 Kokoro 5 接口，构建 `12.5/6.25 Hz` 连续 AudioVAE (`≤3M` 蒸馏解码器) + `15–22M` 字/拼音 Bernoulli 掩码主干 + 1–2 步 MeanFlow/LSD + 真实人声 & Apache-2.0 大模型（Qwen3-TTS / VoxCPM 1.5 / CosyVoice 3）合成数据 + Multi-Reward GRPO（禁 UTMOS）+ 单文件 GGUF，在 **全栈 `18–25 MB`** 内冲击 0.6B–1.7B 级听感。
+> 2. **`v2.0.0` 零依赖纯 Rust 原生运行时（✅ 全部通关并合入 `main`，见 [v20-native-runtime-plan §7–§10](reference/research/v20-native-runtime-plan.md)）**：
+>    - **全栈体积 `16.7 MiB`（`17.46 MB`）**（`8.14 MB` `.p8m` + `7.83 MB` `paradee_g2p.bin` + `1.49 MB` CLI），相比 `v1.2.1`（`374.7 MiB`）缩小 **22.4×**，**0 Python / 0 ONNX Runtime / 0 spaCy / 0 espeak-ng / 0 GPL**。
+>    - **Public-400 全量评测**：1T Accelerate **`76.6× RT`**、1T 纯 Rust `matrixmultiply` **`50.4× RT`**（双双超过 `v1.2.1` 2T ORT `47.0×`）；冷加载 **`15.4 ms`**（热启 `5.8 ms`，快 **17×**）；冷启流式 `--stream-pcm` 首包 **`37.7 ms`**（与 WAV 逐字节一致）；单句峰值（最长 11.38 s 句）**`55.6 MB` RSS / `41.0 MB` footprint**，400 句双语批 **`97.8 MB` RSS**（降 **16.1×**）。
+>    - **质量与前端对齐**：16,200 句普通话 G2P **`100.00%`** 逐字符一致，B1 金标 **`340/340 = 100.00%`** 逐字符一致；Public-400 `en WER 0.16%`（精确持平）、`cs CER 3.36%`（优于 v1.2.1 `3.70%` −0.34 pp）、`cs EN-term recall 0.899`（+2.2 pp）、`UTMOS zh 3.602 / en 4.342`、`zh CER 1.64%`（192/200 句 ASR 转写完全一致，在 P4 噪声种子方差内）。
+>    - **交付形态**：5 crate Rust workspace（`paradee-dsp`/`paradee-infer`/`paradee-g2p`/`paradee-cli`/`paradee-ffi`）、C ABI `include/paradee.h`（`1.41 MB` 动态库）、零依赖标准库 `scripts/paradee_native.py`、`from_bytes()` WASM 就绪接口；图解站 `docs/presentations/`（14 页双语）、`release/benchmarks/`、`release/figures/`、`demo/` 与 CI 全同步更新并通过全部门禁。
+> 3. **`v2.5` 强教师数据与架构探索（🔄 下一步，切分支 `feat/v2.5-strong-teacher`） → `v3.0` 范式跃迁**：以 `v2.0.0` 纯 Rust 极简运行时为底座，调研并实测近两年 Apache-2.0 中英双语 SOTA 强教师（Qwen3-TTS / CosyVoice3 / VoxCPM 1.5 等）与超紧凑高音质蒸馏架构，在 **全栈 `≤20–25 MB`** 内突破 Kokoro 家族的声学上限。
 >
 > **遗留实验状态（2026-12-08）**：`models/paradee_zh_en_v1.2.1/` 交付产物未动；`vh_short_v2` 的 Kokoro 解码器调优暂停（不再投入 B′），`ours_vs_teacher` / `tail_trim` 盲测页可作为 v1.2 终局封档参考。
 >

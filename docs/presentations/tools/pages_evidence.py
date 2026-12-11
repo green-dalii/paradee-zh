@@ -19,15 +19,16 @@ from site_lib import (FACTS, L, loc, t, table, fig, reset_figs, plain, note, war
                       bench_table, esc, fmt_int, load_bench, CATEGORY_LABELS, CATEGORY_N,
                       page_layout, data_table, fold, stepper, check, char_diff, tone_contour)
 
-SYSTEMS_ORDER = ["ours", "kokoro82m", "piper", "melotts", "primetts21"]
-SHORT = {"ours": "this model", "kokoro82m": "Kokoro", "piper": "Piper",
-         "melotts": "MeloTTS", "primetts21": "PrimeTTS"}
+SYSTEMS_ORDER = ["v2_native", "ours", "kokoro82m", "piper", "melotts", "primetts21"]
+SHORT = {"v2_native": "v2.0 Rust", "ours": "v1.2.1 ONNX", "kokoro82m": "Kokoro",
+         "piper": "Piper", "melotts": "MeloTTS", "primetts21": "PrimeTTS"}
 
 # release/benchmarks/table.json stores "what actually ran" and the licence as plain English
 # prose. Numbers and identifiers stay as they are; the descriptive sentences are glossed for
 # the Chinese build. Missing keys fall back to the JSON string, so a changed record degrades
 # to English rather than to a wrong sentence.
 ARTIFACT_ZH = {
+    "v2_native": "Paradee v2.0 纯 Rust int8 .p8m + PG2P mmap（1 核 Accelerate；纯 Rust 1 核 50.4×）",
     "ours": "int8 ONNX，4 个输入（确定性噪声），v1.2.1",
     "kokoro82m": "Kokoro-82M fp32：zh/cs = Kokoro-82M-v1.1-zh（音色 zf_023），"
                  "en = Kokoro-82M v1.0（音色 af_heart）",
@@ -42,8 +43,12 @@ LICENSE_ZH = {
 
 
 def _short(s):
-    """Name for a narrow table column: proper nouns stay, "this model" is prose."""
-    return L("this model", "本模型") if s["id"] == "ours" else SHORT[s["id"]]
+    """Name for a narrow table column: proper nouns stay, our arms are clear."""
+    if s["id"] == "v2_native":
+        return L("v2.0 Rust", "v2.0 Rust")
+    if s["id"] == "ours":
+        return L("v1.2.1 ONNX", "v1.2.1 ONNX")
+    return SHORT[s["id"]]
 
 
 def _artifact(s):
@@ -334,18 +339,22 @@ def page_benchmarks():
             "recall and naturalness.",
             "选一个指标。条形图上是所有系统在同一批句子上的成绩，高亮的那一行是本模型。"
             "错误率越低越好，速度、召回和自然度越高越好。") + '</p></div>'
-        + fig(L("Five systems, one sentence set", "五个系统，同一批句子"),
+        + fig(L("Six system arms, one sentence set", "六组系统，同一批句子"),
               '<div class="chart" data-chart="metrics"></div>',
               L(
-                  "Read the shape, not the third decimal. On Mandarin text the student is "
-                  "slightly <b>behind</b> its teacher on plain prose and clearly ahead on "
-                  "numbers and symbols (next figure). On code-switch text it is ahead of every "
-                  "other engine in the set, including the teacher - the one place where a "
-                  "student can win: better reading of the input, not better audio.",
-                  "看形状，别看小数点后第三位。普通话上，学生在一段普通散文上略微<b>落后</b>"
-                  "教师，但在数字和符号上明显领先（下一张图）。混读上它领先集合里所有其他"
-                  "引擎，连教师也超过——这是学生唯一能赢的地方：把输入读得更准，而不是把"
-                  "音频做得更好。"),
+                  "Read the shape, not the third decimal. Both Paradee arms (v2.0 pure-Rust native "
+                  "and v1.2.1 ONNX) run the same 7.885M weights: v2.0 hits <b>76.6&times; on 1 thread</b> "
+                  "(50.4&times; pure Rust), <b>98 MB</b> 400-utt RSS (55.6 MB single utterance), "
+                  "<b>3.36 %</b> code-switch CER and <b>0.899</b> EN-term recall; Mandarin CER is "
+                  "1.64 % vs 1.36 % (192/200 identical ASR transcripts, within noise-seed variance). "
+                  "On code-switch text both Paradee arms beat every other engine in the set, "
+                  "including the 82M teacher.",
+                  "看形状，别看小数点后第三位。Paradee 的两套运行时（v2.0 纯 Rust 原生与 "
+                  "v1.2.1 ONNX）跑的是同一份 7.885M 权重：v2.0 做到<b>单核 76.6&times;</b>"
+                  "（纯 Rust 50.4&times;）、400 句双语批内存 <b>98 MB</b>（单句 55.6 MB）、"
+                  "混读 CER <b>3.36 %</b>、英文词召回 <b>0.899</b>；普通话 CER 为 1.64 % 对 "
+                  "1.36 %（192/200 句 ASR 转写完全相同，差异在噪声种子方差内）。混读上两组 "
+                  "Paradee 均领先集合里所有其他引擎，包括 82M 教师。"),
               table_html=fold(bench_table(systems, "zh_cer")))
         + '</section>'
 
@@ -377,7 +386,9 @@ def page_benchmarks():
                   "错误率<b>下降</b>的系统——因为运行时在进入读字环节之前就把这些模式规范化"
                   "了，而其他系统把原文直接丢给模型。"),
               table_html=data_table(L("system", "系统"), L("core CER (156)", "核心 CER（156 句）"), [
-                  (L("this model", "本模型"), "1.58 %"), ("Kokoro-82M", "1.13 %"),
+                  (L("Paradee v2.0 (Rust)", "Paradee v2.0（Rust）"), "1.91 %"),
+                  (L("Paradee v1.2.1 (ONNX)", "Paradee v1.2.1（ONNX）"), "1.58 %"),
+                  ("Kokoro-82M", "1.13 %"),
                   ("Piper", "8.46 %"), ("MeloTTS", "3.86 %"), ("PrimeTTS v2.1", "7.65 %")]))
         + '</section>'
 
@@ -386,21 +397,26 @@ def page_benchmarks():
         '<div class="prose"><p>' + L(
             "These are four different quantities that are easy to confuse. The <b>weight "
             "file</b> is what you download. The <b>runtime</b> adds the reading tables and the "
-            "inference engine. The <b>install</b> is a fresh virtual environment. <b>Peak "
-            "memory</b> is what the process needs while it works.",
+            "inference engine. The <b>install</b> is a fresh virtual environment (or standalone "
+            "binary + data files for v2.0 Rust). <b>Peak memory</b> is what the process needs "
+            "while it works.",
             "这是四个很容易混淆、但完全不同的量。<b>权重文件</b>是你下载下来的那个文件。"
-            "<b>运行时</b>还要加上读音表和推理引擎。<b>安装体积</b>是一个全新的虚拟环境。"
-            "<b>峰值内存</b>是进程干活时最多占多少。") + '</p></div>'
+            "<b>运行时</b>还要加上读音表和推理引擎。<b>安装体积</b>是一个全新的虚拟环境"
+            "（v2.0 Rust 则是独立可执行文件 + 数据文件）。<b>峰值内存</b>是进程干活时最多占多少。") + '</p></div>'
         + fig(L("What each engine costs", "每个引擎要付出多少"),
               '<div class="chart" data-chart="sizes"></div>',
               L(
-                  "Total install size, linear scale. This model is about <b>10&times;</b> "
-                  "smaller than the teacher and about <b>8&times;</b> smaller than the largest "
-                  "arm - and it is the only one whose install is dominated by things that are "
-                  "not its weights, which is why a small file does not imply a small process.",
-                  "总安装体积，线性刻度。本模型比教师小大约 <b>10 倍</b>，比最大的那一组小"
-                  "大约 <b>8 倍</b>——而且它是唯一一个安装体积主要由「不是权重的东西」构成的"
-                  "系统，所以文件小不等于进程小。"),
+                  "Total install size, linear scale. In v1.2.1 (ONNX + Python), 8.1 MiB of weights "
+                  "still expanded to a 374.7 MiB install and 1,570 MB bilingual RSS. <b>v2.0.0 "
+                  "(pure Rust) removes Python, ONNX Runtime, spaCy and espeak-ng</b>: the entire "
+                  "bilingual stack drops to <b>16.7 MiB</b> (22.4&times; smaller than v1.2.1, "
+                  "85&times; smaller than Kokoro-82M, 228&times; smaller than MeloTTS) and "
+                  "<b>98 MB</b> 400-utt RSS (<b>55.6 MB</b> for a single utterance).",
+                  "总安装体积，线性刻度。在 v1.2.1（ONNX + Python）里，8.1 MiB 权重仍膨胀成 "
+                  "374.7 MiB 安装与 1,570 MB 双语内存。<b>v2.0.0（纯 Rust）移除 Python、ONNX "
+                  "Runtime、spaCy 与 espeak-ng 后</b>，完整双语栈降到 <b>16.7 MiB</b>（比 "
+                  "v1.2.1 小 22.4 倍、比 Kokoro-82M 小 85 倍、比 MeloTTS 小 228 倍），"
+                  "400 句批峰值内存仅 <b>98 MB</b>（单句 <b>55.6 MB</b>）。"),
               table_html=fold(table([L("system", "系统"), L("params", "参数量"),
                                      L("weights", "权重"), L("runtime", "运行时"),
                                      L("install", "安装"), L("peak RSS", "峰值 RSS"),
@@ -412,7 +428,7 @@ def page_benchmarks():
                     "%.1f MiB" % s["install_mib"],
                     "%d MB" % round(s["rss_mb"]),
                     "%.1f&times;" % s["rtf"]],
-                   "ours" if s["id"] == "ours" else "") for s in systems],
+                   "ours" if s["id"] in ("v2_native", "ours") else "") for s in systems],
                   numeric=(1, 2, 3, 4, 5, 6))))
         + '</section>'
 
@@ -599,11 +615,12 @@ def page_journey():
         '<div class="eyebrow">' + L("Chapter 05 - Versions", "第 05 章 · 版本") + '</div>'
         '<h1>' + L("What changed, and what did not", "改了什么，没改什么") + '</h1>'
         '<p class="lede">' + L(
-            "Five deliveries in twelve days. Three replaced the weights; one changed only the "
-            "reading layer; one changed only the way the process runs. Keeping that distinction "
-            "visible is the point of this chapter.",
-            "十二天里五次交付。三次换掉了权重；一次只改了读音层；一次只改了进程跑的方式。"
-            "把这条界线保持可见，就是这一章要做的事。") + '</p>'
+            "Six deliveries across weights, reading layer and runtime. Three replaced the weights; "
+            "one changed only the reading layer; two transformed the runtime - culminating in "
+            "v2.0.0's zero-dependency pure-Rust stack. Keeping that distinction visible is the "
+            "point of this chapter.",
+            "横跨权重、读音层与运行时的六次交付：三次换掉权重、一次只改读音层、两次重塑运行时——"
+            "最终在 v2.0.0 建成零依赖纯 Rust 全栈。把这条界线保持可见，就是这一章要做的事。") + '</p>'
         '</div>'
     )
 
@@ -670,6 +687,22 @@ def page_journey():
              "降到 567 MB）、段与段之间的停顿被裁掉（810 毫秒降到 150 毫秒）、读不了的输入"
              "改成报错而不是静默丢弃。不要指望声音有变化；变化在进程更小、死气更少。"
          ) + '</p>' + _layers_svg("runtime")),
+        (L("v2.0.0 replaced the entire runtime stack with pure Rust", "v2.0.0 用纯 Rust 替换了整套运行时"),
+         '<p>' + L(
+             "Same v1.2 7.885M parameters, repacked into 8.14 MB .p8m with per-row int8 scales "
+             "plus a 7.83 MB mmap PG2P dictionary (100.00 % Mandarin parity on 16,200 sentences, "
+             "340/340 B1 parity) and a bespoke 7-op Rust engine + O(1) Dirichlet-kernel DSP. "
+             "Zero Python, zero ONNX Runtime, zero spaCy, zero espeak-ng, zero GPL. Full stack "
+             "drops 22.4&times; (374.7 to 16.7 MiB), bilingual RSS drops 16.1&times; (1,570 to "
+             "98 MB; 55.6 MB single utterance), load drops 17&times; (260 to 15.4 ms), and "
+             "1-thread speed reaches 76.6&times; (Accelerate) / 50.4&times; (pure Rust).",
+             "沿用同一套 v1.2 7.885M 参数，按行 int8 缩放重打包为 8.14 MB .p8m，配 7.83 MB "
+             "分块压缩 mmap 双语词库 PG2P（16,200 句普通话 100.00% 一致、340/340 B1 一致）与 "
+             "7 算子纯 Rust 引擎 + O(1) 狄利克雷核 DSP。零 Python、零 ONNX Runtime、零 spaCy、"
+             "零 espeak-ng、零 GPL。全栈缩小 22.4 倍（374.7 → 16.7 MiB）、双语内存降 16.1 倍"
+             "（1,570 → 98 MB；单句 55.6 MB）、冷加载快 17 倍（260 → 15.4 ms）、单核速度达 "
+             "76.6&times;（Accelerate）/ 50.4&times;（纯 Rust）。"
+         ) + '</p>' + _layers_svg("runtime")),
     ], caption=L(
         "Three kinds of change, one column of version numbers: the weights, the text front "
         "end, the runtime. \u201cNewer\u201d means later, not better sounding.",
@@ -678,7 +711,7 @@ def page_journey():
 
     body = (
         '<section class="chapter">'
-        '<h2 id="timeline">' + L("Five deliveries", "五次交付") + '</h2>'
+        '<h2 id="timeline">' + L("Six deliveries", "六次交付") + '</h2>'
         '<div class="prose"><p>' + L(
             "A version number here follows the <b>deliverable</b>, not the commit. Each line "
             "below is a release that someone could download and use; between them lie weeks of "
@@ -692,9 +725,9 @@ def page_journey():
         '<h2 id="versiontable">' + L("How to read a version table", "版本表该怎么读") + '</h2>'
         '<div class="prose"><p>' + L(
             "A version number tells you that something changed; it never tells you what. Three "
-            "very different kinds of change are hiding in the five rows above, and reading them "
+            "very different kinds of change are hiding in the six rows above, and reading them "
             "as one axis - newer is better - is the mistake this chapter exists to prevent.",
-            "版本号只告诉你「有东西变了」，从来不告诉你变的是什么。上面那五行里藏着三种完全"
+            "版本号只告诉你「有东西变了」，从来不告诉你变的是什么。上面那六行里藏着三种完全"
             "不同的改动；把它们当成一根「越新越好」的轴来读，正是这一章想拦住的错误。"
         ) + '</p></div>'
         + versions +
@@ -1187,18 +1220,23 @@ def page_limits():
         '<div class="qa">'
         '<details><summary>' + L("The first call is slow", "第一次调用很慢") + '</summary>'
         '<div class="a"><p>' + L(
-            "About 2.4 seconds: it imports the reading front end and warms the graph. Every "
-            "later call on the same process is fast. Warm it once at startup rather than on the "
-            "first user request.",
-            "大约 2.4 秒：它在导入读字前端并预热计算图。同一个进程里之后的调用都很快。"
-            "在启动时预热一次，而不是把它留给第一个用户请求。") + '</p></div></details>'
+            "In the v1.2.1 Python/ONNX runtime, the first call takes ~2.4 seconds (importing the "
+            "reading front end and warming the graph). In the <b>v2.0.0 pure-Rust native runtime</b>, "
+            "cold load is <b>15.4 ms</b> (5.8 ms warm) and cold first audio is <b>37.7 ms</b>.",
+            "在 v1.2.1 Python/ONNX 运行时里，首次调用约 2.4 秒（导入读字前端与预热图）。"
+            "在 <b>v2.0.0 纯 Rust 原生运行时</b>里，冷加载仅 <b>15.4 ms</b>（热启 5.8 ms），"
+            "冷启首包音频仅 <b>37.7 ms</b>。") + '</p></div></details>'
         '<details><summary>' + L("Memory is far above the file size", "内存远大于文件体积")
         + '</summary><div class="a"><p>'
-        + L("See the <a href=\"model.html#size\">model chapter</a>. Mandarin needs about "
-            "567 MB; a bilingual process peaks near 1.5 GB because both front ends stay "
-            "resident. If memory is the constraint, feed phonemes directly.",
-            "看<a href=\"model.html#size\">模型那一章</a>。普通话大约要 567 MB；双语进程峰值"
-            "接近 1.5 GB，因为两套前端都常驻内存。如果内存是瓶颈，就直接喂音素。")
+        + L("See the <a href=\"model.html#size\">model chapter</a>. The v1.2.1 Python runtime "
+            "needs ~567 MB (Mandarin) or ~1.5 GB (bilingual) because both Python front ends stay "
+            "resident. Use the <b>v2.0.0 pure-Rust native runtime</b> (<b>55.6 MB</b> single-utterance "
+            "RSS, <b>98 MB</b> 400-utterance bilingual batch, <b>16.7 MiB</b> full stack) when "
+            "memory or install footprint is constrained.",
+            "看<a href=\"model.html#size\">模型那一章</a>。v1.2.1 Python 运行时纯中文要约 567 MB、"
+            "双语近 1.5 GB，因为两套 Python 前端常驻内存。内存或磁盘受限时，请直接使用 "
+            "<b>v2.0.0 纯 Rust 原生运行时</b>（单句峰值 <b>55.6 MB</b>、400 句双语批 <b>98 MB</b>、"
+            "全栈磁盘仅 <b>16.7 MiB</b>）。")
         + '</p></div></details>'
         '<details><summary>' + L("A character is read with the wrong tone", "某个字读错了声调")
         + '</summary><div class="a"><p>'

@@ -100,7 +100,8 @@ long-form audiobooks. See [Uses and limits](#uses-and-limits).
 |---|---|---|
 | **[Hosted demo](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)** — static Space, no backend | The same `paradee_int8.onnx`, executed in your tab by ONNX Runtime Web. Preset sentences plus free text: Chinese, English, or both in one sentence. | Nothing to install. First screen ≈ 10.9 MB; model load ≈ 0.7 s warm, a few seconds cold; **21–22× real time** on 4 wasm threads. |
 | **[Illustrated guide](https://green-dalii.github.io/paradee-zh/)** | Seven chapters (English / 中文) that build the model up — data, architecture, training, benchmarks, limits — with samples played inline. | Static HTML, works offline. |
-| **Local** — see [Quickstart](#quickstart) | `pip install` + one 8.46 MB ONNX file, **35–37× real time on one CPU thread**. | 374.7 MiB for a fresh install; no GPU, no network at inference. |
+| **Local (`v2.0.0` pure-Rust native)** — [`native/README.md`](https://github.com/green-dalii/paradee-zh/blob/main/native/README.md) | Same `v1.2` weights repacked into `8.14 MB` `.p8m` + `7.83 MB` mmap `paradee_g2p.bin` + CLI / C ABI / zero-dep Python `ctypes`. **76.6× RT on 1 thread** (Accelerate) / **50.4×** pure Rust; **37.7 ms** cold TTFA. | **16.7 MiB full stack** on disk, **55.6 MB** single-utterance RSS (**98 MB** 400-utt batch), 0 Python, 0 ONNX Runtime, 0 GPL. |
+| **Local (`v1.2.1` Python + ONNX)** — see [Quickstart](#quickstart) | `pip install` + one 8.46 MB ONNX file, **35–37× real time on one CPU thread**. | 374.7 MiB for a fresh install; no GPU, no network at inference. |
 
 The Space is a **static** Space: no container, no inference server, no upload — the model is fetched once
 and every phoneme, tensor and sample stays in the browser. Two details make that work: the graph, the wasm

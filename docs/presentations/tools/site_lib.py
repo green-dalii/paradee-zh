@@ -102,7 +102,8 @@ NAV = [
 
 SYSTEMS = [
     # id, display name (proper noun: not translated), short note shown under the name
-    ("ours", "Paradee-zh 8M", Z("this model - int8 ONNX", "本模型 · int8 ONNX")),
+    ("v2_native", "Paradee-zh v2.0 (Rust)", Z("this model - pure-Rust native runtime", "本模型 · 纯 Rust 原生运行时")),
+    ("ours", "Paradee-zh v1.2.1 (ONNX)", Z("same weights - int8 ONNX + Python", "同权重 · int8 ONNX + Python")),
     ("kokoro82m", "Kokoro-82M", Z("the teacher, fp32 PyTorch", "教师 · fp32 PyTorch")),
     ("piper", "Piper", Z("VITS, one voice per language", "VITS，每种语言一个音色")),
     ("melotts", "MeloTTS", Z("VITS + BERT prosody", "VITS + BERT 韵律")),
@@ -166,8 +167,8 @@ UI = {
                        "自动指标，只在同一把尺子内可比"),
     "note.utmos_en": Z("automated proxy, comparable only within one instrument",
                        "自动指标，只在同一把尺子内可比"),
-    "note.rtf": Z("times faster than real time, 2 threads, one M1 Pro, idle",
-                  "比实时快多少倍，2 线程，M1 Pro，空载"),
+    "note.rtf": Z("times faster than real time on one M1 Pro (v2.0 Rust = 1 thread; v1.2.1 ONNX = 2 threads)",
+                  "比实时快多少倍，同一台 M1 Pro（v2.0 Rust 为单线程；v1.2.1 ONNX 为双线程）"),
     "note.rss_mb": Z("whole process including the text front end", "整个进程，含文本前端"),
     "note.weights_mib": Z("the model file alone", "只算模型文件"),
     "note.params_m": Z("count, not file size", "数的是个数，不是文件大小"),
@@ -226,10 +227,18 @@ def tf(key, **kw):
 # carries its source in a comment so a reviewer can check it without leaving.
 # --------------------------------------------------------------------------
 FACTS = {
-    "version": "v1.2.1",
-    "released": "2026-11-25",
-    "bench_date": "2026-12-01",
+    "version": "v2.0.0",
+    "released": "2026-12-11",
+    "bench_date": "2026-12-11",
     "weights_bytes": 8462409,
+    "p8m_bytes": 8137216,
+    "g2p_bin_bytes": 7828252,
+    "native_full_stack_mib": 16.7,
+    "native_rtf_1t": 76.6,
+    "native_rtf_pure_rust": 50.4,
+    "native_cold_ttfa_ms": 37.7,
+    "native_rss_single_mb": 55.6,
+    "native_rss_batch_mb": 98,
     "params_m": 7.885,
     "sample_rate": 24000,
     "vocab_slots": 178,
@@ -321,6 +330,14 @@ FACTS = {
                     "纯中文峰值内存 953 MB → 567 MB；段间停顿 810 ms → 150 ms。"),
          "caveat": Z("Weights are byte-identical to 1.2.0 - do not expect different audio.",
                      "权重与 1.2.0 逐字节相同——别指望声音有任何变化。")},
+        {"version": "2.0.0", "date": "2026-12-11",
+         "title": Z("Pure-Rust native runtime, zero Python/ORT", "零依赖纯 Rust 原生运行时"),
+         "what": Z("Replaced Python, ONNX Runtime, spaCy and espeak-ng with a 5-crate pure-Rust runtime (CLI, C ABI, zero-dep Python ctypes): 7-op engine on .p8m mmap weights (8.14 MB), O(1) Dirichlet-kernel DSP, and block-compressed mmap PG2P front end (7.83 MB) with B1, tolerant mode, timestamps and PCM streaming.",
+                   "用 5 个纯 Rust crate（CLI、C ABI、零依赖 Python ctypes）彻底替代 Python、ONNX Runtime、spaCy 与 espeak-ng：7 算子原生引擎读取 8.14 MB .p8m 零拷贝权重、O(1) 狄利克雷核 DSP、7.83 MB 分块 mmap 双语前端 PG2P（内置 B1、tolerant、时间戳与流式 PCM）。"),
+         "delta": Z("Full stack 374.7 to 16.7 MiB (22.4x smaller); bilingual RSS 1,570 to 98 MB (55.6 MB single utterance); load 260 to 15.4 ms; 1-thread speed 76.6x (Accelerate) / 50.4x (pure Rust); cold TTFA 37.7 ms; 0 GPL.",
+                    "全栈体积 374.7 → 16.7 MiB（缩小 22.4 倍）；双语峰值内存 1,570 → 98 MB（单句 55.6 MB）；冷加载 260 → 15.4 ms；单线程速度 76.6×（Accelerate）/ 50.4×（纯 Rust）；冷启首包 37.7 ms；零 GPL。"),
+         "caveat": Z("Same v1.2 7.885M parameters repacked with per-row int8 scales - acoustic ceiling is unchanged; v2.5+ addresses the acoustic teacher.",
+                     "权重仍是 v1.2 的 7.885M 参数（改为按行 int8 缩放重新打包）——声学上限未变，下一代音质跃迁留给 v2.5+ 强教师蒸馏。")},
     ],
     # runtime join tolerance, reference/research/runtime-join-tolerance.md
     "silence_mos": [

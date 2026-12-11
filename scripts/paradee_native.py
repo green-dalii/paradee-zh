@@ -16,6 +16,8 @@ import json
 import os
 import sys
 
+__version__ = "2.0.0"
+
 FLAG_NO_PRENORM = 1 << 0
 FLAG_READING_REV = 1 << 1
 FLAG_B1 = 1 << 2
