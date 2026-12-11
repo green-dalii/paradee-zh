@@ -55,8 +55,10 @@ bilingual code-switching treated as a first-class case rather than a fallback.
 - **Not end-to-end.** Text passes through a real G2P front end (pypinyin + jieba for Mandarin, misaki
   for English) — that front end, not the weights, is where 567 MB of RAM goes.
 - **Not a voice-cloning model.** Two fixed voices, no zero-shot speaker, no dialogue.
-- **Not better-sounding than its teacher.** A pure distillation student cannot exceed it: Mandarin
-  naturalness stays **0.38 MOS below** the teacher (3.57 vs 3.95 on the held-out set).
+- **Not better-sounding than its teacher.** A pure distillation student cannot exceed its teacher on
+  the teacher's distribution: Mandarin scores **0.38 lower on the UTMOS22 instrument** (3.57 vs 3.95 on
+  the held-out set; note that UTMOS22 is a relative sanity signal only and reverses on real human
+  Mandarin recordings — see [instrument calibration](reference/research/instrument-calibration-2026-12.md)).
 - **Not validated by human listeners.** There is no MOS panel — a deliberate limit, documented in the
   [model card](release/README.md#bias-risks-and-limitations) and the [FAQ](docs/en/faq.md#is-there-a-human-mos).
 
@@ -144,9 +146,10 @@ never seen in training. The same instrument measures both arms; lower is better 
 ![Quality against the teacher](release/figures/fig_heldout_vs_teacher.png)
 
 *What to look at.* Left: the student gives up nothing on intelligibility — level with the teacher on
-Mandarin CER and English WER, and **1.96 pp better on code-switch CER** (5.75 → 3.79). Right: the one
-axis where it loses is naturalness — **0.38 MOS below the teacher on Mandarin**, 0.14 on English. That
-is the price of the parameter cut, stated rather than hidden.
+Mandarin CER and English WER, and **1.96 pp better on code-switch CER** (5.75 → 3.79). Right: on the
+UTMOS22 instrument the student reads **0.38 lower than the teacher on Mandarin** (3.57 vs 3.95) and
+0.14 lower on English — stated rather than hidden, with the caveat that UTMOS22 is not a calibrated
+human MOS on Mandarin ([instrument calibration](reference/research/instrument-calibration-2026-12.md)).
 
 A **horizontal table on a fixed public set** — this model against Kokoro, Piper, MeloTTS and PrimeTTS,
 same machine, same sentences, same instruments — is in [release/benchmarks](release/benchmarks/README.md).

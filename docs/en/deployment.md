@@ -7,7 +7,7 @@ Chinese counterpart: [../zh-CN/deployment.md](../zh-CN/deployment.md). API detai
 
 | File | Size | Purpose |
 |---|---|---|
-| `paradee_int8.onnx` | 8,462,409 B (8.46 MB) | inference; weight-only int8, Snake parameters stay fp32 |
+| `paradee_int8.onnx` | 8,462,409 B (8.46 MB) | inference; weight-only int8 (`size >= 1024`), small norms/biases fp16, tiny `<64` tensors & Hann windows fp32 |
 | `config.json` | 2,502 B | voice table, 171-symbol vocabulary, teacher id |
 | `paradee_zh.py` | ~40 KB | runtime (single file, `onnxruntime` + `numpy` at import time) |
 | `paradee_fp32.onnx` | 34,779,522 B | reference only; do not ship it for production |

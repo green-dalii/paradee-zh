@@ -36,8 +36,8 @@
    "rtf.json": ".tmp/bench/v122/reports/rtf.json"
   },
   "runtime_sources": {
-   "paradee_zh.py": "/Users/greener/project/paradee-zh/scripts/paradee_zh.py",
-   "input_battery.py": "/Users/greener/project/paradee-zh/scripts/input_battery.py"
+   "paradee_zh.py": "scripts/paradee_zh.py",
+   "input_battery.py": "scripts/input_battery.py"
   }
  },
  "files": [

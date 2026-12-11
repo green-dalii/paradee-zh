@@ -82,9 +82,10 @@ def g2p_split(tts, reps):
 
 def profile_ops(onnx, config, threads, top=18):
     """Exclusive-time per operator from onnxruntime's profiling JSON."""
+    import numpy as np
     import onnxruntime as ort
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
-    from paradee_zh import ParadeeZhEn
+    from paradee_zh import ParadeeZhEn, excitation_noise
     dump = os.path.join(ROOT, ".tmp", "ort_profile")
     os.makedirs(dump, exist_ok=True)
     for f in os.listdir(dump):
@@ -98,13 +99,21 @@ def profile_ops(onnx, config, threads, top=18):
     so2.enable_profiling = True
     so2.profile_file_prefix = os.path.join(dump, "p")
     sess = ort.InferenceSession(onnx, so2, providers=["CPUExecutionProvider"])
+    in_names = {i.name for i in sess.get_inputs()}
     names = [o.name for o in sess.get_outputs()]
+    voices = cfg.get("voices", [])
     for name, text, voice in CASES:
         tts(text, voice=voice)                  # warm the G2P path through the original instance
         ps = tts.phonemize(text, voice)[0]        # (ps, tokens); identical G2P as the tuned session
         ids = [0] + [cfg["vocab"][c] for c in ps] + [0]
-        import numpy as np
-        feed = dict(ids=np.array([ids], np.int64), voice=np.array([1], np.int64))
+        vname = tts.resolve_voice(voice)
+        vrow = voices.index(vname) if vname in voices else 0
+        feed = {"input_ids": np.array([ids], np.int64),
+                "speed": np.array([1.0], np.float32)}
+        if "voice" in in_names:
+            feed["voice"] = np.array([vrow], np.int64)
+        if "noise" in in_names:
+            feed["noise"] = excitation_noise(ps, vrow, 1.0, len(ids))
         sess.run(names, feed)
     path = sess.end_profiling()
     events = json.load(open(path))

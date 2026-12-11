@@ -24,6 +24,17 @@
 <a id="unreleased"></a>
 ## [Unreleased] — 1.2.1 之后
 
+- **Docs/Roadmap: 全面深度审计 + 下一代中英双语战略路线（2026-12-11）**
+  · 新增 [strategic-audit-2026-12.md](reference/research/strategic-audit-2026-12.md)：代码级实测模型参数/算子分解（7.81M 活跃参数、零 Snake 算子、`sine_bank` 36.25 MB 瞬时峰值、`Conv` 41.55%）、全栈磁盘真实开销核对（`bench_size.py` 漏计 `pypinyin_dict` 71.17 MB + `jieba/posseg` ~7.2 MB，真实必需磁盘 ~213 MiB）、20+ 踩坑根因分类、2025–2026 中英双语 SOTA 竞品对标与 `Phase 0 → v2.0 → v3.0` 路线图。
+  · 新增 [v20-native-runtime-plan.md](reference/research/v20-native-runtime-plan.md)：`v2.0` 原生零依赖中英运行时 RFC（硬门：全栈 ≤20 MB、RSS ≤60 MB、冷启 TTFA ≤150 ms、zh G2P 100.00% 一致、en G2P ≥99.5%、1T ≥40×、0 GPL；mmap DA-Trie `paradee_g2p.bin` + 80 Hz 神经子图切分 + 原生流式 `sine_bank/iFFT` DSP；S0–S3 尖刺计划）。
+  · 更新 [ROADMAP.md](ROADMAP.md)（§3/§5/§6 决策 #23/§7.5）与 [research/README.md](reference/research/README.md) 索引。
+
+- **Fix: Phase 0 工程缺陷清零（2026-12-11）**
+  · 修复 `scripts/freeze_baseline.py` 写入 `provenance.runtime_sources`（及 `sources`/`reports_sources`/`reports_dir`）时泄露本机绝对路径的 bug（新增 `rel_if_inside()` 并在 `--selftest` 加路径相对性断言），同步修复 `baseline/v1.2.2_manifest.json`（不改哈希）与 `tests/test_contract.py`（`.json` 纳入绝对路径扫描），`check_release_hygiene.py` 恢复 0 problem。
+  · 修复 `scripts/rtf_bench.py` 的 `profile_ops()` 输入张量名陈旧（`ids` → `input_ids`/`speed`/`voice`/`noise`），恢复 `--profile` 可用。
+  · 修复 `scripts/check_release_hygiene.py` 版本检查恒真式（改为实读 `scripts/paradee_zh.py::__version__` 并与模型卡核对）。
+  · 更正 `AGENTS.md`、`docs/{en,zh-CN}/deployment.md`、`release/README.md` 及图解站 `docs/presentations/` 中过时的 "Snake 参数保 fp32" 表述（当前 `vhead v2` 无 Snake 算子），并给 `README.md`/`README.zh-CN.md`/`release/README.md` 六处 `0.38 MOS` 加上 UTMOS22 仪器口径与标定链接。
+
 - **Feat: SPEAR 仪器 —— 一把不会反向的「离真人多远」尺子（2026-12-08 凌晨②；0 GPU、不动权重）**
   · **动机**：真人中文 UTMOS **2.478** < 我们 8M **3.593** ⇒ MOS 回归器整类在「合成 vs 真人」上反向。
   · **做法**：**参考锚定** —— Whisper-small 编码器嵌入 + 到真人分布的余弦距离（真人按构造是原点，结构上不可能反向）。

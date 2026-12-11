@@ -112,8 +112,12 @@ def main():
 
     import tomllib
     ver = tomllib.load(open(os.path.join(ROOT, "pyproject.toml"), "rb"))["project"]
-    ok("runtime version present", '"1.2.1"' == json.dumps("1.2.1"))
-    ok("card version matches", "v1.2.1" in card)
+    rt_src = open(os.path.join(ROOT, "scripts", "paradee_zh.py"), encoding="utf-8").read()
+    m_ver = re.search(r'^__version__\s*=\s*"([^"]+)"', rt_src, re.M)
+    rt_ver = m_ver.group(1) if m_ver else ""
+    ok("runtime version present", bool(rt_ver), "missing __version__ in scripts/paradee_zh.py")
+    ok("card version matches", bool(rt_ver) and f"v{rt_ver}" in card,
+       f"expected v{rt_ver} in release/README.md")
     ok("pyproject version dynamic", ver.get("dynamic") == ["version"])
 
     print(f"\n{len(problems)} problem(s)")

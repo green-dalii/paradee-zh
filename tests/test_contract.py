@@ -83,7 +83,7 @@ def test_no_local_absolute_paths_in_tracked_docs():
                        (".git", "vendor", ".tmp", "out", "checkpoints", "models", "hf",
                         "data", ".venvs", "__pycache__", "node_modules")]
         for n in names:
-            if not n.endswith((".md", ".py", ".sh", ".toml", ".yml", ".yaml", ".cff")):
+            if not n.endswith((".md", ".py", ".sh", ".toml", ".yml", ".yaml", ".cff", ".json")):
                 continue
             p = os.path.join(dirpath, n)
             try:

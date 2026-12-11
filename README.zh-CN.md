@@ -52,8 +52,9 @@
 - **不是端到端模型。** 文本要先过真正的 G2P 前端（普通话用 pypinyin + jieba，英文用 misaki）——
   567 MB 内存花在这个前端上，不是花在权重上。
 - **不是音色克隆模型。** 只有两个固定音色，没有零样本说话人，没有对话能力。
-- **不比它的教师更好听。** 纯蒸馏学生不可能超过教师：普通话自然度**比教师低 0.38 MOS**
-  （留出集上 3.57 vs 3.95）。
+- **不比它的教师更好听。** 纯蒸馏学生不可能超过教师分布：在留出集上，普通话 **UTMOS22 仪器读数比教师低 0.38**
+  （3.57 vs 3.95；注意 UTMOS22 仅为相对完整性信号，在真人普通话录音上会反向，见
+  [仪器标定](reference/research/instrument-calibration-2026-12.md)）。
 - **没有经过真人听测验证。** 项目不做 MOS 听测——这是刻意的边界，写在
   [模型卡](release/README.md#bias-risks-and-limitations) 与 [FAQ](docs/en/faq.md#is-there-a-human-mos) 里。
 
@@ -136,8 +137,9 @@ CER / WER 越低越好。
 ![与教师的质量对比](release/figures/fig_heldout_vs_teacher.png)
 
 *看图重点。* 左图：可懂度一项没让步——普通话 CER 与英文 WER 与教师同级，混读 CER **好 1.96 pp**
-（5.75 → 3.79）。右图：唯一落后的是自然度——**普通话比教师低 0.38 MOS**、英文低 0.14。这是砍参数
-的代价，写出来而不是藏起来。
+（5.75 → 3.79）。右图：在 UTMOS22 仪器读数上，**普通话比教师低 0.38**（3.57 vs 3.95）、英文低 0.14；
+写出来而不是藏起来，同时须知 UTMOS22 在普通话上不是经标定的真人 MOS
+（见 [仪器标定](reference/research/instrument-calibration-2026-12.md)）。
 
 **固定公开集上的横向表**——本模型 vs Kokoro、Piper、MeloTTS、PrimeTTS，同机、同句、同仪器——在
 [release/benchmarks](release/benchmarks/README.md)。读那张总表要连带读它的拆分：普通普通话文本上

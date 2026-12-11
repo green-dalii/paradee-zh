@@ -168,6 +168,14 @@ def rel(root, p):
     return os.path.relpath(os.path.abspath(p), root).replace(os.sep, "/")
 
 
+def rel_if_inside(root, p):
+    """Return a repo-relative path whenever p sits inside root (never leak local absolute paths)."""
+    if not p:
+        return p
+    r = rel(root, p)
+    return r if not r.startswith("..") else p
+
+
 # ---------------------------------------------------------------- weights-identical preflight
 def load_manifest(root, version):
     p = os.path.join(root, "baseline", f"{version}_manifest.json")
@@ -482,11 +490,12 @@ def freeze(A, root):
         "supersedes": A.supersedes,
         "provenance": {
             "note": A.note or "",
-            "sources": {e["name"]: {"from": e["from"], "role": e["role"], "copy": e["mode"]}
+            "sources": {e["name"]: {"from": rel_if_inside(root, e["from"]), "role": e["role"],
+                                    "copy": e["mode"]}
                         for e in entries},
-            "reports_dir": A.reports_dir,
-            "reports_sources": {e["name"]: e["from"] for e in report_entries},
-            "runtime_sources": {e["name"]: e["from"] for e in runtime_entries},
+            "reports_dir": rel_if_inside(root, A.reports_dir),
+            "reports_sources": {e["name"]: rel_if_inside(root, e["from"]) for e in report_entries},
+            "runtime_sources": {e["name"]: rel_if_inside(root, e["from"]) for e in runtime_entries},
         },
         "files": [{k: e[k] for k in ("name", "role", "path", "bytes", "sha256")} for e in entries],
         "reports": [{k: e[k] for k in ("name", "role", "path", "bytes", "sha256")}
@@ -802,6 +811,14 @@ def selftest(A, root):
          os.path.isfile(rt_frozen) and sha256_file(rt_frozen) == (man11.get("runtime") or [{}])[0].get("sha256")),
         ("runtime path points into the snapshot",
          (man11.get("runtime") or [{}])[0].get("path", "").endswith("baseline_v9.11/runtime/paradee_zh.py")),
+        ("provenance runtime_sources are repo-relative (not absolute)",
+         all(not os.path.isabs(p) for p in (man11.get("provenance", {}).get("runtime_sources") or {}).values())),
+        ("provenance sources/reports are repo-relative (not absolute)",
+         not os.path.isabs(man11.get("provenance", {}).get("reports_dir") or "")
+         and all(not os.path.isabs(v.get("from", ""))
+                 for v in (man11.get("provenance", {}).get("sources") or {}).values())
+         and all(not os.path.isabs(p)
+                 for p in (man11.get("provenance", {}).get("reports_sources") or {}).values())),
         ("supersedes recorded", man11.get("supersedes") is None),
     ]
     rt_ok = all(ok for _, ok in checks9)

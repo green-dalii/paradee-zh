@@ -1100,10 +1100,12 @@ def page_model():
         + '</p>'
         '<ul>'
         '<li>'
-        + L("<b>Snake activation parameters stay 32-bit.</b> They are few, and quantising them "
-            "produces clicks and NaN blow-ups.",
-            "<b>Snake 激活函数的参数保持 32 位。</b>它们数量很少，而量化它们会产生爆音和 NaN "
-            "崩坏。")
+        + L("<b>Small vectors and STFT windows stay higher-precision.</b> Only weight matrices "
+            "with ≥1,024 elements are stored as int8; small biases/norms stay fp16 and tiny "
+            "(&lt;64-element) tensors plus Hann windows stay fp32 to avoid numerical artefacts.",
+            "<b>小向量与 STFT 窗保持更高精度。</b>只有 ≥1,024 个元素的大权重矩阵存为 int8；"
+            "小偏置与归一化参数保持 fp16，极小张量（&lt;64 元素）与 Hann 窗保持 fp32，"
+            "避免数值失真。")
         + '</li>'
         '<li>'
         + L("<b>The graph keeps its internal tensor names</b> (including "
@@ -1308,13 +1310,15 @@ def page_model():
            "主要花在「读字」上：411,957 条的多音字表加一个分词器（约 400 MB）、运行时展开"
            "成浮点的 int8 权重（计算图约 59 MB），以及——只要输入里出现英文——spaCy 和 torch"
            "（再多约 390 MB，惰性加载）。")),
-        (L("int8 stores one byte per weight. What stays 32-bit, and why?",
-           "int8 每个权重存一个字节。什么仍然是 32 位？为什么？"),
-         L("The Snake activation parameters, because there are few of them and quantising them "
-           "produces clicks and NaN blow-ups. The arithmetic itself also stays 32-bit float, so "
-           "the saving is storage and memory traffic, not compute.",
-           "Snake 激活函数的参数：它们数量很少，量化之后会产生爆音和 NaN 崩坏。运算本身也"
-           "仍然是 32 位浮点，所以省下的是存储和内存带宽，不是算力。")),
+        (L("int8 stores one byte per weight. What stays higher-precision, and why?",
+           "int8 每个权重存一个字节。什么保持更高精度？为什么？"),
+         L("Small biases and norms stay fp16, while tiny (<64-element) tensors and Hann STFT "
+           "windows stay fp32 because quantising them buys almost no bytes and harms stability. "
+           "The arithmetic itself also stays 32-bit float, so the saving is storage and memory "
+           "traffic, not compute.",
+           "小偏置与归一化参数保持 fp16，极小张量（<64 元素）与 Hann STFT 窗保持 fp32——"
+           "量化它们几乎省不下字节，却会伤害数值稳定。运算本身也仍然是 32 位浮点，所以省下的"
+           "是存储和内存带宽，不是算力。")),
         (L("Why turn the noise into an input instead of leaving a random node in the graph?",
            "为什么要把噪声变成输入，而不是在图里留一个随机节点？"),
          L("Because two runs of the same sentence differed by up to 0.38 UTMOS - more than any "

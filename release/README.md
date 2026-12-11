@@ -190,8 +190,10 @@ teacher and never seen in training. Same instruments on both arms; lower is bett
 the one axis where the student loses — 0.2–0.4 MOS — because a pure distillation student cannot
 exceed its teacher.
 
-**What this table does not say**: the student is not more natural than its teacher (Mandarin stays
-~0.38 MOS below: 3.57 vs 3.95 on this draw). English WER appears for the first time in this release:
+**What this table does not say**: the student is not more natural than its teacher (on the UTMOS22
+instrument Mandarin stays ~0.38 lower: 3.57 vs 3.95 on this draw; note that UTMOS22 reverses on real
+human Mandarin recordings and is not a calibrated human MOS — see
+[`instrument-calibration`](https://github.com/green-dalii/paradee-zh/blob/main/reference/research/instrument-calibration-2026-12.md)). English WER appears for the first time in this release:
 earlier internal reports used a Chinese ASR for every bucket, whose "English CER" is not an English
 measurement. Protocol and per-utterance scores: [`benchmarks/README.md`](benchmarks/README.md);
 instrument caveats (UTMOS is monotone in silence on this stack):
@@ -281,7 +283,8 @@ int8-vs-fp32 delta is inside the measurement noise floor (±0.011 UTMOS). Shippi
 - Text sources: Chinese sentences from Wikipedia `20231101.zh` (CC BY-SA 4.0), English from the
   WikiText-derived sentence list shipped with Paradee, code-switch sentences written for this project.
   No corpus text or audio is redistributed with this model.
-- Quantization: weight-only int8 (`DequantizeLinear`), Snake parameters kept fp32.
+- Quantization: weight-only int8 (`DequantizeLinear`) for matrices with `size >= 1024`; small norms/biases
+  stored in fp16; tiny `<64`-element tensors and Hann STFT windows kept fp32 (`vhead v2` has no Snake ops).
 
 <a id="bias-risks-and-limitations"></a>
 <a id="limits"></a>
@@ -384,7 +387,7 @@ https://github.com/green-dalii/paradee-zh/issues. Security reports:
 
 **代价**：模型只有 8.46 MB，但真正开销是中文前端（pypinyin 词典 + jieba）——峰值内存 **567 MB**、
 运行时 138.8 MiB、全新安装 374.7 MiB；只喂音素时只需 `onnxruntime` + `numpy`。只有两个固定音色
-（`zf_023` / `af_heart`），不支持克隆；自然度比教师低约 0.38 MOS，教师即上限。
+（`zf_023` / `af_heart`），不支持克隆；普通话 UTMOS22 仪器读数比教师低约 0.38（仅作相对参考，非真人 MOS），教师即上限。
 
 **许可与归属**：权重与运行时 Apache-2.0；上游 Paradee（论文 arXiv:2610.06817）与 Kokoro-82M-v1.1-zh
 均为 Apache-2.0；英文前端经 pip 引入 GPL 系的 espeak-ng，细节见 NOTICE / THIRD_PARTY_LICENSES.md。
