@@ -20,8 +20,23 @@ struct HeaderFile {
     tensors: HashMap<String, TensorMeta>,
 }
 
+enum Backing {
+    Mmap(Mmap),
+    Owned(Vec<u8>),
+}
+
+impl Backing {
+    #[inline]
+    fn as_bytes(&self) -> &[u8] {
+        match self {
+            Backing::Mmap(m) => m,
+            Backing::Owned(v) => v,
+        }
+    }
+}
+
 pub struct P8mFile {
-    mmap: Mmap,
+    backing: Backing,
     data_offset: usize,
     pub voices: Vec<String>,
     pub vocab: HashMap<char, i64>,
@@ -32,8 +47,18 @@ impl P8mFile {
     pub fn open(path: &Path) -> Result<Self, String> {
         let file = File::open(path).map_err(|e| format!("open {:?}: {e}", path))?;
         let mmap = unsafe { Mmap::map(&file).map_err(|e| format!("mmap {:?}: {e}", path))? };
+        Self::from_backing(Backing::Mmap(mmap))
+    }
+
+    /// Construct from in-memory bytes (for WebAssembly / embedded assets without filesystem access).
+    pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, String> {
+        Self::from_backing(Backing::Owned(bytes))
+    }
+
+    fn from_backing(backing: Backing) -> Result<Self, String> {
+        let mmap = backing.as_bytes();
         if mmap.len() < 16 || &mmap[0..4] != b"P8M1" {
-            return Err(format!("invalid P8M1 header in {:?}", path));
+            return Err("invalid P8M1 header".to_string());
         }
         let n_voices = u32::from_le_bytes(mmap[4..8].try_into().unwrap()) as usize;
         let json_len = u32::from_le_bytes(mmap[8..12].try_into().unwrap()) as usize;
@@ -51,7 +76,7 @@ impl P8mFile {
             }
         }
         Ok(Self {
-            mmap,
+            backing,
             data_offset,
             voices: hdr.voices,
             vocab,
@@ -73,6 +98,11 @@ impl P8mFile {
             return Ok((pos, self.voices[pos].as_str()));
         }
         Err(format!("unknown voice {voice:?}; available: {:?}", self.voices))
+    }
+
+    #[inline]
+    pub fn in_vocab(&self, c: char) -> bool {
+        self.vocab.contains_key(&c)
     }
 
     /// Strict OOV assertion (AGENTS.md #2): returns `[0, id_1, ..., id_k, 0]` or an error naming bad chars.
@@ -106,7 +136,7 @@ impl P8mFile {
         let m = self.meta(name);
         debug_assert_eq!(m.dtype, "f32");
         let start = self.data_offset + m.offset;
-        let bytes = &self.mmap[start..start + m.nbytes];
+        let bytes = &self.backing.as_bytes()[start..start + m.nbytes];
         unsafe { std::slice::from_raw_parts(bytes.as_ptr() as *const f32, m.nbytes / 4) }
     }
 
@@ -122,10 +152,11 @@ impl P8mFile {
             let src = self.f32_slice(name);
             scratch[..total].copy_from_slice(src);
         } else {
+            let buf = self.backing.as_bytes();
             let q_start = self.data_offset + m.offset;
-            let q_bytes = &self.mmap[q_start..q_start + total];
+            let q_bytes = &buf[q_start..q_start + total];
             let s_start = self.data_offset + m.scale_offset.expect("missing scale_offset");
-            let s_bytes = &self.mmap[s_start..s_start + rows * 4];
+            let s_bytes = &buf[s_start..s_start + rows * 4];
             let scales = unsafe { std::slice::from_raw_parts(s_bytes.as_ptr() as *const f32, rows) };
 
             for r in 0..rows {
@@ -154,10 +185,11 @@ impl P8mFile {
                 dst.copy_from_slice(src);
             }
         } else {
+            let buf = self.backing.as_bytes();
             let q_start = self.data_offset + m.offset + row * dim;
-            let q_row = &self.mmap[q_start..q_start + dim];
+            let q_row = &buf[q_start..q_start + dim];
             let s_start = self.data_offset + m.scale_offset.unwrap() + row * 4;
-            let sc = f32::from_le_bytes(self.mmap[s_start..s_start + 4].try_into().unwrap());
+            let sc = f32::from_le_bytes(buf[s_start..s_start + 4].try_into().unwrap());
             if add {
                 for i in 0..dim {
                     dst[i] += (q_row[i] as i8 as f32) * sc;

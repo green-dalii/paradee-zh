@@ -450,28 +450,44 @@ impl ParadeeDsp {
     }
 }
 
-/// Join multiple synthesized chunks/sentences while trimming ONLY inner dead-air edges
-/// (preserving first onset and last tail, matching `scripts/paradee_zh.py::_join_piece`).
-pub fn join_pieces(pieces: &[(Vec<f32>, bool)]) -> Vec<f32> {
-    if pieces.is_empty() {
-        return Vec::new();
-    }
-    if pieces.len() == 1 {
-        return pieces[0].0.clone();
-    }
-    let mut peak_seen = 0.0f32;
-    let mut out = Vec::new();
-    let fade_samples = SR * FADE_MS / 1000;
-    let head_keep = SR * EDGE_HEAD_KEEP_MS / 1000;
-    let tail_keep = SR * EDGE_TAIL_KEEP_MS / 1000;
-    let thresh_scale = 10.0f32.powf(SILENCE_DB / 20.0);
+/// Stateful streaming piece joiner matching `scripts/paradee_zh.py::_join_piece` (v1.2.1 contract).
+///
+/// Trims ONLY inner dead-air edges (first onset and last tail are never touched), carries
+/// `peak_seen` across pieces of the same request, and appends the configured seam/sentence pause.
+pub struct PieceJoiner {
+    peak_seen: f32,
+}
 
-    for (idx, (wave, last_of_sentence)) in pieces.iter().enumerate() {
-        let is_first = idx == 0;
-        let is_last = idx + 1 == pieces.len();
+impl Default for PieceJoiner {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl PieceJoiner {
+    pub fn new() -> Self {
+        Self { peak_seen: 0.0 }
+    }
+
+    /// Process one piece and return `(joined_samples, head_cut_samples)`.
+    pub fn push(
+        &mut self,
+        wave: &[f32],
+        is_first: bool,
+        is_last: bool,
+        last_of_sentence: bool,
+    ) -> (Vec<f32>, usize) {
         let peak = wave.iter().map(|v| v.abs()).fold(0.0f32, f32::max);
-        let ref_peak = peak.max(peak_seen);
-        peak_seen = ref_peak;
+        let ref_peak = peak.max(self.peak_seen);
+        self.peak_seen = ref_peak;
+        if is_first && is_last {
+            return (wave.to_vec(), 0);
+        }
+
+        let fade_samples = SR * FADE_MS / 1000;
+        let head_keep = SR * EDGE_HEAD_KEEP_MS / 1000;
+        let tail_keep = SR * EDGE_TAIL_KEEP_MS / 1000;
+        let thresh_scale = 10.0f32.powf(SILENCE_DB / 20.0);
 
         let n_frames = wave.len() / SILENCE_FRAME;
         let mut active = vec![false; n_frames];
@@ -483,7 +499,6 @@ pub fn join_pieces(pieces: &[(Vec<f32>, bool)]) -> Vec<f32> {
                 active[f] = rms >= thr;
             }
         }
-        // Find sustained active run >= SUSTAIN_FRAMES
         let first_act = find_sustained_first(&active, SUSTAIN_FRAMES);
         let last_act = find_sustained_last(&active, SUSTAIN_FRAMES);
 
@@ -502,10 +517,10 @@ pub fn join_pieces(pieces: &[(Vec<f32>, bool)]) -> Vec<f32> {
             wave.len()
         };
 
-        let mut slice = if start < end {
-            wave[start..end].to_vec()
+        let (mut slice, head_cut) = if start < end {
+            (wave[start..end].to_vec(), start)
         } else {
-            wave.clone()
+            (wave.to_vec(), 0)
         };
 
         // Cosine fades at cut edges to eliminate clicks
@@ -523,15 +538,50 @@ pub fn join_pieces(pieces: &[(Vec<f32>, bool)]) -> Vec<f32> {
             }
         }
 
-        out.extend_from_slice(&slice);
         if !is_last {
-            let pause_ms = if *last_of_sentence { PAUSE_SENTENCE_MS } else { PAUSE_SEAM_MS };
+            let pause_ms = if last_of_sentence { PAUSE_SENTENCE_MS } else { PAUSE_SEAM_MS };
             if pause_ms > 0 {
-                out.resize(out.len() + SR * pause_ms / 1000, 0.0);
+                slice.resize(slice.len() + SR * pause_ms / 1000, 0.0);
             }
         }
+        (slice, head_cut)
     }
-    out
+}
+
+/// Join multiple synthesized chunks/sentences while trimming ONLY inner dead-air edges,
+/// returning `(joined_waveform, per_piece_time_shifts_sec)` for timestamp alignment.
+pub fn join_pieces_with_shifts(pieces: &[(Vec<f32>, bool)]) -> (Vec<f32>, Vec<f64>) {
+    if pieces.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    let mut joiner = PieceJoiner::new();
+    let mut out = Vec::new();
+    let mut shifts = Vec::with_capacity(pieces.len());
+    let mut offset_sec = 0.0f64;
+    let n = pieces.len();
+    for (idx, (wave, last_of_sentence)) in pieces.iter().enumerate() {
+        let (part, head_cut) = joiner.push(wave, idx == 0, idx + 1 == n, *last_of_sentence);
+        shifts.push(offset_sec - (head_cut as f64) / (SR as f64));
+        offset_sec += (part.len() as f64) / (SR as f64);
+        out.extend_from_slice(&part);
+    }
+    (out, shifts)
+}
+
+/// Join multiple synthesized chunks/sentences while trimming ONLY inner dead-air edges
+/// (preserving first onset and last tail, matching `scripts/paradee_zh.py::_join_piece`).
+pub fn join_pieces(pieces: &[(Vec<f32>, bool)]) -> Vec<f32> {
+    join_pieces_with_shifts(pieces).0
+}
+
+/// Convert float32 [-1, 1] samples into little-endian 16-bit signed PCM bytes.
+pub fn encode_pcm16_le(samples: &[f32]) -> Vec<u8> {
+    let mut buf = Vec::with_capacity(samples.len() * 2);
+    for &s in samples {
+        let q = (s.clamp(-1.0, 1.0) * 32767.0) as i16;
+        buf.extend_from_slice(&q.to_le_bytes());
+    }
+    buf
 }
 
 fn find_sustained_first(active: &[bool], k: usize) -> Option<usize> {

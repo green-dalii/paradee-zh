@@ -3,9 +3,18 @@
 //!
 //! Target gate: 100.00% char-for-char parity with Python `scripts/paradee_zh.py` on 16,589 sentences.
 
+use crate::b1;
 use crate::pg2p::{G2pDb, KvQuery};
 use crate::zh_tn::{cn2an_transform, is_py_space, map_punctuation, normalize_text, py_strip};
 use std::collections::HashMap;
+
+pub(crate) struct ZhToken {
+    pub text: String,
+    pub tag: String,
+    pub whitespace: String,
+    pub phonemes: Option<String>,
+    pub pre_finals: Vec<String>,
+}
 
 const UNK: &str = "❓";
 const MIN_FLOAT: f64 = -3.14e100;
@@ -69,7 +78,7 @@ fn is_sandhi_punc(c: char) -> bool {
     "、：，；。？！“”‘’':,;.?!".contains(c)
 }
 
-fn zh_map(tok: &str) -> Option<&'static str> {
+pub(crate) fn zh_map(tok: &str) -> Option<&'static str> {
     Some(match tok {
         "b" => "ㄅ", "p" => "ㄆ", "m" => "ㄇ", "f" => "ㄈ", "d" => "ㄉ", "t" => "ㄊ",
         "n" => "ㄋ", "l" => "ㄌ", "g" => "ㄍ", "k" => "ㄎ", "h" => "ㄏ", "j" => "ㄐ",
@@ -760,19 +769,54 @@ fn simple_seg(s: &str) -> Vec<(String, bool)> {
     out
 }
 
-/// Forward longest-phrase match on `pinyin_phrases` (exact `mmseg.Seg.cut` port).
-fn walk_phrase(db: &G2pDb, run: &str, offs: &[usize], pos: usize) -> Option<(usize, Vec<u8>)> {
+enum PhraseMatch {
+    Db(Vec<u8>),
+    Override(&'static [(&'static str, &'static str)]),
+}
+
+/// Forward longest-phrase match on `pinyin_phrases` + optional R8/B1 overrides (exact `mmseg.Seg.cut` port).
+fn walk_phrase(
+    db: &G2pDb,
+    run: &str,
+    offs: &[usize],
+    pos: usize,
+    reading_rev: bool,
+    b1_on: bool,
+) -> Option<(usize, PhraseMatch)> {
     let n = offs.len() - 1;
-    let mut best: Option<(usize, Vec<u8>)> = None;
+    let mut best: Option<(usize, PhraseMatch)> = None;
     let mut end = pos + 1;
     while end <= n {
         let frag = &run[offs[pos]..offs[end]];
+        let ov_exact = if reading_rev || b1_on {
+            b1::phrase_override(frag, reading_rev, b1_on)
+        } else {
+            None
+        };
+        let ov_longer = (reading_rev || b1_on) && b1::has_override_prefix(frag, reading_rev, b1_on);
         match db.pinyin_phrase_query(frag) {
-            KvQuery::None => break,
-            KvQuery::PrefixOnly => end += 1,
+            KvQuery::None => {
+                if let Some(ov) = ov_exact {
+                    best = Some((end, PhraseMatch::Override(ov)));
+                }
+                if !ov_longer {
+                    break;
+                }
+                end += 1;
+            }
+            KvQuery::PrefixOnly => {
+                if let Some(ov) = ov_exact {
+                    best = Some((end, PhraseMatch::Override(ov)));
+                }
+                end += 1;
+            }
             KvQuery::Exact { val, has_longer } => {
-                best = Some((end, val));
-                if !has_longer {
+                if let Some(ov) = ov_exact {
+                    best = Some((end, PhraseMatch::Override(ov)));
+                } else {
+                    best = Some((end, PhraseMatch::Db(val)));
+                }
+                if !has_longer && !ov_longer {
                     break;
                 }
                 end += 1;
@@ -782,7 +826,7 @@ fn walk_phrase(db: &G2pDb, run: &str, offs: &[usize], pos: usize) -> Option<(usi
     best
 }
 
-fn lazy_pinyin_pair(db: &G2pDb, word: &str) -> (Vec<String>, Vec<String>) {
+fn lazy_pinyin_pair(db: &G2pDb, word: &str, reading_rev: bool, b1_on: bool) -> (Vec<String>, Vec<String>) {
     let mut initials = Vec::new();
     let mut finals = Vec::new();
     for (run, all_hans) in simple_seg(word) {
@@ -794,14 +838,32 @@ fn lazy_pinyin_pair(db: &G2pDb, word: &str) -> (Vec<String>, Vec<String>) {
         let (chars, offs) = char_offsets(&run);
         let mut pos = 0usize;
         while pos < chars.len() {
-            if let Some((end, val)) = walk_phrase(db, &run, &offs, pos) {
-                for (ini, fin) in db.decode_phrase_syllables(&val) {
-                    initials.push(ini.to_string());
-                    finals.push(fin.to_string());
+            if let Some((end, pm)) = walk_phrase(db, &run, &offs, pos, reading_rev, b1_on) {
+                match pm {
+                    PhraseMatch::Db(val) => {
+                        for (ini, fin) in db.decode_phrase_syllables(&val) {
+                            initials.push(ini.to_string());
+                            finals.push(fin.to_string());
+                        }
+                    }
+                    PhraseMatch::Override(pairs) => {
+                        for &(ini, fin) in pairs {
+                            initials.push(ini.to_string());
+                            finals.push(fin.to_string());
+                        }
+                    }
                 }
                 pos = end;
             } else {
                 let ch = chars[pos];
+                if reading_rev {
+                    if let Some((ini, fin)) = b1::r8_single_char_override(ch) {
+                        initials.push(ini.to_string());
+                        finals.push(fin.to_string());
+                        pos += 1;
+                        continue;
+                    }
+                }
                 if let Some((ini, fin)) = db.pinyin_char(ch) {
                     initials.push(ini.to_string());
                     finals.push(fin.to_string());
@@ -835,8 +897,8 @@ fn all_tone_three(finals: &[String]) -> bool {
     finals.iter().all(|x| x.ends_with('3'))
 }
 
-fn sub_finals(db: &G2pDb, word: &str) -> Vec<String> {
-    let mut f = lazy_pinyin_pair(db, word).1;
+fn sub_finals(db: &G2pDb, word: &str, reading_rev: bool, b1_on: bool) -> Vec<String> {
+    let mut f = lazy_pinyin_pair(db, word, reading_rev, b1_on).1;
     for (i, ch) in word.chars().enumerate() {
         if ch == '嗯' && i < f.len() {
             f[i] = "n2".to_string();
@@ -845,7 +907,12 @@ fn sub_finals(db: &G2pDb, word: &str) -> Vec<String> {
     f
 }
 
-fn pre_merge_for_modify(db: &G2pDb, mut seg: Vec<(String, String)>) -> Vec<(String, String)> {
+fn pre_merge_for_modify(
+    db: &G2pDb,
+    mut seg: Vec<(String, String)>,
+    reading_rev: bool,
+    b1_on: bool,
+) -> Vec<(String, String)> {
     // 1. mergeBu
     {
         let mut out = Vec::with_capacity(seg.len());
@@ -919,7 +986,7 @@ fn pre_merge_for_modify(db: &G2pDb, mut seg: Vec<(String, String)>) -> Vec<(Stri
                 if p == "x" || p == "eng" {
                     vec!["0".to_string()]
                 } else {
-                    sub_finals(db, w)
+                    sub_finals(db, w, reading_rev, b1_on)
                 }
             })
             .collect();
@@ -954,7 +1021,7 @@ fn pre_merge_for_modify(db: &G2pDb, mut seg: Vec<(String, String)>) -> Vec<(Stri
                 if p == "x" || p == "eng" {
                     vec!["0".to_string()]
                 } else {
-                    sub_finals(db, w)
+                    sub_finals(db, w, reading_rev, b1_on)
                 }
             })
             .collect();
@@ -1164,8 +1231,8 @@ fn merge_erhua(
     (ni, nf)
 }
 
-fn get_initials_finals(db: &G2pDb, word: &str) -> (Vec<String>, Vec<String>) {
-    let (initials, mut finals) = lazy_pinyin_pair(db, word);
+fn get_initials_finals(db: &G2pDb, word: &str, reading_rev: bool, b1_on: bool) -> (Vec<String>, Vec<String>) {
+    let (initials, mut finals) = lazy_pinyin_pair(db, word, reading_rev, b1_on);
     for (i, ch) in word.chars().enumerate() {
         if ch == '嗯' && i < finals.len() {
             finals[i] = "n2".to_string();
@@ -1190,16 +1257,11 @@ fn get_initials_finals(db: &G2pDb, word: &str) -> (Vec<String>, Vec<String>) {
     (i2, f2)
 }
 
-fn zh_frontend_call(db: &G2pDb, text: &str) -> String {
-    struct Tok {
-        tag: String,
-        whitespace: String,
-        phonemes: Option<String>,
-    }
+fn zh_frontend_call(db: &G2pDb, text: &str, reading_rev: bool, b1_on: bool) -> String {
     let mut seg = jieba_lcut(db, text);
-    seg = pre_merge_for_modify(db, seg);
+    seg = pre_merge_for_modify(db, seg, reading_rev, b1_on);
 
-    let mut tokens: Vec<Tok> = Vec::with_capacity(seg.len());
+    let mut tokens: Vec<ZhToken> = Vec::with_capacity(seg.len());
     for (word, mut pos) in seg {
         let cps: Vec<char> = word.chars().collect();
         if pos == "x" && !cps.is_empty() {
@@ -1214,14 +1276,16 @@ fn zh_frontend_call(db: &G2pDb, text: &str) -> String {
         if pos == "x" || pos == "eng" {
             if !word.is_empty() && !cps.iter().all(|&c| is_py_space(c)) {
                 let ph = if pos == "x" && is_frontend_punc(&word) {
-                    Some(word)
+                    Some(word.clone())
                 } else {
                     None
                 };
-                tokens.push(Tok {
+                tokens.push(ZhToken {
+                    text: word,
                     tag: pos,
                     whitespace: String::new(),
                     phonemes: ph,
+                    pre_finals: Vec::new(),
                 });
             } else if let Some(last) = tokens.last_mut() {
                 last.whitespace.push_str(&word);
@@ -1233,7 +1297,8 @@ fn zh_frontend_call(db: &G2pDb, text: &str) -> String {
             }
         }
 
-        let (mut sub_i, mut sub_f) = get_initials_finals(db, &word);
+        let (mut sub_i, mut sub_f) = get_initials_finals(db, &word, reading_rev, b1_on);
+        let pre_finals = if b1_on { sub_f.clone() } else { Vec::new() };
         sub_f = modified_tone(db, &word, &pos, sub_f);
         (sub_i, sub_f) = merge_erhua(sub_i, sub_f, &word, &pos);
 
@@ -1262,11 +1327,20 @@ fn zh_frontend_call(db: &G2pDb, text: &str) -> String {
         for p in joined.split('_') {
             ph.push_str(zh_map(p).unwrap_or(UNK));
         }
-        tokens.push(Tok {
+        tokens.push(ZhToken {
+            text: word,
             tag: pos,
             whitespace: String::new(),
             phonemes: Some(ph),
+            pre_finals,
         });
+    }
+
+    if reading_rev && text.contains('为') {
+        b1::apply_r8_post(&mut tokens);
+    }
+    if b1_on {
+        b1::apply_b1_post(&mut tokens);
     }
 
     let mut result = String::new();
@@ -1330,8 +1404,15 @@ fn split_en_zh_segments(norm: &str) -> Vec<(bool, &str)> {
     out
 }
 
-/// Full Mandarin (+ code-switch) G2P pipeline matching `scripts/paradee_zh.py` + `g2p.mjs`.
-pub fn phonemize_zh<F: Fn(&str) -> String>(db: &G2pDb, text: &str, prenorm: bool, en_callable: F) -> String {
+/// Full Mandarin (+ code-switch) G2P pipeline with optional R8 / B1 reading layers.
+pub fn phonemize_zh_opts<F: Fn(&str) -> String>(
+    db: &G2pDb,
+    text: &str,
+    prenorm: bool,
+    reading_rev: bool,
+    b1_on: bool,
+    en_callable: F,
+) -> String {
     if py_strip(text).is_empty() {
         return String::new();
     }
@@ -1354,8 +1435,13 @@ pub fn phonemize_zh<F: Fn(&str) -> String>(db: &G2pDb, text: &str, prenorm: bool
         if is_en {
             segments.push(en_callable(s));
         } else {
-            segments.push(zh_frontend_call(db, s));
+            segments.push(zh_frontend_call(db, s, reading_rev, b1_on));
         }
     }
     segments.join(" ")
+}
+
+/// Full Mandarin (+ code-switch) G2P pipeline matching `scripts/paradee_zh.py` + `g2p.mjs` (default layers OFF).
+pub fn phonemize_zh<F: Fn(&str) -> String>(db: &G2pDb, text: &str, prenorm: bool, en_callable: F) -> String {
+    phonemize_zh_opts(db, text, prenorm, false, false, en_callable)
 }

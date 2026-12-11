@@ -4,6 +4,6 @@ pub mod model;
 pub mod nn;
 pub mod p8m;
 
-pub use model::{ParadeeEngine, SynthPiece};
+pub use model::{compute_timestamps, ParadeeEngine, SynthPiece, WordTimestamp};
 pub use nn::BlasBackend;
 pub use p8m::P8mFile;

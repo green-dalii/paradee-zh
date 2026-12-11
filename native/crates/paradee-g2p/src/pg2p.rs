@@ -465,8 +465,23 @@ pub enum EnLexEntry {
     Map(Vec<(String, Option<String>)>),
 }
 
+enum Backing {
+    Mmap(Mmap),
+    Owned(Vec<u8>),
+}
+
+impl Backing {
+    #[inline]
+    fn as_bytes(&self) -> &[u8] {
+        match self {
+            Backing::Mmap(m) => m,
+            Backing::Owned(v) => v,
+        }
+    }
+}
+
 pub struct G2pDb {
-    mmap: Mmap,
+    backing: Backing,
     pub initials: Vec<String>,
     pub finals: Vec<String>,
     pub syllables: Vec<[u16; 2]>,
@@ -489,8 +504,18 @@ impl G2pDb {
     pub fn open(path: &Path) -> Result<Self, String> {
         let file = File::open(path).map_err(|e| format!("open {:?}: {e}", path))?;
         let mmap = unsafe { Mmap::map(&file).map_err(|e| format!("mmap {:?}: {e}", path))? };
+        Self::from_backing(Backing::Mmap(mmap))
+    }
+
+    /// Construct from in-memory bytes (for WebAssembly / embedded assets without filesystem access).
+    pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, String> {
+        Self::from_backing(Backing::Owned(bytes))
+    }
+
+    fn from_backing(backing: Backing) -> Result<Self, String> {
+        let mmap = backing.as_bytes();
         if mmap.len() < 16 || &mmap[0..4] != b"PG2P" {
-            return Err(format!("invalid PG2P header in {:?}", path));
+            return Err("invalid PG2P header".to_string());
         }
         let ver = u32::from_le_bytes(mmap[4..8].try_into().unwrap());
         if ver != 1 {
@@ -530,11 +555,11 @@ impl G2pDb {
             ));
         }
 
-        // 3. Block-KV tables (24 KB blocks * 16 slots = <= 384 KB cache each)
-        let pinyin_phrases = BlockKvTable::from_section(&mmap, data_off + toc.sections["pinyin_phrases"].offset, 24);
-        let jieba_dict = BlockKvTable::from_section(&mmap, data_off + toc.sections["jieba_dict"].offset, 24);
-        let en_lex = BlockKvTable::from_section(&mmap, data_off + toc.sections["en_lex"].offset, 16);
-        let en_oov = BlockKvTable::from_section(&mmap, data_off + toc.sections["en_oov"].offset, 8);
+        // 3. Block-KV tables (24 KB blocks * 32 slots = <= 768 KB cache each)
+        let pinyin_phrases = BlockKvTable::from_section(mmap, data_off + toc.sections["pinyin_phrases"].offset, 32);
+        let jieba_dict = BlockKvTable::from_section(mmap, data_off + toc.sections["jieba_dict"].offset, 32);
+        let en_lex = BlockKvTable::from_section(mmap, data_off + toc.sections["en_lex"].offset, 16);
+        let en_oov = BlockKvTable::from_section(mmap, data_off + toc.sections["en_oov"].offset, 8);
 
         // 4. HMMs
         let posseg_hmm = PossegHmm::decode(sec_slice("posseg_hmm"), toc.posseg_states);
@@ -553,7 +578,7 @@ impl G2pDb {
         }
 
         Ok(Self {
-            mmap,
+            backing,
             initials: toc.initials,
             finals: toc.finals,
             syllables: toc.syllables,
@@ -600,7 +625,7 @@ impl G2pDb {
     }
 
     pub fn pinyin_phrase_query(&self, s: &str) -> KvQuery {
-        self.pinyin_phrases.query_prefix(&self.mmap, s.as_bytes())
+        self.pinyin_phrases.query_prefix(self.backing.as_bytes(), s.as_bytes())
     }
 
     pub fn decode_phrase_syllables<'a>(&'a self, val: &[u8]) -> Vec<(&'a str, &'a str)> {
@@ -614,14 +639,14 @@ impl G2pDb {
     }
 
     pub fn jieba_get(&self, word: &str) -> Option<(u32, &str)> {
-        let v = self.jieba_dict.get(&self.mmap, word.as_bytes())?;
+        let v = self.jieba_dict.get(self.backing.as_bytes(), word.as_bytes())?;
         let freq = u32::from_le_bytes(v[0..4].try_into().unwrap());
         let pid = v[4] as usize;
         Some((freq, self.jieba_pos[pid].as_str()))
     }
 
     pub fn jieba_query_prefix(&self, frag: &str) -> (Option<(u32, &str)>, bool) {
-        match self.jieba_dict.query_prefix(&self.mmap, frag.as_bytes()) {
+        match self.jieba_dict.query_prefix(self.backing.as_bytes(), frag.as_bytes()) {
             KvQuery::None => (None, false),
             KvQuery::PrefixOnly => (None, true),
             KvQuery::Exact { val, has_longer } => {
@@ -642,7 +667,7 @@ impl G2pDb {
 
     /// Lookup English lexicon (reproducing `Lexicon.grow_dictionary()` title-case fallback on the fly).
     pub fn en_lex_get(&self, word: &str) -> Option<EnLexEntry> {
-        let raw = if let Some(v) = self.en_lex.get(&self.mmap, word.as_bytes()) {
+        let raw = if let Some(v) = self.en_lex.get(self.backing.as_bytes(), word.as_bytes()) {
             v
         } else {
             // Un-grown title-case fallback: if len >= 2 and word == TitleCase(word)
@@ -654,7 +679,7 @@ impl G2pDb {
                 && rest.chars().all(|c| !c.is_ascii_uppercase())
             {
                 let lower = word.to_ascii_lowercase();
-                self.en_lex.get(&self.mmap, lower.as_bytes())?
+                self.en_lex.get(self.backing.as_bytes(), lower.as_bytes())?
             } else {
                 return None;
             }
@@ -686,7 +711,7 @@ impl G2pDb {
     }
 
     pub fn en_lex_contains(&self, word: &str) -> bool {
-        if self.en_lex.get(&self.mmap, word.as_bytes()).is_some() {
+        if self.en_lex.get(self.backing.as_bytes(), word.as_bytes()).is_some() {
             return true;
         }
         let mut chars = word.chars();
@@ -696,14 +721,14 @@ impl G2pDb {
                 && first.is_ascii_uppercase()
                 && rest.chars().all(|c| !c.is_ascii_uppercase())
             {
-                return self.en_lex.get(&self.mmap, word.to_ascii_lowercase().as_bytes()).is_some();
+                return self.en_lex.get(self.backing.as_bytes(), word.to_ascii_lowercase().as_bytes()).is_some();
             }
         }
         false
     }
 
     pub fn en_oov_get(&self, word: &str) -> Option<String> {
-        let v = self.en_oov.get(&self.mmap, word.as_bytes())?;
+        let v = self.en_oov.get(self.backing.as_bytes(), word.as_bytes())?;
         Some(self.decode_ipa(&v))
     }
 }

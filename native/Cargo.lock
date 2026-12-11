@@ -134,6 +134,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "paradee-ffi"
+version = "2.0.0-alpha.1"
+dependencies = [
+ "paradee-dsp",
+ "paradee-g2p",
+ "paradee-infer",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "paradee-g2p"
 version = "2.0.0-alpha.1"
 dependencies = [

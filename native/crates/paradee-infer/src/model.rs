@@ -8,6 +8,64 @@ pub struct SynthPiece {
     pub durations: Vec<i64>,
 }
 
+#[derive(Debug, Clone)]
+pub struct WordTimestamp {
+    pub text: String,
+    pub start: f64,
+    pub end: f64,
+}
+
+/// Compute approximate per-character (Mandarin) or per-word (English) timestamps from model
+/// `durations` (40 Hz frames, 1 frame = 0.025 s), aligned by `shift_sec` from `join_pieces_with_shifts`.
+pub fn compute_timestamps(
+    sentence: &str,
+    durations: &[i64],
+    shift_sec: f64,
+    is_zh: bool,
+) -> Vec<WordTimestamp> {
+    if durations.is_empty() {
+        return Vec::new();
+    }
+    let core = if durations.len() > 2 {
+        &durations[1..durations.len() - 1]
+    } else {
+        durations
+    };
+    let total_frames = (core.iter().sum::<i64>() as f64).max(1.0);
+    let step = (FRAME_HOP as f64) / (paradee_dsp::SR as f64); // 0.025 s/frame
+    let lead_pad = if durations.len() > 2 {
+        (durations[0] as f64) * step
+    } else {
+        0.0
+    };
+    let units: Vec<String> = if is_zh {
+        sentence
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .map(|c| c.to_string())
+            .collect()
+    } else {
+        sentence
+            .split_whitespace()
+            .map(|w| w.to_string())
+            .collect()
+    };
+    if units.is_empty() {
+        return Vec::new();
+    }
+    let per = total_frames / (units.len() as f64);
+    let base = if is_zh { shift_sec } else { shift_sec + lead_pad };
+    units
+        .into_iter()
+        .enumerate()
+        .map(|(k, text)| WordTimestamp {
+            text,
+            start: (base + (k as f64) * per * step).max(0.0),
+            end: (base + ((k + 1) as f64) * per * step).max(0.0),
+        })
+        .collect()
+}
+
 pub struct ParadeeEngine {
     pub p8m: P8mFile,
     pub backend: BlasBackend,
@@ -26,6 +84,24 @@ impl ParadeeEngine {
 
     pub fn open_with_backend(path: &Path, backend: BlasBackend) -> Result<Self, String> {
         let p8m = P8mFile::open(path)?;
+        Ok(Self {
+            p8m,
+            backend,
+            dsp: ParadeeDsp::new(),
+            noise_seed: DEFAULT_NOISE_SEED,
+        })
+    }
+
+    pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, String> {
+        #[cfg(target_os = "macos")]
+        let backend = BlasBackend::Accelerate;
+        #[cfg(not(target_os = "macos"))]
+        let backend = BlasBackend::MatrixMultiply;
+        Self::from_bytes_with_backend(bytes, backend)
+    }
+
+    pub fn from_bytes_with_backend(bytes: Vec<u8>, backend: BlasBackend) -> Result<Self, String> {
+        let p8m = P8mFile::from_bytes(bytes)?;
         Ok(Self {
             p8m,
             backend,
