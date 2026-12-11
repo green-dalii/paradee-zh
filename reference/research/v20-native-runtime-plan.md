@@ -121,3 +121,46 @@ flowchart LR
 1. **`tract` 对 `Conv1d` + `LSTM` + `DequantizeLinear` 速度不达 `40×`**：立即切到 S0 并行评估的 B2（`ncnn`）或把 49 个 `Conv` 走轻量 C 胶水调 `Accelerate/XNNPACK`，**绝不硬扛慢算子**。
 2. **手写 `sine_bank` + `iFFT` 与 `ConvSTFT` 边界帧差 1 个采样/相位漂移**：S2 强制以「同一输入下 `max|Δwav|` < `1e-3` 且 400 句公开集 CER 持平 + 音频侧三声持平」为硬门，不通过不合并。
 3. **与 `v3.0` 的资产复用风险**：`paradee-g2p`（TN + 容错 + 词典/微前端框架）、C ABI、Python wheel/WASM 构建链和评测门禁 **100% 向前兼容 `v3.0`**，投入不沉没。
+
+---
+
+## 7. S0 前置实测结果（2026-12-11，本机实跑）
+
+在创建 `native/` 工作区前，先用只读探针对本机工具链、交付 ONNX 算子图和 6 份浏览器 G2P 原始表做了实测：
+
+### 7.1 工具链现状（M1 Pro / arm64）
+- **已就绪**：`rustc 1.90.0`、`cargo 1.90.0`、`Apple clang 17.0.0`（`clang`/`clang++`）
+- **缺失**：`cmake`、`pkg-config`、`node`/`npm`
+- **结论**：Rust（`cargo` 纯工具链，零 `cmake` 依赖）可立即启动 S0/S1/S2，优先验证 B1 路线。
+
+### 7.2 神经子图切分边界发现（关键去风险）
+实查 `models/paradee_zh_en_v1.2.1/paradee_int8.onnx`（2,545 节点、56 种算子、518 个 initializer）与 `scripts/export_paradee_zh_en.py`、`vendor/paradee/training/scripts/{student.py,vhead.py}`：
+1. **单图内存在数据依赖动态形状**：`alignment` 处 `end = cumsum(round(dur/speed)); f = arange(end[-1])` 产生依赖运行时数值的 `Range` 长度，会阻碍静态 shape 规划引擎（含 `tract` 优化与后续流式分块）。
+2. **两段神经切分 + Rust 胶水/DSP 方案**（比单一神经子图更干净）：
+   - **Stage 1（`text_dur`）**：`input_ids [1,T], voice [1], speed [1]` → `d [1,T,D], asr_tok [1,512,T], durations [1,T]`（纯静态 shape 依赖 `T`，无 `CumSum/Range`）。
+   - **Rust 胶水（5 行，~0.01 ms）**：按 `durations` 对 `d` 和 `asr_tok` 做 `repeat_interleave` 展开为定长帧数 `F = sum(durations)`。
+   - **Stage 2（`acoustic_dec`）**：`d_aln [1,D,F], asr_aln [1,512,F], voice [1]` → `o [1, 4F+1, 641]`（含 `C*G=8*80` 滤镜系数 + `shift`）、`gb [1, 8F+1, 24]`、`f0 [1, 2F]`（纯静态 shape 依赖 `F`，无 `Range/CumSum/Tile/Sin/Cos/ConvSTFT`）。
+   - **Rust DSP（`paradee-dsp`）**：`sine_bank`（64 谐波，标量/NEON 累加，彻底消除 `[1, 64, S]` 36.25 MB 瞬时峰值）+ `rustfft`（`n_fft=600, hop=150` 与 burst `n_fft=150, hop=75`，均为 `2^a·3·5^2` 光滑组合数）。
+   - 复测修复后的 `rtf_bench.py --profile`（1T 跨 3 句 460.6 ms）：`Conv` 39.0%、`MatMul` 12.2%、`Mul` 10.9%、`Sin` 8.7%、`ConvTranspose` 8.1%、`LSTM` 5.3%、`ReduceSum` 3.2%。切出音频级 `sine_bank + ConvSTFT` 直接移走大部分 `Mul/Sin/ConvTranspose/STFT-Conv` 热点。
+
+### 7.3 `paradee_g2p.bin` 实测字节预算（100% 全量无裁剪！）
+基于 `scripts/browser_g2p/data/` 6 份与 Python 100% 同源的原始表（JSON 总计 28.4 MB），实测前缀差分（front-coded）二进制编码与块压缩体积：
+
+| 表 | 条目数 | 原始 JSON | 无压缩 front-coded 二进制 | 4 KB 块压缩（zlib 实测） | 备注 |
+|---|---:|---:|---:|---:|---|
+| `pinyin_chars` | 41,923 字 / 1,459 音节 | 0.52 MB | 0.17 MB | ~0.10 MB | 2B 音节 ID |
+| `pinyin_phrases` | **411,967 词（全量）** | 8.65 MB | 4.46 MB | **2.68 MB** | 注：91.1%（375,479 条）与单字默认读音相同，仅 36,488 条为例外；即使 **零裁剪全保留** 也仅 2.68 MB |
+| `jieba_dict` | 349,045 词 / 55 词性 | 7.17 MB | 3.94 MB | **1.69 MB** | `u32` 词频 + `u8` POS ID |
+| `posseg_model` | 89,290 emit / 5,218 trans | 2.80 MB | 0.76 MB (`f32`) / 0.57 MB (`f16`) | ~0.45 MB | 去掉 18 字节 ASCII 浮点串 |
+| `finalseg_model` | 35,224 emit | 0.90 MB | 0.28 MB (`f32`) / 0.21 MB (`f16`) | ~0.17 MB | 同上 |
+| `en_lex` | 178,815 词 / 48 IPA / 10 POS | 9.20 MB（含 oov） | 2.88 MB | **1.19 MB** | 1B/IPA 符号 ID |
+| `en_oov` | 135,993 词 | ↑ | 2.44 MB | **1.16 MB** | 离线固化 espeak，0 GPL |
+| **合计 `paradee_g2p.bin`** | — | **28.4 MB** | **14.92 MB** | **~7.44 MB** | 按 4 KB 块按需解压，常驻内存 `< 1 MB` |
+
+**全栈磁盘实测推算（零裁剪、100.00% 中文一致）**：
+`paradee_int8` 权重 **8.46 MB** + `paradee_g2p.bin` **~7.44 MB** + 原生 Rust 二进制 **~2.5–3.5 MB** ≈ **18.4–19.4 MB** —— **无需任何有损词典裁剪即可直接穿过 `≤ 20 MB` 硬门**（相对当前 Python 全栈 ~213 MiB / 374.7 MiB 压缩 **11×–20×**）。
+
+### 7.4 下一步直接进入 S0 编码验证
+1. 导出两段神经 ONNX（`.tmp/bench/v20_s0/{text_dur,acoustic_dec}_int8.onnx`），确认总字节数与数值精度；
+2. 建极简 `native/`（Cargo workspace，或在 `.tmp/bench/v20_s0/probe_rs/` 先做 0 侵入探针），用 `tract-onnx`（及对比手写纯 Rust `int8+NEON` 推理核的可行性）跑通真实前向并测 `max|Δ|` 与 1T RTF；
+3. S0 达标后立项合并 `native/` 至仓库根并进入 S1（`paradee-g2p`）。
