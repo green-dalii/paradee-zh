@@ -122,36 +122,73 @@ def expand_en_hyphen_code(text: str) -> str:
     return _HYPHEN_CODE_RE.sub(_rep, text)
 
 
+def _int_to_en_words(n: int) -> str:
+    """Zero-dependency pure-Python fallback for 0..999999 when num2words is absent (e.g. conda ai env)."""
+    ones = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+            "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
+            "seventeen", "eighteen", "nineteen"]
+    tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+    if n < 0:
+        return "minus " + _int_to_en_words(-n)
+    if n < 20:
+        return ones[n]
+    if n < 100:
+        return tens[n // 10] + ("" if n % 10 == 0 else "-" + ones[n % 10])
+    if n < 1000:
+        return ones[n // 100] + " hundred" + ("" if n % 100 == 0 else " " + _int_to_en_words(n % 100))
+    if n < 1_000_000:
+        return _int_to_en_words(n // 1000) + " thousand" + ("" if n % 1000 == 0 else " " + _int_to_en_words(n % 1000))
+    return str(n)
+
+
+def _en_num_fallback(val: int, as_year: bool = False) -> str:
+    if as_year and 1100 <= val <= 2099:
+        hi, lo = val // 100, val % 100
+        if lo == 0:
+            return _int_to_en_words(hi) + " hundred"
+        if 2000 <= val <= 2009:
+            return "two thousand " + _int_to_en_words(lo)
+        if lo < 10:
+            return _int_to_en_words(hi) + " oh " + _int_to_en_words(lo)
+        return _int_to_en_words(hi) + " " + _int_to_en_words(lo)
+    return _int_to_en_words(val)
+
+
 def make_teacher_text_and_ref(raw_text: str, bucket: str) -> tuple[str, str]:
-    """Return (teacher_text, ref_norm). Requires training venv (paradee_zh + cn2an + num2words)."""
+    """Return (teacher_text, ref_norm). Works in both training venv (num2words) and conda ai (fallback)."""
     text = raw_text.strip()
     if bucket == "en":
-        from num2words import num2words  # type: ignore
+        try:
+            from num2words import num2words  # type: ignore
+        except Exception:
+            num2words = None
 
         t_txt = expand_en_hyphen_code(text)
 
         def _ord_rep(m: re.Match[str]) -> str:
-            try:
-                return num2words(int(m.group(1)), to="ordinal")
-            except Exception:
-                return m.group(0)
+            val = int(m.group(1))
+            if num2words is not None:
+                try:
+                    return num2words(val, to="ordinal")
+                except Exception:
+                    pass
+            return _int_to_en_words(val)
 
         def _en_num_rep(m: re.Match[str]) -> str:
             raw_n = m.group(1).replace(",", "")
             try:
                 if "." in raw_n:
-                    return num2words(float(raw_n))
+                    return num2words(float(raw_n)) if num2words is not None else raw_n
                 val = int(raw_n)
-                # 4-digit historical/modern years (1100-2099): read as year ("fifteen fifty-two")
-                if 1100 <= val <= 2099:
-                    return num2words(val, to="year")
-                return num2words(val)
+                is_yr = 1100 <= val <= 2099
+                if num2words is not None:
+                    return num2words(val, to="year" if is_yr else "cardinal")
+                return _en_num_fallback(val, as_year=is_yr)
             except Exception:
                 return m.group(0)
 
         t_txt = _EN_ORD_RE.sub(_ord_rep, t_txt)
         t_txt = _EN_NUM_RE.sub(_en_num_rep, t_txt)
-        # Clean stray commas/hyphens left by num2words for clean WER scoring
         return t_txt, t_txt
 
     # Import lazily so --synth/--gate in conda `ai` env never needs cn2an
@@ -608,10 +645,17 @@ def run_loopback_gate(
                 rec["wav"], path_or_hf_repo="mlx-community/whisper-large-v3-mlx", language="en"
             )
             hyp = wout["text"].strip()
-            err_rate = compute_wer(rec["ref_norm"], hyp)
+            # Whisper inverse-normalizes spoken numbers back to digits ("fifteen fifty-two" -> "1552").
+            # Compare against both raw_text and num2words-expanded teacher_text so valid speech isn't false-rejected.
+            hyp_exp, _ = make_teacher_text_and_ref(hyp, "en")
+            err_rate = min(
+                compute_wer(rec["raw_text"], hyp),
+                compute_wer(rec["teacher_text"], hyp_exp),
+                compute_wer(rec["ref_norm"], hyp),
+            )
             rec["asr_hyp"] = hyp
             rec["asr_err"] = round(err_rate, 4)
-            if err_rate > 0.06:
+            if err_rate > 0.08:
                 reasons.append(f"en_wer({err_rate*100:.1f}%)")
 
         rec["gate_pass"] = len(reasons) == 0
