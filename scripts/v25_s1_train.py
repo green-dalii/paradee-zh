@@ -597,8 +597,15 @@ def train(args: argparse.Namespace) -> None:
     ds = AudioChunkDataset(train_files, n_latent_frames=args.chunk_frames, need_44k=(args.mode == "voxcpm"))
     dl = DataLoader(ds, batch_size=args.bs, shuffle=True, num_workers=args.workers, drop_last=True, pin_memory=(device.type == "cuda"))
 
-    use_amp = bool(args.amp and device.type == "cuda" and torch.cuda.is_bf16_supported())
-    print(f"[S1:{args.mode}] AMP bfloat16={use_amp} (bf16_supported={torch.cuda.is_bf16_supported() if device.type == 'cuda' else False})", flush=True)
+    use_amp = bool(args.amp and device.type == "cuda")
+    if use_amp:
+        major = torch.cuda.get_device_capability(0)[0]
+        amp_dtype = torch.bfloat16 if major >= 8 else torch.float16
+    else:
+        amp_dtype = torch.float32
+    scaler_g = torch.amp.GradScaler("cuda", enabled=(use_amp and amp_dtype == torch.float16))
+    scaler_d = torch.amp.GradScaler("cuda", enabled=(use_amp and amp_dtype == torch.float16))
+    print(f"[S1:{args.mode}] AMP enabled={use_amp} dtype={amp_dtype}", flush=True)
     t0 = time.perf_counter()
     step = start_step
     it = iter(dl)
@@ -617,14 +624,16 @@ def train(args: argparse.Namespace) -> None:
                 cond = mel_ext(w24)
             else:
                 w44 = w44.to(device, non_blocking=True)
-                cond = vox_enc.encode(w44)
+                with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
+                    cond = vox_enc.encode(w44)
+                cond = cond.float()
 
         use_gan = step >= args.gan_start
 
         # 1) Discriminator step
         d_loss_val = 0.0
         if use_gan:
-            with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+            with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                 with torch.no_grad():
                     fake_d = dec(cond)
                 real_outs, _ = disc(w24)
@@ -634,13 +643,15 @@ def train(args: argparse.Namespace) -> None:
                     for r, f in zip(real_outs, fake_outs)
                 ) / len(real_outs)
             opt_d.zero_grad(set_to_none=True)
-            d_loss.backward()
+            scaler_d.scale(d_loss).backward()
+            scaler_d.unscale_(opt_d)
             nn.utils.clip_grad_norm_(disc.parameters(), 2.0)
-            opt_d.step()
+            scaler_d.step(opt_d)
+            scaler_d.update()
             d_loss_val = float(d_loss.item())
 
         # 2) Generator (Decoder) step
-        with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+        with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
             pred = dec(cond)
             mel_l, stft_l = spec_loss(pred, w24)
             g_loss = 45.0 * mel_l + 10.0 * stft_l
@@ -658,9 +669,11 @@ def train(args: argparse.Namespace) -> None:
                 adv_val, fm_val = float(adv_l.item()), float(fm_l.item())
 
         opt_g.zero_grad(set_to_none=True)
-        g_loss.backward()
+        scaler_g.scale(g_loss).backward()
+        scaler_g.unscale_(opt_g)
         nn.utils.clip_grad_norm_(dec.parameters(), 2.0)
-        opt_g.step()
+        scaler_g.step(opt_g)
+        scaler_g.update()
         sched_g.step()
         if use_gan:
             sched_d.step()
