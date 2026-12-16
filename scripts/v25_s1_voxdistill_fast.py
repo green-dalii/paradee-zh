@@ -459,11 +459,26 @@ def train_cached(args: argparse.Namespace) -> None:
         update_ema(dec_ema, dec, ema_decay)
 
         if step % args.log_every == 0 or step == 1 or step == args.steps:
-            sps = (step - start_step) / max(time.perf_counter() - t0, 1e-6)
+            elapsed_s = time.perf_counter() - t0
+            sps = (step - start_step) / max(elapsed_s, 1e-6)
             eta_m = (args.steps - step) / max(sps, 1e-6) / 60.0
+            cur_lr = float(opt_g.param_groups[0]["lr"])
+            row = {
+                "step": step,
+                "mel3": round(float(mel_l.item()), 4),
+                "stft": round(float(stft_l.item()), 4),
+                "adv": round(adv_val, 4),
+                "fm": round(fm_val, 4),
+                "d": round(d_loss_val, 4),
+                "lr": round(cur_lr, 7),
+                "sps": round(sps, 2),
+                "elapsed_s": round(elapsed_s, 1),
+            }
+            with open(out_dir / "train_steps.jsonl", "a", encoding="utf-8") as tf:
+                tf.write(json.dumps(row) + "\n")
             print(
-                f"step {step:6d}/{args.steps} | mel3={mel_l.item():.4f} stft={stft_l.item():.4f} "
-                f"adv={adv_val:.3f} fm={fm_val:.3f} d={d_loss_val:.3f} | {sps:.2f} step/s | eta={eta_m:.1f}m",
+                f"step {step:6d}/{args.steps} | mel3={row['mel3']:.4f} stft={row['stft']:.4f} "
+                f"adv={row['adv']:.3f} fm={row['fm']:.3f} d={row['d']:.3f} | {sps:.2f} step/s | eta={eta_m:.1f}m",
                 flush=True,
             )
 
