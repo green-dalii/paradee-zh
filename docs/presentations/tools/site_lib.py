@@ -378,6 +378,14 @@ def fmt_2(n):
 # --------------------------------------------------------------------------
 # Data assembly
 # --------------------------------------------------------------------------
+def load_s1_log():
+    """Load the committed v2.5 S1 Colab GPU training & evaluation log if present."""
+    path = os.path.join(REPO, "reference", "research", "v25-s1-training-log.json")
+    if not os.path.exists(path):
+        return None
+    return json.load(open(path, encoding="utf-8"))
+
+
 def load_bench():
     table = json.load(open(os.path.join(REPO, "release/benchmarks/table.json"), encoding="utf-8"))
     sizes = json.load(open(os.path.join(REPO, "release/benchmarks/sizes.json"), encoding="utf-8"))

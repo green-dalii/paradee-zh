@@ -18,7 +18,7 @@ watching it run once.
 """
 from site_lib import (FACTS, table, keynums, fig, reset_figs, plain, note, warn,
                       esc, fmt_int, page_layout, L, loc, stepper, check, t,
-                      tone_contour, bit_tiles, get_lang)
+                      tone_contour, bit_tiles, get_lang, load_s1_log)
 
 # The worked example, quoted verbatim on three pages. It is the same string in both
 # builds: the sentence IS the code-switching case, translating it would destroy it.
@@ -1349,6 +1349,188 @@ def page_model():
 
 
 # ---------------------------------------------------------------------------
+def _svg_s1_curve(s1):
+    """Offline inline SVG showing S1-VoxDistill 30k Colab convergence vs S1-MelPatch 8k baseline."""
+    W, H = 680, 260
+    px0, px1, py0, py1 = 56, 650, 22, 214
+    max_step = 30000.0
+    ymin, ymax = 0.30, 1.35
+
+    def sx(step):
+        return px0 + (px1 - px0) * (float(step) / max_step)
+
+    def sy(val):
+        v = max(ymin, min(ymax, float(val)))
+        return py1 - (py1 - py0) * ((v - ymin) / (ymax - ymin))
+
+    def poly(pts):
+        return " ".join("%.1f,%.1f" % (sx(x), sy(y)) for x, y in pts)
+
+    grid = []
+    for yv in (0.4, 0.6, 0.8, 1.0, 1.2):
+        yy = sy(yv)
+        grid.append(
+            '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="currentColor" '
+            'stroke-opacity="0.10" stroke-width="1"/>'
+            '<text x="%.1f" y="%.1f" text-anchor="end" font-size="10.5" fill="currentColor" '
+            'fill-opacity="0.65">%.1f</text>' % (px0, yy, px1, yy, px0 - 7, yy + 3.5, yv)
+        )
+    for xv in (0, 5000, 10000, 15000, 20000, 25000, 30000):
+        xx = sx(xv)
+        lbl = "0" if xv == 0 else ("%dk" % (xv // 1000))
+        grid.append(
+            '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="currentColor" '
+            'stroke-opacity="0.08" stroke-width="1"/>'
+            '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="10.5" fill="currentColor" '
+            'fill-opacity="0.65">%s</text>' % (xx, py0, xx, py1, xx, py1 + 16, lbl)
+        )
+
+    tr_pts = [(r["step"], r["mel3"]) for r in s1.get("train_steps_voxdistill", []) if r["step"] >= 400]
+    ev_vox = [(r["step"], r["val_mel_3scale"]) for r in s1.get("eval_curve_voxdistill", [])]
+    ev_mel = [(r["step"], r["val_mel_l1"]) for r in s1.get("eval_curve_melpatch_8k", [])]
+
+    parts = [
+        '<svg viewBox="0 0 %d %d" width="100%%" role="img" aria-label="%s">' % (
+            W, H, esc(L("S1-VoxDistill 30k vs S1-MelPatch 8k validation Mel L1 curve",
+                        "S1-VoxDistill 30k 步与 S1-MelPatch 8k 步验证集 Mel L1 收敛曲线"))
+        ),
+        "".join(grid),
+        '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2"/>' % (px0, py1, px1, py1),
+        '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2"/>' % (px0, py0, px0, py1),
+    ]
+    if tr_pts:
+        parts.append(
+            '<polyline fill="none" stroke="#146c43" stroke-opacity="0.32" stroke-width="1.4" points="%s"/>' % poly(tr_pts)
+        )
+    if ev_mel:
+        parts.append(
+            '<polyline fill="none" stroke="#7c8794" stroke-width="2.0" stroke-dasharray="5,4" points="%s"/>' % poly(ev_mel)
+        )
+        for x, y in ev_mel:
+            parts.append('<circle cx="%.1f" cy="%.1f" r="3.6" fill="#7c8794"/>' % (sx(x), sy(y)))
+        lx, ly = ev_mel[-1]
+        parts.append(
+            '<text x="%.1f" y="%.1f" font-size="10.5" font-weight="600" fill="#616e7c">S1-MelPatch (8k: %.4f)</text>'
+            % (sx(lx) + 7, sy(ly) + 3.5, ly)
+        )
+    if ev_vox:
+        parts.append(
+            '<polyline fill="none" stroke="#146c43" stroke-width="2.6" points="%s"/>' % poly(ev_vox)
+        )
+        for x, y in ev_vox:
+            parts.append('<circle cx="%.1f" cy="%.1f" r="4.0" fill="#146c43" stroke="#ffffff" stroke-width="1.2"/>' % (sx(x), sy(y)))
+        lx, ly = ev_vox[-1]
+        parts.append(
+            '<text x="%.1f" y="%.1f" text-anchor="end" font-size="11" font-weight="700" fill="#146c43">'
+            'S1-VoxDistill EMA (30k: %.4f)</text>' % (sx(lx) - 6, sy(ly) - 10, ly)
+        )
+
+    parts.append(
+        '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity="0.72">%s</text>'
+        % ((px0 + px1) / 2.0, H - 6, esc(L("Training step (Colab Tesla T4, bs=16, GAN on at step 2k)",
+                                           "训练步数（Colab Tesla T4，bs=16，第 2k 步开启 MPD+MRD GAN）")))
+    )
+    parts.append(
+        '<text x="14" y="%.1f" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity="0.72" '
+        'transform="rotate(-90 14 %.1f)">Mel L1 ↓</text>' % ((py0 + py1) / 2.0, (py0 + py1) / 2.0)
+    )
+    parts.append('</svg>')
+    return "".join(parts)
+
+
+def _v25_s1_section():
+    s1 = load_s1_log()
+    if not s1:
+        return ""
+    ev = s1["eval_curve_voxdistill"]
+    last = ev[-1]
+    dec = s1["decoder"]
+    aud = s1["local_aishell3_audit"]
+    ds = s1["dataset"]
+    campp_str = ("%.3f" % aud["campp_gt_vs_pred_mean"]) if aud.get("campp_gt_vs_pred_mean") is not None else "n/a"
+
+    kpis = keynums([
+        ("%.3f" % (dec["params"] / 1e6), L("M causal decoder params", "M 严格因果解码器参数"),
+         L("est. %.2f MB int8 · 0.00 causality leak" % dec["est_int8_p8m_mb"],
+           "估算 int8 仅 %.2f MB · 因果误差 0.00" % dec["est_int8_p8m_mb"]), "M"),
+        ("%.4f" % last["val_mel_3scale"], L("val 3-scale Mel L1 (30k)", "30k 步三尺度验证 Mel L1"),
+         L("zh %.4f / en %.4f vs MelPatch 0.7832" % (last["val_mel_zh"], last["val_mel_en"]),
+           "中文 %.4f / 英文 %.4f（对比 MelPatch 0.7832）" % (last["val_mel_zh"], last["val_mel_en"])), ""),
+        ("%.1f&times;" % dec["rtf_1t_fp32_cpu"], L("1-thread FP32 CPU speed", "单核 FP32 CPU 解码速度"),
+         L("unquantized PyTorch · paradee-dsp OLA iSTFT", "未量化 PyTorch · 直通 paradee-dsp iSTFT"), ""),
+        ("%+.2f pp" % aud["paraformer_cer_delta_pp"], L("AISHELL-3 recon CER delta", "真人拷贝重构 CER 增量"),
+         L("n=%d (%s%% → %s%%) · CAM++ %s · 8/8 val 0.00%%" % (
+             aud["n"], aud["paraformer_cer_gt_pct"], aud["paraformer_cer_pred_pct"], campp_str),
+           "n=%d（%s%% → %s%%）· CAM++ %s · 8/8 验证 0.00%%" % (
+             aud["n"], aud["paraformer_cer_gt_pct"], aud["paraformer_cer_pred_pct"], campp_str)), ""),
+    ])
+
+    rows = []
+    for r in ev:
+        rows.append(([
+            fmt_int(r["step"]),
+            "%.4f" % r["val_mel_3scale"],
+            "%.4f" % r["val_mel_zh"],
+            "%.4f" % r["val_mel_en"],
+            "%.4f" % r["val_stft"],
+            "%.4f" % r["flat_6_8k_pred"],
+        ], "hi" if r["step"] == last["step"] else ""))
+
+    chart = fig(
+        L("v2.5 S1 Colab convergence: frozen 25 Hz VoxCPM1.5 encoder vs 100 Hz Mel",
+          "v2.5 S1 云端收敛曲线：冻结 25 Hz VoxCPM1.5 编码器 vs 100 Hz Mel"),
+        _svg_s1_curve(s1),
+        L("All 151 logged training points (light green) and 6 EMA checkpoints (dark green) on %s cached "
+          "bilingual studio utterances (%.2f h AISHELL-3 + LibriTTS-R, Google Colab Tesla T4, ~12.4 CU). "
+          "S1-VoxDistill reaches 0.4046 Mel L1 at 30k steps — nearly halving S1-MelPatch's 0.7832 at 8k."
+          % (fmt_int(ds["cached_train_utts"]), ds["cached_train_hours"]),
+          "基于 %s 条缓存中英真人棚录音频（%.2f 小时 AISHELL-3 + LibriTTS-R，Google Colab Tesla T4，约耗 12.4 CU）的 "
+          "151 个训练日志点（浅绿）与 6 个 EMA 验证点（深绿）。S1-VoxDistill 在 30k 步收敛至 0.4046 Mel L1，近乎腰斩 S1-MelPatch 8k 步的 0.7832。"
+          % (fmt_int(ds["cached_train_utts"]), ds["cached_train_hours"])),
+        kicker=L("v2.5 R&D · Colab training log", "v2.5 研发进展 · Colab 训练日志"),
+    )
+
+    return (
+        '<section class="chapter">'
+        '<h2 id="v25s1">' + L("Next-gen R&D: v2.5 S1 Colab GPU training log",
+                             "下一代研发：v2.5 S1 云端 Colab 训练日志") + '</h2>'
+        '<div class="prose"><p>' + L(
+            "Beyond v2.0.0's pure-Rust runtime, the active <b>v2.5</b> branch breaks free from Kokoro's "
+            "source-filter vocoder by freezing the Apache-2.0 <b>VoxCPM1.5 CausalEncoder</b> (25 Hz &times; 64d, "
+            "offline training only) and distilling a strictly causal <b>2.959M ConvNeXt-iSTFT decoder</b> "
+            "(<code>S1-VoxDistill</code>) on real bilingual studio speech. Pre-extracting 25 Hz latents once "
+            "and training with EMA (0.999) + 3-scale Mel + 4-scale STFT + MPD/MRD GAN on a single Colab Tesla T4 "
+            "converged cleanly in 30,000 steps (~12.4 CU).",
+            "在 v2.0.0 纯 Rust 运行时之后，研发中的 <b>v2.5</b> 主线正打破 Kokoro 源-滤波声码器上限：离线冻结 Apache-2.0 的 "
+            "<b>VoxCPM1.5 因果编码器</b>（25 Hz &times; 64d，仅训练期使用），并在真实中英棚录语音上蒸馏一颗严格因果的 "
+            "<b>2.959M ConvNeXt-iSTFT 解码器</b>（<code>S1-VoxDistill</code>）。一次性离线缓存 25 Hz 潜向量后，在单张 "
+            "Colab Tesla T4 上用 EMA (0.999) + 3 尺度 Mel + 4 尺度 STFT + MPD/MRD GAN 跑满 30,000 步（约 12.4 CU）平滑收敛。"
+        ) + '</p></div>'
+        + kpis
+        + chart
+        + table(
+            [L("step", "步数"), L("val Mel (3-scale)", "验证 Mel (3 尺度)"),
+             L("zh Mel", "中文 Mel"), L("en Mel", "英文 Mel"),
+             L("val STFT", "验证 STFT"), L("6–8 kHz flatness", "6–8 kHz 谱平坦度")],
+            rows, numeric=(0, 1, 2, 3, 4, 5),
+        )
+        + note(L(
+            "Source of truth: <code>reference/research/v25-s1-training-log.json</code>. Every 8/8 held-out Colab "
+            "bilingual pair (4 zh + 4 en) transcribed with <b>0.00 %%</b> GT-vs-Pred error; local AISHELL-3 (n=%d) "
+            "Paraformer CER moved %s%% → %s%% (%+.2f pp). Honest diagnostic for S1-v2 / S3: CAM++ GT-vs-Pred "
+            "speaker similarity sits at %s and 6–8 kHz power flatness moved 0.5628 → 0.4752 (real human GT 0.3499), "
+            "pointing to Mel-vs-GAN weight ratio (45:1) as the clear next knob for timbre sharpness."
+            % (aud["n"], aud["paraformer_cer_gt_pct"], aud["paraformer_cer_pred_pct"], aud["paraformer_cer_delta_pp"], campp_str),
+            "数据真源：<code>reference/research/v25-s1-training-log.json</code>。8/8 条 Colab 留出中英验证样本（4 中 + 4 英）"
+            "原声与重构转写差异全部为 <b>0.00%%</b>；本地 41 条 AISHELL-3 真人音频 Paraformer CER 为 %s%% → %s%%（%+.2f pp）。"
+            "诚实诊断（下一轮 S1-v2 / S3 旋钮）：CAM++ 说话人还原相似度当前为 %s，6–8 kHz 功率谱平坦度由 0.5628 降至 0.4752"
+            "（真人原声 0.3499），说明 45:1 的 Mel/GAN 权重偏保守，提高高频对抗权重与说话人/WavLM 感知损失是下一步提升音色锐度的直接杠杆。"
+            % (aud["paraformer_cer_gt_pct"], aud["paraformer_cer_pred_pct"], aud["paraformer_cer_delta_pp"], campp_str)
+        ))
+        + '</section>'
+    )
+
+
 def page_training():
     reset_figs()
     blob = (
@@ -1714,6 +1896,7 @@ def page_training():
         + L("in the repository.", "（仓库内）。")
         + '</p>'
         '</section>'
+        + _v25_s1_section()
     )
 
     body = body + check([
