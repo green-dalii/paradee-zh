@@ -164,6 +164,27 @@ def make_teacher_text_and_ref(raw_text: str, bucket: str) -> tuple[str, str]:
             num2words = None
 
         t_txt = expand_en_hyphen_code(text)
+        # Expand compact metric/unit tokens Whisper often outputs (e.g. "38ms", "24kHz", "16x", "12MB")
+        _UNIT_MAP = {
+            "ms": "milliseconds",
+            "khz": "kilohertz",
+            "hz": "hertz",
+            "mb": "megabytes",
+            "gb": "gigabytes",
+            "kb": "kilobytes",
+            "km": "kilometers",
+            "cm": "centimeters",
+            "mm": "millimeters",
+            "kg": "kilograms",
+        }
+        t_txt = re.sub(
+            r"(?<![A-Za-z])(\d+(?:\.\d+)?)\s*(ms|khz|hz|mb|gb|kb|km|cm|mm|kg)\b",
+            lambda m: f"{m.group(1)} {_UNIT_MAP[m.group(2).lower()]}",
+            t_txt,
+            flags=re.IGNORECASE,
+        )
+        t_txt = re.sub(r"(?<![A-Za-z])(\d+)x\b", r"\1 times", t_txt, flags=re.IGNORECASE)
+        t_txt = re.sub(r"(\d+(?:\.\d+)?)%", r"\1 percent", t_txt)
 
         def _ord_rep(m: re.Match[str]) -> str:
             val = int(m.group(1))
@@ -240,10 +261,27 @@ def load_excluded_texts() -> set[str]:
     return excl
 
 
-def prepare_plan(out_dir: str, n_zh: int, n_short: int, n_cs: int, n_en: int, seed: int) -> str:
+def prepare_plan(
+    out_dir: str,
+    n_zh: int,
+    n_short: int,
+    n_cs: int,
+    n_en: int,
+    seed: int,
+    exclude_plans: list[str] | None = None,
+) -> str:
     os.makedirs(out_dir, exist_ok=True)
     rng = random.Random(seed)
     excl = load_excluded_texts()
+    for ep in exclude_plans or []:
+        if ep and os.path.exists(ep):
+            with open(ep, encoding="utf-8") as f:
+                for line in f:
+                    if line.strip():
+                        row = json.loads(line)
+                        t = (row.get("raw_text") or row.get("text") or "").strip()
+                        if t:
+                            excl.add(t)
 
     def _load_pool(path: str, holdout_tail: int, min_len: int, max_len: int) -> list[dict[str, Any]]:
         rows = json.load(open(path, encoding="utf-8"))
@@ -484,6 +522,7 @@ def run_loopback_gate(
     plan_rows: list[dict[str, Any]],
     out_dir: str,
     ref_wav: str,
+    reuse_passed: bool = False,
 ) -> tuple[dict[str, Any], list[str]]:
     """Verify every synthesized wav with Paraformer-zh / Whisper large-v3 + CAM++ + audio health."""
     import mlx_whisper
@@ -557,6 +596,17 @@ def run_loopback_gate(
 
     ref_emb = spk_emb(ref_wav)
 
+    prev_passed: dict[str, dict[str, Any]] = {}
+    if reuse_passed:
+        gp = os.path.join(out_dir, "golden_manifest.jsonl")
+        if os.path.exists(gp):
+            for l in open(gp, encoding="utf-8"):
+                if l.strip():
+                    r0 = json.loads(l)
+                    if r0.get("gate_pass"):
+                        prev_passed[r0["id"]] = r0
+            print(f"[gate] --reuse-passed loaded {len(prev_passed)} previously passed rows", flush=True)
+
     passed_rows = []
     rejected_rows = []
     failed_ids = []
@@ -565,10 +615,34 @@ def run_loopback_gate(
     reason_counts: dict[str, int] = {}
 
     t0 = time.perf_counter()
+    reused_n = 0
     ordered = [records[r["id"]] for r in plan_rows if r["id"] in records]
     for idx, rec in enumerate(ordered, 1):
         sid = rec["id"]
         bucket = rec["bucket"]
+
+        # Fast-path: unchanged passed utterance from prior pass (e.g. attempt=0 unaffected by reroll)
+        pp = prev_passed.get(sid)
+        if (
+            pp is not None
+            and pp.get("attempt", 0) == rec.get("attempt", 0)
+            and pp.get("wav") == rec.get("wav")
+            and os.path.exists(rec.get("wav", ""))
+        ):
+            rec_use = dict(pp)
+            by_bucket.setdefault(bucket, []).append(rec_use)
+            passed_rows.append(rec_use)
+            if len(embs_by_bucket.get(bucket, [])) < 300:
+                embs_by_bucket.setdefault(bucket, []).append(spk_emb(rec_use["wav"]))
+            reused_n += 1
+            if idx % 500 == 0 or idx == len(ordered):
+                print(
+                    f"[gate] {idx}/{len(ordered)} | pass={len(passed_rows)} "
+                    f"({len(passed_rows)/idx*100:.1f}%) | reused={reused_n} | elapsed={time.perf_counter()-t0:.1f}s",
+                    flush=True,
+                )
+            continue
+
         reasons: list[str] = []
 
         if rec.get("synth_err") or not os.path.exists(rec.get("wav", "")):
@@ -628,7 +702,7 @@ def run_loopback_gate(
                 reasons.append(f"zh_per({per_rate*100:.1f}%,cer={err_rate*100:.1f}%)")
         elif bucket == "cs":
             wout = mlx_whisper.transcribe(
-                rec["wav"], path_or_hf_repo="mlx-community/whisper-large-v3-mlx", language="zh"
+                read16k(rec["wav"]), path_or_hf_repo="mlx-community/whisper-large-v3-mlx", language="zh"
             )
             hyp = t2s.convert(wout["text"].strip())
             err_rate = compute_cer(rec["ref_norm"], hyp)
@@ -642,7 +716,7 @@ def run_loopback_gate(
                 reasons.append(f"cs_en_miss({en_rec:.2f})")
         else:
             wout = mlx_whisper.transcribe(
-                rec["wav"], path_or_hf_repo="mlx-community/whisper-large-v3-mlx", language="en"
+                read16k(rec["wav"]), path_or_hf_repo="mlx-community/whisper-large-v3-mlx", language="en"
             )
             hyp = wout["text"].strip()
             # Whisper inverse-normalizes spoken numbers back to digits ("fifteen fifty-two" -> "1552").
@@ -739,7 +813,9 @@ def selftest() -> None:
     assert extract_en_terms("帮我 check 一下 p99 latency 和 Rust") == ["check", "p99", "latency", "rust"]
     assert compute_en_recall(["check", "p99", "latency"], "帮我 check 一下 P99 latency") == 1.0
     assert compute_en_recall(["kubernetes", "redis"], "我们在 QberDays 集群里用 Redis") == 0.5
-    print("SELFTEST PASS (6/6 assertions)")
+    en_u, _ = make_teacher_text_and_ref("streaming audio in 38ms at 24kHz", "en")
+    assert "thirty-eight milliseconds" in en_u.lower() and "twenty-four kilohertz" in en_u.lower(), en_u
+    print("SELFTEST PASS (7/7 assertions)")
 
 
 def main() -> None:
@@ -760,14 +836,24 @@ def main() -> None:
     ap.add_argument("--model", default=None)
     ap.add_argument("--ref-wav", default=DEFAULT_REF_WAV)
     ap.add_argument("--ref-txt", default=DEFAULT_REF_TXT)
+    ap.add_argument("--voice-config", default="", help="JSON with relative ref_audio and ref_text (e.g. configs/v25_voice_locked.json)")
+    ap.add_argument("--exclude-plan", action="append", default=[], help="Exclude raw_text already present in prior plan.jsonl(s)")
+    ap.add_argument("--reuse-passed", action="store_true", help="Reuse ASR gate results for unchanged passed rows in golden_manifest.jsonl")
     args = ap.parse_args()
+
+    if args.voice_config:
+        vc_path = args.voice_config if os.path.isabs(args.voice_config) else os.path.join(ROOT, args.voice_config)
+        vc = json.loads(open(vc_path, encoding="utf-8").read())
+        ref_rel = vc["ref_audio"]
+        args.ref_wav = ref_rel if os.path.isabs(ref_rel) else os.path.join(ROOT, ref_rel)
+        args.ref_txt = vc["ref_text"]
 
     if args.selftest:
         selftest()
         return
 
     if args.prepare_plan:
-        prepare_plan(args.out, args.n_zh, args.n_short, args.n_cs, args.n_en, args.seed)
+        prepare_plan(args.out, args.n_zh, args.n_short, args.n_cs, args.n_en, args.seed, exclude_plans=args.exclude_plan)
         return
 
     plan_path = os.path.join(args.out, "plan.jsonl")
@@ -804,7 +890,7 @@ def main() -> None:
                 records[rec["id"]] = rec
 
     if args.gate or args.run_all:
-        report, failed_ids = run_loopback_gate(records, plan_rows, args.out, args.ref_wav)
+        report, failed_ids = run_loopback_gate(records, plan_rows, args.out, args.ref_wav, reuse_passed=args.reuse_passed)
         if args.run_all and args.rerolls > 0 and failed_ids:
             for r_i in range(1, args.rerolls + 1):
                 if not failed_ids:
@@ -814,7 +900,7 @@ def main() -> None:
                     plan_rows, args.out, model_path, args.ref_wav, args.ref_txt,
                     only_ids=set(failed_ids), attempt=r_i,
                 )
-                report, failed_ids = run_loopback_gate(records, plan_rows, args.out, args.ref_wav)
+                report, failed_ids = run_loopback_gate(records, plan_rows, args.out, args.ref_wav, reuse_passed=True)
 
 
 if __name__ == "__main__":
