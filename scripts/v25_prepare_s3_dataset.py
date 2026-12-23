@@ -104,27 +104,30 @@ def trim_outer_silence(
     return out
 
 
-def build_g2p():
+def build_g2p(char_vocab_path: Path | None = None, v2: bool = False):
+    if v2:
+        from v25_g2p import V25G2P
+        return V25G2P(ROOT / "configs/config_zh.json", char_vocab_path=char_vocab_path)
     from paradee_zh import ParadeeZhEn
-    # Use clean standard G2P matching default `paradee-g2p` (prenorm=True, reading_rev/b1 per env)
     tts = ParadeeZhEn.phonemize_only(str(ROOT / "configs/config_zh.json"))
-    # Pre-warm both zh (with en_callable) and en G2P
     tts.g2p("zh")
     tts.g2p("en")
     return tts
 
 
-def phonemize_row(tts, row: dict[str, Any]) -> tuple[str, list[int]]:
-    """Convert row['teacher_text'] to exact 178-slot phoneme IDs `[0, p1..pL, 0]` with OOV == 0."""
+def phonemize_row(tts, row: dict[str, Any], v2: bool = False) -> tuple[str, list[int], list[int] | None]:
+    """Convert row['teacher_text'] to exact 178-slot phoneme IDs `[0, p1..pL, 0]` (+ char_ids if v2)."""
     bucket = row["bucket"]
     voice = "en" if bucket == "en" else "zh"
     text = str(row.get("teacher_text") or row["raw_text"]).strip()
+    if v2:
+        ps, ids, cids = tts.phonemize(text, voice)
+        return ps, ids, cids
     ps, _ = tts.phonemize(text, voice=voice)
-    # Hard OOV assertion (AGENTS.md #2)
     bad = [c for c in ps if c not in tts.vocab]
     assert not bad, f"OOV {bad!r} in {row['id']} text={text!r} ps={ps!r}"
     ids = [0] + [int(tts.vocab[c]) for c in ps] + [0]
-    return ps, ids
+    return ps, ids, None
 
 
 def merge_and_extract(args: argparse.Namespace) -> None:
@@ -198,7 +201,19 @@ def merge_and_extract(args: argparse.Namespace) -> None:
         mel = torch.matmul(fb.T, spec)
         return torch.log(mel.clamp_min(1e-7)).squeeze(0)  # [100, T]
 
-    tts = build_g2p()
+    char_vocab_path = Path(args.char_vocab) if args.char_vocab else (ROOT / "configs/v25_char_vocab.json")
+    if args.v2:
+        from v25_g2p import build_char_vocab_from_manifests
+        # Build char vocab strictly from the train split of `merged`!
+        tmp_m = out_dir / "_merged_pre_extract.jsonl"
+        with open(tmp_m, "w", encoding="utf-8") as f:
+            for r in merged:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        cv = build_char_vocab_from_manifests([tmp_m], char_vocab_path)
+        tmp_m.unlink(missing_ok=True)
+        print(f"[merge] built char_vocab ({len(cv)} entries) -> {char_vocab_path}", flush=True)
+
+    tts = build_g2p(char_vocab_path=char_vocab_path if args.v2 else None, v2=args.v2)
     train_items, val_items = [], []
     kept_manifest: list[dict[str, Any]] = []
     skip_oov, skip_len, skip_mas = 0, 0, 0
@@ -212,7 +227,7 @@ def merge_and_extract(args: argparse.Namespace) -> None:
 
     for i, r in enumerate(merged, 1):
         try:
-            ps, ids = phonemize_row(tts, r)
+            ps, ids, cids = phonemize_row(tts, r, v2=args.v2)
         except AssertionError as e:
             skip_oov += 1
             if skip_oov <= 10:
@@ -242,6 +257,8 @@ def merge_and_extract(args: argparse.Namespace) -> None:
             "ids": torch.tensor(ids, dtype=torch.int16),
             "mel": mel.half().contiguous(),  # [100, T] float16
         }
+        if cids is not None:
+            item["char_ids"] = torch.tensor(cids, dtype=torch.int16)
         dur_s = len(wav_t) / 24000.0
         ps_lens.append(len(ps))
         r_out = dict(r)
@@ -321,7 +338,7 @@ def selftest() -> None:
         {"id": "en0", "bucket": "en", "teacher_text": "Streaming audio in thirty-eight milliseconds at twenty-four kilohertz."},
     ]
     for s in samples:
-        ps, ids = phonemize_row(tts, s)
+        ps, ids, _ = phonemize_row(tts, s)
         assert ids[0] == 0 and ids[-1] == 0 and len(ids) == len(ps) + 2
         assert len(ps) <= 250
         print(f"  [{s['id']}] len_ps={len(ps)} ps={ps[:50]!r}")
@@ -344,6 +361,8 @@ def main() -> None:
     ap.add_argument("--out-dir", default=str(ROOT / "data/v25_s3_features"))
     ap.add_argument("--val-per-bucket", type=int, default=50)
     ap.add_argument("--seed", type=int, default=20261221)
+    ap.add_argument("--v2", action="store_true", help="Use G2P v2.5 (no '/', B1+R8, 勒/耶/A fixes, dual-stream char_ids)")
+    ap.add_argument("--char-vocab", default="", help="Output/input path for v2 4096-slot char_vocab JSON")
     ap.add_argument("--allow-oov-skip", action="store_true", help="skip any rare OOV row instead of aborting")
     args = ap.parse_args()
 

@@ -38,12 +38,15 @@ def pack_split(src_pt: Path, dst_gz: Path) -> dict:
         dt = np.diff(q, axis=1, prepend=0).astype(np.int16)
         hi = ((dt >> 8) & 0xFF).astype(np.uint8)
         lo = (dt & 0xFF).astype(np.uint8)
-        meta["items"].append({
+        entry = {
             "id": it["id"],
             "bucket": it["bucket"],
             "ids": it["ids"].tolist(),
             "T": int(T),
-        })
+        }
+        if "char_ids" in it:
+            entry["char_ids"] = it["char_ids"].tolist()
+        meta["items"].append(entry)
         raw_chunks.append(hi.tobytes())
         raw_chunks.append(lo.tobytes())
 
@@ -73,12 +76,15 @@ def unpack_split(src_gz: Path, dst_pt: Path) -> dict:
         dt = ((hi.astype(np.uint16) << 8) | lo.astype(np.uint16)).astype(np.int16)
         q = np.cumsum(dt.astype(np.int32), axis=1)
         mel = (q.astype(np.float32) / scale).astype(np.float16)
-        items.append({
+        item = {
             "id": it["id"],
             "bucket": it["bucket"],
             "ids": torch.tensor(it["ids"], dtype=torch.int16),
             "mel": torch.from_numpy(mel.copy()),
-        })
+        }
+        if "char_ids" in it:
+            item["char_ids"] = torch.tensor(it["char_ids"], dtype=torch.int16)
+        items.append(item)
     assert off == len(payload), f"byte offset mismatch: {off} != {len(payload)}"
     dst_pt.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"items": items, "mel_mean": meta["mel_mean"], "mel_std": meta["mel_std"]}, dst_pt)

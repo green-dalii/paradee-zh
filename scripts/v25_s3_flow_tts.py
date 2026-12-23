@@ -249,19 +249,49 @@ class ConformerTextBlock(nn.Module):
 
 
 class TextEncoder(nn.Module):
-    def __init__(self, n_token: int = 178, dim: int = 256, layers: int = 6, heads: int = 4, ffn: int = 768, mel_dim: int = 100):
+    def __init__(
+        self,
+        n_token: int = 178,
+        dim: int = 256,
+        layers: int = 6,
+        heads: int = 4,
+        ffn: int = 768,
+        mel_dim: int = 100,
+        char_vocab_size: int = 0,
+        char_dim: int = 64,
+    ):
         super().__init__()
         self.emb = nn.Embedding(n_token, dim)
+        self.has_char = char_vocab_size > 0
+        if self.has_char:
+            self.char_emb = nn.Embedding(char_vocab_size, char_dim)
+            self.char_proj = nn.Linear(char_dim, dim, bias=False)
+            nn.init.normal_(self.char_emb.weight, mean=0.0, std=0.02)
+            nn.init.normal_(self.char_proj.weight, mean=0.0, std=0.02)
         self.blocks = nn.ModuleList([ConformerTextBlock(dim, heads=heads, ffn=ffn, conv_k=5) for _ in range(layers)])
         self.norm_out = nn.LayerNorm(dim, eps=1e-6)
         self.prior_proj = nn.Linear(dim, mel_dim)
 
-    def forward(self, token_ids: torch.Tensor, mask: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(
+        self,
+        token_ids: torch.Tensor,
+        mask: torch.Tensor,
+        char_ids: Optional[torch.Tensor] = None,
+        char_drop_prob: float = 0.0,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         # token_ids: [B, L], mask: [B, L] bool -> h: [B, C, L], mu: [B, 100, L]
-        x = self.emb(token_ids) * mask.unsqueeze(-1).to(self.emb.weight.dtype)
+        mf = mask.unsqueeze(-1).to(self.emb.weight.dtype)
+        x = self.emb(token_ids)
+        if self.has_char and char_ids is not None:
+            ce = self.char_proj(self.char_emb(char_ids))
+            if self.training and char_drop_prob > 0.0:
+                keep = (torch.rand(token_ids.shape[0], 1, 1, device=token_ids.device) >= char_drop_prob).to(ce.dtype)
+                ce = ce * keep
+            x = x + ce
+        x = x * mf
         for blk in self.blocks:
             x = blk(x, mask)
-        x = self.norm_out(x) * mask.unsqueeze(-1).to(x.dtype)
+        x = self.norm_out(x) * mf
         mu = self.prior_proj(x).transpose(1, 2) * mask.unsqueeze(1).to(x.dtype)
         return x.transpose(1, 2), mu
 
@@ -283,15 +313,25 @@ class ConvNeXtBlock1d(nn.Module):
 
 
 class DurationPredictor(nn.Module):
-    def __init__(self, dim: int = 256, ffn: int = 512, layers: int = 3):
+    def __init__(self, dim: int = 256, ffn: int = 512, layers: int = 3, global_attn_layers: int = 0, heads: int = 4):
         super().__init__()
-        self.blocks = nn.ModuleList([ConvNeXtBlock1d(dim, ffn=ffn, k=5, dropout=0.1) for _ in range(layers)])
+        self.global_blocks = nn.ModuleList(
+            [ConformerTextBlock(dim, heads=heads, ffn=ffn, conv_k=5, dropout=0.1) for _ in range(global_attn_layers)]
+        )
+        conv_layers = max(1, layers - global_attn_layers) if global_attn_layers > 0 else layers
+        self.blocks = nn.ModuleList([ConvNeXtBlock1d(dim, ffn=ffn, k=5, dropout=0.1) for _ in range(conv_layers)])
         self.norm = nn.LayerNorm(dim, eps=1e-6)
         self.out = nn.Linear(dim, 1)
 
     def forward(self, h: torch.Tensor, mask_c: torch.Tensor) -> torch.Tensor:
         # h: [B, C, L], mask_c: [B, 1, L] -> log_dur: [B, L]
         x = h * mask_c
+        if len(self.global_blocks) > 0:
+            mask_b = mask_c.squeeze(1) > 0.5
+            xt = x.transpose(1, 2)
+            for gblk in self.global_blocks:
+                xt = gblk(xt, mask_b)
+            x = xt.transpose(1, 2) * mask_c
         for blk in self.blocks:
             x = blk(x, mask_c)
         x = self.norm(x.transpose(1, 2))
@@ -517,17 +557,30 @@ class ParadeeV25FlowTTS(nn.Module):
         mel_mean: float = -5.5,
         mel_std: float = 2.5,
         sigma_min: float = 1e-4,
+        arch: str = "v1",
+        char_vocab_size: int = 2048,
     ):
         super().__init__()
         self.n_token = n_token
         self.mel_dim = mel_dim
         self.text_dim = text_dim
         self.sigma_min = sigma_min
+        self.arch = arch
+        self.char_vocab_size = char_vocab_size if arch == "v2" else 0
         self.register_buffer("mel_mean", torch.tensor(float(mel_mean)))
         self.register_buffer("mel_std", torch.tensor(float(mel_std)))
 
-        self.text_enc = TextEncoder(n_token=n_token, dim=text_dim, layers=5, heads=4, ffn=512, mel_dim=mel_dim)
-        self.dur_pred = DurationPredictor(dim=text_dim, ffn=384, layers=3)
+        if arch == "v2":
+            self.text_enc = TextEncoder(
+                n_token=n_token, dim=text_dim, layers=6, heads=4, ffn=512,
+                mel_dim=mel_dim, char_vocab_size=char_vocab_size, char_dim=64,
+            )
+            self.dur_pred = DurationPredictor(dim=text_dim, ffn=384, layers=3, global_attn_layers=2, heads=4)
+            self.dur_grad_leak = 0.35
+        else:
+            self.text_enc = TextEncoder(n_token=n_token, dim=text_dim, layers=5, heads=4, ffn=512, mel_dim=mel_dim)
+            self.dur_pred = DurationPredictor(dim=text_dim, ffn=384, layers=3, global_attn_layers=0)
+            self.dur_grad_leak = 0.15
         self.pos_proj = nn.Conv1d(3, 32, kernel_size=1)
         self.decoder = UNetFlowDecoder(mel_dim=mel_dim, text_dim=text_dim, pos_dim=32, t_dim=128)
 
@@ -546,6 +599,7 @@ class ParadeeV25FlowTTS(nn.Module):
         step: int = 0,
         cfg_drop_prob: float = 0.10,
         sway_coef: float = -0.5,
+        char_ids: Optional[torch.Tensor] = None,
     ) -> dict[str, torch.Tensor]:
         B, L = token_ids.shape
         T = mel_raw.shape[2]
@@ -557,7 +611,7 @@ class ParadeeV25FlowTTS(nn.Module):
         t_mask_c = t_mask.unsqueeze(1).float()
 
         y = self.normalize_mel(mel_raw) * t_mask_c  # [B, 100, T]
-        h_text, mu_text = self.text_enc(token_ids, l_mask)  # [B, 256, L], [B, 100, L]
+        h_text, mu_text = self.text_enc(token_ids, l_mask, char_ids=char_ids, char_drop_prob=0.10)
 
         # 1) Joint Monotonic Alignment Search (exact Gaussian log-likelihood)
         with torch.no_grad():
@@ -585,9 +639,9 @@ class ParadeeV25FlowTTS(nn.Module):
         loss_prior_l1 = diff_prior.abs().sum() / (n_valid_frames * self.mel_dim)
         loss_prior = loss_prior_mse + 0.5 * loss_prior_l1
 
-        # 3) Duration predictor loss (0.15 gradient leak into text encoder)
+        # 3) Duration predictor loss (stronger grad flow in v2 so TextEncoder learns phrasing)
         gt_dur = attn.sum(dim=2)  # [B, L]
-        h_for_dur = 0.15 * h_text + 0.85 * h_text.detach()
+        h_for_dur = self.dur_grad_leak * h_text + (1.0 - self.dur_grad_leak) * h_text.detach()
         pred_log_dur = self.dur_pred(h_for_dur, l_mask_c)  # [B, L]
         gt_log_dur = torch.log1p(gt_dur)
         n_valid_toks = l_mask_c.sum().clamp_min(1.0)
@@ -643,6 +697,7 @@ class ParadeeV25FlowTTS(nn.Module):
         sway_coef: float = -0.5,
         seed: int = 20261221,
         gt_durs: Optional[torch.Tensor] = None,
+        char_ids: Optional[torch.Tensor] = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Synthesize raw Vocos log-Mel `[1, 100, T]` and integer durations `[1, L]`."""
         dev = token_ids.device
@@ -650,7 +705,7 @@ class ParadeeV25FlowTTS(nn.Module):
         l_mask = torch.ones((B, L), device=dev, dtype=torch.bool)
         l_mask_c = l_mask.unsqueeze(1).float()
 
-        h_text, mu_text = self.text_enc(token_ids, l_mask)
+        h_text, mu_text = self.text_enc(token_ids, l_mask, char_ids=char_ids)
         if gt_durs is not None:
             durs = gt_durs.long().clamp_min(1)
         else:
@@ -717,12 +772,15 @@ class S3MelDataset(torch.utils.data.Dataset):
 
     def __getitem__(self, idx: int) -> dict:
         it = self.items[idx]
-        return {
+        d = {
             "id": it["id"],
             "bucket": it["bucket"],
             "ids": it["ids"].long(),
             "mel": it["mel"].float(),  # [100, T]
         }
+        if "char_ids" in it:
+            d["char_ids"] = it["char_ids"].long()
+        return d
 
 
 class LengthBucketBatchSampler(torch.utils.data.Sampler):
@@ -755,12 +813,17 @@ def collate_s3(batch: list[dict]) -> dict:
     L_max = int(l_lens.max().item())
     T_max = int(t_lens.max().item())
     token_ids = torch.zeros((B, L_max), dtype=torch.long)
+    has_char = "char_ids" in batch[0]
+    char_ids = torch.zeros((B, L_max), dtype=torch.long) if has_char else None
     mels = torch.zeros((B, 100, T_max), dtype=torch.float32)
     for i, b in enumerate(batch):
         token_ids[i, : len(b["ids"])] = b["ids"]
+        if has_char:
+            char_ids[i, : len(b["char_ids"])] = b["char_ids"]
         mels[i, :, : b["mel"].shape[1]] = b["mel"]
     return {
         "ids": token_ids,
+        "char_ids": char_ids,
         "l_lens": l_lens,
         "mels": mels,
         "t_lens": t_lens,
@@ -793,7 +856,7 @@ def param_breakdown(model: ParadeeV25FlowTTS) -> dict[str, float]:
     }
 
 
-def selftest() -> None:
+def selftest(arch: str = "v1") -> None:
     torch.manual_seed(42)
     # 1) Verify C MAS vs pure Python MAS bit-exact equality
     rng = np.random.default_rng(7)
@@ -809,16 +872,20 @@ def selftest() -> None:
     print(f"  [1/4] MAS C-accelerated ({bool(_get_mas_lib())}) exact match vs Python DP: PASS")
 
     # 2) Param breakdown + forward/backward non-NaN
-    m = ParadeeV25FlowTTS()
+    m = ParadeeV25FlowTTS(arch=arch)
     bd = param_breakdown(m)
-    print(f"  [2/4] Param breakdown: {bd}")
+    print(f"  [2/4] Param breakdown (arch={arch}): {bd}")
     ids = torch.randint(1, 170, (2, 24))
     ids[:, 0] = 0
     ids[0, 17:] = 0
+    cids = torch.randint(1, 2047, (2, 24)) if arch == "v2" else None
+    if cids is not None:
+        cids[:, 0] = 0
+        cids[0, 17:] = 0
     l_lens = torch.tensor([18, 24])
     mels = torch.randn(2, 100, 120) * 2.5 - 5.5
     t_lens = torch.tensor([85, 120])
-    out = m.compute_loss(ids, l_lens, mels, t_lens, step=0)
+    out = m.compute_loss(ids, l_lens, mels, t_lens, step=0, char_ids=cids)
     out["loss"].backward()
     gnorm = sum(p.grad.norm().item() ** 2 for p in m.parameters() if p.grad is not None) ** 0.5
     assert math.isfinite(out["loss"].item()) and math.isfinite(gnorm) and gnorm > 0
@@ -831,18 +898,18 @@ def selftest() -> None:
     test_ids = torch.randint(1, 170, (1, 60))
     test_ids[0, 0] = 0
     test_ids[0, -1] = 0
+    test_cids = torch.randint(1, 2047, (1, 60)) if arch == "v2" else None
     gt_d = torch.full((1, 60), 8, dtype=torch.long)  # 480 frames = 5.12s
-    mel_a, _ = m.synthesize(test_ids, steps=4, cfg_scale=1.0, gt_durs=gt_d, seed=123)
-    mel_b, _ = m.synthesize(test_ids, steps=4, cfg_scale=1.0, gt_durs=gt_d, seed=123)
+    mel_a, _ = m.synthesize(test_ids, steps=4, cfg_scale=1.0, gt_durs=gt_d, seed=123, char_ids=test_cids)
+    mel_b, _ = m.synthesize(test_ids, steps=4, cfg_scale=1.0, gt_durs=gt_d, seed=123, char_ids=test_cids)
     assert torch.allclose(mel_a, mel_b, atol=1e-6), "Deterministic synthesis failed!"
     dur_s = 480 * 256 / 24000.0
     for steps, cfg in [(4, 1.0), (6, 1.0), (8, 1.0), (6, 1.5)]:
-        # warmup
-        m.synthesize(test_ids, steps=steps, cfg_scale=cfg, gt_durs=gt_d)
+        m.synthesize(test_ids, steps=steps, cfg_scale=cfg, gt_durs=gt_d, char_ids=test_cids)
         t0 = time.perf_counter()
         n_rep = 3
         for _ in range(n_rep):
-            m.synthesize(test_ids, steps=steps, cfg_scale=cfg, gt_durs=gt_d)
+            m.synthesize(test_ids, steps=steps, cfg_scale=cfg, gt_durs=gt_d, char_ids=test_cids)
         dt = (time.perf_counter() - t0) / n_rep
         print(f"  [4/4] 1T FP32 CPU (5.12s) steps={steps} cfg={cfg:.1f}: {dt*1000:6.1f} ms -> {dur_s/dt:5.1f}x RT")
     print("SELFTEST PASS")
@@ -871,11 +938,11 @@ def train(args: argparse.Namespace) -> None:
         collate_fn=collate_s3,
     )
 
-    model = ParadeeV25FlowTTS(mel_mean=train_ds.mel_mean, mel_std=train_ds.mel_std).to(dev)
+    model = ParadeeV25FlowTTS(mel_mean=train_ds.mel_mean, mel_std=train_ds.mel_std, arch=args.arch).to(dev)
     ema = copy.deepcopy(model).eval()
     for p in ema.parameters():
         p.requires_grad_(False)
-    print(f"[S3] model params: {param_breakdown(model)}", flush=True)
+    print(f"[S3] arch={args.arch} model params: {param_breakdown(model)}", flush=True)
 
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, betas=(0.9, 0.98), weight_decay=0.01)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
@@ -900,8 +967,14 @@ def train(args: argparse.Namespace) -> None:
     start_step = 0
     if args.resume and Path(args.resume).exists():
         ck = torch.load(args.resume, map_location=dev, weights_only=False)
-        model.load_state_dict(ck["model"])
-        ema.load_state_dict(ck["ema"])
+        if "model" in ck:
+            model.load_state_dict(ck["model"])
+            ema.load_state_dict(ck["ema"])
+        else:
+            # Support resuming from compact FP16 EMA-only checkpoint (s3_ema_s*.pt)
+            sd_f32 = {k: (v.float() if v.is_floating_point() else v) for k, v in ck["ema"].items()}
+            model.load_state_dict(sd_f32)
+            ema.load_state_dict(sd_f32)
         if "opt" in ck and not args.reset_opt:
             opt.load_state_dict(ck["opt"])
         start_step = int(ck.get("step", 0))
@@ -921,11 +994,12 @@ def train(args: argparse.Namespace) -> None:
         with torch.no_grad():
             for batch in val_loader:
                 ids = batch["ids"].to(dev)
+                cids = batch["char_ids"].to(dev) if batch["char_ids"] is not None else None
                 ll = batch["l_lens"].to(dev)
                 mels = batch["mels"].to(dev)
                 tl = batch["t_lens"].to(dev)
                 with torch.amp.autocast("cuda", enabled=use_amp):
-                    r = ema.compute_loss(ids, ll, mels, tl, step=max(cur_step, 2000), cfg_drop_prob=0.0)
+                    r = ema.compute_loss(ids, ll, mels, tl, step=max(cur_step, 2000), cfg_drop_prob=0.0, char_ids=cids)
                 tot_cfm += float(r["loss_cfm"].item())
                 tot_prior += float(r["loss_prior"].item())
                 tot_dur += float(r["loss_dur"].item())
@@ -945,8 +1019,9 @@ def train(args: argparse.Namespace) -> None:
             with torch.no_grad():
                 for idx_p, it in enumerate(picked):
                     ids1 = it["ids"].long().unsqueeze(0).to(dev)
+                    cids1 = it["char_ids"].long().unsqueeze(0).to(dev) if "char_ids" in it else None
                     gt_mel = it["mel"].float().unsqueeze(0).to(dev)
-                    mel_pred, durs = ema.synthesize(ids1, steps=8, cfg_scale=1.5, temp=0.667, seed=20261221 + idx_p)
+                    mel_pred, durs = ema.synthesize(ids1, steps=8, cfg_scale=1.5, temp=0.667, seed=20261221 + idx_p, char_ids=cids1)
                     wav_pred = vocos(mel_pred).squeeze(0).detach().float().cpu().numpy()
                     wav_pred = np.clip(wav_pred, -1.0, 1.0)
                     tag = f"s{cur_step:06d}_{it['bucket']}_{idx_p:02d}"
@@ -993,11 +1068,12 @@ def train(args: argparse.Namespace) -> None:
                 it_loader = iter(train_loader)
                 batch = next(it_loader)
             ids = batch["ids"].to(dev, non_blocking=True)
+            cids = batch["char_ids"].to(dev, non_blocking=True) if batch["char_ids"] is not None else None
             ll = batch["l_lens"].to(dev, non_blocking=True)
             mels = batch["mels"].to(dev, non_blocking=True)
             tl = batch["t_lens"].to(dev, non_blocking=True)
             with torch.amp.autocast("cuda", enabled=use_amp):
-                out = model.compute_loss(ids, ll, mels, tl, step=step, cfg_drop_prob=0.10, sway_coef=-0.5)
+                out = model.compute_loss(ids, ll, mels, tl, step=step, cfg_drop_prob=0.10, sway_coef=-0.5, char_ids=cids)
                 loss = out["loss"] / args.grad_accum
             scaler.scale(loss).backward()
             acc_cfm += float(out["loss_cfm"].item()) / args.grad_accum
@@ -1035,13 +1111,13 @@ def train(args: argparse.Namespace) -> None:
         if step % args.eval_every == 0 or step == target_step:
             run_eval(step)
             torch.save(
-                {"step": step, "model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
+                {"step": step, "arch": args.arch, "model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
                  "mel_mean": train_ds.mel_mean, "mel_std": train_ds.mel_std},
                 out_dir / "s3_latest.pt",
             )
             # Also save compact EMA-only checkpoint for fast Colab sync
             torch.save(
-                {"step": step, "ema": {k: v.half() if v.is_floating_point() and v.numel() >= 4096 else v for k, v in ema.state_dict().items()},
+                {"step": step, "arch": args.arch, "ema": {k: v.half() if v.is_floating_point() and v.numel() >= 4096 else v for k, v in ema.state_dict().items()},
                  "mel_mean": train_ds.mel_mean, "mel_std": train_ds.mel_std},
                 out_dir / f"s3_ema_s{step}.pt",
             )
@@ -1067,12 +1143,13 @@ def main() -> None:
     ap.add_argument("--lr", type=float, default=5e-4)
     ap.add_argument("--min-lr", type=float, default=1e-5)
     ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--arch", default="v1", choices=["v1", "v2"], help="v1=single-stream local dur, v2=dual-stream char+phoneme + global RoPE dur")
     ap.add_argument("--log-every", type=int, default=100)
     ap.add_argument("--eval-every", type=int, default=2500)
     args = ap.parse_args()
 
     if args.selftest:
-        selftest()
+        selftest(arch=args.arch)
     elif args.train:
         train(args)
     else:
