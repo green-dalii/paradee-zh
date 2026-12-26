@@ -158,9 +158,11 @@ dependencies = [
 name = "paradee-infer"
 version = "2.0.0"
 dependencies = [
+ "flate2",
  "matrixmultiply",
  "memmap2",
  "paradee-dsp",
+ "paradee-g2p",
  "serde",
  "serde_json",
 ]

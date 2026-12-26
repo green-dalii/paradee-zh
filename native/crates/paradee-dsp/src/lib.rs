@@ -614,6 +614,84 @@ fn find_sustained_last(active: &[bool], k: usize) -> Option<usize> {
     active.iter().rposition(|&a| a)
 }
 
+/// Exact `charactr/vocos-mel-24khz` iSTFT head (`n_fft=1024, hop=256, Hann(1024), center=True`)
+/// using in-place `realfft`. Input `head_out` is row-major `[T, 1026]` (`mag[0..513], phase[0..513]`).
+pub struct VocosIstft {
+    c2r: Arc<dyn ComplexToReal<f32>>,
+    win: Vec<f32>,
+    win_sq: Vec<f32>,
+    n_fft: usize,
+    hop: usize,
+}
+
+impl Default for VocosIstft {
+    fn default() -> Self {
+        Self::new(1024, 256)
+    }
+}
+
+impl VocosIstft {
+    pub fn new(n_fft: usize, hop: usize) -> Self {
+        let mut planner = RealFftPlanner::<f32>::new();
+        let c2r = planner.plan_fft_inverse(n_fft);
+        let win = hann_window(n_fft);
+        let win_sq = win.iter().map(|&w| w * w).collect();
+        Self {
+            c2r,
+            win,
+            win_sq,
+            n_fft,
+            hop,
+        }
+    }
+
+    /// Reconstruct 24 kHz mono waveform from Vocos `head.out` logits `[T, n_fft + 2]`.
+    pub fn istft_from_head(&self, head_out: &[f32], n_frames: usize) -> Vec<f32> {
+        let nb = self.n_fft / 2 + 1;
+        let stride = nb * 2;
+        assert_eq!(head_out.len(), n_frames * stride);
+        if n_frames <= 1 {
+            return Vec::new();
+        }
+        let pad = self.n_fft / 2;
+        let full_len = (n_frames - 1) * self.hop + self.n_fft;
+        let out_len = full_len - 2 * pad;
+        let mut y_full = vec![0.0f32; full_len];
+        let mut env = vec![0.0f32; full_len];
+        let mut spec = vec![Complex32::new(0.0, 0.0); nb];
+        let mut time_buf = vec![0.0f32; self.n_fft];
+        let mut scratch = self.c2r.make_scratch_vec();
+        let inv_n = 1.0f32 / (self.n_fft as f32);
+
+        for t in 0..n_frames {
+            let row = &head_out[t * stride..(t + 1) * stride];
+            let mags = &row[..nb];
+            let phases = &row[nb..];
+            for b in 0..nb {
+                let mag = mags[b].exp().min(100.0);
+                let (s, c) = phases[b].sin_cos();
+                spec[b] = Complex32::new(mag * c, mag * s);
+            }
+            // realfft requires strictly zero imaginary part on DC & Nyquist
+            spec[0].im = 0.0;
+            spec[nb - 1].im = 0.0;
+            self.c2r
+                .process_with_scratch(&mut spec, &mut time_buf, &mut scratch)
+                .expect("vocos c2r fft failed");
+            let base = t * self.hop;
+            for i in 0..self.n_fft {
+                y_full[base + i] += time_buf[i] * inv_n * self.win[i];
+                env[base + i] += self.win_sq[i];
+            }
+        }
+        let mut out = vec![0.0f32; out_len];
+        for i in 0..out_len {
+            out[i] = y_full[pad + i] / env[pad + i].max(1e-8);
+        }
+        out
+    }
+}
+
 /// Write mono 24 kHz 16-bit PCM WAV to any `Write`.
 pub fn write_wav_pcm16<W: Write>(mut w: W, samples: &[f32]) -> std::io::Result<()> {
     let data_bytes = (samples.len() * 2) as u32;

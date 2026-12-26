@@ -4,7 +4,7 @@ use paradee_dsp::{join_pieces_with_shifts, write_wav_pcm16, SR};
 use paradee_g2p::tolerant::{strip_links, DroppedItem};
 use paradee_g2p::zh_tn::{split_phonemes, split_sentences};
 use paradee_g2p::{BilingualG2p, G2pOpts};
-use paradee_infer::{compute_timestamps, ParadeeEngine};
+use paradee_infer::{compute_timestamps, is_p8m2_file, ParadeeEngine, ParadeeV25Engine};
 use serde::Serialize;
 use std::cell::RefCell;
 use std::ffi::{c_char, CStr, CString};
@@ -65,9 +65,16 @@ struct TsEntry {
     end: f64,
 }
 
+enum EngineKind {
+    V1 {
+        engine: ParadeeEngine,
+        g2p: BilingualG2p,
+    },
+    V25(ParadeeV25Engine),
+}
+
 pub struct ParadeeHandle {
-    engine: ParadeeEngine,
-    g2p: BilingualG2p,
+    kind: EngineKind,
 }
 
 impl ParadeeHandle {
@@ -90,42 +97,80 @@ impl ParadeeHandle {
         let mut pieces: Vec<(Vec<f32>, bool)> = Vec::new();
         let mut meta: Vec<(String, Vec<i64>)> = Vec::new();
 
-        for sent in &sents {
-            let (ps, dropped) = self.g2p.phonemize_with_opts(
-                sent,
-                voice,
-                opts,
-                Some(|c: char| self.engine.p8m.in_vocab(c)),
-            );
-            all_dropped.extend(dropped);
-            if ps.is_empty() {
-                continue;
-            }
-            let chunks = split_phonemes(&ps);
-            let n_ch = chunks.len();
-            for (ci, ch) in chunks.into_iter().enumerate() {
-                let piece = self.engine.synth_phonemes(&ch, voice, speed)?;
-                pieces.push((piece.waveform, ci + 1 == n_ch));
+        match &self.kind {
+            EngineKind::V1 { engine, g2p } => {
+                for sent in &sents {
+                    let (ps, dropped) = g2p.phonemize_with_opts(
+                        sent,
+                        voice,
+                        opts,
+                        Some(|c: char| engine.p8m.in_vocab(c)),
+                    );
+                    all_dropped.extend(dropped);
+                    if ps.is_empty() {
+                        continue;
+                    }
+                    let chunks = split_phonemes(&ps);
+                    let n_ch = chunks.len();
+                    for (ci, ch) in chunks.into_iter().enumerate() {
+                        let piece = engine.synth_phonemes(&ch, voice, speed)?;
+                        pieces.push((piece.waveform, ci + 1 == n_ch));
+                        if want_ts {
+                            meta.push((sent.clone(), piece.durations));
+                        }
+                    }
+                }
+                let (wav, shifts) = join_pieces_with_shifts(&pieces);
+                let mut timestamps = Vec::new();
                 if want_ts {
-                    meta.push((sent.clone(), piece.durations));
+                    for ((sent, durs), shift) in meta.into_iter().zip(shifts.into_iter()) {
+                        for wt in compute_timestamps(&sent, &durs, shift, is_zh) {
+                            timestamps.push(TsEntry {
+                                text: wt.text,
+                                start: (wt.start * 1000.0).round() / 1000.0,
+                                end: (wt.end * 1000.0).round() / 1000.0,
+                            });
+                        }
+                    }
                 }
+                Ok((wav, timestamps, all_dropped))
+            }
+            EngineKind::V25(v25) => {
+                let frame_s = v25.frame_seconds();
+                for sent in &sents {
+                    let (piece, ps) = v25.synth_sentence(sent, voice, speed, None, None, None)?;
+                    if ps.is_empty() || piece.waveform.is_empty() {
+                        continue;
+                    }
+                    pieces.push((piece.waveform, true));
+                    if want_ts {
+                        meta.push((sent.clone(), piece.durations));
+                    }
+                }
+                let (wav, shifts) = join_pieces_with_shifts(&pieces);
+                let mut timestamps = Vec::new();
+                if want_ts {
+                    for ((sent, durs), shift) in meta.into_iter().zip(shifts.into_iter()) {
+                        let total_s = (durs.iter().sum::<i64>() as f64) * frame_s;
+                        let tokens: Vec<String> = if is_zh {
+                            sent.chars().filter(|c| !c.is_whitespace()).map(|c| c.to_string()).collect()
+                        } else {
+                            sent.split_whitespace().map(|s| s.to_string()).collect()
+                        };
+                        let n = tokens.len().max(1);
+                        let step = total_s / (n as f64);
+                        for (i, tok) in tokens.into_iter().enumerate() {
+                            timestamps.push(TsEntry {
+                                text: tok,
+                                start: ((shift + (i as f64) * step) * 1000.0).round() / 1000.0,
+                                end: ((shift + ((i + 1) as f64) * step) * 1000.0).round() / 1000.0,
+                            });
+                        }
+                    }
+                }
+                Ok((wav, timestamps, all_dropped))
             }
         }
-
-        let (wav, shifts) = join_pieces_with_shifts(&pieces);
-        let mut timestamps = Vec::new();
-        if want_ts {
-            for ((sent, durs), shift) in meta.into_iter().zip(shifts.into_iter()) {
-                for wt in compute_timestamps(&sent, &durs, shift, is_zh) {
-                    timestamps.push(TsEntry {
-                        text: wt.text,
-                        start: (wt.start * 1000.0).round() / 1000.0,
-                        end: (wt.end * 1000.0).round() / 1000.0,
-                    });
-                }
-            }
-        }
-        Ok((wav, timestamps, all_dropped))
     }
 }
 
@@ -142,10 +187,14 @@ pub unsafe extern "C" fn paradee_open(
     clear_last_error();
     let res = (|| -> Result<ParadeeHandle, String> {
         let mp = cstr_to_str(model_path, "model_path")?;
+        if is_p8m2_file(Path::new(mp))? {
+            let v25 = ParadeeV25Engine::open(Path::new(mp))?;
+            return Ok(ParadeeHandle { kind: EngineKind::V25(v25) });
+        }
         let gp = cstr_to_str(g2p_path, "g2p_path")?;
         let engine = ParadeeEngine::open(Path::new(mp))?;
         let g2p = BilingualG2p::open(Path::new(gp))?;
-        Ok(ParadeeHandle { engine, g2p })
+        Ok(ParadeeHandle { kind: EngineKind::V1 { engine, g2p } })
     })();
     match res {
         Ok(h) => Box::into_raw(Box::new(h)),
@@ -171,7 +220,11 @@ pub unsafe extern "C" fn paradee_voices_json(handle: *const ParadeeHandle) -> *m
         return ptr::null_mut();
     }
     let h = &*handle;
-    match serde_json::to_string(&h.engine.p8m.voices) {
+    let res = match &h.kind {
+        EngineKind::V1 { engine, .. } => serde_json::to_string(&engine.p8m.voices),
+        EngineKind::V25(v25) => serde_json::to_string(&vec![v25.p8m.header.voice.as_str()]),
+    };
+    match res {
         Ok(s) => to_c_string_ptr(&s),
         Err(e) => {
             set_last_error(e.to_string());
@@ -202,17 +255,24 @@ pub unsafe extern "C" fn paradee_phonemize(
             cstr_to_str(voice, "voice")?
         };
         let opts = flags_to_opts(flags);
-        let (ps, dropped) = h.g2p.phonemize_with_opts(
-            txt,
-            v,
-            opts,
-            Some(|c: char| h.engine.p8m.in_vocab(c)),
-        );
-        if !opts.tolerant {
-            // Enforce strict OOV assertion (AGENTS.md #2)
-            h.engine.p8m.encode_phonemes(&ps)?;
+        match &h.kind {
+            EngineKind::V1 { engine, g2p } => {
+                let (ps, dropped) = g2p.phonemize_with_opts(
+                    txt,
+                    v,
+                    opts,
+                    Some(|c: char| engine.p8m.in_vocab(c)),
+                );
+                if !opts.tolerant {
+                    engine.p8m.encode_phonemes(&ps)?;
+                }
+                Ok((ps, dropped))
+            }
+            EngineKind::V25(v25) => {
+                let (ps, _, _) = v25.phonemize(txt, v)?;
+                Ok((ps, Vec::new()))
+            }
         }
-        Ok((ps, dropped))
     })();
     match res {
         Ok((ps, dropped)) => {
@@ -364,8 +424,37 @@ pub unsafe extern "C" fn paradee_synth_phonemes(
         let n_ch = chunks.len();
         let mut pieces = Vec::with_capacity(n_ch);
         for (ci, ch) in chunks.into_iter().enumerate() {
-            let piece = h.engine.synth_phonemes(&ch, v, spd)?;
-            pieces.push((piece.waveform, ci + 1 == n_ch));
+            let wav = match &h.kind {
+                EngineKind::V1 { engine, .. } => engine.synth_phonemes(&ch, v, spd)?.waveform,
+                EngineKind::V25(v25) => {
+                    let mut tids = Vec::with_capacity(ch.chars().count() + 2);
+                    tids.push(0);
+                    for c in ch.chars() {
+                        let id = v25
+                            .p8m
+                            .vocab
+                            .get(&c)
+                            .copied()
+                            .ok_or_else(|| format!("OOV phoneme {c:?}"))?;
+                        tids.push(id);
+                    }
+                    tids.push(0);
+                    let mut cids = vec![1i64; tids.len()];
+                    cids[0] = 0;
+                    *cids.last_mut().unwrap() = 0;
+                    let (w, _, _) = v25.synth_ids_full(
+                        &tids,
+                        &cids,
+                        v25.p8m.header.default_steps,
+                        spd,
+                        v25.p8m.header.default_temp,
+                        20261226,
+                        None,
+                    )?;
+                    w
+                }
+            };
+            pieces.push((wav, ci + 1 == n_ch));
         }
         Ok(join_pieces_with_shifts(&pieces).0)
     })();

@@ -22,6 +22,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -30,13 +31,99 @@ import numpy as np
 import torch
 
 ROOT = Path(__file__).resolve().parent.parent
-for p in (str(ROOT / "scripts"),):
+for p in (str(ROOT / "scripts"), str(ROOT / "scripts/native_g2p")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
 import v25_neural_g2p as ng
+from build_g2p_bin import build_block_kv
 from v25_stage_ab_audit import load_s3_ema
 from v25_vocos_quant_audit import load_vocos24k
+
+
+def build_en_only_pg2p_blob(browser_data_dir: Path) -> bytes:
+    """Build a compact English-only PG2P v1 blob (en_lex + en_oov + en_letters + py_numeric, ZERO jieba/pypinyin!)."""
+    eg = json.loads((browser_data_dir / "en_g2p.json").read_text(encoding="utf-8"))
+    py_num = json.loads((browser_data_dir / "py_numeric.json").read_text(encoding="utf-8"))
+
+    sec_py_num = bytearray()
+    for lo, hi in py_num:
+        sec_py_num.extend(struct.pack("<II", lo, hi))
+
+    en_lex = eg["lex"]
+    en_oov = eg["oov"]
+    en_syms: set[str] = set()
+    en_pos_tags_set: set[str] = set()
+    for v in en_oov.values():
+        en_syms.update(v)
+    for v in en_lex.values():
+        if isinstance(v, str):
+            en_syms.update(v)
+        elif isinstance(v, dict):
+            for tk, tv in v.items():
+                en_pos_tags_set.add(tk)
+                if tv:
+                    en_syms.update(tv)
+    en_ipa_syms = sorted(en_syms)
+    en_sym_id = {c: i + 1 for i, c in enumerate(en_ipa_syms)}
+    en_pos_tags = sorted(en_pos_tags_set)
+    en_tag_id = {t: i for i, t in enumerate(en_pos_tags)}
+
+    def enc_ipa(s: str) -> bytes:
+        b = bytes(en_sym_id[c] for c in s)
+        return bytes([len(b)]) + b
+
+    def enc_lex_val(v) -> bytes:
+        if isinstance(v, str):
+            return b"\x00" + enc_ipa(v)
+        out = bytearray([len(v)])
+        for tk in sorted(v.keys()):
+            tv = v[tk]
+            out.append(en_tag_id[tk])
+            if tv is None:
+                out.append(0xFF)
+            else:
+                out.extend(enc_ipa(tv))
+        return bytes(out)
+
+    lex_items = [(k.encode("utf-8"), enc_lex_val(v)) for k, v in en_lex.items()]
+    oov_items = [(k.encode("utf-8"), bytes(en_sym_id[c] for c in v)) for k, v in en_oov.items()]
+    sec_lex, lex_blocks, lex_idx = build_block_kv(lex_items, target_block_bytes=24576)
+    sec_oov, oov_blocks, oov_idx = build_block_kv(oov_items, target_block_bytes=24576)
+
+    payload = bytearray()
+    sections = {}
+
+    def add_sec(name: str, data: bytes, extra: dict | None = None):
+        off = align64(len(payload))
+        payload.extend(b"\x00" * (off - len(payload)))
+        payload.extend(data)
+        meta = {"offset": off, "nbytes": len(data)}
+        if extra:
+            meta.update(extra)
+        sections[name] = meta
+
+    add_sec("py_numeric", bytes(sec_py_num), {"count": len(py_num)})
+    add_sec("en_lex", sec_lex, {"n_blocks": lex_blocks, "entries": len(en_lex), "index_nbytes": lex_idx})
+    add_sec("en_oov", sec_oov, {"n_blocks": oov_blocks, "entries": len(en_oov), "index_nbytes": oov_idx})
+
+    toc = {
+        "initials": [],
+        "finals": [],
+        "syllables": [],
+        "jieba_pos": [],
+        "jieba_total_freq": 0.0,
+        "en_ipa_syms": en_ipa_syms,
+        "en_pos_tags": en_pos_tags,
+        "en_letters": eg["letters"],
+        "posseg_states": [],
+        "finalseg_states": [],
+        "sections": sections,
+    }
+    toc_bytes = json.dumps(toc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    data_offset = align64(16 + len(toc_bytes))
+    header = struct.pack("<4sIII", b"PG2P", 1, len(toc_bytes), data_offset)
+    return header + toc_bytes + (b"\x00" * (data_offset - 16 - len(toc_bytes))) + bytes(payload)
 
 
 def align64(n: int) -> int:
@@ -125,7 +212,19 @@ def export_p8m_v2(
             counts["f32"] += 1
             bytes_by_mod[mod] += len(fb_b)
 
-    # Embed compact gzipped auxiliary assets (168KB polyphone compounds + G2P tables) right into payload!
+    # Populate active_polyphones strictly (623 CPP polyphones + colloquial set) so runtime needs ZERO external files!
+    active_poly: set[str] = set(g2p_tables.get("active_polyphones", []))
+    if not active_poly:
+        cpp_tr_p = ROOT / ".tmp/cpp_dataset/train.sent"
+        if cpp_tr_p.exists():
+            for ln in cpp_tr_p.read_text(encoding="utf-8").splitlines():
+                m_a = re.search(r"▁(.)▁", ln)
+                if m_a:
+                    active_poly.add(m_a.group(1))
+        active_poly |= set("得了为长地发行当种着数重还空调强干觉差便勒乐和会好都应看传处")
+    assert len(active_poly) >= 600, f"Expected >=600 active_polyphones, got {len(active_poly)}"
+
+    # Embed compact gzipped auxiliary assets + English-only PG2P right into payload!
     aux_blobs = {}
     poly_raw = poly_gz_p.read_bytes()
     aux_blobs["poly_compounds_gz"] = {"offset": add_blob(poly_raw), "nbytes": len(poly_raw)}
@@ -133,10 +232,12 @@ def export_p8m_v2(
         "char_vocab": g2p_tables["char_vocab"],
         "labels": g2p_tables["labels"],
         "char2cands": g2p_tables["char2cands"],
-        "active_polyphones": g2p_tables.get("active_polyphones", []),
+        "active_polyphones": sorted(active_poly),
     }, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), compresslevel=9)
     aux_blobs["g2p_tables_gz"] = {"offset": add_blob(g2p_tbl_gz), "nbytes": len(g2p_tbl_gz)}
-    bytes_by_mod["g2p"] += len(poly_raw) + len(g2p_tbl_gz)
+    en_pg2p = build_en_only_pg2p_blob(ROOT / "scripts/browser_g2p/data")
+    aux_blobs["en_pg2p"] = {"offset": add_blob(en_pg2p), "nbytes": len(en_pg2p)}
+    bytes_by_mod["g2p"] += len(poly_raw) + len(g2p_tbl_gz) + len(en_pg2p)
 
     header = {
         "format": "P8M2",
@@ -207,13 +308,19 @@ def verify_p8m_v2(p8m_path: Path) -> None:
             assert np.all(np.isfinite(sc)) and sc.shape[0] == tm["shape"][0]
             assert q.size == int(np.prod(tm["shape"]))
         n_t += 1
-    # Verify embedded aux blobs decompress cleanly
+    # Verify embedded aux blobs cleanly
     for k, bm in hdr["aux_blobs"].items():
         off = data_offset + bm["offset"]
-        raw = gzip.decompress(blob[off : off + bm["nbytes"]])
-        obj = json.loads(raw.decode("utf-8"))
-        assert len(obj) > 0
-    print(f"P8M2 VERIFY PASS: {p8m_path} | {len(blob)/1048576:.2f} MB | {n_t} 64B-aligned tensors | 2 gzipped G2P blobs | SHA256={hashlib.sha256(blob).hexdigest()[:16]}")
+        assert off % 64 == 0 and off + bm["nbytes"] <= len(blob), f"Bad aux blob {k}"
+        raw_b = blob[off : off + bm["nbytes"]]
+        if k.endswith("_gz"):
+            obj = json.loads(gzip.decompress(raw_b).decode("utf-8"))
+            assert len(obj) > 0
+            if k == "g2p_tables_gz":
+                assert len(obj["active_polyphones"]) >= 600, "Missing active_polyphones!"
+        elif k == "en_pg2p":
+            assert raw_b[:4] == b"PG2P", f"Bad en_pg2p magic: {raw_b[:4]!r}"
+    print(f"P8M2 VERIFY PASS: {p8m_path} | {len(blob)/1048576:.2f} MB | {n_t} 64B-aligned tensors | {len(hdr['aux_blobs'])} aux blobs | SHA256={hashlib.sha256(blob).hexdigest()[:16]}")
 
 
 def main() -> None:

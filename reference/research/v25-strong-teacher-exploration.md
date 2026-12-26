@@ -407,6 +407,29 @@
 
 - **最终交付试听与频谱核验**：`out/listen/v25_final_release/index.html`（并排对比 `GT (V7c)` / `8-Step Harmonic-Sharp (FP32)` / **`4-Step Harmonic-Sharp Full INT8 (Final v2.5)`**，覆盖 `1k_zh_core_0021`、`1k_zh_short_0042` 与 Public-400 抽样）及窄带频谱图 `.tmp/v25_hsharp_8vs4_spec.png`。Colab 最终余额 **`124.50 / 200.00 CU`**，活跃会话 `0`。
 
+### 9.6 纯 Rust 单二进制 `P8M2` 原生交付与全量对齐验收（`native/`，2026-12-26）
+
+- **零外部依赖单文件自包含**：将英文轻量 `PG2P`（`en_lex + en_oov`, `2.40 MB`, 零 `jieba`/零 `pypinyin`/零 `spaCy`/零 `espeak`）一并打包入 `models/paradee_v25/paradee_v25.p8m`（总大小 **`29.94 MB`**，`SHA256=2c86b40df0d15cd0...`）；在 `native/crates/{paradee-dsp,paradee-g2p,paradee-infer,paradee-cli,paradee-ffi}` 实现完整 `P8M2` 零拷贝引擎（`VocosIstft` + `f16_to_f32` + `RoPE` + `Conformer` + `AdaLN-DiT` + `[T, C]` 免转置 `Vocos` + 复用 `Scratch`），自动识别 `P8M1`（v2.0）与 `P8M2`（v2.5），**运行 `v2.5` 无需任何 `--g2p` 第二文件**。
+- **二进制体积**：`native/target/release/paradee-cli` = **`1.6 MB`**、`libparadee_ffi.dylib` = **`1.5 MB`**（支持系统 `/usr/bin/python3` 零依赖 `ctypes` 传入 `g2p_path=NULL` 直接合成）。
+- **三项硬门全部全绿（`scripts/v25_rust_verify.py`，`out/eval/native_v25_public400/native_v25_report.json`）**：
+  1. **PyTorch INT8 ↔ 纯 Rust 逐层数值对齐（同 `x0` 注入）**：`zh / cs / en` 时长 100% 逐整数相等，`mel_mae = 1e-6`，波形 **`SI-SDR = +80.99 dB (zh) / +95.01 dB (cs) / +88.61 dB (en)`**（优化后复验 `+87.10 dB`）；
+  2. **434 句双语 G2P 一致性**：`373.1 ms` 跑完 434 句（`0.860 ms/句`），**中文 `226/226 = 100.00%` 逐字一致**、`cs 97/100 (97.00%)`、`en 104/108 (96.30%)`；
+  3. **空载 1T CPU 原生 Rust Public-400（400 句全量）**：
+     - 吞吐：**`39.53× RT`**（`2,353.64 s` 音频仅耗 `59.54 s`；`load = 11.6–24.2 ms`）；
+     - 内存：单句峰值内存 **`31.6 MB`**（Max RSS `63.8 MB`），400 句批量峰值内存 **`107.4 MB`**（Max RSS `146.6 MB`，复用 `Scratch` 后降幅 `-72%`）；
+     - 识别率：**`zh CER = 0.81%`**（vs `v2.0 1.64%` 误差腰斩）、**`cs CER = 2.23%`**（vs `v2.0 3.36%`）、**`cs EN 召回 = 91.67%`**（vs `v2.0 89.90%`）、**`en WER = 2.38%`**（统一单音色 `V7c`）。
+
+---
+
+## 10. 发布后打磨待办（`v2.6` Post-Release Polish Backlog，2026-12-26 用户盲听记录）
+
+用户已确认 **4 步 Full INT8 与 8 步 `Harmonic-Sharp` 听感一致**、批准推进纯 Rust `P8M2` 主线交付，同时记录以下发布后下一阶段打磨方向（本阶段不阻塞 `v2.5` 交付）：
+
+1. **默认语速略慢**：中文/双语默认语速可整体微提（如 `speed ≈ 1.08–1.12` 或在 `v2.6` 语料/时长先验层校正），避免略显拖沓；
+2. **分词停顿偏“一字一顿”的初学感**：句内词组连读协同发音（coarticulation）与语流节奏感仍弱于 GT，后续可从连续语流韵律标注、减小音节边界过度归零、或引入词级/韵律短语级软边界特征优化；
+3. **混读英文与纯英文较 GT 略显“中文腔”**：统一单音色下英文元音/重音/弱读仍受中文母语频谱先验牵引，后续可在 `v2.6` 增大高质量母语感英文/混读配比、引入轻量语种条件嵌入（language ID conditioning）及英文重音/弱读连读增强。
+
+
 
 
 
