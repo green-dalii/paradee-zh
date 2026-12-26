@@ -348,6 +348,66 @@
 
 - 对比试听页：`out/listen/v25_s3_v1_vs_v2/index.html`（4 路并排：GT / `S3-v1 20k` / `S3-v2 20k FP32` / `S3-v2+Vocos 全链路 INT8`）；对比曲线：`.tmp/s3_v1_vs_v2_curves.png`。待用户试听拍板后推进：**4 步 CFG 提速蒸馏（30–38× RT）→ 方案 B Vocos 剪枝（总包 `~19.5 MB`）→ 路线 2（`~1.5–2 MB` 神经端到端字符前端彻底替代 `pypinyin/jieba`）**。
 
+---
+
+## 9. `Paradee v2.5` 交付冲刺：`Harmonic-Sharp` 4 步蒸馏、路线 2 大陆普通话 `g2pO`、负结果止损与官方 `Public-400` 正式收官（2026-12-25 — 2026-12-26）
+
+### 9.1 Stage A：精确在轨 8→4 步 CFG 自蒸馏（`scripts/v25_s3_cfg_distill.py`）
+
+- **算法**：利用 `sway_grid(8)[::2] == sway_grid(4)`，在教师 8 步带 CFG 的真实在轨状态上逐区间分步 `.backward()`（显存降 4×、零 exposure bias，冻结 `text_enc / dur_pred / pos_proj`），把 2×8=16 次前向压到 **4 次单路前向（`cfg=1.0`）**。
+- **三次验证均 ~0.95–1.0 CU/次**：
+  - 基线 `CFG=1.5, temp=0.667`（`s3_cfg4_ema_s2000.pt`）：`mel_l1_4step_vs_teacher8cfg: 0.1513 → 0.0404 (-73.3%)`，`CAM++ vs 8-step = 0.9968 (FP32) / 0.9855 (INT8)`，`1T CPU = 40.4× RT`；
+  - 锐化 `CFG=2.0, temp=0.30`（`s3_cfg4_ema_s2000.pt`）：`mel_l1: 0.2506 → 0.0546 (-78.2%)`，`zh_core CER: 6.16% → 4.11%`，`cs EN 召回: 91.3% → 95.7%`；
+  - 最终交付 **`Harmonic-Sharp` `CFG=1.7, temp=0.40`**（`checkpoints/v25_s3v2_hsharp_cfg4/s3_hsharp_cfg4_ema_s2000.pt`）：`mel_l1: 0.2032 → 0.0509 (1k) → 0.0479 (2k, -76.4%)`。
+
+### 9.2 Stage B 诚实负结果：两条 Vocos 体积/协同微调支线均予 REJECT
+
+1. **Option B 结构化剪枝 `Vocos-7.23M`（`scripts/v25_vocos_prune.py`, `checkpoints/v25_vocos_p768/`）— REJECT**：
+   - 虽然客观指标全部过门（`7.00 MB` INT8、`186.5× RT` 1T、`CAM++ V7c = 0.9833`），但用户人耳盲听检出**严重的金属电音叠声泛音**。根因：GAN 期间残余的 `0.5·L1(cos_p) + 0.5·L1(sin_p)` 相位蒸馏项（`w_distill ≥ 0.25`）与 MPD/MRD 锁相对抗，撕裂基频脉冲。
+2. **`Vocos-v2` 喂随机 `S3-Mel` 协同微调（`scripts/v25_vocos_v2_finetune.py`, `checkpoints/v25_vocos_v2_f1536/`）— REJECT**：
+   - 即使完全移除相位 L1 并引入 41.4M 完整 5 层 MPD + 双通道 Log-MRD，由于随机生成的 `S3-Mel` 即使在真实 MAS `gt_durs` 下其 F0 轮廓仍与 `wav_gt` 存在细微相位/基频偏移，直接对 `wav_gt` 算 `Mel_L1` 会系统性模糊谐波（`CPP: 0.1785 → 0.1494`，`CAM++: 0.8544 → 0.8359`，窄带频谱 `.tmp/v2_f1536_narrowband.png` 直观证实）。
+- **拍板结论**：永久锁定未动刀的原版 MIT **`charactr/vocos-mel-24khz`** 逐通道 Weight-Only INT8（`13.04 MB`, `CAM++ V7c = 0.9895`, `152× RT` 1T），绝不拿音质换 6 MB 体积。
+
+### 9.3 声学突破：`S3-v2 Harmonic-Sharp` 解码器谐波锐化（`scripts/v25_s3_harmonic_sharp.py`）
+
+- **Mel 域物理诊断**：用户盲听 `4-Step Sharp` 仍察觉轻微回音/电音感。逐帧谱分析显示纯 L2 MSE 流匹配导致 Mel 频域梯度损失 `-12.0%`（`0.5884 → 0.5179`）、时域瞬态梯度损失 `-22.7%`（`0.3886 → 0.3002`）、`45 Hz` 调制能量损失 `-71%`（`0.385% → 0.112%`）。
+- **修复与盲听确认**：从 `s3_ema_s20000.pt` 仅微调 `decoder` `4,000` 步，加入时间加权谐波锐化损失 `MSE + 0.35·L1(v) + 0.65·t²·L1(Δ_freq(ŷ)) + 0.65·t²·L1(Δ_time(ŷ)) + 0.25·t²·L1_hi(ŷ)`（`s3_hsharp_ema_s4000.pt`）。40 句留出评测（`out/listen/v25_hsharp_r2/index.html`）取得全场最高 **`CPP = 0.1864`**（超越 `4-Step Sharp 0.1856` 与 `Vocos(GT) 0.1774`）及最温润 **`CAM++ vs GT = 0.8616`**（高于 `CFG=2.0` 的 `0.8548`）。用户亲耳试听拍板确认：**“Harmonic-Sharp 相比 4-Step Sharp 确实回音/电音感明显更自然温润。”**
+
+### 9.4 路线 2：零 `jieba`、零 15 MB 字典的大陆普通话 `g2pO` 神经前端（`2.12–2.24 MB`）
+
+- **架构与蒸馏（`scripts/v25_neural_g2p.py`, `scripts/v25_neural_g2p_distill.py`, `scripts/v25_g2p.py`）**：
+  - 4 层 RoPE Conformer（`dim=160, heads=4, ffn=448`，100% 复用 `paradee-infer` 纯 Rust 算子，候选掩码 Softmax），以 Apache-2.0 `YC-Chen/g2pW` + CPP（`99,264` 句 623 多音字）蒸馏得到 **`1.95 MB` INT8** 权重（`checkpoints/v25_neural_g2p_distill/neural_g2p_distill_best.pt`）。
+  - 纠偏台湾 `g2pW` 与大陆普通话差异：剔除 `和:han4` 台湾口音（修复 `1k_zh_core_0021` “五班和阿齐”）、限定 `active_polyphones` 屏蔽康熙冷僻鬼音（`月=ru4` 等），并融合 **`168.3 KB` gzip 多音词专属表**（`configs/v25_poly_compounds.json.gz`，无 `jieba`、无 15 MB `pypinyin` 运行时）。
+- **评测成绩**：
+  - `CPP-test`：**`97.34%`**；
+  - `B1-gold (518)`：**`474 / 518 = 91.51%`**（纯 CPP 仅 `80.50%` → 蒸馏 `88.42%` → `g2pO` 融合 `91.51%`）；
+  - 7 项核心探针 **`7/7` 全绿**：`你得=dei3`、`称职=chen4`、`五班和阿齐=he2`、`总得=dei3`、`跑得=de5`、`卡勒=le4`、`勒紧=lei1`；34 金句 **0 OOV**。
+
+### 9.5 单文件 `P8M2` 打包与官方 `Public-400 + 34 金句` 正式成绩单（2026-12-26）
+
+- **零拷贝 64B 对齐单文件容器（`scripts/v25_export_p8m.py --verify`）**：
+  - 产物：`models/paradee_v25/paradee_v25.p8m`（**`27.54 MB`** / `28,878,374 B`，`480` 个 64B 对齐张量 + 2 份内置 gzip G2P 表，SHA256 `678f06b1fe7bdb15...`，**0 GPL、0 外挂字典、单统一双语音色 `V7c_SelfBoot_L`**）：
+    - `g2p.*`（Mainland `g2pO` + `168.3 KB` 多音词表 + `129.9 KB` 词表）：**`2.24 MB`**
+    - `s3.*`（`S3-v2 Harmonic-Sharp 4-step CFG=1.7 temp=0.40`）：**`12.19 MB`**
+    - `vocos.*`（MIT `charactr/vocos-mel-24khz`）：**`13.04 MB`**
+- **官方 `Public-400`（`release/benchmarks/eval_set.jsonl`，200 zh + 100 cs + 100 en）+ `34 金句`（`scripts/golden_zh_en.json`）空载同口径对比（`scripts/v25_public400_benchmark.py`，`out/eval/public400_v25/public400_v25_report.json`）**：
+
+| 指标（严格 `normalize_text + an2cn` 口径，`AGENTS.md #12`） | Native Rust `v2.0` (`v1.2.2` Kokoro 双音色) | **`Paradee v2.5` Full INT8 (`Harmonic-Sharp` 4 步 + MIT Vocos + Mainland `g2pO` 单音色)** | 对比变化 |
+|---|---:|---:|---|
+| **`zh` CER（200 句，Paraformer-zh）** ↓ | `1.64%` | **`0.88%`** | **`-0.76 pp`（误差近腰斩，首次破 1%！）** |
+| **`cs` 混读中文 CER（100 句，Whisper-large-v3）** ↓ | `3.36%` | **`2.52%`** | **`-0.84 pp`（-25%）** |
+| **`cs` 混读英文词召回（100 句）** ↑ | `89.90%` | **`91.11%`** | **`+1.21 pp`（历史新高）** |
+| **34 金句中文 CER（Paraformer-zh，`zh_voice` / `pure_zh`）** ↓ | `6.32%` | **`1.12%`** / **`1.13%`** | **`-5.20 pp`（误差骤降 82%！34/34 全通过）** |
+| **`en` WER（100 句，Whisper-large-v3）** ↓ | `0.16%`（独立英文音色 `af_heart`） | **`2.45%`**（统一单音色 `V7c`） | 单音色双语 2.45% WER |
+| **空载 1T CPU RTF（端到端）** ↑ | `76.6×`（Rust Accelerate） / `50.4×`（Rust pure） | **`40.94×`**（**纯 PyTorch 尚未进 Rust SIMD**） | `g2p 1560.9× · s3 58.12× · vocos 152.07×` |
+| **谐波清晰度 `CPP` / `flat_4.5–8k`** | — | **`0.1833`** / **`0.1010`** | 谐波饱满、零毛刺 |
+| **4 步 vs 8 步 `Harmonic-Sharp` 一致性（Mel L1）** ↓ | — | `0.0460`（FP32） / `0.1264`（INT8 含 1 帧时长舍入） | 贴合 8 步教师 |
+| `UTMOS22`（`zh` / `cs` / `en`，仅供参考） | `3.602` / — / `4.342` | `3.328` / `3.668` / `3.957` | UTMOS22 偏好 Kokoro 亮频响，以人耳盲听为准 |
+| **全栈自包含体积** | `17.4 MB`（含 `7.83 MB` jieba/pypinyin） | **`27.54 MB` 单文件 `.p8m`** | **0 `jieba`、0 15 MB 字典、0 GPL、统一双语音色** |
+
+- **最终交付试听与频谱核验**：`out/listen/v25_final_release/index.html`（并排对比 `GT (V7c)` / `8-Step Harmonic-Sharp (FP32)` / **`4-Step Harmonic-Sharp Full INT8 (Final v2.5)`**，覆盖 `1k_zh_core_0021`、`1k_zh_short_0042` 与 Public-400 抽样）及窄带频谱图 `.tmp/v25_hsharp_8vs4_spec.png`。Colab 最终余额 **`124.50 / 200.00 CU`**，活跃会话 `0`。
+
+
 
 
 

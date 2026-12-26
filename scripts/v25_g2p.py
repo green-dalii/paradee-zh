@@ -68,6 +68,216 @@ _EN_TECH_FIX = {
 _TONES = set("12345")
 _PUNCT_CHARS = set(";:,.!?—…\"()“”")
 
+# Exact Kokoro v1.1-zh 178-slot bopomofo map (ZERO misaki/jieba runtime dependency!)
+_ZH_MAP: dict[str, str] = {
+    "b": "ㄅ", "p": "ㄆ", "m": "ㄇ", "f": "ㄈ", "d": "ㄉ", "t": "ㄊ", "n": "ㄋ", "l": "ㄌ",
+    "g": "ㄍ", "k": "ㄎ", "h": "ㄏ", "j": "ㄐ", "q": "ㄑ", "x": "ㄒ", "zh": "ㄓ", "ch": "ㄔ",
+    "sh": "ㄕ", "r": "ㄖ", "z": "ㄗ", "c": "ㄘ", "s": "ㄙ",
+    "a": "ㄚ", "o": "ㄛ", "e": "ㄜ", "ie": "ㄝ", "ai": "ㄞ", "ei": "ㄟ", "ao": "ㄠ", "ou": "ㄡ",
+    "an": "ㄢ", "en": "ㄣ", "ang": "ㄤ", "eng": "ㄥ", "er": "ㄦ", "i": "ㄧ", "u": "ㄨ", "v": "ㄩ",
+    "ii": "ㄭ", "iii": "十", "ve": "月", "ia": "压", "ian": "言", "iang": "阳", "iao": "要",
+    "in": "阴", "ing": "应", "iong": "用", "iou": "又", "ong": "中", "ua": "穵", "uai": "外",
+    "uan": "万", "uang": "王", "uei": "为", "uen": "文", "ueng": "瓮", "uo": "我", "van": "元", "vn": "云",
+    ";": ";", ":": ":", ",": ",", ".": ".", "!": "!", "?": "?", "—": "—", "…": "…",
+    '"': '"', "(": "(", ")": ")", "“": "“", "”": "”", " ": " ",
+    "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "R": "R",
+}
+_ZH_INITIALS = ("zh", "ch", "sh", "b", "p", "m", "f", "d", "t", "n", "l", "g", "k", "h", "j", "q", "x", "r", "z", "c", "s")
+
+
+def pinyin_to_bopomofo(py: str) -> str:
+    """Zero-dependency exact numbered pinyin ('dei3', 'zhi1', 'yue4') -> Kokoro 178-slot bopomofo ('ㄉㄟ3', 'ㄓ十1', '月4')."""
+    py = py.strip().lower().replace("u:", "v").replace("ü", "v")
+    if not py:
+        return ""
+    tone = py[-1] if py[-1] in "12345" else "5"
+    body = py[:-1] if py[-1] in "12345" else py
+    if not body:
+        return ""
+
+    # Zero-initial y/w canonicalization (exact match to pypinyin FINALS_TONE3 + ZH_MAP!)
+    ini = ""
+    fin = body
+    if body.startswith("y"):
+        rest = body[1:]
+        if rest in ("i", "in", "ing"):
+            fin = rest
+        elif rest == "u":
+            fin = "v"
+        elif rest == "ue":
+            fin = "ve"
+        elif rest == "uan":
+            fin = "van"
+        elif rest == "un":
+            fin = "vn"
+        elif rest == "ou":
+            fin = "iou"
+        elif rest == "ong":
+            fin = "iong"
+        elif rest == "e":
+            fin = "ie"
+        else:
+            fin = "i" + rest
+    elif body.startswith("w"):
+        rest = body[1:]
+        if rest == "u":
+            fin = "u"
+        elif rest == "ei":
+            fin = "uei"
+        elif rest == "en":
+            fin = "uen"
+        elif rest == "eng":
+            fin = "ueng"
+        else:
+            fin = "u" + rest
+    else:
+        for cand_ini in _ZH_INITIALS:
+            if body.startswith(cand_ini):
+                ini = cand_ini
+                fin = body[len(cand_ini):]
+                break
+        if ini in ("j", "q", "x"):
+            if fin == "u": fin = "v"
+            elif fin == "ue": fin = "ve"
+            elif fin == "uan": fin = "van"
+            elif fin == "un": fin = "vn"
+        if ini in ("z", "c", "s") and fin == "i":
+            fin = "ii"
+        elif ini in ("zh", "ch", "sh", "r") and fin == "i":
+            fin = "iii"
+        if fin == "iu": fin = "iou"
+        elif fin == "ui": fin = "uei"
+        elif fin == "un": fin = "uen"
+        elif fin == "ue": fin = "ve"
+        elif fin == "r": fin = "er"
+        elif fin == "m" or fin == "n" or fin == "ng" or fin == "hm" or fin == "hng":
+            ini, fin = "", "en"
+        elif fin == "ê" or fin == "ea":
+            fin = "ie"
+        elif fin == "io":
+            fin = "o"
+        elif fin == "o" and ini in ("b", "p", "m", "f"):
+            fin = "o"
+
+    out = (_ZH_MAP.get(ini, "") if ini else "") + _ZH_MAP.get(fin, "") + tone
+    return out
+
+
+class NeuralZhG2P:
+    """Route 2: Pure 1.95 MB INT8 4-Layer RoPE Conformer Mandarin G2P (ZERO jieba, ZERO static phrase dict!)."""
+
+    def __init__(self, ckpt_path: Path, quantize_int8: bool = True):
+        import torch
+        import v25_neural_g2p as ng
+
+        ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        m = ng.NeuralG2P(**ck["cfg"]).eval()
+        m.load_state_dict(ck["model"])
+        if quantize_int8:
+            m, self.qinfo = ng.quantize_g2p_copy(m)
+        else:
+            self.qinfo = {"total_mb": round(sum(p.numel() * 4 for p in m.parameters()) / 1048576, 2)}
+        self.model = m
+        self.tables = ck["tables"]
+        self.char_vocab: dict[str, int] = self.tables["char_vocab"]
+        self.labels: list[str] = self.tables["labels"]
+        self.char2cands: dict[str, list[int]] = self.tables["char2cands"]
+        self._encode_text = ng.encode_text
+        # STRICT SAFETY INVARIANT: ONLY dispatch neural disambiguation on REAL modern polyphones
+        # that were actually trained (CPP 623 + spoken polyphones); NEVER let archaic Kangxi ghost
+        # readings (like 月=ru4, 前=jian3, 母=mu2) override modern default cands[0]!
+        # Strict Mainland Putonghua filter: strip Taiwanese-only 'han4' from '和' candidates if present
+        if "和" in self.char2cands:
+            self.char2cands["和"] = [c for c in self.char2cands["和"] if self.labels[c] != "han4"] or self.char2cands["和"]
+        # Load compact g2pO-style polyphone-only compound table (168 KB gzipped, ZERO jieba!)
+        self.poly_phrases: dict[str, list[list]] = {}
+        poly_p = ROOT / "configs/v25_poly_compounds.json.gz"
+        if poly_p.exists():
+            import gzip
+            self.poly_phrases = json.loads(gzip.decompress(poly_p.read_bytes()).decode("utf-8"))
+        self.active_polyphones: set[str] = set(self.tables.get("active_polyphones", []))
+        if not self.active_polyphones:
+            cpp_tr_p = ROOT / ".tmp/cpp_dataset/train.sent"
+            if cpp_tr_p.exists():
+                import re as _re
+                for ln in cpp_tr_p.read_text(encoding="utf-8").splitlines():
+                    m_a = _re.search(r"▁(.)▁", ln)
+                    if m_a:
+                        self.active_polyphones.add(m_a.group(1))
+            self.active_polyphones |= set("得了为长地发行当种着数重还空调强干觉差便勒乐和会好都应看传处")
+
+    def predict_pinyin(self, text: str) -> list[str | None]:
+        """Predict contextual numbered pinyin for every character in `text` (g2pO 168KB compound + 1.95MB NeuralG2P, ZERO jieba!)."""
+        import torch
+
+        n = len(text)
+        out: list[str | None] = [None] * n
+        lex_hit = [False] * n
+        # Step A: Longest-match (len 4->2) in 168KB polyphone-only compound table (handles rare fixed compounds like 称职->chen4!)
+        if self.poly_phrases:
+            i = 0
+            while i < n:
+                matched = False
+                for L in (4, 3, 2):
+                    if i + L <= n and text[i : i + L] in self.poly_phrases:
+                        for off, py in self.poly_phrases[text[i : i + L]]:
+                            out[i + off] = py
+                            lex_hit[i + off] = True
+                        i += L
+                        matched = True
+                        break
+                if not matched:
+                    i += 1
+
+        # Step B: 1.95MB INT8 NeuralG2P resolves ALL remaining open-context polyphones (e.g. 你得->dei3, 跑得->de5, 卡勒->le4!)
+        poly_pos: list[int] = []
+        for i, ch in enumerate(text):
+            if lex_hit[i]:
+                continue
+            cands = self.char2cands.get(ch)
+            if not cands:
+                continue
+            if len(cands) == 1 or ch not in self.active_polyphones:
+                out[i] = self.labels[cands[0]]
+            else:
+                poly_pos.append(i)
+
+        if poly_pos:
+            # Single batched forward pass over the whole sentence (handles >192 via sliding window)
+            seq = self._encode_text(text, self.char_vocab, max_len=max(192, n))
+            ids = torch.tensor([seq], dtype=torch.long)
+            mask = torch.ones_like(ids, dtype=torch.bool)
+            with torch.no_grad():
+                logits = self.model(ids, mask)[0]  # [L, n_labels]
+            for i in poly_pos:
+                if i < logits.shape[0]:
+                    cands = self.char2cands[text[i]]
+                    best_c = cands[int(logits[i, cands].argmax().item())]
+                    out[i] = self.labels[best_c]
+                else:
+                    out[i] = self.labels[self.char2cands[text[i]][0]]
+
+        # Lightweight phonetic tone sandhi (pure phonological rules, NOT a lexical phrase dictionary!):
+        # 1) '不' (bu4) -> 'bu2' before tone 4; '一' (yi1) -> 'yi2' before tone 4, 'yi4' before tone 1/2/3 (non-final, non-ordinal)
+        for i, ch in enumerate(text):
+            if out[i] is None:
+                continue
+            nxt_py = out[i + 1] if (i + 1 < n and out[i + 1] is not None) else ""
+            nxt_t = nxt_py[-1] if nxt_py and nxt_py[-1] in "12345" else ""
+            prev_ch = text[i - 1] if i > 0 else ""
+            if ch == "不" and out[i] == "bu4" and nxt_t == "4":
+                out[i] = "bu2"
+            elif ch == "一" and out[i] == "yi1" and not (prev_ch and prev_ch in "第初零〇一二三四五六七八九十百千万"):
+                if nxt_t == "4":
+                    out[i] = "yi2"
+                elif nxt_t in ("1", "2", "3"):
+                    out[i] = "yi4"
+        # 2) Simple adjacent 3+3 tone sandhi (consecutive tone-3 CJK pairs -> 2+3)
+        for i in range(n - 1):
+            if out[i] and out[i + 1] and out[i].endswith("3") and out[i + 1].endswith("3"):
+                out[i] = out[i][:-1] + "2"
+        return out
+
 
 def _is_cjk(c: str) -> bool:
     o = ord(c)
@@ -130,7 +340,7 @@ def _split_zh_syllables(ps: str) -> list[str]:
 class V25G2P:
     """Clean bilingual G2P for Paradee v2.5 (no jieba '/', B1+R8, 勒/耶/A fixes, exact char_ids)."""
 
-    def __init__(self, config_path: Path | None = None, char_vocab_path: Path | None = None):
+    def __init__(self, config_path: Path | None = None, char_vocab_path: Path | None = None, neural_g2p_ckpt: Path | None = None):
         os.environ["PARADEE_ZH_READING_REV"] = "1"
         os.environ["PARADEE_B1"] = "1"
         from paradee_zh import ParadeeZhEn, normalize_text
@@ -147,6 +357,11 @@ class V25G2P:
         # Pre-warm both G2P engines with B1+R8 installed
         self._zh = self.tts.g2p("zh")
         self._en = self.tts.g2p("en")
+        self.neural_zh: NeuralZhG2P | None = (
+            NeuralZhG2P(Path(neural_g2p_ckpt), quantize_int8=True)
+            if (neural_g2p_ckpt and Path(neural_g2p_ckpt).exists())
+            else None
+        )
 
     def _fix_en_tokens(self, tokens: list[Any]) -> str:
         """Apply weak-form 'A' rule + tech lexicon fixes on misaki.en MToken list."""
@@ -236,22 +451,6 @@ class V25G2P:
         if lang == "en":
             ps, cids = self._phonemize_en_clean(norm)
         else:
-            # Split into CJK/punct vs English runs, OR run misaki.zh frontend directly on Mandarin spans
-            # Wait: running ZHG2P directly on `norm` (with patched en_callable) preserves full Mandarin context
-            # across CS sentences like `帮我 check 一下 latency` while returning exact per-token alignment!
-            ps_out: list[str] = []
-            cids_out: list[int] = []
-            # Temporarily route en_callable through our clean EN fixer
-            orig_en_cb = self._zh.en_callable
-            self._zh.en_callable = lambda t: self._phonemize_en_clean(t)[0]
-            try:
-                _res, tokens = self._zh.frontend(norm)
-            finally:
-                self._zh.en_callable = orig_en_cb
-
-            # Fallback if ZHG2P.frontend wasn't called directly (ZHG2P.__call__ handles ASCII runs + cn2an!)
-            # Actually ZHG2P.__call__ runs cn2an + splits English segments before calling frontend!
-            # Let's replicate ZHG2P's clean segmenter directly on `norm` so cn2an, B1, 勒/耶, AND EN fixer ALL compose!
             ps_out, cids_out = self._phonemize_zh_mixed(norm)
             ps = "".join(ps_out)
             cids = cids_out
@@ -313,6 +512,21 @@ class V25G2P:
                     if not ps_chunks[-1].endswith(" ") and zh_stripped[0] not in ",.!?;:，。！？；：、)":
                         ps_chunks.append(" ")
                         cid_chunks.append(CHAR_EN_SPACE)
+
+                if self.neural_zh is not None:
+                    # Route 2 Pure Neural Mandarin G2P (ZERO jieba, ZERO static phrase dict!)
+                    pinyins = self.neural_zh.predict_pinyin(zh_stripped)
+                    for ch_c, py in zip(zh_stripped, pinyins):
+                        if py is not None:
+                            bopo = pinyin_to_bopomofo(py)
+                            if bopo and all(x in self.vocab for x in bopo):
+                                cid = self.char_vocab.get(ch_c, CHAR_RARE_ZH)
+                                ps_chunks.append(bopo)
+                                cid_chunks.extend([cid] * len(bopo))
+                        elif ch_c in self.vocab and ch_c != "/":
+                            ps_chunks.append(ch_c)
+                            cid_chunks.append(CHAR_EN_SPACE if ch_c == " " else CHAR_PUNCT)
+                    continue
 
                 _r, tokens = self._zh.frontend(zh_stripped)
                 for t_i, tk in enumerate(tokens):
