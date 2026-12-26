@@ -1,6 +1,6 @@
-# `native/` — Paradee-8M v2.0 Zero-Dependency Native Runtime (Rust)
+# `native/` — Paradee `v2.5.0` & `v2.0.0` Zero-Dependency Native Runtime (Rust)
 
-Single-binary, zero-Python, zero-ONNX-Runtime, zero-GPL bilingual (Mandarin + English + intra-sentence code-switching) TTS runtime for Paradee-8M.
+Single-binary, zero-Python, zero-ONNX-Runtime, zero-GPL bilingual (Mandarin + English + intra-sentence code-switching) TTS runtime in pure Rust. Auto-detects both **`v2.5.0` single-file `P8M2`** (`paradee_v25.p8m`, `29.94 MiB`, no `--g2p` needed!) and **`v2.0.0` ultra-compact `P8M1`** (`paradee_v12.p8m` + `paradee_g2p.bin`, `16.7 MiB` full stack).
 
 ## Workspace layout
 
@@ -49,21 +49,45 @@ with ParadeeNative(".tmp/native/paradee_v12.p8m", ".tmp/native/paradee_g2p.bin")
 '
 ```
 
-## Public-400 measured results (M1 Pro, 1T, `release/benchmarks/eval_set.jsonl`)
+## Public-400 measured results (M1 Pro, `release/benchmarks/eval_set.jsonl`, official `public_bench.py` harness)
 
-| Metric | Python+ORT `v1.2.1` (2T) | Native Rust `v2.0` (1T Accelerate) | Native Rust `v2.0` (1T `matrixmultiply`) |
+| Metric | Python+ORT `v1.2.1` (2T) | Native Rust `v2.0.0` (`P8M1`, 1T Accelerate) | **Native Rust `v2.5.0` (`P8M2`, 1T Accelerate, Single File)** |
 |---|---:|---:|---:|
-| Full-stack disk | `374.7 MiB` (`138.8 MiB` runtime) | **`16.7 MiB`** (`17.4 MB`) | **`16.7 MiB`** |
-| Model load | `260 ms` | **`15.4 ms`** (warm `5.8 ms`) | **`5.8 ms`** |
-| Peak RSS (400-utt batch / single utt) | `1,570 MB` | **`97.8 MB`** / **`30.5–55.6 MB`** | **`99.2 MB`** |
-| Throughput (2,065.32 s audio) | `47.0×` (2T) | **`76.6×`** (1T) | **`50.4×`** (1T) |
-| `en` WER (100) / `cs` CER (100) / `cs` EN recall | `0.16%` / `3.70%` / `0.877` | **`0.16%`** / **`3.36%`** / **`0.899`** | — |
-| `zh` CER (200) / UTMOS `zh` / `en` | `1.36%` / `3.594` / `4.327` | **`1.64%`** / **`3.602`** / **`4.342`** | — |
+| Full-stack disk | `374.7 MiB` (`138.8 MiB` runtime) | `16.7 MiB` (`17.4 MB`, 2 files) | **`31.6 MiB` (`29.94 MiB` single `.p8m` + `1.65 MiB` CLI, 0 `jieba`/dict!)** |
+| Model load | `260 ms` | `15.4 ms` (warm `5.8 ms`) | **`11.6–24.2 ms`** |
+| Peak RSS (400-utt batch / single utt) | `1,570 MB` | `97.8 MB` / `30.5–55.6 MB` | **`146.6 MB` (`107.4 MB` footprint) / `63.8 MB` (`31.6 MB` footprint)** |
+| Throughput (1T CPU) | `47.0×` (2T) | `76.6×` (1T) · `50.4×` pure Rust | **`39.5×` (1T, 2,353.6 s audio in 59.5 s) · `12.4×` pure Rust** |
+| `zh` CER (200, Paraformer-zh, utt-mean / core-156) | `1.36%` / `1.58%` | `1.64%` / `1.91%` | **`0.99%` / `0.98%` (beats Kokoro-82M `1.13%`! corpus CER `0.81%`)** |
+| `cs` CER (100, utt-mean) / `cs` EN recall | `3.70%` / `87.7%` | `3.36%` / `89.9%` | **`2.71%` (corpus `2.23%`) / `92.1%` (all-time high)** |
+| `en` WER (100, Whisper-large-v3) | `0.16%` (separate `af_heart`) | `0.16%` (separate `af_heart`) | **`0.78%` (ONE unified bilingual studio voice `V7c`)** |
 
-![Paradee-zh v2.0.0 Pure-Rust Native vs v1.2.1 Python + ONNX](../release/figures/fig_v2_overview.png)
+![Paradee-zh v2.5.0 & v2.0.0 Pure-Rust Native vs v1.2.1 Python + ONNX](../release/figures/fig_v2_overview.png)
 
-![Full-stack size vs Mandarin accuracy & v1.0.0 -> v2.0.0 evolution](../release/figures/fig_horizontal.png)
+![Full-stack size vs Mandarin accuracy & v1.0.0 -> v2.5.0 evolution](../release/figures/fig_horizontal.png)
 
 ![Full-stack disk & peak RSS footprint](../release/figures/fig_footprint.png)
 
-See [reference/research/v20-native-runtime-plan.md](../reference/research/v20-native-runtime-plan.md) for full architecture, gates, and utterance-level audit.
+### Quickstart for Paradee v2.5.0 (`P8M2` — Single-File Self-Contained Bilingual TTS)
+
+```bash
+# Export single-file P8M2 bundle (29.94 MiB: Mainland g2pO + EN PG2P + S3-v2 Harmonic-Sharp 4-step + MIT Vocos-13.5M)
+export HF_HUB_OFFLINE=1
+vendor/paradee/training/.venv/bin/python scripts/v25_export_p8m.py --verify
+
+# Synthesize directly with ONE model file (no --g2p needed! auto-detects P8M2 vs P8M1)
+./native/target/release/paradee-cli \
+  --model models/paradee_v25/paradee_v25.p8m \
+  --voice zh \
+  --text "你得做个称职的母亲，帮我 check 一下 latency！" \
+  --out demo_v25.wav
+
+# Zero-dependency Python (bare /usr/bin/python3, no g2p_path needed for P8M2):
+python3 -c '
+import sys; sys.path.insert(0, "scripts")
+from paradee_native import ParadeeNative
+with ParadeeNative("models/paradee_v25/paradee_v25.p8m") as tts:
+    tts.to_wav("帮我 check 一下 latency。", "py_v25.wav", voice="zh")
+'
+```
+
+See [reference/research/v25-strong-teacher-exploration.md](../reference/research/v25-strong-teacher-exploration.md) and [reference/research/v20-native-runtime-plan.md](../reference/research/v20-native-runtime-plan.md) for full architecture, parity tests (`+81..+95 dB` SI-SDR), and gates.

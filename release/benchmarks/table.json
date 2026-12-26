@@ -1,10 +1,250 @@
 {
- "generated_at": "2026-12-11T12:42:16",
+ "generated_at": "2026-12-26T23:55:00",
  "bench_dir": "out/bench/p13",
  "set": "release/benchmarks/eval_set.jsonl",
  "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
  "asr_python": "conda env 'ai' (sherpa-onnx Paraformer-zh + mlx Whisper large-v3)",
  "systems": {
+  "v25_native": {
+   "n": 400,
+   "n_scored": 400,
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    }
+   },
+   "instrument_errors": [],
+   "stats": {
+    "system": "v25_native",
+    "set": "release/benchmarks/eval_set.jsonl",
+    "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
+    "n": 400,
+    "n_ok": 400,
+    "n_err": 0,
+    "audio_s": 2353.64,
+    "wall_s": 59.54,
+    "rtf_batch": 39.53,
+    "t_wall_incl_load_s": 59.56,
+    "load_s": 0.015,
+    "threads": 1,
+    "sample_rate": 24000,
+    "peak_rss_mb": 146.6,
+    "peak_footprint_mb": 107.4,
+    "load_avg_1m": 2.4,
+    "params_m": 28.002,
+    "weights_bytes": 31395036,
+    "runtime_bytes": 33121932,
+    "install_bytes": 33121932,
+    "artifact": "Paradee v2.5 pure-Rust single-file P8M2 (Mainland g2pO + S3-v2 Harmonic-Sharp 4-step + MIT Vocos-13.5M INT8, 1T Accelerate)",
+    "license": "Apache-2.0 / MIT (Vocos)",
+    "deterministic": true,
+    "checkpoints": [
+     "paradee_v25.p8m"
+    ],
+    "frontend": "embedded Mainland g2pO (1.99M RoPE Conformer + 168 KB compounds) + embedded EN PG2P (0 jieba/pypinyin/spaCy/espeak)",
+    "rss_note": "single-process bilingual 400 utts: peak RSS 146.6 MB (footprint 107.4 MB); standalone single utterance: 63.8 MB RSS (31.6 MB footprint); pure-Rust matrixmultiply 1T RTF=12.39x"
+   },
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.0099,
+    "cer_median": 0.0,
+    "cer_p90": 0.0457,
+    "perfect": 169,
+    "worst": 0.2143
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0145,
+     "p90": 0.0556
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.0269,
+     "p90": 0.0667
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0046,
+     "p90": 0.0238
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.0034,
+     "p90": 0.0
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.005,
+     "p90": 0.0347
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.0223,
+     "p90": 0.0625
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0049,
+     "p90": 0.0
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.0231,
+     "p90": 0.0953
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.0098
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.01
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0079
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0056
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.005
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.06
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.00777000777000777,
+    "mean_utterance_wer": 0.009705128205128205,
+    "ci95_corpus_wer": [
+     0.00158969914260303,
+     0.016330340402029037
+    ],
+    "ref_words": 1287,
+    "n": 100
+   },
+   "cs": {
+    "n": 100,
+    "cer_mean": 0.0271,
+    "cer_p90": 0.1118,
+    "cer_ok": 85,
+    "latin_rows": 99,
+    "latin_recall_mean": 0.9209,
+    "latin_recall_full": 85,
+    "missed_terms": [
+     [
+      "readme"
+     ],
+     [
+      "cer"
+     ],
+     [
+      "timeout"
+     ],
+     [
+      "cache"
+     ],
+     [
+      "timeout"
+     ],
+     [
+      "cache"
+     ],
+     [
+      "cer"
+     ],
+     [
+      "wav"
+     ],
+     [
+      "inference"
+     ],
+     [
+      "metrics"
+     ]
+    ],
+    "pass": false
+   },
+   "cs_by_category": {
+    "cs1": {
+     "n": 40,
+     "mean": 0.0251,
+     "p90": 0.1059
+    },
+    "cs2": {
+     "n": 28,
+     "mean": 0.0346,
+     "p90": 0.1266
+    },
+    "cs3": {
+     "n": 22,
+     "mean": 0.0132,
+     "p90": 0.0569
+    },
+    "cs_term": {
+     "n": 10,
+     "mean": 0.0443,
+     "p90": 0.1311
+    }
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 3.327,
+     "mos_median": 3.3309,
+     "mos_min": 2.4391,
+     "mos_max": 4.3018
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 3.9701,
+     "mos_median": 3.9485,
+     "mos_min": 3.1505,
+     "mos_max": 4.4605
+    },
+    "cs": {
+     "n": 100,
+     "mos_mean": 3.661,
+     "mos_median": 3.6822,
+     "mos_min": 2.3354,
+     "mos_max": 4.3623
+    }
+   }
+  },
   "v2_native": {
    "n": 400,
    "n_scored": 400,

@@ -3,26 +3,35 @@
 How to run the released model, what it costs in memory, and where to look when something fails.
 Chinese counterpart: [../zh-CN/deployment.md](../zh-CN/deployment.md). API details: [api.md](api.md).
 
-## 0. `v2.0.0` Pure-Rust Native Runtime (Recommended for local / edge / embedded)
+## 0. `v2.5.0` & `v2.0.0` Pure-Rust Native Runtime (Recommended for local / edge / embedded)
 
-If you want the 7.885M bilingual model **without Python, ONNX Runtime, spaCy, espeak-ng, or GPL**,
+If you want bilingual Mandarin + English + code-switching TTS **without Python, ONNX Runtime, spaCy, espeak-ng, or GPL**,
 use the pure-Rust native runtime in [`native/`](../../native/README.md) (CLI, C ABI `libparadee_ffi` /
-`include/paradee.h`, and stdlib-only zero-dependency [`scripts/paradee_native.py`](../../scripts/paradee_native.py)):
+`include/paradee.h`, and stdlib-only zero-dependency [`scripts/paradee_native.py`](../../scripts/paradee_native.py)).
+The exact same binary auto-detects both **`v2.5.0` single-file `P8M2`** and **`v2.0.0` ultra-compact `P8M1`**:
 
-| Item | `v2.0.0` Pure-Rust Native | `v1.2.1` Python + ONNX |
-|---|---|---|
-| Full stack on disk | **16.7 MiB** (`8.14 MB` `.p8m` + `7.83 MB` `paradee_g2p.bin` + `1.49 MB` CLI) | 374.7 MiB (`pip install`) / 138.8 MiB runtime |
-| Peak RSS | **55.6 MB** longest single utterance · **98 MB** 400-utterance bilingual batch | 567 MB (Mandarin) · 1,570 MB (bilingual) |
-| Cold load / TTFA | **15.4 ms** load (`5.8 ms` warm) · **37.7 ms** cold `--stream-pcm` TTFA | 260 ms ORT load + ~2.4 s first call |
-| Speed (Apple M1 Pro, 1T) | **76.6× RT** (Accelerate) · **50.4× RT** (pure Rust `matrixmultiply`) | 35.3× RT (1T) · 47.0–53.2× RT (2T) |
-| Feature parity | `--b1` (340/340 exact), `--reading-rev`, `--tolerant`, `--timestamps`, `--stream-pcm`, `from_bytes()` WASM-ready | full Python API + browser ORT-Web |
+| Item | **`v2.5.0` Single-File `P8M2` (Flagship)** | `v2.0.0` Ultra-Compact `P8M1` | `v1.2.1` Python + ONNX |
+|---|---|---|---|
+| Architecture | Mainland `g2pO` + `S3-v2 Harmonic-Sharp` 4-step DiT + MIT `Vocos-24kHz` (`28.0M` INT8) | Paradee-8M (`7.885M` INT8) + `PG2P` mmap | Paradee-8M (`7.885M` INT8) + Python G2P |
+| Full stack on disk | **31.6 MiB** (`29.94 MiB` single `.p8m` + `1.65 MiB` CLI, **0 `--g2p` / `jieba`**) | **16.7 MiB** (`8.14 MB` `.p8m` + `7.83 MB` `paradee_g2p.bin` + `1.49 MB` CLI) | 374.7 MiB (`pip install`) / 138.8 MiB runtime |
+| Peak RSS | **63.8 MB** single utt (`31.6 MB` footprint) · **146.6 MB** 400-utt batch (`107.4 MB` footprint) | **55.6 MB** longest single utt · **98 MB** 400-utt batch | 567 MB (Mandarin) · 1,570 MB (bilingual) |
+| Cold load | **11.6–24.2 ms** (`mmap`) | **15.4 ms** load (`5.8 ms` warm) · **37.7 ms** cold TTFA | 260 ms ORT load + ~2.4 s first call |
+| Speed (Apple M1 Pro, 1T) | **39.5× RT** (Accelerate) · **12.4× RT** (pure Rust) | **76.6× RT** (Accelerate) · **50.4× RT** (pure Rust) | 35.3× RT (1T) · 47.0–53.2× RT (2T) |
+| Public-400 accuracy | **`zh` 0.99%** (`0.98%` core) · **`en` 0.78%** · **`cs` 2.71%** (`0.921` EN recall) (1 voice `V7c`) | `zh` 1.64% · `en` 0.16% · `cs` 3.36% (`0.899` EN recall) (2 voices) | `zh` 1.36% · `en` 0.16% · `cs` 3.70% (`0.877` EN recall) (2 voices) |
+| License | **Apache-2.0 + MIT (Vocos), 0 GPL** | **Apache-2.0, 0 GPL** | Apache-2.0 (`espeak-ng` wheel is GPL-3.0) |
 
-Quick build & run (see [`native/README.md`](../../native/README.md) for packing `.p8m` and `paradee_g2p.bin` and C ABI / Python `ctypes` usage):
+Quick build & run (see [`native/README.md`](../../native/README.md) for C ABI & zero-dependency Python `ParadeeNative`):
 
 ```bash
 cargo build --manifest-path native/Cargo.toml --release
+
+# v2.5.0: ONE model file, no --g2p needed
+./native/target/release/paradee-cli --model paradee_v25.p8m \
+  --voice zh --text "你得做个称职的母亲，帮我 check 一下 latency！" --out out_v25.wav
+
+# v2.0.0: ultra-compact 8M (P8M1 + PG2P)
 ./native/target/release/paradee-cli --model paradee_v12.p8m --g2p paradee_g2p.bin \
-  --voice zh --b1 --tolerant --text "这个 PR 我下午再 review 一下。" --out out.wav
+  --voice zh --b1 --tolerant --text "这个 PR 我下午再 review 一下。" --out out_v20.wav
 ```
 
 The sections below cover the **`v1.2.1` Python + ONNX Runtime** deployment path.

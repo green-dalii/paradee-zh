@@ -37,12 +37,13 @@ G2P dictionary and does everything locally.
   wasm runtime can use multiple threads when the device allows it — both on the direct URL and inside
   the `huggingface.co/spaces` iframe. If isolation is unavailable the page still runs, on one thread,
   and says so in the status line.
-- **Local / edge deployment (`v2.0.0` pure-Rust runtime):** for production or embedded use without
-  Python or ONNX Runtime, see `native/` in the source repo — **16.7 MiB** full stack (`.p8m` + mmap
-  `paradee_g2p.bin` + CLI), **55.6 MB** single-utterance RSS (**98 MB** 400-utterance batch),
-  **15.4 ms** cold load, **37.7 ms** cold first audio, **76.6× RT** on 1 thread (Accelerate) /
-  **50.4× RT** pure Rust, with `--b1`, `--tolerant`, `--timestamps`, `--stream-pcm`, C ABI and
-  zero-dependency Python `ctypes`, 0 GPL.
+- **Local / edge deployment (`v2.5.0` & `v2.0.0` pure-Rust runtime):** for production or embedded use
+  without Python or ONNX Runtime, see `native/` in the source repo (0 GPL, CLI + C ABI + zero-dep Python):
+  - **`v2.5.0` Single-File `P8M2` (Flagship):** one **29.94 MiB** `paradee_v25.p8m` (embedded neural
+    Mainland `g2pO` + `S3-v2 Harmonic-Sharp` 4-step Flow-Matching + MIT `Vocos-24kHz`, 0 `jieba`/external
+    dicts), **0.99%** zh CER (**0.98%** core), **0.78%** en WER, **2.71%** cs CER (**0.921** EN recall), **39.5× RT** (1T), **63.8 MB** single-utt RSS.
+  - **`v2.0.0` Ultra-Compact 8M `P8M1`:** **16.7 MiB** full stack (`.p8m` + mmap `paradee_g2p.bin` + CLI),
+    **55.6 MB** single-utt RSS, **37.7 ms** cold TTFA, **76.6× RT** (1T Accelerate) / **50.4× RT** pure Rust.
 
 **Model card:** <https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual> ·
 **Source, docs and benchmarks:** <https://github.com/green-dalii/paradee-zh> ·
@@ -57,6 +58,6 @@ Runtime Web（WebAssembly）推理：没有服务器、没有 API、不上传任
 - 首屏约 11 MB（模型与 wasm 以 `.gz` 预压缩随页发布，页面自己解压——静态 Space 不做传输压缩）；
 - 中文词表 6.43 MB、英文词表 2.58 MB，按需、只下载一次；
 - 本 Space 用 `custom_headers` 开了跨源隔离，wasm 运行时可以用多线程；
-- **本地/端侧部署（`v2.0.0` 纯 Rust 原生运行时）**：见源码仓库 `native/`，零 Python / 零 ONNX Runtime / 零 GPL，全栈仅 **16.7 MiB**、单句峰值内存 **55.6 MB**、冷启首包 **37.7 ms**、单核 **76.6×**（Accelerate）/ **50.4×**（纯 Rust）。
+- **本地/端侧部署（`v2.5.0` 与 `v2.0.0` 纯 Rust 原生运行时）**：见源码仓库 `native/`，零 Python / 零 ONNX Runtime / 零 GPL——旗舰 **`v2.5.0`** 单文件 `29.94 MiB` `paradee_v25.p8m`（内置 `g2pO` + 4 步 Flow-Matching + MIT Vocos，零 `jieba`/外挂词典，Public-400 `zh CER 0.99%`、`en WER 0.78%`、`cs CER 2.71%`、单核 **39.5×**）；超轻 **`v2.0.0`** 全栈仅 **16.7 MiB**、单句峰值 **55.6 MB**、单核 **76.6×**（Accelerate）/ **50.4×**（纯 Rust）。
 
 模型只有两个固定音色、不支持克隆，在 UTMOS22 仪器读数上普通话比教师低约 0.38（UTMOS22 仅作相对参考信号，在真人普通话录音上会反向）；这些限制与完整口径都在模型卡里。

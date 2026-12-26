@@ -33,11 +33,9 @@ import pages_evidence  # noqa: E402
 # slug, file name, title, description, page function
 PAGES = [
     ("index", "index.html",
-     Z("Overview - an 8M bilingual text-to-speech model", "总览 - 一个 8M 的中英双语语音合成模型"),
-     Z("A text-to-speech model that fits in 16.7 MiB full stack (v2.0 pure-Rust native runtime, "
-       "76.6x on one CPU thread) or 8.46 MB int8 ONNX, reading Mandarin, English and mixed sentences.",
-       "一个全栈仅 16.7 MiB（v2.0 纯 Rust 原生运行时，单核 76.6× 实时）或 8.46 MB int8 ONNX 的"
-       "语音合成模型：会读普通话、英文，也会读中英混读句子。从零讲起。"),
+     Z("Overview - compact bilingual TTS in pure Rust", "总览 - 纯 Rust 端侧中英双语语音合成"),
+     Z("From 8.46 MB ONNX to v2.0 (16.7 MiB, 76.6x) to v2.5 (29.9 MiB single-file Flow-Matching + g2pO + Vocos, 0.99% zh CER, 39.5x 1T, 0 GPL).",
+       "从 8.46 MB ONNX 到 v2.0（16.7 MiB，76.6×）再到 v2.5（29.9 MiB 单文件流匹配 + g2pO + Vocos，0.99% 中文 CER，39.5× 单核，零 GPL）。从零讲起。"),
      pages_story.page_index),
     ("background", "background.html",
      Z("Background - why a small bilingual voice is hard", "背景 - 一个又小又会两种语言的嗓子难在哪"),
@@ -47,37 +45,29 @@ PAGES = [
        "以及「蒸馏」究竟是什么意思。"),
      pages_story.page_background),
     ("model", "model.html",
-     Z("Model - what is inside the 8.46 MB", "模型 - 8.46 MB 里装了什么"),
-     Z("The two halves, int8 weights, the four graph inputs, determinism, voices, and why an "
-       "8.46 MB file needs 567 MB of memory.",
-       "两半网络、int8 权重、计算图的四个输入、确定性、音色，以及为什么 8.46 MB 的文件"
-       "要占 567 MB 内存。"),
+     Z("Model - inside v2.5 single-file P8M2 and 8M", "模型 - 拆开 v2.5 单文件与 8M 模型"),
+     Z("How v2.5 packs neural g2pO + 4-step Flow-Matching DiT + MIT Vocos into one 29.9 MiB file (zero external dictionaries), contrasted with v2.0 (16.7 MiB) and v1.2.1 (8.46 MB ONNX).",
+       "v2.5 如何把神经前端 g2pO、4 步流匹配 DiT 与 MIT Vocos 装进单个 29.9 MiB 文件（零外挂词典），以及它与 v2.0（16.7 MiB）和 v1.2.1（8.46 MB ONNX）的对照。"),
      pages_story.page_model),
     ("training", "training.html",
-     Z("Training - how the weights were made", "训练 - 权重是怎么造出来的"),
-     Z("24,022 teacher-generated sentences, a hot start from Paradee-8M-v1.3, two decoder "
-       "stages, quantisation, and the release gates.",
-       "24,022 句教师合成的语料、从 Paradee-8M-v1.3 热启动、解码器的两个阶段、"
-       "量化，以及发布前的验收门。"),
+     Z("Training - how v1.2 and v2.5 were made", "训练 - v1.2 与 v2.5 是怎么练出来的"),
+     Z("Both recipes in plain words: Kokoro-82M two-half distillation (v1.2), and how v2.5 broke that ceiling with Qwen3-TTS-1.7B, Mainland g2pO, Harmonic-Sharp 4-step Flow-Matching and MIT Vocos.",
+       "两代配方讲清楚：v1.2 如何从 Kokoro-82M 热启动蒸馏，以及 v2.5 如何借助 Qwen3-TTS-1.7B、大陆神经前端 g2pO、4 步 Harmonic-Sharp 流匹配与 MIT Vocos 打破上限。"),
      pages_story.page_training),
     ("benchmarks", "benchmarks.html",
      Z("Benchmarks - how it compares", "评测 - 和其他引擎比怎么样"),
-     Z("400 fixed sentences, six system arms (including v2.0 pure-Rust native and v1.2.1 ONNX), "
-       "one machine. Model quality separated from front-end quality, and what the table does not say.",
-       "400 句固定测试集、六组系统（含 v2.0 纯 Rust 原生运行时与 v1.2.1 ONNX）、同一台机器。"
-       "把模型质量和前端质量分开看，以及这张表没有说的事。"),
+     Z("400 fixed sentences, seven system arms (v2.5 single-file P8M2, v2.0 Rust, v1.2.1 ONNX, Kokoro, Piper, MeloTTS, PrimeTTS), one machine. Model quality separated from front-end quality.",
+       "400 句固定测试集、七组系统（v2.5 单文件 P8M2、v2.0 Rust、v1.2.1 ONNX、Kokoro、Piper、MeloTTS、PrimeTTS）、同一台机器。把模型质量和前端质量分开看。"),
      pages_evidence.page_benchmarks),
     ("journey", "journey.html",
      Z("Versions - what changed, and what did not", "版本 - 改了什么，没改什么"),
-     Z("Six deliveries: a new voice, a reading layer, a tone fix, a slimmed Python runtime, "
-       "and the v2.0 pure-Rust native runtime.",
-       "六次交付：换音色、补读音层、修声调、Python 瘦身，以及零依赖的 v2.0 纯 Rust 原生运行时。"),
+     Z("Seven deliveries: voice swap, reading layer, tone fix, slimmed Python, v2.0 pure-Rust runtime, and v2.5 single-file Flow-Matching leap.",
+       "七次交付：换音色、补读音层、修声调、Python 瘦身、v2.0 纯 Rust 原生运行时，以及 v2.5 单文件流匹配架构跃迁。"),
      pages_evidence.page_journey),
     ("limits", "limits.html",
      Z("Limits - what it cannot do", "边界 - 它做不到什么"),
-     Z("Six things this model is not, the metric that rewards dead air, small-sample reading, "
-       "failure modes and a glossary.",
-       "六件它不是的事、一个会奖励死气的指标、小样本该怎么读、失败模式，以及术语表。"),
+     Z("Honest limits of v2.5 and v1.2, the v2.6 polish backlog, the metric that rewards dead air, small-sample reading, failure modes and a glossary.",
+       "v2.5 与 v1.2 的诚实边界、v2.6 打磨方向、会奖励死气的指标、小样本该怎么读、失败模式，以及术语表。"),
      pages_evidence.page_limits),
 ]
 

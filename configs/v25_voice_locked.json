@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "locked_date": "2026-12-20",
+  "voice_id": "V7c_SelfBoot_L",
+  "display_name": "SSB0009 Same-Voice Self-Bootstrapped Bilingual (Single Flagship Voice)",
+  "mode": "single_bilingual_voice",
+  "ref_audio": "data/v25_voice/v7c_ref.wav",
+  "ref_audio_sha256": "bab6832579274e08862651b7f98675b40c5a9ca00e1ebf0fcb0b1f9f7c1a57be",
+  "ref_text": "不仅在赛事热身阶段安排型男教练带动热身。 The afternoon breeze felt cool and refreshing as we walked along the quiet river path together.",
+  "provenance": {
+    "zh_source": "AISHELL-3 SSB00090015.wav (Apache-2.0, lively natural cadence)",
+    "en_source": "Self-bootstrapped from pure SSB0009 (0015+0002, zero cross-person stitching, seed=202, Whisper WER=0.00%, CAM++ vs real SSB0009=0.5508)",
+    "audition_round": "Round-3 (out/listen/v25_voice_audition_r3/index.html)",
+    "r3_cam_vs_real_ssb0009": {
+      "zh_conv": 0.6483,
+      "cs_tech": 0.5932,
+      "cs_rapid": 0.6229,
+      "en_conv": 0.5222,
+      "en_tech": 0.4539
+    },
+    "note": "Offline teacher prompt ONLY — never shipped at runtime. Final v2.5 student synthesizes directly from text."
+  }
+}

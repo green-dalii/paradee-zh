@@ -91,6 +91,17 @@ pub struct BlockKvTable {
 }
 
 impl BlockKvTable {
+    fn empty() -> Self {
+        Self {
+            sec_off: 0,
+            n_blocks: 0,
+            fixed_vlen: 0,
+            fk_base: 0,
+            comp_base: 0,
+            cache: RefCell::new(BlockCache::new(0)),
+        }
+    }
+
     fn from_section(mmap: &[u8], sec_off: usize, cache_blocks: usize) -> Self {
         let s = &mmap[sec_off..];
         let n_blocks = u32::from_le_bytes(s[0..4].try_into().unwrap()) as usize;
@@ -292,6 +303,20 @@ pub struct PossegHmm {
 }
 
 impl PossegHmm {
+    fn empty() -> Self {
+        Self {
+            states: Vec::new(),
+            start: Vec::new(),
+            trans_offs: vec![0],
+            trans_entries: Vec::new(),
+            cst_keys: Vec::new(),
+            cst_spans: Vec::new(),
+            cst_flat: Vec::new(),
+            emit_offs: vec![0],
+            emit_entries: Vec::new(),
+        }
+    }
+
     fn decode(comp_sec: &[u8], states: Vec<String>) -> Self {
         let raw_len = u32::from_le_bytes(comp_sec[0..4].try_into().unwrap()) as usize;
         let mut dec = ZlibDecoder::new(&comp_sec[4..]);
@@ -406,6 +431,15 @@ pub struct FinalsegHmm {
 }
 
 impl FinalsegHmm {
+    fn empty() -> Self {
+        Self {
+            start: [0.0; 4],
+            trans: [[None; 4]; 4],
+            emit_offs: [0; 5],
+            emit_entries: Vec::new(),
+        }
+    }
+
     fn decode(comp_sec: &[u8]) -> Self {
         let raw_len = u32::from_le_bytes(comp_sec[0..4].try_into().unwrap()) as usize;
         let mut dec = ZlibDecoder::new(&comp_sec[4..]);
@@ -526,44 +560,68 @@ impl G2pDb {
         let toc: Toc = serde_json::from_slice(&mmap[16..16 + json_len])
             .map_err(|e| format!("bad PG2P toc json: {e}"))?;
 
-        let sec_slice = |name: &str| -> &[u8] {
-            let m = &toc.sections[name];
-            &mmap[data_off + m.offset..data_off + m.offset + m.nbytes]
+        let sec_slice_opt = |name: &str| -> Option<&[u8]> {
+            let m = toc.sections.get(name)?;
+            Some(&mmap[data_off + m.offset..data_off + m.offset + m.nbytes])
         };
 
-        // 1. py_numeric
-        let pn_raw = sec_slice("py_numeric");
-        let mut py_numeric = Vec::with_capacity(pn_raw.len() / 8);
-        for chunk in pn_raw.chunks_exact(8) {
-            py_numeric.push((
-                u32::from_le_bytes(chunk[0..4].try_into().unwrap()),
-                u32::from_le_bytes(chunk[4..8].try_into().unwrap()),
-            ));
+        // 1. py_numeric (optional)
+        let mut py_numeric = Vec::new();
+        if let Some(pn_raw) = sec_slice_opt("py_numeric") {
+            py_numeric.reserve(pn_raw.len() / 8);
+            for chunk in pn_raw.chunks_exact(8) {
+                py_numeric.push((
+                    u32::from_le_bytes(chunk[0..4].try_into().unwrap()),
+                    u32::from_le_bytes(chunk[4..8].try_into().unwrap()),
+                ));
+            }
         }
 
-        // 2. pinyin_chars (zlib)
-        let pc_sec = sec_slice("pinyin_chars");
-        let pc_raw_len = u32::from_le_bytes(pc_sec[0..4].try_into().unwrap()) as usize;
-        let mut dec = ZlibDecoder::new(&pc_sec[4..]);
-        let mut pc_raw = Vec::with_capacity(pc_raw_len);
-        dec.read_to_end(&mut pc_raw).map_err(|e| format!("pinyin_chars zlib: {e}"))?;
-        let mut pinyin_chars = Vec::with_capacity(pc_raw.len() / 6);
-        for chunk in pc_raw.chunks_exact(6) {
-            pinyin_chars.push((
-                u32::from_le_bytes(chunk[0..4].try_into().unwrap()),
-                u16::from_le_bytes(chunk[4..6].try_into().unwrap()),
-            ));
+        // 2. pinyin_chars (optional — omitted in v2.5 English-only PG2P!)
+        let mut pinyin_chars = Vec::new();
+        if let Some(pc_sec) = sec_slice_opt("pinyin_chars") {
+            let pc_raw_len = u32::from_le_bytes(pc_sec[0..4].try_into().unwrap()) as usize;
+            let mut dec = ZlibDecoder::new(&pc_sec[4..]);
+            let mut pc_raw = Vec::with_capacity(pc_raw_len);
+            dec.read_to_end(&mut pc_raw).map_err(|e| format!("pinyin_chars zlib: {e}"))?;
+            pinyin_chars.reserve(pc_raw.len() / 6);
+            for chunk in pc_raw.chunks_exact(6) {
+                pinyin_chars.push((
+                    u32::from_le_bytes(chunk[0..4].try_into().unwrap()),
+                    u16::from_le_bytes(chunk[4..6].try_into().unwrap()),
+                ));
+            }
         }
 
-        // 3. Block-KV tables (24 KB blocks * 32 slots = <= 768 KB cache each)
-        let pinyin_phrases = BlockKvTable::from_section(mmap, data_off + toc.sections["pinyin_phrases"].offset, 32);
-        let jieba_dict = BlockKvTable::from_section(mmap, data_off + toc.sections["jieba_dict"].offset, 32);
-        let en_lex = BlockKvTable::from_section(mmap, data_off + toc.sections["en_lex"].offset, 16);
-        let en_oov = BlockKvTable::from_section(mmap, data_off + toc.sections["en_oov"].offset, 8);
+        // 3. Block-KV tables (Chinese tables optional for v2.5 English-only PG2P)
+        let pinyin_phrases = toc
+            .sections
+            .get("pinyin_phrases")
+            .map(|m| BlockKvTable::from_section(mmap, data_off + m.offset, 32))
+            .unwrap_or_else(BlockKvTable::empty);
+        let jieba_dict = toc
+            .sections
+            .get("jieba_dict")
+            .map(|m| BlockKvTable::from_section(mmap, data_off + m.offset, 32))
+            .unwrap_or_else(BlockKvTable::empty);
+        let en_lex = toc
+            .sections
+            .get("en_lex")
+            .map(|m| BlockKvTable::from_section(mmap, data_off + m.offset, 16))
+            .unwrap_or_else(BlockKvTable::empty);
+        let en_oov = toc
+            .sections
+            .get("en_oov")
+            .map(|m| BlockKvTable::from_section(mmap, data_off + m.offset, 8))
+            .unwrap_or_else(BlockKvTable::empty);
 
-        // 4. HMMs
-        let posseg_hmm = PossegHmm::decode(sec_slice("posseg_hmm"), toc.posseg_states);
-        let finalseg_hmm = FinalsegHmm::decode(sec_slice("finalseg_hmm"));
+        // 4. HMMs (optional)
+        let posseg_hmm = sec_slice_opt("posseg_hmm")
+            .map(|s| PossegHmm::decode(s, toc.posseg_states))
+            .unwrap_or_else(PossegHmm::empty);
+        let finalseg_hmm = sec_slice_opt("finalseg_hmm")
+            .map(FinalsegHmm::decode)
+            .unwrap_or_else(FinalsegHmm::empty);
 
         let en_ipa_syms: Vec<char> = toc
             .en_ipa_syms

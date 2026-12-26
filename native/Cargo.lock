@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "paradee-cli"
-version = "2.0.0"
+version = "2.5.0"
 dependencies = [
  "paradee-dsp",
  "paradee-g2p",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "paradee-dsp"
-version = "2.0.0"
+version = "2.5.0"
 dependencies = [
  "crc32fast",
  "realfft",
@@ -135,7 +135,7 @@ dependencies = [
 
 [[package]]
 name = "paradee-ffi"
-version = "2.0.0"
+version = "2.5.0"
 dependencies = [
  "paradee-dsp",
  "paradee-g2p",
@@ -146,7 +146,7 @@ dependencies = [
 
 [[package]]
 name = "paradee-g2p"
-version = "2.0.0"
+version = "2.5.0"
 dependencies = [
  "flate2",
  "memmap2",
@@ -156,11 +156,13 @@ dependencies = [
 
 [[package]]
 name = "paradee-infer"
-version = "2.0.0"
+version = "2.5.0"
 dependencies = [
+ "flate2",
  "matrixmultiply",
  "memmap2",
  "paradee-dsp",
+ "paradee-g2p",
  "serde",
  "serde_json",
 ]

@@ -1,7 +1,8 @@
 /*
- * paradee.h -- Stable C ABI for Paradee-8M v2.0 pure-Rust bilingual (Mandarin + English) TTS.
+ * paradee.h -- Stable C ABI for Paradee v2.5 / v2.0 pure-Rust bilingual (Mandarin + English) TTS.
  *
  * Zero Python, zero ONNX Runtime, zero spaCy, zero espeak, zero GPL.
+ * Auto-detects single-file P8M2 (v2.5: g2p_path may be NULL) and P8M1 (v2.0: requires g2p_path).
  * Output sample rate is fixed at 24,000 Hz mono float32 (or 16-bit PCM WAV).
  */
 
@@ -26,7 +27,9 @@ typedef struct ParadeeHandle ParadeeHandle;
 /* Return the fixed output sample rate (24000 Hz). */
 int32_t paradee_sample_rate(void);
 
-/* Open a bilingual TTS handle from `.p8m` model + `paradee_g2p.bin` paths (UTF-8).
+/* Open a bilingual TTS handle from `.p8m` model path + optional `paradee_g2p.bin` path (UTF-8).
+ * For single-file P8M2 (v2.5) bundles, pass `g2p_path = NULL` (G2P is embedded inside `.p8m`).
+ * For P8M1 (v2.0) bundles, pass the path to `paradee_g2p.bin`.
  * Returns NULL on error; inspect `paradee_last_error()`. */
 ParadeeHandle *paradee_open(const char *model_path, const char *g2p_path);
 

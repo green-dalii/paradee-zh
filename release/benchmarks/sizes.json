@@ -1,7 +1,18 @@
 {
- "measured_at": "2026-12-11T12:42:16",
- "method": "params = count or model card; weights = model files; runtime = weights + required front-end data + inference engine library; install = fresh venv + models (for v2_native: standalone binary + .p8m + paradee_g2p.bin, zero Python/ORT). Strict: a missing required path aborts instead of reporting 0.",
+ "measured_at": "2026-12-26T23:55:00",
+ "method": "params = count or model card; weights = model files; runtime = weights + required front-end data + inference engine library; install = fresh venv + models (for v25_native: single self-contained P8M2 + CLI, zero external dicts/Python/ORT; for v2_native: standalone CLI + .p8m + paradee_g2p.bin, zero Python/ORT). Strict: a missing required path aborts instead of reporting 0.",
  "systems": {
+  "v25_native": {
+   "params_m": 28.002,
+   "params_source": "sum(p.numel()) across P8M2 tensors: g2pO 1.987M + S3-v2 12.484M + Vocos 13.532M",
+   "weights_bytes": 31395036,
+   "frontend_bytes": 0,
+   "runtime_bytes": 33121932,
+   "install_bytes": 33121932,
+   "engine_bytes": 1726896,
+   "frontend_missing_optional": [],
+   "note": "single-file P8M2 bundle includes embedded Mainland g2pO (1.99M INT8 + 168 KB compounds) + embedded EN PG2P (2.40 MB) + S3-v2 Harmonic-Sharp 4-step (12.19 MB) + MIT Vocos-24kHz (13.04 MB); zero external --g2p file"
+  },
   "v2_native": {
    "params_m": 7.885,
    "params_source": "same v1.2 7.885 M parameters repacked into .p8m",

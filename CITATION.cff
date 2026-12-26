@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use this model, please cite it as below."
-title: "Paradee-zh: an 8M bilingual (Mandarin + English) TTS distilled from Kokoro-82M-v1.1-zh"
+title: "Paradee-zh: compact pure-Rust bilingual (Mandarin + English) TTS (v2.5 Harmonic-Sharp single-file P8M2 & v2.0/v1.2 8M)"
 type: software
-version: 1.2.1
-date-released: 2026-11-29
+version: 2.5.0
+date-released: 2026-12-26
 license: Apache-2.0
 authors:
   - name: "the Paradee-zh authors"
@@ -22,3 +22,10 @@ references:
       - name: "hexgrad"
     year: 2025
     url: "https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh"
+  - type: software
+    title: "Vocos: Closing the gap between time-domain and Fourier-based neural vocoders for high-quality audio synthesis"
+    authors:
+      - family-names: Siuzdak
+        given-names: Hubert
+    year: 2023
+    url: "https://github.com/gemelo-ai/vocos"

@@ -1,41 +1,42 @@
-# Paradee-zh：8M 参数中英双语 TTS（句内中英混读）
+# Paradee-zh：纯 Rust 紧凑中英双语 TTS（普通话 + 英文 + 句内混读）
 
 [![CI](https://github.com/green-dalii/paradee-zh/actions/workflows/ci.yml/badge.svg)](https://github.com/green-dalii/paradee-zh/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
-[![Model: 8.46 MB int8](https://img.shields.io/badge/model-8.46%20MB%20int8-2f6f4e.svg)](release/README.md)
-[![原生运行时: v2.0.0 Rust · 16.7 MiB](https://img.shields.io/badge/v2.0.0%20Rust-16.7%20MiB%20%E5%85%A8%E6%A0%88-1f6f50.svg)](native/README.md)
-[![ONNX Runtime 1.30](https://img.shields.io/badge/onnxruntime-1.30.0-005ced.svg)](release/requirements.txt)
+[![v2.5.0 Rust: 29.9 MiB 单文件 · 0.99% 中文 CER](https://img.shields.io/badge/v2.5.0%20Rust-29.9%20MiB%20%E5%8D%95%E6%96%87%E4%BB%B6-146c43.svg)](native/README.md)
+[![v2.0.0 Rust: 16.7 MiB · 76.6× 单核](https://img.shields.io/badge/v2.0.0%20Rust-16.7%20MiB%20%C2%B7%2076.6%C3%97%201T-1f6f50.svg)](native/README.md)
+[![v1.2.1 ONNX: 8.46 MB int8](https://img.shields.io/badge/v1.2.1%20ONNX-8.46%20MB%20int8-2f6f4e.svg)](release/README.md)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model%20card-yellow)](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)
 [![HF Space](https://img.shields.io/badge/%F0%9F%A4%97%20Space-demo-yellow)](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)
 
-**中文** | [English](README.md) · [在线试听（浏览器）](https://green-dalii.github.io/paradee-zh/) · [模型卡](release/README.md) · [v2.0.0 纯 Rust 原生运行时](native/README.md)
+**中文** | [English](README.md) · [图解导览（中英）](https://green-dalii.github.io/paradee-zh/zh-CN/index.html) · [模型卡](release/README.md) · [纯 Rust 原生运行时（`v2.5.0` & `v2.0.0`）](native/README.md)
 
-一个 **7.885M（8M 级）参数** 的中英双语语音合成模型：既能说普通话、说英文，也能读**中文句子里夹着
-英文单词**的句子——由同一个普通话音色把英文词读出来，不换音色、不丢词。它是
-[Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) 的蒸馏学生，结构沿用
-[Paradee](https://github.com/sahilmahendrakar/paradee) 的两半式架构。
+离线、逐字节确定、零 GPL 的端侧中英双语语音合成引擎：支持普通话、英文以及**中文句内夹杂英文词**
+（`这个 PR 我下午再 review 一下`），纯 CPU 运行，不换音色、不丢词。
 
-同一份 `v1.2` 权重同时提供两套生产级运行时：
+同一仓库并行交付三条生产级路线：
 
-- **`v2.0.0` 纯 Rust 原生运行时（本地 / 端侧 / 嵌入式首选）**：**全栈仅 16.7 MiB**
-  （`8.14 MB` 零拷贝 `.p8m` 权重 + `7.83 MB` mmap `paradee_g2p.bin` + `1.49 MB` CLI / `1.41 MB` C ABI），
-  **零 Python、零 ONNX Runtime、零 spaCy、零 espeak-ng、零 GPL**。单核速度达 **76.6× 实时**（Apple Accelerate）或
-  **50.4× 实时**（100% 跨平台纯 Rust），冷加载 **15.4 ms**，冷启流式首包 **37.7 ms**，峰值内存
-  **55.6 MB**（最长单句）/ **98 MB**（400 句双语批）。同时提供零依赖纯标准库 Python 封装（`scripts/paradee_native.py`）。
-- **`v1.2.1` int8 ONNX 运行时（浏览器 / 既有 Python 兼容）**：单个 `8.46 MB` `paradee_int8.onnx` 文件，
-  **单核 35–37× 实时**（双核 53–55×），并支持浏览器侧 ONNX Runtime Web 免安装运行。
+- **`v2.5.0` 旗舰单文件纯 Rust（`P8M2`，本地/端侧首选）**：**单个 `29.94 MiB` 自包含 `paradee_v25.p8m`**
+  （含 CLI 全栈仅 **`31.6 MiB`**）——**零 Python、零 ONNX Runtime、零 `jieba`、零 `pypinyin`、零 `spaCy`、零 `espeak-ng`、零 GPL**。
+  由强教师 **Qwen3-TTS-1.7B**（`V7c` 统一双语棚录音色）蒸馏，三合一内嵌 **大陆普通话神经前端 `g2pO`**（`1.99M` INT8）+
+  **4 步 `S3-v2 Harmonic-Sharp` 流匹配 DiT**（`12.48M` INT8）+ 官方 MIT **`Vocos-24kHz`**（`13.53M` INT8）。
+  Public-400 全量评测中普通话 CER 首次跌破 1%（**总计 `0.99%` / 核心正文 `0.98%`**，超越 Kokoro-82M 的 `1.13%`），
+  英文 WER **`0.78%`**、混读 CER **`2.71%`**、混读英文词召回 **`0.921`**，单核 CPU **`39.5×` 实时**（单句 `63.8 MB` RSS / `31.6 MB` footprint，加载 `11.6 ms`）。
+- **`v2.0.0` 超轻 8M 纯 Rust（`P8M1`，极致体积与吞吐）**：**全栈仅 16.7 MiB**
+  （`8.14 MB` `.p8m` + `7.83 MB` mmap `paradee_g2p.bin` + CLI），单核 **76.6×**（Accelerate）/ **50.4×**（纯 Rust），
+  冷启首包 **37.7 ms**，单句 RSS **55.6 MB**，零 GPL。同一二进制自动识别 `P8M2` 与 `P8M1`。
+- **`v1.2.1` int8 ONNX（`8.46 MB`，浏览器 / 既有 Python 兼容）**：单个 `paradee_int8.onnx`（`7.885M` 参数），
+  单核 **35–37×** / 双核 **47–55×**，支持浏览器侧 ONNX Runtime Web 免安装运行。
 
-| 项 | `v2.0.0` 纯 Rust 原生（[`native/`](native/README.md)） | `v1.2.1` int8 ONNX（`scripts/paradee_zh.py`） |
-|---|---|---|
-| 全栈磁盘体积 | **16.7 MiB**（权重 + 词库 + CLI，零 Python/ORT） | 374.7 MiB 全新 `pip install`（运行时 138.8 MiB） |
-| 权重文件 | `paradee_v12.p8m` — 8.14 MB（7.8 MiB），64B 对齐 mmap | `paradee_int8.onnx` — 8.46 MB（8.1 MiB），opset 17 |
-| 冷加载 / 首包 | **15.4 ms** 加载（热启 5.8 ms）· **37.7 ms** 冷启首包 | 260 ms ORT 加载 + 约 2.4 s 首次调用 |
-| 速度（M1 Pro，CPU） | **76.6×**（1 核 Accelerate）· **50.4×**（1 核纯 Rust） | 35–37×（1 核）· 47–55×（2 核） |
-| 峰值内存（RSS） | **55.6 MB**（最长单句）· **98 MB**（400 句双语批） | 567 MB（纯中文）· 1,570 MB（双语批） |
-| 音频与特性 | 24 kHz 单声道，逐字节确定性；`--b1`、`--tolerant`、`--timestamps`、`--stream-pcm`、C ABI 与零依赖 Python | 24 kHz 单声道，逐字节确定性；Python API + 浏览器 ORT-Web |
-| 音色 | `zf_023`（普通话 + 句内英文）与 `af_heart`（英文） | 同左 |
-| 许可 | **Apache-2.0，零 GPL**（代码、G2P 词库、权重） | Apache-2.0（英文 wheel 回退含 GPL-3.0 `espeak-ng`） |
+| 项 | **`v2.5.0` 单文件纯 Rust（`P8M2`）** | `v2.0.0` 超轻 8M 纯 Rust（`P8M1`） | `v1.2.1` int8 ONNX（`paradee_zh.py`） |
+|---|---|---|---|
+| 架构 | `g2pO` + `S3-v2 Harmonic-Sharp` 4 步 DiT + MIT `Vocos-24kHz`（`28.0M` INT8） | Paradee-8M（`7.885M` INT8）+ `PG2P` mmap | Paradee-8M（`7.885M` INT8）+ Python G2P |
+| 全栈磁盘体积 | **31.6 MiB**（**单文件 `29.9 MiB`**，零 `--g2p` / `jieba`） | **16.7 MiB**（权重 + 词库 + CLI，零 Python/ORT） | 374.7 MiB 全新 `pip install`（运行时 138.8 MiB） |
+| 冷加载 / 首包 | **11.6–24.2 ms** `mmap` 加载 | **15.4 ms** 加载（热启 5.8 ms）· **37.7 ms** 冷启首包 | 260 ms ORT 加载 + 约 2.4 s 首次调用 |
+| 速度（M1 Pro，CPU） | **39.5×**（1 核 Accelerate）· **12.4×**（1 核纯 Rust） | **76.6×**（1 核 Accelerate）· **50.4×**（1 核纯 Rust） | 35–37×（1 核）· 47–55×（2 核） |
+| 峰值内存（RSS） | **63.8 MB** 单句（`31.6 MB` footprint）· **147 MB** 400 句批 | **55.6 MB** 单句 · **98 MB** 400 句批 | 567 MB（纯中文）· 1,570 MB（双语批） |
+| Public-400 准确率 | **`zh` 0.99%**（核心 `0.98%`）· **`en` 0.78%** · **`cs` 2.71%**（召回 `0.921`） | `zh` 1.64% · `en` 0.16% · `cs` 3.36%（召回 `0.899`） | `zh` 1.36% · `en` 0.16% · `cs` 3.70%（召回 `0.877`） |
+| 音色 | `V7c_SelfBoot_L`（中英统一棚录单音色） | `zf_023`（中+混）与 `af_heart`（英） | `zf_023`（中+混）与 `af_heart`（英） |
+| 许可 | **Apache-2.0 + MIT (Vocos)，零 GPL** | **Apache-2.0，零 GPL** | Apache-2.0（`espeak-ng` wheel 为 GPL-3.0） |
 
 ![Paradee-zh v2.0.0 纯 Rust 原生 vs v1.2.1 Python + ONNX 核心对比](release/figures/fig_v2_overview.png)
 
@@ -74,20 +75,30 @@
 
 ## 快速上手
 
-### 方式 A — `v2.0.0` 纯 Rust 原生运行时（全栈 16.7 MiB，零 Python/ORT）
+### 方式 A — `v2.5.0` 与 `v2.0.0` 纯 Rust 原生运行时（零 Python / 零 ORT / 零 GPL）
 
-构建独立 CLI 与 C 动态库（`.p8m` / `paradee_g2p.bin` 打包命令、C 头文件 `include/paradee.h` 及零依赖 `scripts/paradee_native.py` 详见 [`native/README.md`](native/README.md)）：
+一次构建独立 CLI 与 C 动态库（`paradee_v25.p8m` 导出、C 头文件 `include/paradee.h` 及零依赖 `scripts/paradee_native.py` 详见 [`native/README.md`](native/README.md)）：
 
 ```bash
 cargo build --manifest-path native/Cargo.toml --release
+
+# v2.5.0 旗舰版：单个自包含文件（29.94 MiB，无需 --g2p！）
+./native/target/release/paradee-cli \
+  --model paradee_v25.p8m --voice zh \
+  --text "你得做个称职的母亲，帮我 check 一下 latency！" \
+  --out out_v25.wav
+
+# v2.0.0 超轻 8M 版（全栈 16.7 MiB，单核 76.6×）
 ./native/target/release/paradee-cli \
   --model paradee_v12.p8m --g2p paradee_g2p.bin \
   --voice zh --b1 --tolerant \
   --text "这个 PR 我下午再 review 一下，订单金额 12,500 元。" \
-  --out out.wav
-# 流式输出 24 kHz s16le PCM 到 stdout（冷启首包 37.7 ms）：加 --stream-pcm
+  --out out_v20.wav
+
 # 零依赖 Python（仅用标准库 ctypes，裸 /usr/bin/python3 直接跑）：
 #   from paradee_native import ParadeeNative
+#   with ParadeeNative("paradee_v25.p8m") as tts:
+#       tts.to_wav("帮我 check 一下 latency。", "out.wav")
 ```
 
 ### 方式 B — `v1.2.1` Python + ONNX Runtime
@@ -177,18 +188,19 @@ CER / WER 越低越好。
 
 | 系统 | 全栈体积 | 峰值内存 | 冷加载 | 速度（M1 Pro） | zh CER ↓ | en WER ↓ | cs CER ↓ | cs 英文召回 ↑ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **`v2.0.0` 纯 Rust（`v2_native`）** | **16.7 MiB** | **98 MB**（单句 55.6 MB） | **15.4 ms** | **76.6×（1 核 Acc）/ 50.4×（1 核纯 Rust）** | 1.64 % | **0.16 %** | **3.36 %** | **0.899** |
+| **`v2.5.0` 单文件纯 Rust（`v25_native`）** | **31.6 MiB**（单文件 `29.9 MiB`） | **147 MB**（单句 63.8 MB） | **11.6 ms** | **39.5×（1 核 Acc）/ 12.4×（纯 Rust）** | **0.99 %**（核心 `0.98 %`） | **0.78 %** | **2.71 %** | **0.921** |
+| **`v2.0.0` 纯 Rust（`v2_native`）** | **16.7 MiB** | **98 MB**（单句 55.6 MB） | **15.4 ms** | **76.6×（1 核 Acc）/ 50.4×（1 核纯 Rust）** | 1.64 % | **0.16 %** | 3.36 % | 0.899 |
 | `v1.2.1` int8 ONNX（`ours`） | 374.7 MiB | 1,570 MB（纯中 567 MB） | 260 ms | 47.0×（2 核 ORT） | **1.36 %** | **0.16 %** | 3.70 % | 0.877 |
 | Kokoro-82M（教师，fp32） | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× | 2.34 % | 0.08 % | 4.40 % | 0.864 |
 | Piper（VITS fp32） | 268.9 MiB | 768 MB | 0.39 s | 39.0× | 10.35 % | 0.23 % | n/a | n/a |
 | MeloTTS（VITS + BERT） | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× | 6.24 % | 0.85 % | 13.05 % | 0.633 |
 | PrimeTTS v2.1（16 kHz） | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× | 8.88 % | 3.81 % | 10.73 % | 0.724 |
 
-读总表要连带读拆分：普通普通话散文上学生略低于教师（正文 CER **1.58 % / 1.91 % vs 1.13 %**），总表反超来自运行时前置数字/货币/日期/时刻规范化（格式句 CER **0.59 % / 0.68 % vs 6.63 %**）；在**句内中英混读**上，`v2.0.0` 全面领先表内所有引擎（**CER 3.36 %**、**英文词召回 0.899**）。模型质量与前端能力分开报，正是为了透明。
+读总表要连带读拆分：**`v2.5.0`（`P8M2`）在普通中文散文正文上首次跌破 1%**（核心正文 CER **`0.98 %`**，超越 Kokoro-82M 的 **`1.13 %`** 与 `v1.2.1` `1.58 %` / `v2.0.0` `1.91 %`），并在**句内中英混读**上拿下全表第一（**CER `2.71 %`**、**英文词召回 `0.921`**），单一统一音色英文 WER 仅 **`0.78 %`**。模型质量与前端能力分开报，正是为了透明。
 
 ![全栈体积与普通话准确率](release/figures/fig_horizontal.png)
 
-*看图重点。* 左下角是"更好"的方向：**全栈安装体积**（权重 + 运行时 + 前端）更小、错误更少。**`v2.0.0`（纯 Rust）** 独占极左象限——**全栈 16.7 MiB、单核 76.6× 实时、零 Python/ORT/GPL**——且在 zh+en 混读上领先所有竞品（Piper 无混读音色）。数字来自固定 400 句公开集，**不是**上面的留出 600 句。
+*看图重点。* 左下角是"更好"的方向：**全栈安装体积**（权重 + 运行时 + 前端）更小、错误更少。**`v2.5.0`（单文件纯 Rust `P8M2`，全栈 31.6 MiB，单核 39.5×）** 拿下最低普通话与混读错误率；**`v2.0.0`（纯 Rust，16.7 MiB，单核 76.6×）** 守住极左极限体积与单核速度。数字来自固定 400 句公开集，**不是**上面的留出 600 句。
 
 UTMOS 只作完整性参考：在本栈上它**随静音时长单调**（r = +0.977）且在真人普通话上反向，不能用来给系统排序。见 [仪器标定](reference/research/instrument-calibration-2026-12.md)。
 
@@ -227,15 +239,8 @@ python scripts/build_hf_release.py
 
 ## 项目状态
 
-当前稳定发布 **`v2.0.0`**（2026-12-11）：零依赖纯 Rust 原生运行时（`paradee-cli`、C ABI `libparadee_ffi`、零依赖
-`scripts/paradee_native.py`），沿用经过充分验证的 `v1.2` 7.885M 权重（全栈 `16.7 MiB`、单核 `76.6×` Accelerate /
-`50.4×` 纯 Rust、冷启流式首包 `37.7 ms`、B1 读音 `340/340` 精确一致、`0 GPL`）。
-
-- **稳定契约：** `v2.0.0` 原生运行时（`.p8m` / `paradee_g2p.bin` / C ABI / CLI）与 `v1.2.1` int8 ONNX 图接口、
-  `config.json`、双音色与逐字节确定性均已冻结。哈希清单在 [baseline/](baseline/README.md)。
-- **下一阶段（`v2.5` → `v3.0`）：** 运行时膨胀已根除，当前正在 `feat/v2.5-strong-teacher` 分支推进下一代强教师数据
-  （Apache-2.0 `Qwen3-TTS-1.7B` / `VoxCPM 1.5`）与 `≤3.2M` 因果 24 kHz ConvNeXt-iSTFT AudioVAE + 1–2 步 MeanFlow 架构，
-  目标在同样 `≤20–25 MB` 纯 Rust 端侧预算内突破 Kokoro 家族的声学天花板。
+- **当前旗舰发布 `v2.5.0`（2026-12-26）**：单文件自包含 `29.94 MiB` `P8M2` 纯 Rust 交付（大陆神经前端 `g2pO` + 4 步 `S3-v2 Harmonic-Sharp` 流匹配 DiT + 官方 MIT `Vocos-24kHz` INT8，由 Qwen3-TTS-1.7B `V7c` 蒸馏），Public-400 普通话 CER 跌破 1%（**`0.99%` / 核心正文 `0.98%`**）、英文 WER **`0.78%`**、单核 **`39.5×`**、零外挂词典、零 GPL。下一阶段 **`v2.6`** 聚焦听感打磨（默认语速微提、消除词边界「一字一顿」初学感、增强纯英/混读英文母语感，见 [v25-strong-teacher-exploration §10](reference/research/v25-strong-teacher-exploration.md)）。
+- **`v2.0.0`（2026-12-11）与 `v1.2.1`（2026-11-25）并行保留**：`v2.0.0` 提供 `16.7 MiB` / `76.6×` 单核超轻 8M 纯 Rust 运行时；`v1.2.1` 提供 `8.46 MB` int8 ONNX 用于浏览器 ORT-Web 与既有 Python 集成。冻结哈希见 [baseline/](baseline/README.md)。
 - **工程记录用中文写，是刻意的：** [ROADMAP.md](ROADMAP.md)（验收门与当前进度）、
   [CHANGELOG.md](CHANGELOG.md)（按版本）、[reference/research/](reference/research/README.md)（每个数字的出处）。
 
@@ -284,9 +289,9 @@ reference/           架构方案与实证研究记录
 
 ```bibtex
 @misc{paradee_zh_2026,
-  title  = {Paradee-zh: an 8M bilingual (Mandarin + English) TTS distilled from Kokoro-82M-v1.1-zh},
+  title  = {Paradee-zh: compact pure-Rust bilingual (Mandarin + English) TTS},
   author = {the Paradee-zh authors},
   year   = {2026},
-  note   = {Model v1.2.1}
+  note   = {v2.5.0 (P8M2 single-file) / v2.0.0 (P8M1 8M) / v1.2.1 (ONNX)}
 }
 ```
