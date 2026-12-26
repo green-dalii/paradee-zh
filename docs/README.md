@@ -9,10 +9,10 @@ behind them. Start with [README.md](../README.md) if you have not read it yet.
 |---|---|
 | [quickstart](en/quickstart.md) | clone → audio in five minutes; failure modes |
 | [api](en/api.md) | every method, graph I/O, environment variables, determinism |
-| [deployment](en/deployment.md) | files, dependencies, memory breakdown, error table, contracts (v2.0.0 Rust & v1.2.1 ONNX) |
-| [native runtime](../native/README.md) | **`v2.0.0` pure-Rust native runtime**: 16.7 MiB full stack, CLI, C ABI (`paradee.h`), zero-dependency `paradee_native.py` |
+| [deployment](en/deployment.md) | files, dependencies, memory breakdown, error table, contracts (v2.5.0 single-file P8M2, v2.0.0 P8M1, & v1.2.1 ONNX) |
+| [native runtime](../native/README.md) | **`v2.5.0` & `v2.0.0` pure-Rust native runtime**: single-file `29.94 MiB` `P8M2` (`0.99%` zh CER, `39.5×` 1T) & ultra-tiny `16.7 MiB` `P8M1` (`76.6×` 1T), CLI, C ABI (`paradee.h`), zero-dependency `paradee_native.py` |
 | [FAQ](en/faq.md) | 8 MB vs 567 MB RAM, polyphones, licenses, Android, MOS |
-| [presentations/](presentations/README.md) | **presentations/**: seven illustrated pages that explain background, model, training, benchmarks, versions and limits to a first-time reader |
+| [presentations/](presentations/README.md) | **presentations/**: seven illustrated pages (EN / 中文) explaining background, architecture (v1.2→v2.0→v2.5), training, benchmarks, versions and limits to a first-time reader |
 | [benchmarks](../release/benchmarks/README.md) | fixed public evaluation set and horizontal table |
 | [model card](../release/README.md) | the HuggingFace model card |
 | [example.py](../release/example.py) · [self_check.py](../release/self_check.py) | runnable code shipped with the release |

@@ -1,6 +1,6 @@
-# `native/` — Paradee-8M v2.0 Zero-Dependency Native Runtime (Rust)
+# `native/` — Paradee `v2.5.0` & `v2.0.0` Zero-Dependency Native Runtime (Rust)
 
-Single-binary, zero-Python, zero-ONNX-Runtime, zero-GPL bilingual (Mandarin + English + intra-sentence code-switching) TTS runtime for Paradee-8M.
+Single-binary, zero-Python, zero-ONNX-Runtime, zero-GPL bilingual (Mandarin + English + intra-sentence code-switching) TTS runtime in pure Rust. Auto-detects both **`v2.5.0` single-file `P8M2`** (`paradee_v25.p8m`, `29.94 MiB`, no `--g2p` needed!) and **`v2.0.0` ultra-compact `P8M1`** (`paradee_v12.p8m` + `paradee_g2p.bin`, `16.7 MiB` full stack).
 
 ## Workspace layout
 
@@ -49,17 +49,17 @@ with ParadeeNative(".tmp/native/paradee_v12.p8m", ".tmp/native/paradee_g2p.bin")
 '
 ```
 
-## Public-400 measured results (M1 Pro, 1T, `release/benchmarks/eval_set.jsonl`)
+## Public-400 measured results (M1 Pro, `release/benchmarks/eval_set.jsonl`, official `public_bench.py` harness)
 
-| Metric | Python+ORT `v1.2.1` (2T) | Native Rust `v2.0` (`P8M1`, 1T Accelerate) | **Native Rust `v2.5` (`P8M2`, 1T Accelerate, Single File)** |
+| Metric | Python+ORT `v1.2.1` (2T) | Native Rust `v2.0.0` (`P8M1`, 1T Accelerate) | **Native Rust `v2.5.0` (`P8M2`, 1T Accelerate, Single File)** |
 |---|---:|---:|---:|
-| Full-stack disk | `374.7 MiB` (`138.8 MiB` runtime) | `16.7 MiB` (`17.4 MB`, 2 files) | **`31.5 MB` (`29.94 MB` `.p8m` + `1.6 MB` CLI, 1 model file, 0 `jieba`/dict!)** |
+| Full-stack disk | `374.7 MiB` (`138.8 MiB` runtime) | `16.7 MiB` (`17.4 MB`, 2 files) | **`31.6 MiB` (`29.94 MiB` single `.p8m` + `1.65 MiB` CLI, 0 `jieba`/dict!)** |
 | Model load | `260 ms` | `15.4 ms` (warm `5.8 ms`) | **`11.6–24.2 ms`** |
 | Peak RSS (400-utt batch / single utt) | `1,570 MB` | `97.8 MB` / `30.5–55.6 MB` | **`146.6 MB` (`107.4 MB` footprint) / `63.8 MB` (`31.6 MB` footprint)** |
-| Throughput (1T CPU) | `47.0×` (2T) | `76.6×` (1T) | **`39.53×` (1T, 2,353.6 s audio in 59.5 s)** |
-| `zh` CER (200, Paraformer-zh, `an2cn`) | `1.36%` | `1.64%` | **`0.81%` (sub-1%, >2× lower error!)** |
-| `cs` CER (100) / `cs` EN recall | `3.70%` / `87.7%` | `3.36%` / `89.9%` | **`2.23%` / `91.67%`** |
-| `en` WER (100, Whisper-large-v3) | `0.16%` (separate `af_heart`) | `0.16%` (separate `af_heart`) | **`2.38%` (ONE unified bilingual studio voice `V7c`)** |
+| Throughput (1T CPU) | `47.0×` (2T) | `76.6×` (1T) · `50.4×` pure Rust | **`39.5×` (1T, 2,353.6 s audio in 59.5 s) · `12.4×` pure Rust** |
+| `zh` CER (200, Paraformer-zh, utt-mean / core-156) | `1.36%` / `1.58%` | `1.64%` / `1.91%` | **`0.99%` / `0.98%` (beats Kokoro-82M `1.13%`! corpus CER `0.81%`)** |
+| `cs` CER (100, utt-mean) / `cs` EN recall | `3.70%` / `87.7%` | `3.36%` / `89.9%` | **`2.71%` (corpus `2.23%`) / `92.1%` (all-time high)** |
+| `en` WER (100, Whisper-large-v3) | `0.16%` (separate `af_heart`) | `0.16%` (separate `af_heart`) | **`0.78%` (ONE unified bilingual studio voice `V7c`)** |
 
 ### Quickstart for Paradee v2.5 (`P8M2` — Single-File Self-Contained Bilingual TTS)
 

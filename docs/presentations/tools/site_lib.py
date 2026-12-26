@@ -91,9 +91,9 @@ def loc(value):
 # Navigation. Order is the reading order of the site.
 # --------------------------------------------------------------------------
 NAV = [
-    ("index.html", Z("Overview", "总览"), Z("The model in one page", "一页看懂这个模型")),
+    ("index.html", Z("Overview", "总览"), Z("The model in one page", "一页看懂这个项目")),
     ("background.html", Z("Background", "背景"), Z("The problem, in plain words", "先用大白话讲清楚问题")),
-    ("model.html", Z("Model", "模型"), Z("What is inside the 8.46 MB file", "8.46 MB 里装了什么")),
+    ("model.html", Z("Model", "模型"), Z("Inside v2.5 P8M2 & v2.0/v1.2 8M", "拆开 v2.5 单文件与 8M 模型")),
     ("training.html", Z("Training", "训练"), Z("How the weights were made", "权重是怎么造出来的")),
     ("benchmarks.html", Z("Benchmarks", "评测"), Z("How it compares to other engines", "和其他引擎比怎么样")),
     ("journey.html", Z("Versions", "版本"), Z("What changed, and what did not", "改了什么，没改什么")),
@@ -102,9 +102,10 @@ NAV = [
 
 SYSTEMS = [
     # id, display name (proper noun: not translated), short note shown under the name
-    ("v2_native", "Paradee-zh v2.0 (Rust)", Z("this model - pure-Rust native runtime", "本模型 · 纯 Rust 原生运行时")),
-    ("ours", "Paradee-zh v1.2.1 (ONNX)", Z("same weights - int8 ONNX + Python", "同权重 · int8 ONNX + Python")),
-    ("kokoro82m", "Kokoro-82M", Z("the teacher, fp32 PyTorch", "教师 · fp32 PyTorch")),
+    ("v25_native", "Paradee-zh v2.5 (Rust P8M2)", Z("flagship - single-file Flow-Matching + g2pO + Vocos", "旗舰版 · 单文件流匹配 + g2pO + Vocos")),
+    ("v2_native", "Paradee-zh v2.0 (Rust 8M)", Z("ultra-compact 8M - pure-Rust native runtime", "超轻 8M · 纯 Rust 原生运行时")),
+    ("ours", "Paradee-zh v1.2.1 (ONNX)", Z("same 8M weights - int8 ONNX + Python", "同 8M 权重 · int8 ONNX + Python")),
+    ("kokoro82m", "Kokoro-82M", Z("the v1/v2 teacher, fp32 PyTorch", "v1/v2 教师 · fp32 PyTorch")),
     ("piper", "Piper", Z("VITS, one voice per language", "VITS，每种语言一个音色")),
     ("melotts", "MeloTTS", Z("VITS + BERT prosody", "VITS + BERT 韵律")),
     ("primetts21", "PrimeTTS v2.1", Z("MB-iSTFT-VITS, 16 kHz", "MB-iSTFT-VITS，16 kHz")),
@@ -167,8 +168,8 @@ UI = {
                        "自动指标，只在同一把尺子内可比"),
     "note.utmos_en": Z("automated proxy, comparable only within one instrument",
                        "自动指标，只在同一把尺子内可比"),
-    "note.rtf": Z("times faster than real time on one M1 Pro (v2.0 Rust = 1 thread; v1.2.1 ONNX = 2 threads)",
-                  "比实时快多少倍，同一台 M1 Pro（v2.0 Rust 为单线程；v1.2.1 ONNX 为双线程）"),
+    "note.rtf": Z("times faster than real time on one M1 Pro (v2.5 & v2.0 Rust = 1 thread; v1.2.1 ONNX = 2 threads)",
+                  "比实时快多少倍，同一台 M1 Pro（v2.5 与 v2.0 Rust 为单线程；v1.2.1 ONNX 为双线程）"),
     "note.rss_mb": Z("whole process including the text front end", "整个进程，含文本前端"),
     "note.weights_mib": Z("the model file alone", "只算模型文件"),
     "note.params_m": Z("count, not file size", "数的是个数，不是文件大小"),
@@ -227,13 +228,22 @@ def tf(key, **kw):
 # carries its source in a comment so a reviewer can check it without leaving.
 # --------------------------------------------------------------------------
 FACTS = {
-    "version": "v2.0.0",
-    "released": "2026-12-11",
-    "bench_date": "2026-12-11",
+    "version": "v2.5.0",
+    "released": "2026-12-26",
+    "bench_date": "2026-12-26",
     "weights_bytes": 8462409,
     "p8m_bytes": 8137216,
+    "p8m2_bytes": 31395036,
     "g2p_bin_bytes": 7828252,
     "native_full_stack_mib": 16.7,
+    "v25_file_mib": 29.94,
+    "v25_full_stack_mib": 31.6,
+    "v25_params_m": 28.002,
+    "v25_rtf_1t": 39.5,
+    "v25_rtf_pure_rust": 12.4,
+    "v25_rss_single_mb": 63.8,
+    "v25_footprint_single_mb": 31.6,
+    "v25_rss_batch_mb": 147,
     "native_rtf_1t": 76.6,
     "native_rtf_pure_rust": 50.4,
     "native_cold_ttfa_ms": 37.7,
@@ -336,8 +346,16 @@ FACTS = {
                    "用 5 个纯 Rust crate（CLI、C ABI、零依赖 Python ctypes）彻底替代 Python、ONNX Runtime、spaCy 与 espeak-ng：7 算子原生引擎读取 8.14 MB .p8m 零拷贝权重、O(1) 狄利克雷核 DSP、7.83 MB 分块 mmap 双语前端 PG2P（内置 B1、tolerant、时间戳与流式 PCM）。"),
          "delta": Z("Full stack 374.7 to 16.7 MiB (22.4x smaller); bilingual RSS 1,570 to 98 MB (55.6 MB single utterance); load 260 to 15.4 ms; 1-thread speed 76.6x (Accelerate) / 50.4x (pure Rust); cold TTFA 37.7 ms; 0 GPL.",
                     "全栈体积 374.7 → 16.7 MiB（缩小 22.4 倍）；双语峰值内存 1,570 → 98 MB（单句 55.6 MB）；冷加载 260 → 15.4 ms；单线程速度 76.6×（Accelerate）/ 50.4×（纯 Rust）；冷启首包 37.7 ms；零 GPL。"),
-         "caveat": Z("Same v1.2 7.885M parameters repacked with per-row int8 scales - acoustic ceiling is unchanged; v2.5+ addresses the acoustic teacher.",
-                     "权重仍是 v1.2 的 7.885M 参数（改为按行 int8 缩放重新打包）——声学上限未变，下一代音质跃迁留给 v2.5+ 强教师蒸馏。")},
+         "caveat": Z("Same v1.2 7.885M parameters repacked with per-row int8 scales - acoustic ceiling is unchanged; v2.5 addresses the acoustic teacher.",
+                     "权重仍是 v1.2 的 7.885M 参数（改为按行 int8 缩放重新打包）——声学上限未变，真正的音质跃迁在 v2.5 完成。")},
+        {"version": "2.5.0", "date": "2026-12-26",
+         "title": Z("Strong-teacher Flow-Matching, single-file P8M2", "强教师流匹配跃迁 · 单文件自包含 P8M2"),
+         "what": Z("Replaced the entire stack — front end, acoustic model and vocoder — inside ONE 29.94 MiB self-contained P8M2 file (28.0M INT8): Mainland neural g2pO (1.99M, zero jieba/pypinyin) + 4-step S3-v2 Harmonic-Sharp Flow-Matching DiT (12.48M, distilled from Qwen3-TTS-1.7B V7c) + official MIT Vocos-24kHz (13.53M). Same Rust CLI/C ABI auto-detects P8M2 with zero --g2p file.",
+                   "用单个 29.94 MiB 自包含 P8M2 文件（28.0M INT8）同时革新前端、声学模型与声码器：大陆普通话神经前端 g2pO（1.99M，彻底去 jieba/pypinyin）+ 4 步 S3-v2 Harmonic-Sharp 流匹配 DiT（12.48M，由 Qwen3-TTS-1.7B V7c 蒸馏）+ 原版 MIT Vocos-24kHz（13.53M）。同一份纯 Rust CLI/C ABI 自动识别 P8M2，无需 --g2p 第二文件。"),
+         "delta": Z("Public-400 Mandarin CER 0.99% (0.98% core text, beating Kokoro-82M's 1.13%); English WER 0.78% (unified single voice); code-switch CER 2.71% with 0.921 EN recall; 39.5x RT (1T); 63.8 MB single-utt RSS (31.6 MB footprint); PyTorch-to-Rust +81..+95 dB SI-SDR; 0 GPL.",
+                    "Public-400 普通话 CER 首次跌破 1%（总计 0.99% / 核心正文 0.98%，超越 Kokoro-82M 的 1.13%）；英文 WER 0.78%（统一单音色）；混读 CER 2.71%、英文词召回 0.921（新高）；单核 39.5× 实时；单句 63.8 MB RSS（31.6 MB footprint）；PyTorch↔Rust +81..+95 dB SI-SDR；零 GPL。"),
+         "caveat": Z("Single fixed studio voice (V7c). Known v2.6 polish items recorded from blind listening: slightly slow default pace, mild word-boundary choppiness, and slightly Chinese-accented English vs native GT.",
+                     "单一固定棚录音色（V7c）。盲听已记录三项 v2.6 打磨方向：默认语速略慢、分词停顿略带「一字一顿」感、英文与混读英文较 GT 略显中文腔。")},
     ],
     # runtime join tolerance, reference/research/runtime-join-tolerance.md
     "silence_mos": [
@@ -807,7 +825,7 @@ def bench_table(systems, metric):
             txt = fmt_2(v)
         else:
             txt = "{:.3f}".format(v)
-        rows.append(([esc(s["name"]), txt + unit], "ours" if s["id"] == "ours" else ""))
+        rows.append(([esc(s["name"]), txt + unit], "ours" if s["id"] in ("v25_native", "v2_native", "ours") else ""))
     return table([L("system", "系统"), head], rows, numeric=(1,))
 
 
@@ -967,10 +985,10 @@ __FOOTER__
 def render(slug, title, desc, body, hero=""):
     page = SHELL
     page = page.replace("__HTML_LANG__", LANG_TAG[_state["lang"]])
-    page = page.replace("__TITLE__", esc(loc(title)) + " - Paradee-zh 8M")
+    page = page.replace("__TITLE__", esc(loc(title)) + " - Paradee-zh")
     page = page.replace("__DESC__", esc(loc(desc)))
     page = page.replace("__SLUG__", slug)
-    page = page.replace("__BRAND_SUB__", esc(L("8M bilingual TTS", "8M 中英双语 TTS")))
+    page = page.replace("__BRAND_SUB__", esc(L("bilingual edge TTS", "端侧中英双语 TTS")))
     page = page.replace("__SKIP__", esc(t("skip")))
     page = page.replace("__ALTERNATES__", alternate_links(slug))
     page = page.replace("__NAV__", nav_html(slug + ".html"))

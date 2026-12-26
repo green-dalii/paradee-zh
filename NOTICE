@@ -18,14 +18,27 @@ THIRD_PARTY_LICENSES.md.
 
 3. misaki  (https://github.com/hexgrad/misaki)
    Licensed under the Apache License, Version 2.0.
-   Used for: Mandarin and English G2P at runtime (optional dependency).
+   Used for: Mandarin and English G2P at runtime (v1.2.1 Python/ONNX optional dependency;
+   the v2.5 pure-Rust runtime uses embedded Mainland g2pO + EN PG2P with zero spaCy/espeak).
 
-Text used to build the distillation corpus (no corpus audio or article text is
+4. Vocos (charactr/vocos-mel-24khz)  (https://github.com/gemelo-ai/vocos)
+   Copyright Charactr, Inc. / Hubert Siuzdak. Licensed under the MIT License.
+   Used for: the 93.75 Hz 100-Mel 24 kHz ConvNeXt-iSTFT vocoder (weight-only INT8) inside
+   the v2.5 single-file P8M2 bundle (`paradee_v25.p8m`).
+
+5. Qwen3-TTS-1.7B  (https://huggingface.co/Qwen)
+   Licensed under the Apache License, Version 2.0.
+   Used for: offline teacher corpus generation (`V7c_SelfBoot_L`, 12,000 bilingual sentences)
+   for Paradee v2.5 Flow-Matching acoustic distillation. No teacher weights or corpus audio
+   are redistributed.
+
+Text used to build the distillation corpora (no corpus audio or article text is
 redistributed with the model):
-  - Chinese sentence text: Wikimedia Wikipedia dump 20231101.zh, CC BY-SA 4.0.
+  - Chinese sentence text: Wikimedia Wikipedia dump 20231101.zh, CC BY-SA 4.0, and
+    AISHELL-3 transcripts (Apache-2.0).
   - English sentence text: the 12,000-sentence list shipped in the Paradee repository
     (WikiText-derived, CC BY-SA).
-  - In-sentence code-switch sentences: written for this project.
+  - In-sentence code-switch sentences: written for this project (Apache-2.0).
 
-All released ONNX graphs were produced by this project. The int8 graph stores quantized
-weights only. No teacher-generated audio is redistributed.
+All released ONNX and `.p8m` (`P8M1` / `P8M2`) bundles were produced by this project.
+No teacher-generated audio is redistributed.

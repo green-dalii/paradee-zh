@@ -48,8 +48,9 @@
 | **M6** | int8 导出 + 部署联调 | **G4** | ✅ **6/6 PASS**（v1.0 2026-11-14 14:22；**v1.1 / v1.1.1 / v1.2 同门同判 6/6 PASS**，v1.2 = 2026-11-17） |
 | **Phase 0** | 工程止血：修 `HEAD` 7 处实时缺陷（绝对路径 / `rtf_bench --profile` / 永真版本检查 / Snake 与 UTMOS 口径） | 全门绿 CI | ✅ 2026-12-11（`e6862ec`） |
 | **`v2.0.0`** | **零依赖纯 Rust 原生运行时（复用 v1.2 权重）**：5 crate（CLI / C ABI / 零依赖 Python）+ 7 算子 `.p8m` 引擎 + O(1) 狄利克雷核 DSP + `paradee_g2p.bin` mmap 前端 + B1/tolerant/流式/时间戳 | 全栈 `≤20 MB` / RSS `≤60 MB` / 1T `≥40×` / zh 100% / 0 GPL | ✅ 2026-12-11（全门通关，Public-400 `16.7 MiB` / `76.6×` / `55.6 MB` 单句 RSS）→ [v20-native-runtime-plan](reference/research/v20-native-runtime-plan.md) |
-| **`v2.5`** | **强教师数据与架构探索（中英双语 + 句内混读）**：对标近两年 Apache-2.0 大教师（Qwen3-TTS / CosyVoice3 / VoxCPM 1.5），探索可无缝落入 `v2.0` 极简原生运行时（≤20–25 MB 全栈）的下一代声学/韵律升级与蒸馏数据方案 | 教师评测 + 架构 RFC + S0 实测 | 🔄 下一阶段启动（独立分支 `feat/v2.5-strong-teacher`） |
-| **`v3.0`** | **中英特化下一代小模型**：在 `v2.5` 架构定型基础上构建 `≤25–30 MB` 全栈端侧模型，冲击 0.6B–1.7B 级听感 | 全栈 `≤25–30 MB` / TTFA `≤100 ms` / 盲测逼近 SOTA | ⬜ 战略已定 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
+| **`v2.5.0`** | **强教师范式跃迁（单文件自包含 `P8M2` 纯 Rust 交付）**：锁定 Qwen3-TTS-1.7B `V7c` 统一双语音色 + 12k 黄金双语语料 + `S3-v2 Harmonic-Sharp` 4 步 Flow-Matching DiT（双流字+音素、全局 RoPE 时长、零 `/` 污染）+ 大陆普通话神经前端 `g2pO`（1.99M，彻底去 `jieba`/`pypinyin`）+ 官方 MIT `Vocos-24kHz` INT8 + 纯 Rust 单文件 `P8M2` 运行时 | 单文件 `≤30 MiB` / 1T `≥35×` / PyTorch↔Rust `SI-SDR ≥ +80 dB` / Public-400 `zh CER < 1%` / 0 GPL | ✅ 2026-12-26（全门通关，`29.94 MiB` 单文件 `paradee_v25.p8m`、全栈 `31.6 MiB`、1T `39.5× RT`、单句 `31.6 MB` footprint / `63.8 MB` RSS、`zh CER 0.99%` [核心 `0.98%` / 语料 `0.81%`]、`en WER 0.78%`、`cs CER 2.71%` [语料 `2.23%`]、`cs EN 召回 0.921`）→ [v25-strong-teacher-exploration](reference/research/v25-strong-teacher-exploration.md) |
+| **`v2.6`** | **发布后听感打磨（Post-Release Polish）**：① 默认语速微提（`~1.08–1.12×` 或时长先验重标定）；② 消除分词停顿「一字一顿」初学感（强化连读协同发音与连续语流韵律）；③ 缓解纯英/混读英文「中文腔」（扩大母语感英文/混读配比 + 轻量语种条件 + 重音/弱读增强） | 盲测自然度与语流连贯性显著优于 `v2.5.0`、零回退 `zh CER < 1%` | ⬜ 待启动 → [v25-strong-teacher-exploration §10](reference/research/v25-strong-teacher-exploration.md) |
+| **`v3.0`** | **端侧流式/多音色下一代演进**：在 `v2.5` Flow-Matching + `P8M2` 底座上探索真流式首包 `≤80 ms`、便携端 NEON/AVX2 INT8 核与轻量化多音色 | 全栈 `≤30 MiB` / TTFA `≤80 ms` | ⬜ 战略已定 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
 | **R1'** | 从零复刻论文（对照） | — | ⏭️ 可选，+22 h |
 
 **实验线（不是阶段，判完即止）**：
@@ -92,20 +93,31 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-11 更新）
+## 5. 当前进度（2026-12-26 更新）
 
-> **接手先读这一段（2026-12-11 战略重排与交接）**
-> **战略定调（用户批准，详见 [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md)）**：
-> 在 Kokoro/Paradee 点回归范式内继续追音质已遇结构上限（盲测大模型 31/38 vs Kokoro 族 7/38；`vh_short_v2` 陷入 UTMOS +0.13 换三声 4× 退化的翘翘板）。项目在**仅支持中英双语（含句内混读）**的约束下正式切入三段新主线：
-> 1. **Phase 0（✅ 已完成，commit `e6862ec`）**：全部 7 项实时工程缺陷已清零，`check_release_hygiene.py` / `check_repo_structure.py` / `check_doc_links.py` / `check_docs_i18n.py` / `make_figures.py --check` / `check_presentations.py` / `freeze_baseline.py --selftest & --verify v1.2.2` / `rtf_bench.py --profile` 全绿。
-> 2. **`v2.0.0` 零依赖纯 Rust 原生运行时（✅ 全部通关并合入 `main`，见 [v20-native-runtime-plan §7–§10](reference/research/v20-native-runtime-plan.md)）**：
->    - **全栈体积 `16.7 MiB`（`17.46 MB`）**（`8.14 MB` `.p8m` + `7.83 MB` `paradee_g2p.bin` + `1.49 MB` CLI），相比 `v1.2.1`（`374.7 MiB`）缩小 **22.4×**，**0 Python / 0 ONNX Runtime / 0 spaCy / 0 espeak-ng / 0 GPL**。
->    - **Public-400 全量评测**：1T Accelerate **`76.6× RT`**、1T 纯 Rust `matrixmultiply` **`50.4× RT`**（双双超过 `v1.2.1` 2T ORT `47.0×`）；冷加载 **`15.4 ms`**（热启 `5.8 ms`，快 **17×**）；冷启流式 `--stream-pcm` 首包 **`37.7 ms`**（与 WAV 逐字节一致）；单句峰值（最长 11.38 s 句）**`55.6 MB` RSS / `41.0 MB` footprint**，400 句双语批 **`97.8 MB` RSS**（降 **16.1×**）。
->    - **质量与前端对齐**：16,200 句普通话 G2P **`100.00%`** 逐字符一致，B1 金标 **`340/340 = 100.00%`** 逐字符一致；Public-400 `en WER 0.16%`（精确持平）、`cs CER 3.36%`（优于 v1.2.1 `3.70%` −0.34 pp）、`cs EN-term recall 0.899`（+2.2 pp）、`UTMOS zh 3.602 / en 4.342`、`zh CER 1.64%`（192/200 句 ASR 转写完全一致，在 P4 噪声种子方差内）。
->    - **交付形态**：5 crate Rust workspace（`paradee-dsp`/`paradee-infer`/`paradee-g2p`/`paradee-cli`/`paradee-ffi`）、C ABI `include/paradee.h`（`1.41 MB` 动态库）、零依赖标准库 `scripts/paradee_native.py`、`from_bytes()` WASM 就绪接口；图解站 `docs/presentations/`（14 页双语）、`release/benchmarks/`、`release/figures/`、`demo/` 与 CI 全同步更新并通过全部门禁。
-> 3. **`v2.5` 强教师数据与架构探索（🔄 下一步，切分支 `feat/v2.5-strong-teacher`） → `v3.0` 范式跃迁**：以 `v2.0.0` 纯 Rust 极简运行时为底座，调研并实测近两年 Apache-2.0 中英双语 SOTA 强教师（Qwen3-TTS / CosyVoice3 / VoxCPM 1.5 等）与超紧凑高音质蒸馏架构，在 **全栈 `≤20–25 MB`** 内突破 Kokoro 家族的声学上限。
+> **接手先读这一段（2026-12-26 `v2.5.0` 全链路收口与发布交接）**
+> 1. **`v2.5.0` 强教师 Flow-Matching 单文件纯 Rust 交付（✅ 全部通关并发布，详见 [v25-strong-teacher-exploration](reference/research/v25-strong-teacher-exploration.md)）**：
+>    - **架构跃迁**：彻底告别 Kokoro 源-滤波上限与 `jieba`/`pypinyin` 重词典前端，建成三合一自包含单文件 `models/paradee_v25/paradee_v25.p8m`（**`29.94 MiB`**，`31,395,036 B`，`28.00M` 总参数，**0 `jieba` / 0 `pypinyin` / 0 `spaCy` / 0 `espeak` / 0 GPL**）：
+>      · 大陆普通话神经前端 **`g2pO`**（`1.99M` 4 层 RoPE Conformer INT8 + `168 KB` gzip 多音字复合词表，清除台湾 `和:han4` 误读）+ 内嵌轻量英文 `PG2P`（`2.40 MB`）；
+>      · 声学主干 **`S3-v2 Harmonic-Sharp` 4 步蒸馏 CFG=1.7**（`12.48M` INT8 `12.19 MB`，双流汉字+音素融合、全局 RoPE 时长预测、零 `/` 污染、高频谐波锐化消除回声电音）；
+>      · 声码器：原版 MIT **`charactr/vocos-mel-24khz`**（`13.53M` INT8 `13.04 MB`，`93.75 Hz` 100-Mel，`24 kHz`，无毛刺）。
+>    - **纯 Rust `P8M2` 原生交付（`native/` v2.5.0）**：`paradee-cli`（`1.65 MiB`）+ `libparadee_ffi`（`1.54 MiB`）+ 零依赖 Python `ParadeeNative("paradee_v25.p8m")`，自动识别 `P8M2`（无需 `--g2p`）与 `P8M1`（向后兼容 `v2.0.0`）。
+>    - **三门全绿实测（Public-400, Apple M1 Pro, 1T CPU）**：
+>      · **数值对齐**：PyTorch INT8 ↔ 纯 Rust 同 `x0` 注入，时长 100% 精确相等，`mel_mae = 1e-6`，波形 **`SI-SDR = +80.99..+95.01 dB`**；434 句 G2P 中文 **`226/226 = 100.00%`** 一致（`0.86 ms/句`）；
+>      · **吞吐与内存**：1T Accelerate **`39.53× RT`**（`2,353.6 s` 音频 `59.54 s` 完成，加载 `11.6–24.2 ms`），单句峰值 **`31.6 MB` footprint / `63.8 MB` RSS**，400 句批 **`107.4 MB` footprint / `146.6 MB` RSS**（全栈磁盘 `31.59 MiB`）；
+>      · **识别率刷新纪录（`public_bench.py` 同尺横向口径）**：**`zh CER = 0.99%`**（核心 156 句 **`0.98%`**，超越 Kokoro-82M `1.13%`；语料级 `0.81%`；34 金句 `1.12%` vs `v2.0 6.32%` 降 82%）、**`en WER = 0.78%`**（统一单音色 `V7c_SelfBoot_L`）、**`cs CER = 2.71%`**（语料级 `2.23%`，vs `v2.0 3.36%`）、**`cs EN 召回 = 0.921`**（vs `v2.0 0.899`，历史新高）。
+>    - **用户盲听签收**：`out/listen/v25_final_release/index.html` 确认 4 步 Full INT8 与 8 步 `Harmonic-Sharp` 听感一致。
+> 2. **下一步：`v2.6` 听感打磨主线（详见 [v25-strong-teacher-exploration §10](reference/research/v25-strong-teacher-exploration.md)）**：
+>    - 默认语速偏慢 → 语速先验/时长尺度标定（`~1.08–1.12×`）；
+>    - 词边界偏「一字一顿」→ 增强协同发音与连续韵律语流；
+>    - 混读英文与纯英文较 GT 略显「中文腔」→ 提升母语感英文/混读训练配比 + 轻量语种条件与重音弱读建模。
+> 3. **既有交付线并行保留**：`v2.0.0`（`16.7 MiB` 超轻 8M 纯 Rust）与 `v1.2.1`（`8.46 MB` 浏览器 ORT-Web / Python ONNX）均保持完全向后兼容。
 >
-> **遗留实验状态（2026-12-08）**：`models/paradee_zh_en_v1.2.1/` 交付产物未动；`vh_short_v2` 的 Kokoro 解码器调优暂停（不再投入 B′），`ours_vs_teacher` / `tail_trim` 盲测页可作为 v1.2 终局封档参考。
+> **历史战略重排记录（2026-12-11，`v2.0.0` 里程碑）**：
+> 1. **Phase 0（✅ 已完成，commit `e6862ec`）**：全部 7 项实时工程缺陷已清零。
+> 2. **`v2.0.0` 零依赖纯 Rust 原生运行时（✅ 全部通关并合入 `main`，见 [v20-native-runtime-plan §7–§10](reference/research/v20-native-runtime-plan.md)）**：全栈 `16.7 MiB`、1T Accelerate `76.6× RT` / 纯 Rust `50.4× RT`、冷加载 `15.4 ms`、单句 `55.6 MB` RSS、400 句批 `97.8 MB` RSS、0 GPL。
+>
+> **遗留实验状态（2026-12-08）**：`models/paradee_zh_en_v1.2.1/` 交付产物未动；`vh_short_v2` 的 Kokoro 解码器调优已终结封档。
 >
 > ---
 >

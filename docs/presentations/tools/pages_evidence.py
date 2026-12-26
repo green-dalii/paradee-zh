@@ -19,15 +19,12 @@ from site_lib import (FACTS, L, loc, t, table, fig, reset_figs, plain, note, war
                       bench_table, esc, fmt_int, load_bench, CATEGORY_LABELS, CATEGORY_N,
                       page_layout, data_table, fold, stepper, check, char_diff, tone_contour)
 
-SYSTEMS_ORDER = ["v2_native", "ours", "kokoro82m", "piper", "melotts", "primetts21"]
-SHORT = {"v2_native": "v2.0 Rust", "ours": "v1.2.1 ONNX", "kokoro82m": "Kokoro",
+SYSTEMS_ORDER = ["v25_native", "v2_native", "ours", "kokoro82m", "piper", "melotts", "primetts21"]
+SHORT = {"v25_native": "v2.5 P8M2", "v2_native": "v2.0 Rust", "ours": "v1.2.1 ONNX", "kokoro82m": "Kokoro",
          "piper": "Piper", "melotts": "MeloTTS", "primetts21": "PrimeTTS"}
 
-# release/benchmarks/table.json stores "what actually ran" and the licence as plain English
-# prose. Numbers and identifiers stay as they are; the descriptive sentences are glossed for
-# the Chinese build. Missing keys fall back to the JSON string, so a changed record degrades
-# to English rather than to a wrong sentence.
 ARTIFACT_ZH = {
+    "v25_native": "Paradee v2.5 纯 Rust 单文件 P8M2（大陆神经 g2pO + 4 步 Harmonic-Sharp DiT + MIT Vocos INT8，1 核 Accelerate）",
     "v2_native": "Paradee v2.0 纯 Rust int8 .p8m + PG2P mmap（1 核 Accelerate；纯 Rust 1 核 50.4×）",
     "ours": "int8 ONNX，4 个输入（确定性噪声），v1.2.1",
     "kokoro82m": "Kokoro-82M fp32：zh/cs = Kokoro-82M-v1.1-zh（音色 zf_023），"
@@ -39,11 +36,14 @@ ARTIFACT_ZH = {
 }
 LICENSE_ZH = {
     "engine MIT, zh voice dataset unknown": "引擎 MIT，中文音色数据集未知",
+    "Apache-2.0 / MIT (Vocos)": "Apache-2.0 / MIT（Vocos）",
 }
 
 
 def _short(s):
     """Name for a narrow table column: proper nouns stay, our arms are clear."""
+    if s["id"] == "v25_native":
+        return L("v2.5 P8M2", "v2.5 单文件")
     if s["id"] == "v2_native":
         return L("v2.0 Rust", "v2.0 Rust")
     if s["id"] == "ours":
@@ -247,11 +247,11 @@ def page_benchmarks():
         '</div>'
         + table([L("system", "系统"), L("what actually ran", "实际跑的是什么"),
                  L("licence", "许可证"), L("deterministic", "确定性")], [
-            ([esc(s["name"]) + ('<span class="sub">' + L("this model", "本模型") + '</span>'
-                                if s["id"] == "ours" else ""),
+            ([esc(s["name"]) + ('<span class="sub">' + L("this project", "本项目") + '</span>'
+                                if s["id"] in ("v25_native", "v2_native", "ours") else ""),
               esc(_artifact(s)), esc(_licence(s)),
               L("yes", "是") if s["deterministic"] else L("no", "否")],
-             "ours" if s["id"] == "ours" else "") for s in systems])
+             "ours" if s["id"] in ("v25_native", "v2_native", "ours") else "") for s in systems])
         + note(L(
             "Determinism matters for a benchmark: an engine that samples differently on each "
             "call makes a single run a lottery. Only this model is deterministic here; the "
@@ -339,22 +339,20 @@ def page_benchmarks():
             "recall and naturalness.",
             "选一个指标。条形图上是所有系统在同一批句子上的成绩，高亮的那一行是本模型。"
             "错误率越低越好，速度、召回和自然度越高越好。") + '</p></div>'
-        + fig(L("Six system arms, one sentence set", "六组系统，同一批句子"),
+        + fig(L("Seven system arms, one sentence set", "七组系统，同一批句子"),
               '<div class="chart" data-chart="metrics"></div>',
               L(
-                  "Read the shape, not the third decimal. Both Paradee arms (v2.0 pure-Rust native "
-                  "and v1.2.1 ONNX) run the same 7.885M weights: v2.0 hits <b>76.6&times; on 1 thread</b> "
-                  "(50.4&times; pure Rust), <b>98 MB</b> 400-utt RSS (55.6 MB single utterance), "
-                  "<b>3.36 %</b> code-switch CER and <b>0.899</b> EN-term recall; Mandarin CER is "
-                  "1.64 % vs 1.36 % (192/200 identical ASR transcripts, within noise-seed variance). "
-                  "On code-switch text both Paradee arms beat every other engine in the set, "
-                  "including the 82M teacher.",
-                  "看形状，别看小数点后第三位。Paradee 的两套运行时（v2.0 纯 Rust 原生与 "
-                  "v1.2.1 ONNX）跑的是同一份 7.885M 权重：v2.0 做到<b>单核 76.6&times;</b>"
-                  "（纯 Rust 50.4&times;）、400 句双语批内存 <b>98 MB</b>（单句 55.6 MB）、"
-                  "混读 CER <b>3.36 %</b>、英文词召回 <b>0.899</b>；普通话 CER 为 1.64 % 对 "
-                  "1.36 %（192/200 句 ASR 转写完全相同，差异在噪声种子方差内）。混读上两组 "
-                  "Paradee 均领先集合里所有其他引擎，包括 82M 教师。"),
+                  "Read the shape, not the third decimal. <b>v2.5.0 (single-file Rust P8M2)</b> takes "
+                  "the lead on intelligibility across Mandarin (<b>0.99 %</b> CER, <b>0.98 %</b> core text — "
+                  "beating even Kokoro-82M's 1.13 %) and code-switching (<b>2.71 %</b> CER, <b>0.921</b> "
+                  "EN-term recall) plus <b>0.78 %</b> English WER in one unified studio voice, at "
+                  "<b>39.5&times; (1T)</b> and <b>31.6 MiB</b> full stack. <b>v2.0.0 (8M Rust)</b> holds "
+                  "the speed and size crown (<b>76.6&times; 1T</b>, <b>16.7 MiB</b> full stack).",
+                  "看形状，别看小数点后第三位。<b>v2.5.0（单文件纯 Rust P8M2）</b>在普通话（<b>0.99 %</b> CER、"
+                  "核心正文 <b>0.98 %</b>，首次超越 Kokoro-82M 的 1.13 %）与中英混读（<b>2.71 %</b> CER、"
+                  "英文词召回 <b>0.921</b>）双双拿下全表第一，单一双语音色英文 WER 仅 <b>0.78 %</b>，单核 "
+                  "<b>39.5&times;</b>、全栈 <b>31.6 MiB</b>。<b>v2.0.0（8M 纯 Rust）</b>则保持极致速度与体积纪录"
+                  "（单核 <b>76.6&times;</b>、全栈 <b>16.7 MiB</b>）。"),
               table_html=fold(bench_table(systems, "zh_cer")))
         + '</section>'
 
@@ -386,7 +384,8 @@ def page_benchmarks():
                   "错误率<b>下降</b>的系统——因为运行时在进入读字环节之前就把这些模式规范化"
                   "了，而其他系统把原文直接丢给模型。"),
               table_html=data_table(L("system", "系统"), L("core CER (156)", "核心 CER（156 句）"), [
-                  (L("Paradee v2.0 (Rust)", "Paradee v2.0（Rust）"), "1.91 %"),
+                  (L("Paradee v2.5 (Rust P8M2)", "Paradee v2.5（单文件 P8M2）"), "0.98 %"),
+                  (L("Paradee v2.0 (Rust 8M)", "Paradee v2.0（Rust 8M）"), "1.91 %"),
                   (L("Paradee v1.2.1 (ONNX)", "Paradee v1.2.1（ONNX）"), "1.58 %"),
                   ("Kokoro-82M", "1.13 %"),
                   ("Piper", "8.46 %"), ("MeloTTS", "3.86 %"), ("PrimeTTS v2.1", "7.65 %")]))
@@ -428,7 +427,7 @@ def page_benchmarks():
                     "%.1f MiB" % s["install_mib"],
                     "%d MB" % round(s["rss_mb"]),
                     "%.1f&times;" % s["rtf"]],
-                   "ours" if s["id"] in ("v2_native", "ours") else "") for s in systems],
+                   "ours" if s["id"] in ("v25_native", "v2_native", "ours") else "") for s in systems],
                   numeric=(1, 2, 3, 4, 5, 6))))
         + '</section>'
 
@@ -590,7 +589,7 @@ def _layers_svg(active):
                  "一次发布可能改动的三层：权重文件、文本前端、运行时")) + '">']
     for i, (key, name, sub) in enumerate(rows):
         y = 6 + i * 54
-        if key == active:
+        if active == "all" or key == active:
             box = ('style="fill:var(--accent-soft);stroke:var(--accent)" stroke-opacity="0.6"')
             ink = 'style="fill:var(--ink)"'
         else:
@@ -615,12 +614,11 @@ def page_journey():
         '<div class="eyebrow">' + L("Chapter 05 - Versions", "第 05 章 · 版本") + '</div>'
         '<h1>' + L("What changed, and what did not", "改了什么，没改什么") + '</h1>'
         '<p class="lede">' + L(
-            "Six deliveries across weights, reading layer and runtime. Three replaced the weights; "
-            "one changed only the reading layer; two transformed the runtime - culminating in "
-            "v2.0.0's zero-dependency pure-Rust stack. Keeping that distinction visible is the "
-            "point of this chapter.",
-            "横跨权重、读音层与运行时的六次交付：三次换掉权重、一次只改读音层、两次重塑运行时——"
-            "最终在 v2.0.0 建成零依赖纯 Rust 全栈。把这条界线保持可见，就是这一章要做的事。") + '</p>'
+            "Seven deliveries across weights, reading layer and runtime. v1.x refined an 8M "
+            "Kokoro student; v2.0.0 rebuilt the runtime in pure Rust; v2.5.0 replaced all three "
+            "layers inside one 29.94 MiB P8M2 file. Keeping what changed visible is the point of this chapter.",
+            "横跨权重、读音层与运行时的七次交付：v1.x 打磨 8M Kokoro 学生；v2.0.0 用纯 Rust 重写运行时；"
+            "v2.5.0 在单个 29.94 MiB P8M2 文件里同时革新全部三层。把「到底改了哪一层」保持可见，就是这一章的用意。") + '</p>'
         '</div>'
     )
 
@@ -703,15 +701,29 @@ def page_journey():
              "（1,570 → 98 MB；单句 55.6 MB）、冷加载快 17 倍（260 → 15.4 ms）、单核速度达 "
              "76.6&times;（Accelerate）/ 50.4&times;（纯 Rust）。"
          ) + '</p>' + _layers_svg("runtime")),
+        (L("v2.5.0 replaced all three layers inside ONE 29.94 MiB file", "v2.5.0 在单个 29.94 MiB 文件里同时革新三层"),
+         '<p>' + L(
+             "Instead of patching Kokoro's ceiling, v2.5.0 rebuilt the front end (Mainland neural "
+             "g2pO 1.99M, zero jieba/pypinyin), the acoustic model (4-step S3-v2 Harmonic-Sharp "
+             "Flow-Matching DiT distilled from Qwen3-TTS-1.7B V7c), and the vocoder (official MIT "
+             "Vocos-24kHz INT8) inside ONE self-contained P8M2 file. Mandarin CER drops to 0.99 % "
+             "(0.98 % core text — beating Kokoro-82M's 1.13 %), English WER is 0.78 %, code-switch "
+             "CER is 2.71 % (0.921 EN recall), at 39.5&times; RT (1T) and 63.8 MB single-utt RSS.",
+             "不再在 Kokoro 天花板里打补丁：v2.5.0 把读音前端（大陆神经 g2pO 1.99M，彻底去掉 jieba/pypinyin）、"
+             "声学主干（Qwen3-TTS-1.7B V7c 蒸馏的 4 步 S3-v2 Harmonic-Sharp 流匹配 DiT）和声码器（原版 MIT "
+             "Vocos-24kHz INT8）三合一装进单个 P8M2 文件。普通话 CER 跌至 0.99 %（核心正文 0.98 %，超越 "
+             "Kokoro-82M 的 1.13 %）、英文 WER 0.78 %、混读 CER 2.71 %（召回 0.921），单核 39.5&times;、"
+             "单句内存 63.8 MB。"
+         ) + '</p>' + _layers_svg("all")),
     ], caption=L(
         "Three kinds of change, one column of version numbers: the weights, the text front "
-        "end, the runtime. \u201cNewer\u201d means later, not better sounding.",
+        "end, the runtime. \u201cNewer\u201d means later, not automatically better on every axis.",
         "三种完全不同的改动挤在同一列版本号里：权重、文本前端、运行时。所谓「更新」，意思"
-        "是更晚，不是更好听。"))
+        "是更晚，不代表每条轴都自动更好。"))
 
     body = (
         '<section class="chapter">'
-        '<h2 id="timeline">' + L("Six deliveries", "六次交付") + '</h2>'
+        '<h2 id="timeline">' + L("Seven deliveries", "七次交付") + '</h2>'
         '<div class="prose"><p>' + L(
             "A version number here follows the <b>deliverable</b>, not the commit. Each line "
             "below is a release that someone could download and use; between them lie weeks of "
@@ -1038,6 +1050,27 @@ def page_limits():
            "through it, with no server: the demo and the Python runtime share one weight file.",
            "一种能在浏览器标签页里跑的可移植二进制格式。int8 计算图就是通过它跑起来的，"
            "不需要服务器：演示页和 Python 运行时共用同一份权重文件。")),
+        (L("Flow Matching (S3-v2)", "流匹配（Flow Matching）"),
+         L("A generative method that turns random noise into a clean Mel spectrogram along a "
+           "straight learned path. v2.5.0 distills 8-step guidance down to 4 steps so it runs at "
+           "39.5&times; real time on one CPU thread.",
+           "一种沿着学出来的直线路径把随机噪声变成清晰 Mel 频谱的生成方法。v2.5.0 将 8 步引导蒸馏至 "
+           "4 步，在单核 CPU 上跑到 39.5&times; 实时。")),
+        (L("g2pO", "g2pO（神经多音字前端）"),
+         L("The 1.99M INT8 4-layer RoPE Conformer inside v2.5.0 that predicts Mainland Mandarin "
+           "readings from full sentence context in 0.86 ms, eliminating jieba and pypinyin.",
+           "内置于 v2.5.0 的 1.99M INT8 4 层 RoPE Conformer，看整句上下文在 0.86 ms 内判出大陆普通话"
+           "多音字读音，彻底淘汰 jieba 与 pypinyin。")),
+        (L("Vocos-24kHz", "Vocos-24kHz"),
+         L("An MIT-licensed ConvNeXt-iSTFT neural vocoder (13.53M, INT8 13.04 MB) used untouched "
+           "inside v2.5.0 to turn 93.75 Hz Mel frames into clean 24 kHz audio.",
+           "MIT 许可的 ConvNeXt-iSTFT 神经声码器（13.53M，INT8 13.04 MB），v2.5.0 原版量化使用，"
+           "将 93.75 Hz Mel 帧稳定还原为干净的 24 kHz 波形。")),
+        (L("P8M2", "P8M2 单文件格式"),
+         L("Paradee's 64-byte-aligned zero-copy mmap bundle format for v2.5.0: packs g2pO, "
+           "S3-v2, Vocos and auxiliary tables into one 29.94 MiB file requiring no --g2p argument.",
+           "Paradee v2.5.0 的 64 字节对齐零拷贝 mmap 单文件格式：把 g2pO、S3-v2、Vocos 与辅助表全部"
+           "装进一个 29.94 MiB 文件，无需 --g2p 参数。")),
         (L("pre-registered threshold", "预注册阈值"),
          L("A bar written down before the experiment runs. It blocks the habit of moving the "
            "goal after seeing the result: when a pre-registered test fails, the release says so.",
@@ -1084,11 +1117,23 @@ def page_limits():
         + '</p></div>'
         '<div class="card"><span class="tag">6</span><h4>'
         + L("Not a verified broadcast system", "不是经过验证的广播系统") + '</h4><p>'
-        + L("A 7.9 M student is not a safety-critical announcement channel. Keep a human in the "
+        + L("A compact edge model is not a safety-critical announcement channel. Keep a human in the "
             "loop where correctness matters.",
-            "一个 7.9 M 的学生模型不是安全攸关场景里的播报通道。凡是正确性要紧的地方，都要"
+            "紧凑端侧模型不是安全攸关场景里的播报通道。凡是正确性要紧的地方，都要"
             "留一个人在回路里。") + '</p></div>'
-        '</div></section>'
+        '</div>'
+        + note(L(
+            "<b>Honest v2.5.0 caveats (logged as the v2.6 polish backlog):</b> v2.5.0 uses one fixed "
+            "bilingual studio voice (<code>V7c</code>) and already passed blind listening for 4-step "
+            "INT8 vs 8-step FP32. Three remaining naturalness edges are tracked openly for v2.6: "
+            "(1) default speaking rate feels slightly slow, (2) word-boundary phrasing can sound mildly "
+            "syllable-by-syllable compared to the 1.7B teacher, and (3) English / code-switched words "
+            "carry a slight Mandarin accent compared to native English GT.",
+            "<b>v2.5.0 的诚实边界（已立项为 v2.6 打磨待办）：</b>v2.5.0 使用单一固定双语棚录音色"
+            "（<code>V7c</code>），4 步 INT8 与 8 步 FP32 已通过盲听确认一致。仍有三处听感细节公开记入 "
+            "v2.6：（1）默认语速略慢；（2）分词停顿相比 1.7B 教师略带「一字一顿」感；（3）纯英文与"
+            "混读英文词相比母语 GT 略显中文腔。"))
+        + '</section>'
 
         '<section class="chapter">'
         '<h2 id="utmos">' + L("The UTMOS trap", "UTMOS 陷阱") + '</h2>'

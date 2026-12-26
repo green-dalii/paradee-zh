@@ -66,10 +66,9 @@ model-index:
 [![GitHub stars](https://img.shields.io/github/stars/green-dalii/paradee-zh?style=flat&label=GitHub&logo=github&color=181717)](https://github.com/green-dalii/paradee-zh)
 [![CI](https://github.com/green-dalii/paradee-zh/actions/workflows/ci.yml/badge.svg)](https://github.com/green-dalii/paradee-zh/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/green-dalii/paradee-zh/blob/main/LICENSE)
-[![Model: 8.46 MB int8](https://img.shields.io/badge/model-8.46%20MB%20int8-2f6f4e.svg)](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)
-![Parameters: 7.885M](https://img.shields.io/badge/params-7.885M-6a5acd.svg)
-![Speed: 35-37x real time on one CPU thread](https://img.shields.io/badge/RTF-35--37%C3%97%20on%201%20thread-0a7ea4.svg)
-![ONNX Runtime 1.30](https://img.shields.io/badge/onnxruntime-1.30.0-005ced.svg)
+[![v2.5.0 Single-File P8M2: 29.9 MiB](https://img.shields.io/badge/v2.5.0%20Rust-29.9%20MiB%20single%20file-146c43.svg)](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)
+[![v2.0.0 Rust: 16.7 MiB](https://img.shields.io/badge/v2.0.0%20Rust-16.7%20MiB%20%C2%B7%2076.6%C3%97-1f6f50.svg)](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)
+[![v1.2.1 ONNX: 8.46 MB int8](https://img.shields.io/badge/v1.2.1%20ONNX-8.46%20MB%20int8-2f6f4e.svg)](https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual)
 
 **▶ No install, runs in your browser:** [**hosted demo**](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo) — the int8 graph is executed client-side by ONNX Runtime Web (wasm); no backend, no API key, your text never leaves the tab.
 
@@ -100,7 +99,8 @@ long-form audiobooks. See [Uses and limits](#uses-and-limits).
 |---|---|---|
 | **[Hosted demo](https://huggingface.co/spaces/greenerdalii/paradee-zh-demo)** — static Space, no backend | The same `paradee_int8.onnx`, executed in your tab by ONNX Runtime Web. Preset sentences plus free text: Chinese, English, or both in one sentence. | Nothing to install. First screen ≈ 10.9 MB; model load ≈ 0.7 s warm, a few seconds cold; **21–22× real time** on 4 wasm threads. |
 | **[Illustrated guide](https://green-dalii.github.io/paradee-zh/)** | Seven chapters (English / 中文) that build the model up — data, architecture, training, benchmarks, limits — with samples played inline. | Static HTML, works offline. |
-| **Local (`v2.0.0` pure-Rust native)** — [`native/README.md`](https://github.com/green-dalii/paradee-zh/blob/main/native/README.md) | Same `v1.2` weights repacked into `8.14 MB` `.p8m` + `7.83 MB` mmap `paradee_g2p.bin` + CLI / C ABI / zero-dep Python `ctypes`. **76.6× RT on 1 thread** (Accelerate) / **50.4×** pure Rust; **37.7 ms** cold TTFA. | **16.7 MiB full stack** on disk, **55.6 MB** single-utterance RSS (**98 MB** 400-utt batch), 0 Python, 0 ONNX Runtime, 0 GPL. |
+| **Local (`v2.5.0` flagship single-file Rust `P8M2`)** — [`native/README.md`](https://github.com/green-dalii/paradee-zh/blob/main/native/README.md) | **One self-contained `29.94 MiB` `paradee_v25.p8m` file**: Mainland neural `g2pO` (`1.99M`) + 4-step `S3-v2 Harmonic-Sharp` Flow-Matching DiT (`12.48M`) + MIT `Vocos-24kHz` (`13.53M`), distilled from Qwen3-TTS-1.7B `V7c`. Public-400 **`0.99%` zh CER (`0.98%` core)**, **`0.78%` en WER**, **`2.71%` cs CER (`0.921` EN recall)**, **39.5× RT (1T)**. | **31.6 MiB full stack** (`.p8m` + CLI), **63.8 MB** single-utt RSS (`31.6 MB` footprint), **0 `--g2p` / `jieba` / Python / ORT / GPL**. |
+| **Local (`v2.0.0` ultra-compact 8M pure-Rust `P8M1`)** — [`native/README.md`](https://github.com/green-dalii/paradee-zh/blob/main/native/README.md) | Same `v1.2` weights repacked into `8.14 MB` `.p8m` + `7.83 MB` mmap `paradee_g2p.bin` + CLI / C ABI / zero-dep Python `ctypes`. **76.6× RT on 1 thread** (Accelerate) / **50.4×** pure Rust; **37.7 ms** cold TTFA. | **16.7 MiB full stack** on disk, **55.6 MB** single-utterance RSS (**98 MB** 400-utt batch), 0 Python, 0 ONNX Runtime, 0 GPL. |
 | **Local (`v1.2.1` Python + ONNX)** — see [Quickstart](#quickstart) | `pip install` + one 8.46 MB ONNX file, **35–37× real time on one CPU thread**. | 374.7 MiB for a fresh install; no GPU, no network at inference. |
 
 The Space is a **static** Space: no container, no inference server, no upload — the model is fetched once
@@ -217,9 +217,12 @@ measure.
 
 ![Size vs Mandarin accuracy](figures/fig_horizontal.png)
 
-*What to look at*: the shaded lower-left corner is "smaller weights and fewer errors", and this model
-is alone in it — 8.1 MiB, 47× real time, and the only system in the set that also reads code-switched
-zh+en sentences. Numbers come from the fixed 400-sentence set, **not** from the held-out 600 above.
+*What to look at*: the shaded lower-left corner is "smaller full stack and fewer errors". **`v2.5.0`
+(single-file Rust `P8M2`, 31.6 MiB full stack, 39.5× 1T)** achieves the **lowest Mandarin CER (`0.99%`,
+core text `0.98%`) and code-switch CER (`2.71%`, `0.921` recall)** of all 7 arms — surpassing Kokoro-82M
+(`1.13%` core / `2.34%` aggregate). **`v2.0.0` (16.7 MiB, 76.6× 1T)** holds the smallest full stack and
+highest single-thread throughput. Numbers come from the fixed 400-sentence set, **not** from the held-out
+600 above.
 
 <a id="upstream"></a>
 ## Relationship to Paradee (upstream)
@@ -362,19 +365,31 @@ Changing the seed changes the waveform (audibly) but stays deterministic.
 
 ## Contact and version
 
-**v1.2.1** (2026-11-29): weights byte-identical to v1.2; runtime adds the lazy English front end,
-junction trimming (long-sentence seam 810 → 150 ms) and opt-in tolerant input. v1.2 (2026-11-17):
-tone-repair text side (third-tone misclassification 17.90 % → 5.79 %). Hash manifest: `SHA256SUMS`;
-verify with `python self_check.py`. Problems with the card, the runtime or the published numbers:
-https://github.com/green-dalii/paradee-zh/issues. Security reports:
-[SECURITY.md](https://github.com/green-dalii/paradee-zh/blob/main/SECURITY.md).
+- **v2.5.0** (2026-12-26): flagship single-file pure-Rust `P8M2` (`paradee_v25.p8m`, `29.94 MiB`, `28.0M` INT8) —
+  Qwen3-TTS-1.7B `V7c` distillation, Mainland neural `g2pO` (zero `jieba`/`pypinyin`), 4-step `S3-v2 Harmonic-Sharp`
+  Flow-Matching DiT, and MIT `Vocos-24kHz`. Public-400: **`0.99%` zh CER (`0.98%` core)**, **`0.78%` en WER**,
+  **`2.71%` cs CER (`0.921` recall)**, **`39.5×` 1T**, `63.8 MB` single-utt RSS.
+- **v2.0.0** (2026-12-11): pure-Rust 5-crate native runtime (`paradee_v12.p8m` + `paradee_g2p.bin`, `16.7 MiB` full
+  stack, `76.6×` 1T Accelerate / `50.4×` pure Rust, `55.6 MB` single-utt RSS, 0 GPL).
+- **v1.2.1** (2026-11-29): weights byte-identical to v1.2 (`paradee_int8.onnx`, `8.46 MB`); runtime adds the lazy
+  English front end, junction trimming (long-sentence seam 810 → 150 ms) and opt-in tolerant input. v1.2 (2026-11-17):
+  tone-repair text side (third-tone misclassification 17.90 % → 5.79 %). Hash manifest: `SHA256SUMS`;
+  verify with `python self_check.py`. Problems with the card, the runtime or the published numbers:
+  https://github.com/green-dalii/paradee-zh/issues. Security reports:
+  [SECURITY.md](https://github.com/green-dalii/paradee-zh/blob/main/SECURITY.md).
 
 ---
 
 ## 中文摘要
 
-**8.46 MB / 7.885M 参数**的中英双语（含句内混读）int8 ONNX 语音合成模型，蒸馏自 Kokoro-82M-v1.1-zh，
-沿用 Paradee 的两半结构（文本端预测时长 / 音高 / 能量 / 音素特征，解码器出 24 kHz 波形）。
+本仓库同时交付三条中英双语（含句内混读）端侧 TTS 产物：
+
+- **`v2.5.0` 旗舰单文件纯 Rust（`paradee_v25.p8m`，`29.94 MiB`）**：由强教师 Qwen3-TTS-1.7B `V7c` 蒸馏，
+  单文件内嵌大陆神经前端 `g2pO`（零 `jieba`/零外挂词典）+ 4 步 `S3-v2 Harmonic-Sharp` 流匹配 DiT + 官方 MIT
+  `Vocos-24kHz`（INT8）。Public-400 实测普通话 CER **`0.99%`（核心正文 `0.98%`，超越 Kokoro-82M）**、英文 WER
+  **`0.78%`**、混读 CER **`2.71%`**（英文词召回 **`0.921`**），单核 **`39.5×` 实时**，单句 `63.8 MB` RSS，零 GPL。
+- **`v2.0.0` 超轻 8M 纯 Rust（`paradee_v12.p8m` + `paradee_g2p.bin`，全栈 `16.7 MiB`）**：单核 **`76.6×`**（纯 Rust `50.4×`），冷启首包 `37.7 ms`，单句 `55.6 MB` RSS，零 GPL。
+- **`v1.2.1` int8 ONNX（`paradee_int8.onnx`，`8.46 MB` / `7.885M` 参数）**：蒸馏自 Kokoro-82M-v1.1-zh，支持浏览器 ORT-Web 免安装运行与 Python 兼容。
 
 **在线试听（无需安装）**：<https://huggingface.co/spaces/greenerdalii/paradee-zh-demo> —— 静态 Space，
 模型在你的标签页里跑（ONNX Runtime Web），没有后端、不上传文字；首屏约 10.9 MB，4 线程时约 21–22× 实时。

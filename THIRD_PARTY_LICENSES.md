@@ -1,14 +1,17 @@
 # Third-party components, licenses and obligations
 
-Audited 2026-11-29 against the versions actually used to build and run v1.2.1.
+Audited 2026-12-26 across `v2.5.0` (pure-Rust single-file `P8M2`), `v2.0.0` (pure-Rust `P8M1`), and `v1.2.1` (Python + ONNX).
 This file is informative for users; the authoritative texts are the upstream LICENSE files.
 
 ## 1. Components whose code or weights are part of this work
 
 | Component | Version | License | How it is used | Redistributed here? |
 |---|---|---|---|---|
-| [Paradee](https://github.com/sahilmahendrakar/paradee) | v1.3 (`af5ca1a`) | **Apache-2.0** | architecture, training/eval code lineage, v1.3 checkpoints for hot-start | code: no (vendored at build time); weights: **derived**, yes |
-| [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) | 1.1-zh | **Apache-2.0** | teacher model; phoneme vocabulary used unchanged | **derived weights**, yes (distilled student) |
+| [Paradee](https://github.com/sahilmahendrakar/paradee) | v1.3 (`af5ca1a`) | **Apache-2.0** | v1.x/v2.0 two-half architecture, training/eval code lineage, v1.3 checkpoints for hot-start | code: no (vendored at build time); weights: **derived**, yes |
+| [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) | 1.1-zh | **Apache-2.0** | v1.x/v2.0 teacher model; 178-slot phoneme vocabulary used unchanged | **derived weights**, yes (distilled student) |
+| [Vocos (`charactr/vocos-mel-24khz`)](https://github.com/gemelo-ai/vocos) | 24 kHz | **MIT** | v2.5 93.75 Hz 100-Mel ConvNeXt-iSTFT vocoder (weight-only INT8 packed in `paradee_v25.p8m`) | **yes** (INT8 weights inside `paradee_v25.p8m`, MIT) |
+| [Qwen3-TTS-1.7B](https://huggingface.co/Qwen) | 1.7B | **Apache-2.0** | v2.5 offline teacher for 12,000-utterance `V7c` bilingual distillation corpus | no (training corpus generator only) |
+| [realfft](https://crates.io/crates/realfft) / [matrixmultiply](https://crates.io/crates/matrixmultiply) / [memmap2](https://crates.io/crates/memmap2) / [flate2](https://crates.io/crates/flate2) | Rust crates | **MIT / Apache-2.0** | pure-Rust `native/` runtime (`v2.0.0` & `v2.5.0`) | compiled into native binaries |
 | [misaki](https://github.com/hexgrad/misaki) | 0.9.4 | **Apache-2.0** | G2P front end (runtime dependency) | no (pip) |
 | [pypinyin](https://github.com/mozillazg/python-pinyin) | 0.55.0 | MIT | Mandarin readings (runtime) | no (pip) |
 | [jieba](https://github.com/fxsjy/jieba) | 0.42.1 | MIT | word segmentation (runtime) | no (pip) |

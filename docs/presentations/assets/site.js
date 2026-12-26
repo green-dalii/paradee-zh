@@ -136,7 +136,7 @@
       var v = s[state];
       return {
         name: s.name, value: (v === undefined ? null : v),
-        ours: s.id === "v2_native" || s.id === "ours", na: v === null || v === undefined
+        ours: s.id === "v25_native" || s.id === "v2_native" || s.id === "ours", na: v === null || v === undefined
       };
     });
     var ctrl = '<div class="seg" role="group" aria-label="' + esc(t("choose_metric")) + '">';
@@ -169,7 +169,7 @@
     var out = "";
     PD.systems.forEach(function (x, i) {
       var y = i * (barH + gap);
-      var isOurs = x.id === "v2_native" || x.id === "ours";
+      var isOurs = x.id === "v25_native" || x.id === "v2_native" || x.id === "ours";
       out += text(0, y + barH / 2 + 4, x.name, "bar-name" + (isOurs ? " ours" : ""));
       out += rect(labelW, y, track * (x.install_mib / max), barH,
         "bar" + (isOurs ? " ours" : ""));
@@ -184,6 +184,7 @@
   function renderFrontend(host) {
     var w = widthOf(host);
     var data = [
+      { id: "v25_native", core: 0.98, front: 1.00 },
       { id: "v2_native", core: 1.91, front: 0.68 },
       { id: "ours", core: 1.58, front: 0.59 },
       { id: "kokoro82m", core: 1.13, front: 6.63 },
@@ -209,7 +210,7 @@
       y += headH;
       data.forEach(function (d) {
         var len = track * (d[g.key] / g.max);
-        var isOurs = d.id === "v2_native" || d.id === "ours";
+        var isOurs = d.id === "v25_native" || d.id === "v2_native" || d.id === "ours";
         out += text(0, y + 17, names[d.id], "bar-name" + (isOurs ? " ours" : ""));
         out += rect(labelW, y + 6, len, 15, "", ' fill="' + css(g.color) + '" opacity="0.9"');
         out += text(w - 4, y + 18, fmt(d[g.key], 2) + " %", "bar-val", "end");

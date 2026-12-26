@@ -1,12 +1,14 @@
-"""paradee_native.py -- Zero-dependency Python wrapper for Paradee-8M v2.0 native C ABI.
+"""paradee_native.py -- Zero-dependency Python wrapper for Paradee v2.5 / v2.0 native C ABI.
 
 Uses Python standard library (`ctypes`, `array`, `json`, `os`, `sys`) ONLY:
   - 0 onnxruntime, 0 numpy (optional), 0 torch, 0 misaki, 0 spacy, 0 espeak-ng, 0 GPL.
-  - Same user-facing ergonomics as `scripts/paradee_zh.py::ParadeeZhEn`:
-      tts = ParadeeNative(model_path, g2p_path)
-      pcm = tts("帮我 check 一下 latency。", voice="zh")
-      tts.to_wav("帮我 check 一下 latency。", "out.wav", voice="zh")
-      pcm, words = tts.with_timestamps("今天天气真好。", voice="zh")
+  - Auto-detects single-file P8M2 (v2.5: no `g2p_path` needed!) and P8M1 (v2.0):
+      # v2.5 single-file self-contained bundle (29.94 MiB, 0 external dictionaries)
+      tts = ParadeeNative("models/paradee_v25/paradee_v25.p8m")
+      tts.to_wav("你得做个称职的母亲，帮我 check 一下 latency！", "out.wav", voice="zh")
+
+      # v2.0 8M runtime (P8M1 + PG2P)
+      tts = ParadeeNative("paradee_v12.p8m", "paradee_g2p.bin")
 """
 from __future__ import annotations
 
@@ -16,7 +18,7 @@ import json
 import os
 import sys
 
-__version__ = "2.0.0"
+__version__ = "2.5.0"
 
 FLAG_NO_PRENORM = 1 << 0
 FLAG_READING_REV = 1 << 1
@@ -111,7 +113,7 @@ class ParadeeNative:
     def __init__(
         self,
         model_path: str,
-        g2p_path: str,
+        g2p_path: str | None = None,
         *,
         lib_path: str | None = None,
         prenorm: bool = True,
@@ -121,7 +123,8 @@ class ParadeeNative:
     ):
         self._lib = _load_lib(lib_path)
         self._handle = self._lib.paradee_open(
-            os.fsencode(model_path), os.fsencode(g2p_path)
+            os.fsencode(model_path),
+            os.fsencode(g2p_path) if g2p_path is not None else None,
         )
         if not self._handle:
             raise RuntimeError(f"paradee_open failed: {self._last_error()}")

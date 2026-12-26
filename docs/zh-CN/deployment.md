@@ -7,24 +7,32 @@
 > 本文每个数字都有落盘出处；新增读数与复现命令见文末 [§8](#sec8)。
 
 <a id="sec0"></a>
-## 0. `v2.0.0` 纯 Rust 原生运行时（本地 / 端侧 / 嵌入式首选）
+## 0. `v2.5.0` 与 `v2.0.0` 纯 Rust 原生运行时（本地 / 端侧 / 嵌入式首选）
 
-如果希望在 **零 Python、零 ONNX Runtime、零 spaCy、零 espeak-ng、零 GPL** 的前提下运行同一套 7.885M 中英双语模型，
+如果希望在 **零 Python、零 ONNX Runtime、零 spaCy、零 espeak-ng、零 GPL** 的前提下运行中英双语（含句内混读）TTS，
 请直接使用 [`native/`](../../native/README.md) 纯 Rust 原生运行时（含独立 CLI、C ABI `libparadee_ffi` / `include/paradee.h`
-以及仅用 Python 标准库的 [`scripts/paradee_native.py`](../../scripts/paradee_native.py)）：
+以及仅用 Python 标准库的 [`scripts/paradee_native.py`](../../scripts/paradee_native.py)）。同一份二进制自动识别 **`v2.5.0` 单文件 `P8M2`** 与 **`v2.0.0` 超轻 `P8M1`**：
 
-| 指标 | `v2.0.0` 纯 Rust 原生 | `v1.2.1` Python + ONNX |
-|---|---|---|
-| 全栈磁盘体积 | **16.7 MiB**（8.14 MB `.p8m` + 7.83 MB `paradee_g2p.bin` + 1.49 MB CLI） | 374.7 MiB（全新 `pip`）/ 138.8 MiB 运行时 |
-| 峰值内存（RSS） | **55.6 MB**（最长单句 11.38 s）· **98 MB**（400 句双语批） | 567 MB（纯中文）· 1,570 MB（双语批） |
-| 冷加载 / 首包 | **15.4 ms** 加载（热启 5.8 ms）· **37.7 ms** 冷启 `--stream-pcm` 首包 | 260 ms ORT 加载 + 约 2.4 s 首次调用 |
-| 速度（M1 Pro，CPU） | **76.6×**（1 核 Accelerate）· **50.4×**（1 核纯 Rust 跨平台） | 35.3×（1 核）· 47.0–53.2×（2 核） |
-| 能力对齐 | `--b1`（340/340 逐字一致）、`--reading-rev`、`--tolerant`、`--timestamps`、`--stream-pcm`、`from_bytes()`（WASM 就绪） | 完整 Python API + 浏览器 ORT-Web |
+| 指标 | **`v2.5.0` 单文件 `P8M2`（旗舰）** | `v2.0.0` 超轻 8M `P8M1` | `v1.2.1` Python + ONNX |
+|---|---|---|---|
+| 架构 | 大陆神经前端 `g2pO` + `S3-v2 Harmonic-Sharp` 4 步 DiT + MIT `Vocos-24kHz`（`28.0M` INT8） | Paradee-8M（`7.885M` INT8）+ `PG2P` mmap | Paradee-8M（`7.885M` INT8）+ Python G2P |
+| 全栈磁盘体积 | **31.6 MiB**（单个 `29.94 MiB` `.p8m` + `1.65 MiB` CLI，**零 `--g2p` / `jieba`**） | **16.7 MiB**（8.14 MB `.p8m` + 7.83 MB `paradee_g2p.bin` + 1.49 MB CLI） | 374.7 MiB（全新 `pip`）/ 138.8 MiB 运行时 |
+| 峰值内存（RSS） | **63.8 MB** 单句（`31.6 MB` footprint）· **146.6 MB** 400 句批（`107.4 MB` footprint） | **55.6 MB**（最长单句）· **98 MB**（400 句双语批） | 567 MB（纯中文）· 1,570 MB（双语批） |
+| 冷加载 | **11.6–24.2 ms**（`mmap`） | **15.4 ms** 加载（热启 5.8 ms）· **37.7 ms** 冷启首包 | 260 ms ORT 加载 + 约 2.4 s 首次调用 |
+| 速度（M1 Pro，CPU） | **39.5×**（1 核 Accelerate）· **12.4×**（1 核纯 Rust） | **76.6×**（1 核 Accelerate）· **50.4×**（1 核纯 Rust） | 35.3×（1 核）· 47.0–53.2×（2 核） |
+| Public-400 准确率 | **`zh` 0.99%**（核心 `0.98%`）· **`en` 0.78%** · **`cs` 2.71%**（召回 `0.921`）（单音色 `V7c`） | `zh` 1.64% · `en` 0.16% · `cs` 3.36%（召回 `0.899`）（2 音色） | `zh` 1.36% · `en` 0.16% · `cs` 3.70%（召回 `0.877`）（2 音色） |
+| 许可 | **Apache-2.0 + MIT (Vocos)，零 GPL** | **Apache-2.0，零 GPL** | Apache-2.0（`espeak-ng` wheel 为 GPL-3.0） |
 
 ```bash
 cargo build --manifest-path native/Cargo.toml --release
+
+# v2.5.0：单文件直出，无需 --g2p
+./native/target/release/paradee-cli --model paradee_v25.p8m \
+  --voice zh --text "你得做个称职的母亲，帮我 check 一下 latency！" --out out_v25.wav
+
+# v2.0.0：超轻 8M（P8M1 + PG2P）
 ./native/target/release/paradee-cli --model paradee_v12.p8m --g2p paradee_g2p.bin \
-  --voice zh --b1 --tolerant --text "这个 PR 我下午再 review 一下。" --out out.wav
+  --voice zh --b1 --tolerant --text "这个 PR 我下午再 review 一下。" --out out_v20.wav
 ```
 
 下文 §1–§8 为 **`v1.2.1` Python + ONNX Runtime** 部署路径的详细说明。

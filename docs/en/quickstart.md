@@ -2,11 +2,12 @@
 
 This page takes you from a fresh machine to a WAV file. It assumes Linux or macOS, and **no GPU**.
 
-> **Want zero Python / zero ONNX Runtime (`16.7 MiB` full stack, `55.6 MB` single-utterance RSS, `76.6×` 1T)?**
-> Jump to the **`v2.0.0` pure-Rust native runtime** in [`native/README.md`](../../native/README.md)
-> (CLI, C ABI, and zero-dependency stdlib-only `scripts/paradee_native.py`).
-> The steps below cover the **`v1.2.1` Python + ONNX Runtime** path (Python 3.11+, ~375 MiB wheels;
-> the model weights themselves are 8.46 MB).
+> **Want zero Python / zero ONNX Runtime / zero external dictionaries?**
+> Jump to the pure-Rust native runtime in [`native/README.md`](../../native/README.md) (CLI, C ABI, and stdlib-only `scripts/paradee_native.py`):
+> - **`v2.5.0` Single-File `P8M2` (Recommended):** **one `29.94 MiB` `paradee_v25.p8m` file** (`31.6 MiB` full stack with CLI, zero `--g2p` / `jieba` / `pypinyin`), `0.99%` Mandarin CER (`0.98%` core), `0.78%` English WER, `2.71%` code-switch CER (`0.921` recall), `39.5×` 1T CPU, `63.8 MB` single-utt RSS (`31.6 MB` footprint), 0 GPL.
+> - **`v2.0.0` Ultra-Compact 8M `P8M1`:** `16.7 MiB` full stack (`paradee_v12.p8m` + `paradee_g2p.bin`), `76.6×` 1T CPU, `55.6 MB` single-utt RSS, 0 GPL.
+>
+> The steps below cover the **`v1.2.1` Python + ONNX Runtime** path (Python 3.11+, ~375 MiB wheels; the model weights themselves are 8.46 MB).
 
 > Terms used below. **G2P** = grapheme-to-phoneme: turns text into phonemes. **Front end** = the
 > G2P plus text normalisation (numbers, currency, dates). **int8** = 8-bit integer weights.
