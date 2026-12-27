@@ -1,15 +1,18 @@
-//! Zero-dependency native bilingual TTS CLI (`paradee-cli`).
+//! Zero-dependency native bilingual TTS CLI (`shuotts` / legacy alias `paradee-cli`).
 //!
 //! Modes:
 //!   1. Synthesize text -> 24 kHz WAV (or raw s16le PCM streaming via `--stream-pcm`):
-//!      paradee-cli --model paradee_v12.p8m --g2p paradee_g2p.bin --voice zh --text "你好 world" --out out.wav
+//!      # ShuoTTS v3.0.0 single-file P8M2 bundle (0 external dictionaries):
+//!      shuotts --model shuotts_v3.0.bin --text "你得做个称职的母亲，帮我 check 一下 latency！" --out out.wav
+//!      # Legacy v2.0.0 8M P8M1 + PG2P:
+//!      shuotts --model paradee_v12.p8m --g2p paradee_g2p.bin --voice zh --text "你好 world" --out out.wav
 //!      [--speed 1.0] [--reading-rev] [--b1] [--tolerant] [--timestamps ts.json] [--stream-pcm]
 //!      [--backend accelerate|matrixmultiply] [--no-prenorm]
 //!   2. Batch G2P parity check (JSONL `{"text", "lang"}` -> JSONL `{"ps", "dropped"?}`):
-//!      paradee-cli --g2p paradee_g2p.bin --phonemize-jsonl in.jsonl --out out.jsonl
+//!      shuotts --g2p paradee_g2p.bin --phonemize-jsonl in.jsonl --out out.jsonl
 //!      [--reading-rev] [--b1] [--tolerant] [--model paradee_v12.p8m] [--no-prenorm]
 //!   3. Batch single-process WAV synthesis (JSONL `{"id", "text", "voice", "out", "speed"?}`):
-//!      paradee-cli --model paradee_v12.p8m --g2p paradee_g2p.bin --synth-jsonl in.jsonl
+//!      shuotts --model shuotts_v3.0.bin --synth-jsonl in.jsonl
 //!      [--reading-rev] [--b1] [--tolerant] [--backend accelerate|matrixmultiply] [--no-prenorm]
 
 use paradee_dsp::{
@@ -456,17 +459,17 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
     }
     let dur_s = wav.len() as f64 / SR as f64;
     eprintln!(
-        "[paradee-cli v2.5] voice={voice} dur={dur_s:.2}s | load={model_load_ms:.2}ms synth={synth_ms:.1}ms ({:.1}x RT) cold_total={total_cold_ms:.1}ms -> {out_wav}",
+        "[shuotts v3.0] voice={voice} dur={dur_s:.2}s | load={model_load_ms:.2}ms synth={synth_ms:.1}ms ({:.1}x RT) cold_total={total_cold_ms:.1}ms -> {out_wav}",
         if synth_ms > 0.0 { dur_s * 1000.0 / synth_ms } else { 0.0 }
     );
     Ok(())
 }
 
-fn main() -> Result<(), String> {
+pub fn run() -> Result<(), String> {
     let args: Vec<String> = std::env::args().collect();
     let t0 = Instant::now();
 
-    // Auto-detect self-contained P8M2 (Paradee v2.5) — requires NO external --g2p file!
+    // Auto-detect self-contained P8M2 (ShuoTTS v3.0.0) — requires NO external --g2p file!
     if let Some(mp) = arg_val(&args, "--model") {
         if is_p8m2_file(Path::new(&mp))? {
             return run_v25_cli(&args, &mp, t0);
@@ -527,7 +530,7 @@ fn main() -> Result<(), String> {
         return Ok(());
     }
 
-    let model_path = arg_val(&args, "--model").ok_or("missing --model <paradee_v12.p8m>")?;
+    let model_path = arg_val(&args, "--model").ok_or("missing --model <shuotts_v3.0.bin>")?;
     let backend_arg = arg_val(&args, "--backend");
     let t_m = Instant::now();
     let engine = open_engine(&model_path, backend_arg.as_deref())?;

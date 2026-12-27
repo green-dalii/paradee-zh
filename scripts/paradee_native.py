@@ -1,13 +1,13 @@
-"""paradee_native.py -- Zero-dependency Python wrapper for Paradee v2.5 / v2.0 native C ABI.
+"""paradee_native.py -- Zero-dependency Python wrapper for ShuoTTS v3.0.0 & legacy Paradee v2.0 native C ABI.
 
 Uses Python standard library (`ctypes`, `array`, `json`, `os`, `sys`) ONLY:
   - 0 onnxruntime, 0 numpy (optional), 0 torch, 0 misaki, 0 spacy, 0 espeak-ng, 0 GPL.
-  - Auto-detects single-file P8M2 (v2.5: no `g2p_path` needed!) and P8M1 (v2.0):
-      # v2.5 single-file self-contained bundle (29.94 MiB, 0 external dictionaries)
-      tts = ParadeeNative("models/paradee_v25/paradee_v25.p8m")
+  - Auto-detects single-file P8M2 (ShuoTTS v3.0.0: no `g2p_path` needed!) and legacy P8M1 (v2.0.0):
+      # ShuoTTS v3.0.0 single-file self-contained bundle (29.94 MiB, 0 external dictionaries)
+      tts = ShuoTTS("shuotts_v3.0.bin")
       tts.to_wav("你得做个称职的母亲，帮我 check 一下 latency！", "out.wav", voice="zh")
 
-      # v2.0 8M runtime (P8M1 + PG2P)
+      # Legacy v2.0.0 8M runtime (P8M1 + PG2P)
       tts = ParadeeNative("paradee_v12.p8m", "paradee_g2p.bin")
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ import json
 import os
 import sys
 
-__version__ = "2.5.0"
+__version__ = "3.0.0"
 
 FLAG_NO_PRENORM = 1 << 0
 FLAG_READING_REV = 1 << 1

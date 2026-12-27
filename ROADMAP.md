@@ -48,9 +48,9 @@
 | **M6** | int8 导出 + 部署联调 | **G4** | ✅ **6/6 PASS**（v1.0 2026-11-14 14:22；**v1.1 / v1.1.1 / v1.2 同门同判 6/6 PASS**，v1.2 = 2026-11-17） |
 | **Phase 0** | 工程止血：修 `HEAD` 7 处实时缺陷（绝对路径 / `rtf_bench --profile` / 永真版本检查 / Snake 与 UTMOS 口径） | 全门绿 CI | ✅ 2026-12-11（`e6862ec`） |
 | **`v2.0.0`** | **零依赖纯 Rust 原生运行时（复用 v1.2 权重）**：5 crate（CLI / C ABI / 零依赖 Python）+ 7 算子 `.p8m` 引擎 + O(1) 狄利克雷核 DSP + `paradee_g2p.bin` mmap 前端 + B1/tolerant/流式/时间戳 | 全栈 `≤20 MB` / RSS `≤60 MB` / 1T `≥40×` / zh 100% / 0 GPL | ✅ 2026-12-11（全门通关，Public-400 `16.7 MiB` / `76.6×` / `55.6 MB` 单句 RSS）→ [v20-native-runtime-plan](reference/research/v20-native-runtime-plan.md) |
-| **`v2.5.0`** | **强教师范式跃迁（单文件自包含 `P8M2` 纯 Rust 交付）**：锁定 Qwen3-TTS-1.7B `V7c` 统一双语音色 + 12k 黄金双语语料 + `S3-v2 Harmonic-Sharp` 4 步 Flow-Matching DiT（双流字+音素、全局 RoPE 时长、零 `/` 污染）+ 大陆普通话神经前端 `g2pO`（1.99M，彻底去 `jieba`/`pypinyin`）+ 官方 MIT `Vocos-24kHz` INT8 + 纯 Rust 单文件 `P8M2` 运行时 | 单文件 `≤30 MiB` / 1T `≥35×` / PyTorch↔Rust `SI-SDR ≥ +80 dB` / Public-400 `zh CER < 1%` / 0 GPL | ✅ 2026-12-26（全门通关，`29.94 MiB` 单文件 `paradee_v25.p8m`、全栈 `31.6 MiB`、1T `39.5× RT`、单句 `31.6 MB` footprint / `63.8 MB` RSS、`zh CER 0.99%` [核心 `0.98%` / 语料 `0.81%`]、`en WER 0.78%`、`cs CER 2.71%` [语料 `2.23%`]、`cs EN 召回 0.921`）→ [v25-strong-teacher-exploration](reference/research/v25-strong-teacher-exploration.md) |
-| **`v2.6`** | **发布后听感打磨（Post-Release Polish）**：① 默认语速微提（`~1.08–1.12×` 或时长先验重标定）；② 消除分词停顿「一字一顿」初学感（强化连读协同发音与连续语流韵律）；③ 缓解纯英/混读英文「中文腔」（扩大母语感英文/混读配比 + 轻量语种条件 + 重音/弱读增强） | 盲测自然度与语流连贯性显著优于 `v2.5.0`、零回退 `zh CER < 1%` | ⬜ 待启动 → [v25-strong-teacher-exploration §10](reference/research/v25-strong-teacher-exploration.md) |
-| **`v3.0`** | **端侧流式/多音色下一代演进**：在 `v2.5` Flow-Matching + `P8M2` 底座上探索真流式首包 `≤80 ms`、便携端 NEON/AVX2 INT8 核与轻量化多音色 | 全栈 `≤30 MiB` / TTFA `≤80 ms` | ⬜ 战略已定 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
+| **`v3.0.0`** | **`ShuoTTS` 独立品牌 & 强教师范式跃迁（单文件自包含 `P8M2` 纯 Rust 交付）**：正式脱钩 Paradee/Kokoro 并更名 `ShuoTTS`（`shuo-tts`）；锁定 Qwen3-TTS-1.7B `V7c` 统一双语音色 + 12k 黄金双语语料 + `S3-v2 Harmonic-Sharp` 4 步 Flow-Matching DiT（双流字+音素、全局 RoPE 时长、零 `/` 污染）+ 大陆普通话神经前端 `g2pO`（1.99M，彻底去 `jieba`/`pypinyin`）+ 官方 MIT `Vocos-24kHz` INT8 + 纯 Rust 单文件 `P8M2` 运行时（`shuotts` CLI） | 单文件 `≤30 MiB` / 1T `≥35×` / PyTorch↔Rust `SI-SDR ≥ +80 dB` / Public-400 `zh CER < 1%` / 0 GPL | ✅ 2026-12-27（全门通关，`29.94 MiB` 单文件 `shuotts_v3.0.bin`、全栈 `31.6 MiB`、1T `39.5× RT`、单句 `31.6 MB` footprint / `63.8 MB` RSS、`zh CER 0.99%` [核心 `0.98%` / 语料 `0.81%`]、`en WER 0.78%`、`cs CER 2.71%` [语料 `2.23%`]、`cs EN 召回 0.921`）→ [v25-strong-teacher-exploration](reference/research/v25-strong-teacher-exploration.md) |
+| **`v3.1.0`** | **发布后听感打磨（Post-Release Polish）**：① 默认语速微提（`~1.08–1.12×` 或时长先验重标定）；② 消除分词停顿「一字一顿」初学感（强化连读协同发音与连续语流韵律）；③ 缓解纯英/混读英文「中文腔」（扩大母语感英文/混读配比 + 轻量语种条件 + 重音/弱读增强） | 盲测自然度与语流连贯性显著优于 `v3.0.0`、零回退 `zh CER < 1%` | ⬜ 待启动 → [v25-strong-teacher-exploration §10](reference/research/v25-strong-teacher-exploration.md) |
+| **`v3.2+`** | **端侧真流式与轻量化多音色演进**：在 `ShuoTTS v3.0` Flow-Matching + `P8M2` 底座上探索真流式首包 `≤80 ms`、便携端 NEON/AVX2 INT8 核与轻量化多音色 | 全栈 `≤30 MiB` / TTFA `≤80 ms` | ⬜ 战略已定 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
 | **R1'** | 从零复刻论文（对照） | — | ⏭️ 可选，+22 h |
 
 **实验线（不是阶段，判完即止）**：
@@ -93,21 +93,21 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-26 更新）
+## 5. 当前进度（2026-12-27 更新）
 
-> **接手先读这一段（2026-12-26 `v2.5.0` 全链路收口与发布交接）**
-> 1. **`v2.5.0` 强教师 Flow-Matching 单文件纯 Rust 交付（✅ 全部通关并发布，详见 [v25-strong-teacher-exploration](reference/research/v25-strong-teacher-exploration.md)）**：
->    - **架构跃迁**：彻底告别 Kokoro 源-滤波上限与 `jieba`/`pypinyin` 重词典前端，建成三合一自包含单文件 `models/paradee_v25/paradee_v25.p8m`（**`29.94 MiB`**，`31,395,036 B`，`28.00M` 总参数，**0 `jieba` / 0 `pypinyin` / 0 `spaCy` / 0 `espeak` / 0 GPL**）：
+> **接手先读这一段（2026-12-27 `ShuoTTS v3.0.0` 独立品牌升级与发布交接）**
+> 1. **`ShuoTTS v3.0.0` 强教师 Flow-Matching 单文件纯 Rust 交付（✅ 全部通关并发布，详见 [v25-strong-teacher-exploration](reference/research/v25-strong-teacher-exploration.md)）**：
+>    - **品牌独立与架构跃迁**：彻底告别 Kokoro 源-滤波上限与 `jieba`/`pypinyin` 重词典前端，项目更名 **`ShuoTTS`**（`green-dalii/shuo-tts`，HF `greenerdalii/shuo-tts`），建成三合一自包含单文件 `shuotts_v3.0.bin`（**`29.94 MiB`**，`31,395,036 B`，`28.00M` 总参数，**0 `jieba` / 0 `pypinyin` / 0 `spaCy` / 0 `espeak` / 0 GPL**）：
 >      · 大陆普通话神经前端 **`g2pO`**（`1.99M` 4 层 RoPE Conformer INT8 + `168 KB` gzip 多音字复合词表，清除台湾 `和:han4` 误读）+ 内嵌轻量英文 `PG2P`（`2.40 MB`）；
 >      · 声学主干 **`S3-v2 Harmonic-Sharp` 4 步蒸馏 CFG=1.7**（`12.48M` INT8 `12.19 MB`，双流汉字+音素融合、全局 RoPE 时长预测、零 `/` 污染、高频谐波锐化消除回声电音）；
 >      · 声码器：原版 MIT **`charactr/vocos-mel-24khz`**（`13.53M` INT8 `13.04 MB`，`93.75 Hz` 100-Mel，`24 kHz`，无毛刺）。
->    - **纯 Rust `P8M2` 原生交付（`native/` v2.5.0）**：`paradee-cli`（`1.65 MiB`）+ `libparadee_ffi`（`1.54 MiB`）+ 零依赖 Python `ParadeeNative("paradee_v25.p8m")`，自动识别 `P8M2`（无需 `--g2p`）与 `P8M1`（向后兼容 `v2.0.0`）。
+>    - **纯 Rust `P8M2` 原生交付（`native/` v3.0.0）**：`shuotts` CLI（兼容别名 `paradee-cli`，`1.65 MiB`）+ `libparadee_ffi`（`1.54 MiB`）+ 零依赖 Python `ShuoTTS("shuotts_v3.0.bin")`，自动识别 `P8M2`（无需 `--g2p`）与 `P8M1`（向后兼容 `v2.0.0`）。
 >    - **三门全绿实测（Public-400, Apple M1 Pro, 1T CPU）**：
 >      · **数值对齐**：PyTorch INT8 ↔ 纯 Rust 同 `x0` 注入，时长 100% 精确相等，`mel_mae = 1e-6`，波形 **`SI-SDR = +80.99..+95.01 dB`**；434 句 G2P 中文 **`226/226 = 100.00%`** 一致（`0.86 ms/句`）；
 >      · **吞吐与内存**：1T Accelerate **`39.53× RT`**（`2,353.6 s` 音频 `59.54 s` 完成，加载 `11.6–24.2 ms`），单句峰值 **`31.6 MB` footprint / `63.8 MB` RSS**，400 句批 **`107.4 MB` footprint / `146.6 MB` RSS**（全栈磁盘 `31.59 MiB`）；
 >      · **识别率刷新纪录（`public_bench.py` 同尺横向口径）**：**`zh CER = 0.99%`**（核心 156 句 **`0.98%`**，超越 Kokoro-82M `1.13%`；语料级 `0.81%`；34 金句 `1.12%` vs `v2.0 6.32%` 降 82%）、**`en WER = 0.78%`**（统一单音色 `V7c_SelfBoot_L`）、**`cs CER = 2.71%`**（语料级 `2.23%`，vs `v2.0 3.36%`）、**`cs EN 召回 = 0.921`**（vs `v2.0 0.899`，历史新高）。
 >    - **用户盲听签收**：`out/listen/v25_final_release/index.html` 确认 4 步 Full INT8 与 8 步 `Harmonic-Sharp` 听感一致。
-> 2. **下一步：`v2.6` 听感打磨主线（详见 [v25-strong-teacher-exploration §10](reference/research/v25-strong-teacher-exploration.md)）**：
+> 2. **下一步：`v3.1.0` 听感打磨主线（详见 [v25-strong-teacher-exploration §10](reference/research/v25-strong-teacher-exploration.md)）**：
 >    - 默认语速偏慢 → 语速先验/时长尺度标定（`~1.08–1.12×`）；
 >    - 词边界偏「一字一顿」→ 增强协同发音与连续韵律语流；
 >    - 混读英文与纯英文较 GT 略显「中文腔」→ 提升母语感英文/混读训练配比 + 轻量语种条件与重音弱读建模。

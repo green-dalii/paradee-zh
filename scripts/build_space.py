@@ -25,7 +25,7 @@ DEMO_BUILDER = os.path.join(HERE, "build_web_demo.py")
 
 # Files that must never reach the Space: their .gz version is what the page fetches.
 # the model this Space demonstrates: declared in the card so the model page lists the Space
-MODEL_ID = "greenerdalii/paradee-zh-8m-bilingual"
+MODEL_ID = "greenerdalii/shuo-tts"
 
 RAW_REPLACED = ["paradee_int8.onnx", "ort/ort-wasm-simd-threaded.wasm"] + [
     "g2p/data/" + f for f in ("py_numeric.json", "pinyin_chars.json", "pinyin_phrases.json",
@@ -101,7 +101,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="out/space")
     ap.add_argument("--upload", action="store_true", help="create the Space if needed and upload")
-    ap.add_argument("--repo-id", default="greenerdalii/paradee-zh-demo")
+    ap.add_argument("--repo-id", default="greenerdalii/shuo-tts-demo")
     ap.add_argument("--private", action="store_true")
     A = ap.parse_args()
 

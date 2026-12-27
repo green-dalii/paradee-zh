@@ -41,10 +41,10 @@ en-full = ["misaki[en]==0.9.4", "spacy==3.8.16", "espeakng-loader==0.2.4"]
 dev = ["pytest>=8", "pyyaml>=6"]   # pyyaml: model-card front matter is parsed, not grepped
 
 [project.urls]
-Homepage = "https://github.com/green-dalii/paradee-zh"
-Documentation = "https://github.com/green-dalii/paradee-zh/blob/main/docs/README.md"
-Source = "https://github.com/green-dalii/paradee-zh"
-Issues = "https://github.com/green-dalii/paradee-zh/issues"
+Homepage = "https://github.com/green-dalii/shuo-tts"
+Documentation = "https://github.com/green-dalii/shuo-tts/blob/main/docs/README.md"
+Source = "https://github.com/green-dalii/shuo-tts"
+Issues = "https://github.com/green-dalii/shuo-tts/issues"
 
 [tool.setuptools]
 py-modules = ["paradee_zh"]

@@ -2,19 +2,24 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Paradee-zh 浏览器演示 · 8.46 MB 中英双语 TTS</title>
+<title>ShuoTTS v3.0.0 在线试听与浏览器演示 · 中英双语端侧 TTS</title>
 <style>
-  :root { --ink:#1b2430; --sub:#5b6b7c; --line:#dfe5ec; --bg:#fbfcfd; --accent:#2f6f8f; --ok:#2f7d4f; --warn:#8a5a12; }
+  :root { --ink:#16202a; --sub:#52606d; --line:#dfe5ec; --bg:#f8faf9; --accent:#0b6e61; --accent-soft:#e3f4f1; --ok:#197a4b; --warn:#52606d; }
   * { box-sizing:border-box; }
   body { margin:0; padding:28px 20px 60px; background:var(--bg); color:var(--ink);
          font:15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif; }
-  main { max-width:860px; margin:0 auto; }
-  h1 { font-size:22px; margin:0 0 6px; letter-spacing:.01em; }
-  .lead { color:var(--sub); margin:0 0 22px; }
+  main { max-width:900px; margin:0 auto; }
+  h1 { font-size:23px; margin:0 0 6px; letter-spacing:.01em; color:var(--ink); }
+  .badge { display:inline-block; font-size:11.5px; font-weight:600; color:var(--accent);
+           background:var(--accent-soft); border:1px solid #b8e0d8; border-radius:999px;
+           padding:2px 9px; margin-left:8px; vertical-align:middle; }
+  .lead { color:var(--sub); margin:0 0 20px; }
   .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:0 0 14px; }
-  .note { border-left:3px solid var(--warn); background:#fdf9f2; }
-  .note h2 { color:var(--warn); }
-  h2 { font-size:14px; margin:0 0 8px; letter-spacing:.02em; }
+  .hero { border-left:3.5px solid var(--accent); background:#fcfffe; }
+  .hero h2 { color:var(--accent); font-size:15px; }
+  .note { border-left:3px solid var(--ok); background:#f5faf7; }
+  .note h2 { color:var(--ok); }
+  h2 { font-size:14.5px; margin:0 0 8px; letter-spacing:.02em; }
   .row { display:flex; flex-wrap:wrap; gap:8px; }
   button { font:inherit; padding:8px 13px; border:1px solid var(--line); background:#fff; border-radius:8px;
            cursor:pointer; color:var(--ink); text-align:left; }
@@ -22,58 +27,74 @@
   button:disabled { opacity:.5; cursor:progress; }
   button .tag { display:block; font-size:11px; color:var(--sub); margin-top:2px; }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; padding:9px 18px; }
-  button.primary:hover { color:#fff; filter:brightness(1.06); }
+  button.primary:hover { color:#fff; filter:brightness(1.08); }
   textarea { width:100%; min-height:74px; resize:vertical; font:15px/1.6 inherit; color:var(--ink);
              border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:#fff; }
-  textarea:focus { outline:2px solid #cfe2ec; border-color:var(--accent); }
+  textarea:focus { outline:2px solid #c4e6df; border-color:var(--accent); }
   .hint { color:var(--sub); font-size:12px; margin:8px 0 0; }
   #status { font-size:13px; color:var(--sub); min-height:20px; }
   #status.ok { color:var(--ok); } #status.err { color:#a33; }
   table { border-collapse:collapse; width:100%; font-size:13px; }
-  td { border-bottom:1px solid var(--line); padding:5px 8px; }
-  td:first-child { color:var(--sub); width:38%; }
-  code { background:#f1f4f8; padding:1px 5px; border-radius:4px; font-size:12px; }
+  th { text-align:left; font-size:12px; color:var(--sub); border-bottom:1.5px solid var(--line); padding:6px 8px; }
+  td { border-bottom:1px solid var(--line); padding:6px 8px; vertical-align:middle; }
+  #stats td:first-child { color:var(--sub); width:38%; }
+  .ab audio { width:195px; height:32px; display:block; }
+  .ab td.txt { font-size:13px; color:var(--ink); }
+  .ab td.cat { font-size:11.5px; color:var(--accent); font-weight:600; white-space:nowrap; }
+  code { background:#eef3f2; padding:1px 5px; border-radius:4px; font-size:12px; }
   label.sw { display:inline-flex; align-items:center; gap:7px; font-size:13px; color:var(--sub); }
   #wave { width:100%; height:70px; display:block; background:#fff; border:1px solid var(--line); border-radius:8px; }
   footer { color:var(--sub); font-size:12px; margin-top:22px; }
   footer .links { font-size:13px; margin:0 0 10px; color:var(--ink); }
-  footer .links a { color:var(--accent); text-decoration:none; border-bottom:1px solid #cfe2ec; }
+  footer .links a { color:var(--accent); text-decoration:none; border-bottom:1px solid #b8e0d8; }
   footer .links a:hover { color:var(--ink); border-color:var(--accent); }
+  @media (max-width:680px) { .ab audio { width:140px; } }
 </style>
 
 <main>
-  <h1>Paradee-zh · 8.46 MB 中英双语 TTS</h1>
-  <p class="lead">模型在你的浏览器里跑（ONNX Runtime Web / WebAssembly）。没有服务器、没有 API、没有上传。
-     点一句话听合成结果，或者自己输入任意中英文（句内混读也可以）；页面会显示它在你这台机器上用了多少毫秒。</p>
+  <h1>ShuoTTS <span class="badge">v3.0.0 · 29.94 MiB 单文件纯 Rust</span></h1>
+  <p class="lead">由 <code>Paradee-zh</code> 演进而来的新一代中英双语（含句内混读）端侧语音合成引擎。
+     上方可直接试听旗舰 <b>ShuoTTS v3.0.0</b>（神经前端 <code>g2pO</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）与历史 <code>v1.2.1</code> 的 A/B 对比；
+     下方提供免安装浏览器 WebAssembly 实时合成沙盒（无服务器、不上传文字）。</p>
+
+  <div class="card hero">
+    <h2>★ ShuoTTS v3.0.0 棚录样本试听（对比历史 v1.2.1 · 24 kHz 原生 Rust 合成）</h2>
+    <p class="hint" style="margin:0 0 10px">单个 <code>shuotts_v3.0.bin</code>（<code>29.94 MiB</code>，含 CLI 全栈 <code>31.6 MiB</code>，零外挂词典 / 零 Python / 零 GPL），Public-400 普通话 CER <b>0.99%</b>（核心 <b>0.98%</b>，超越 Kokoro-82M）、英文 WER <b>0.78%</b>、混读 CER <b>2.71%</b>（英文召回 <b>0.921</b>）、M1 Pro 单核 <b>39.5×</b> 实时。</p>
+    <table class="ab">
+      <thead>
+        <tr><th>场景</th><th>句子</th><th>ShuoTTS v3.0.0 (29.9 MiB)</th><th>历史 v1.2.1 (8.46 MB)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="cat">多音字+混读</td><td class="txt">你得做个称职的母亲，帮我 check 一下 latency！</td><td><audio controls preload="none" src="./samples/v3_polyphone.wav"></audio></td><td class="hint">（v3.0 神经 g2pO 专项修复）</td></tr>
+        <tr><td class="cat">日常中文</td><td class="txt">今天天气很好，我们一起去公园散步吧。</td><td><audio controls preload="none" src="./samples/v3_zh_invite.wav"></audio></td><td><audio controls preload="none" src="./samples/zh_invite.wav"></audio></td></tr>
+        <tr><td class="cat">会议时间</td><td class="txt">会议改到明天下午三点，请提前十分钟到。</td><td><audio controls preload="none" src="./samples/v3_zh_meeting.wav"></audio></td><td><audio controls preload="none" src="./samples/zh_meeting.wav"></audio></td></tr>
+        <tr><td class="cat">数字金额</td><td class="txt">订单金额是 1,280 元，优惠后 999.5 元。</td><td><audio controls preload="none" src="./samples/v3_zh_numbers.wav"></audio></td><td><audio controls preload="none" src="./samples/zh_numbers.wav"></audio></td></tr>
+        <tr><td class="cat">研发混读</td><td class="txt">这个 PR 我下午再 review 一下，CI 通过就 merge。</td><td><audio controls preload="none" src="./samples/v3_zh_mixed.wav"></audio></td><td><audio controls preload="none" src="./samples/zh_mixed.wav"></audio></td></tr>
+        <tr><td class="cat">指标混读</td><td class="txt">把这个 API 的 latency 从 120 毫秒降到 80 毫秒。</td><td><audio controls preload="none" src="./samples/v3_cs_latency.wav"></audio></td><td><audio controls preload="none" src="./samples/cs_latency.wav"></audio></td></tr>
+        <tr><td class="cat">纯英文</td><td class="txt">The quick brown fox jumps over the lazy dog.</td><td><audio controls preload="none" src="./samples/v3_en_demo.wav"></audio></td><td><audio controls preload="none" src="./samples/en_demo.wav"></audio></td></tr>
+      </tbody>
+    </table>
+    <p class="hint" style="margin-top:10px">本地一行运行：<code>./native/target/release/shuotts --model shuotts_v3.0.bin --text "你得做个称职的母亲，帮我 check 一下 latency！" --out out.wav</code></p>
+  </div>
 
   <div class="card note">
-    <h2>中英两个 G2P 都在浏览器里 · 本地端侧另有 v2.0.0 纯 Rust 原生运行时</h2>
-    <p>本页为免安装浏览器演示：「文字 → 音素」两条链路移植为纯 JS（中文 <code>g2p.mjs</code> 与 Python
-       <b>逐字符一致</b>，英文 <code>en_g2p.mjs</code> 在公开语料上 <b>99.5% 字符一致</b>，
-       词表按需下载：中文 6.43 MB / 英文 2.6 MB gzip；预置句直接用预计算音素）。
-       本页默认开启 <b>tolerant</b> 模式，读不了的符号会自动修复并在下方「跳过的符号」如实列出。</p>
-    <p style="margin:6px 0 0"><b>需要本地 / 端侧 / 嵌入式部署？</b>请直接用 <b>v2.0.0 纯 Rust 原生运行时</b>
-       （<code>native/</code>，提供 CLI、C ABI 与零依赖 <code>paradee_native.py</code>）：零 Python、零 ONNX Runtime、
-       零 spaCy/espeak、零 GPL；全栈仅 <b>16.7 MiB</b>、单句峰值内存 <b>55.6 MB</b>（400 句批 98 MB）、
-       冷加载 <b>15.4 ms</b>、冷启首包 <b>37.7 ms</b>、单核 <b>76.6×</b>（Mac Accelerate）/ <b>50.4×</b>（纯 Rust），
-       内置 <code>--b1</code> 读音层、<code>--tolerant</code>、<code>--timestamps</code> 与 <code>--stream-pcm</code>。</p>
+    <h2>下方为浏览器实时合成沙盒（历史 v1.2.1 · 8.46 MB int8 ONNX · 全在本地浏览器运行）</h2>
+    <p style="margin:0">沙盒将 <code>v1.2.1</code>（8.46 MB）及纯 JS 双语 G2P 跑在你的浏览器 WebAssembly 里（无服务器、不上传文字；词表按需下载：中文 6.43 MB / 英文 2.58 MB gzip）。
+       需要最新旗舰音质与零依赖本地部署，请下载 <b>ShuoTTS v3.0.0</b>（<code>shuotts_v3.0.bin</code>，<code>29.94 MiB</code>，单句峰值 <code>63.8 MB</code> RSS，零 Python / 零词典 / 零 GPL）；极限闪存场景仍保留 <b>v2.0.0</b> 超轻 8M 纯 Rust（全栈 <code>16.7 MiB</code>，单核 <code>76.6×</code>）。</p>
   </div>
 
   <div class="card">
-    <h2>输入任意中英文</h2>
+    <h2>浏览器实时合成：输入任意中英文（v1.2.1 WebAssembly 沙盒）</h2>
     <textarea id="text" spellcheck="false">订单金额是 12,500 元，2026-08-14 前付清。</textarea>
-    <p class="hint">中文支持数字 / 货币 / 千分位 / ISO 日期 / 电话 / 符号（走 Python 运行时同一套
-       <code>normalize_text</code> + <code>cn2an</code> 规则）；英文支持数字、货币、缩写、编号。
-       首次合成会按需下载词表：纯中文 gzip 6.43 MB（冷启动约 4 s，缓存命中约 1 s，JS 堆约 150 MB），
-       纯英文 gzip 2.6 MB。试试：<code>这个 PR 我下午再 review 一下。</code> /
-       <code>Hello! 帮我 check 一下 latency。</code></p>
+    <p class="hint">中文支持数字 / 货币 / 千分位 / ISO 日期 / 电话 / 符号（走同一套 <code>normalize_text</code> + <code>cn2an</code> 规则）；英文支持数字、货币、缩写、编号。
+       首次合成会按需下载词表：纯中文 gzip 6.43 MB，纯英文 gzip 2.58 MB。试试：<code>这个 PR 我下午再 review 一下。</code> / <code>Hello! 帮我 check 一下 latency。</code></p>
     <p><button class="primary" id="go">合成这句话</button>
        <span class="hint">（Ctrl/Cmd + Enter 也可以）</span></p>
   </div>
 
   <div class="card" id="result">
-    <h2>结果</h2>
-    <div id="status">正在加载模型（8.46 MB）…</div>
+    <h2>浏览器合成结果</h2>
+    <div id="status">正在加载浏览器沙盒模型（8.46 MB）…</div>
     <p style="margin:10px 0 0"><button id="play" disabled>▶ 播放</button>
        <span class="hint">合成后自动播放一次；这里可以重播或停止。模型是确定性的：同一句重播逐字节相同。</span></p>
     <table id="stats" hidden>
@@ -98,18 +119,14 @@
 
   <footer>
     <p class="links"><b>入口</b>：
-      <a href="https://huggingface.co/spaces/greenerdalii/paradee-zh-demo">本页（HF Space，免安装）</a> ·
-      <a href="https://green-dalii.github.io/paradee-zh/">图解导览（中英七章）</a> ·
-      <a href="https://huggingface.co/greenerdalii/paradee-zh-8m-bilingual">模型卡</a> ·
-      <a href="https://github.com/green-dalii/paradee-zh">源码与文档</a>
+      <a href="https://huggingface.co/spaces/greenerdalii/shuo-tts-demo">本页（HF Space，免安装）</a> ·
+      <a href="https://green-dalii.github.io/shuo-tts/zh-CN/">图解导览（中英七章）</a> ·
+      <a href="https://huggingface.co/greenerdalii/shuo-tts">ShuoTTS v3.0.0 模型卡</a> ·
+      <a href="https://github.com/green-dalii/shuo-tts">源码与文档（shuo-tts）</a>
     </p>
-    模型：<span id="ver">–</span> · 采样率 24 kHz · int8 权重 8,462,409 B。<b>页面传输</b>：
+    沙盒模型：<span id="ver">–</span> · 采样率 24 kHz · 旗舰 <code>ShuoTTS v3.0.0</code> 单文件 29.94 MiB（31,395,036 B）。<b>沙盒页面传输</b>：
     <span id="wire">首屏约 10.87 MB（服务端 gzip）／10.88 MB（本页自带 .gz）</span>；
-    任意文字额外 <b>+6.45 MB</b>（中文全量词典 6.43 MB + JS G2P）或 <b>+2.58 MB</b>（英文词表），
-    按输入语言<b>按需下载</b>；句内混读两份都下载 ·
-    许可证与限制见仓库 <code>release/README.md</code> 与 <code>DEPLOY.md</code>。
-    同一句话重复播放<b>逐字节相同</b>（激励噪声由固定 seed 生成；<b>换线程数则不同</b>，见 <code>demo/README.md</code>）。
-    本机的 <code>python -m http.server</code> 既不压缩、也不改写 <code>.gz</code>，两种模式都能自测。
+    任意文字按需下载词表（中文 +6.45 MB / 英文 +2.58 MB）。许可证与限制见仓库 <code>release/README.md</code>。
   </footer>
 </main>
 

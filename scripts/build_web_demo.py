@@ -273,6 +273,14 @@ def main():
     os.makedirs(os.path.join(out, "ort"), exist_ok=True)
     for f in ("index.html", "app.js", "core.mjs"):
         shutil.copy2(os.path.join(ROOT, "demo", f), os.path.join(out, f))
+    # Ship studio showcase WAV samples (v3.0.0 vs legacy v1.2.1 A/B players in index.html)
+    samples_src = os.path.join(ROOT, "release", "samples")
+    samples_dst = os.path.join(out, "samples")
+    if os.path.isdir(samples_src):
+        os.makedirs(samples_dst, exist_ok=True)
+        for fn in sorted(os.listdir(samples_src)):
+            if fn.endswith(".wav"):
+                shutil.copy2(os.path.join(samples_src, fn), os.path.join(samples_dst, fn))
     shutil.copy2(cfg, os.path.join(out, "config.json"))
     shutil.copy2(onnx, os.path.join(out, "paradee_int8.onnx"))
     for f in ORT_FILES:

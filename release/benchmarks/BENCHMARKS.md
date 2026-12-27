@@ -8,7 +8,7 @@ Machine load (1-min average) during each render: v25_native 2.4, v2_native 4.89,
 
 | system | artifact | params | weights MiB | runtime MiB | install MiB | zh CER ↓ | en WER ↓ | cs CER ↓ | cs EN-term recall ↑ | UTMOS zh | UTMOS en | load s | RTF ↑ | peak RSS |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| v25_native | Paradee v2.5 pure-Rust single-file P8M2 (Mainland g2pO + S3-v2 Harmonic-Sharp 4-step + MIT Vocos-13.5M INT8, 1T Accelerate) | 28.002 M | 29.9 | 31.6 | 31.6 | 0.99 % (200/200) | 0.78 % (100/100) | 2.71 % (100/100) | 0.921 | 3.327 | 3.970 | 0.01 | 39.5× | 147 MB |
+| v25_native | ShuoTTS v3.0.0 pure-Rust single-file P8M2 (`shuotts_v3.0.bin`: Mainland g2pO + S3-v2 Harmonic-Sharp 4-step DiT + MIT Vocos-24kHz INT8, 1T Accelerate) | 28.002 M | 29.9 | 31.6 | 31.6 | 0.99 % (200/200) | 0.78 % (100/100) | 2.71 % (100/100) | 0.921 | 3.327 | 3.970 | 0.01 | 39.5× | 147 MB |
 | v2_native | Paradee v2.0 pure-Rust int8 .p8m + PG2P mmap (1T Accelerate) | 7.885 M | 7.8 | 16.7 | 16.7 | 1.64 % (200/200) | 0.16 % (100/100) | 3.36 % (100/100) | 0.899 | 3.602 | 4.342 | 0.02 | 76.6× | 98 MB |
 | ours | int8 ONNX, 4 inputs (deterministic noise), v1.2.1 | 7.885 M | 8.1 | 138.8 | 374.7 | 1.36 % (200/200) | 0.16 % (100/100) | 3.70 % (100/100) | 0.877 | 3.594 | 4.327 | 0.26 | 47.0× | 1570 MB |
 | kokoro82m | Kokoro-82M fp32: zh/cs = Kokoro-82M-v1.1-zh (voice zf_023), en = Kokoro-82M v1.0 (voice af_heart) | 82 M | 624.1 | 1192.2 | 1424.2 | 2.34 % (200/200) | 0.08 % (100/100) | 4.40 % (100/100) | 0.864 | 4.012 | 4.509 | 3.18 | 8.5× | 4120 MB |
@@ -60,7 +60,7 @@ Machine load (1-min average) during each render: v25_native 2.4, v2_native 4.89,
 
 | system | checkpoints | licence | deterministic | front end |
 |---|---|---|---|---|
-| v25_native | paradee_v25.p8m | Apache-2.0 / MIT (Vocos) | yes | embedded Mainland g2pO (1.99M RoPE Conformer + 168 KB compounds) + embedded EN PG2P (0 jieba/pypinyin/spaCy/espeak) |
+| v25_native | shuotts_v3.0.bin | Apache-2.0 / MIT (Vocos) | yes | embedded Mainland g2pO (1.99M RoPE Conformer + 168 KB compounds) + embedded EN PG2P (0 jieba/pypinyin/spaCy/espeak) |
 | v2_native | paradee_v12.p8m<br>paradee_g2p.bin | Apache-2.0 | yes | pure-Rust paradee-g2p (PG2P v1 mmap, 0 Python/spaCy/espeak) |
 | ours | models/paradee_zh_en_v1.2.1/paradee_int8.onnx | Apache-2.0 | yes | runtime G2P: normalize_text + cn2an + jieba.posseg + pypinyin large table; en = misaki G2P + espeak fallback |
 | kokoro82m | hexgrad/Kokoro-82M-v1.1-zh (zh, cs; voice zf_023)<br>hexgrad/Kokoro-82M (en; voice af_heart) | Apache-2.0 | no | misaki ZHG2P v1.1 + spacy en_callable (same front end as ours) |

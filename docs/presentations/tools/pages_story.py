@@ -312,7 +312,7 @@ def architecture_svg():
 
 # ---------------------------------------------------------------------------
 def _svg_p8m2():
-    """Schematic of the v2.5.0 single-file 3-in-1 P8M2 pipeline (29.94 MiB, 0 external dicts)."""
+    """Schematic of the v3.0.0 single-file 3-in-1 P8M2 pipeline (29.94 MiB, 0 external dicts)."""
     return "".join([
         '<div class="chart">',
         '<svg viewBox="0 0 660 222" width="100%" role="img" aria-label="'
@@ -322,8 +322,8 @@ def _svg_p8m2():
         '<rect x="2" y="4" width="656" height="196" rx="12" fill="none" stroke="var(--accent)" '
         'stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="6 4"/>',
         '<text x="16" y="24" font-size="11" font-weight="600" fill="var(--accent)">'
-        + L("paradee_v25.p8m — ONE self-contained file (29.94 MiB, 28.0M INT8, 0 external dicts, 0 GPL)",
-            "paradee_v25.p8m — 单个自包含文件（29.94 MiB，28.0M INT8，零外挂词典，零 GPL）") + '</text>',
+        + L("shuotts_v3.0.bin — ONE self-contained file (29.94 MiB, 28.0M INT8, 0 external dicts, 0 GPL)",
+            "shuotts_v3.0.bin — 单个自包含文件（29.94 MiB，28.0M INT8，零外挂词典，零 GPL）") + '</text>',
         _box(16, 40, 190, 108, L("1. Neural Front End", "1. 神经读音前端"),
              (L("Mainland g2pO (1.99M)", "大陆普通话 g2pO (1.99M)"),
               L("+ 168 KB compounds", "+ 168 KB 多音字词组"),
@@ -354,8 +354,8 @@ def page_index():
     hero = (
         '<div class="hero"><div class="hero-in">'
         '<div class="eyebrow">'
-        + L("Paradee-zh v2.5.0 - compact bilingual edge TTS in pure Rust - Apache-2.0 / 0 GPL",
-            "Paradee-zh v2.5.0 · 纯 Rust 端侧中英双语语音合成 · Apache-2.0 / 零 GPL")
+        + L("ShuoTTS v3.0.0 - compact bilingual edge TTS in pure Rust - Apache-2.0 / 0 GPL",
+            "ShuoTTS v3.0.0 · 纯 Rust 端侧中英双语语音合成 · Apache-2.0 / 零 GPL")
         + '</div>'
         '<h1 class="display">'
         + L("Studio bilingual speech in <em>one 29.9 MiB file</em>.",
@@ -363,20 +363,20 @@ def page_index():
         + '</h1>'
         '<p class="lede">'
         + L("Mandarin, English, and sentences that mix them — <strong>one unified voice, zero cloud, "
-            "zero Python, zero external dictionaries</strong>. Start from v2.5.0 (single-file Flow-Matching, "
+            "zero Python, zero external dictionaries</strong>. Start from v3.0.0 (single-file Flow-Matching, "
             "sub-1% Mandarin CER) or pick v2.0.0 (16.7 MiB, 76.6&times; 1T) when every megabyte counts.",
             "普通话、英文与句内中英混读——<strong>统一单音色、不连云端、零 Python、零外挂词典</strong>。"
-            "追求音质与免配置就选旗舰 v2.5.0（单文件流匹配，普通话 CER 跌破 1%）；追求极致体积与速度"
+            "追求音质与免配置就选旗舰 v3.0.0（单文件流匹配，普通话 CER 跌破 1%）；追求极致体积与速度"
             "就选超轻 v2.0.0（16.7 MiB，单核 76.6&times;）。本站从零讲清楚它们是怎么一步步做出来的。")
         + '</p>'
         + keynums([
-            ("29.9", L("MiB single-file v2.5 (P8M2)", "MiB 单文件 v2.5（P8M2）"),
+            ("29.9", L("MiB single-file v3.0 (P8M2)", "MiB 单文件 v3.0（P8M2）"),
              L("g2pO + 4-step DiT + Vocos, 0 external dicts", "内嵌神经前端 + 4 步 DiT + Vocos，零词典外挂"), "MiB"),
             ("0.99%", L("Mandarin CER (Public-400)", "普通话 CER（公开 400 句）"),
              L("0.98% core text (beats Kokoro-82M 1.13%); 0.78% EN", "核心正文 0.98%（超越 Kokoro-82M）；英文 0.78%"), ""),
-            ("39.5&times;", L("v2.5 speed on 1 CPU thread", "v2.5 单核实时倍率"),
+            ("39.5&times;", L("v3.0 speed on 1 CPU thread", "v3.0 单核实时倍率"),
              L("v2.0 8M reaches 76.6&times; in 16.7 MiB", "超轻 v2.0 8M 在 16.7 MiB 内达 76.6&times;"), ""),
-            ("63.8", L("MB single-utt RSS (v2.5)", "MB 单句峰值内存（v2.5）"),
+            ("63.8", L("MB single-utt RSS (v3.0)", "MB 单句峰值内存（v3.0）"),
              L("31.6 MB footprint · 11.6 ms load · 0 GPL", "31.6 MB 实占 · 11.6 ms 加载 · 零 GPL"), "MB"),
         ])
         + '</div></div>'
@@ -388,12 +388,12 @@ def page_index():
         '<div class="prose">'
         '<p>'
         + L("Paradee-zh started as an <b>8M distilled student</b> of Kokoro-82M (<code>v1.2.1</code> "
-            "ONNX &rarr; <code>v2.0.0</code> 16.7 MiB pure-Rust runtime), and evolved in <b><code>v2.5.0</code></b> "
+            "ONNX &rarr; <code>v2.0.0</code> 16.7 MiB pure-Rust runtime), and evolved in <b><code>v3.0.0</code></b> "
             "into a self-contained <b>29.94 MiB single-file Flow-Matching TTS</b> distilled from "
             "Qwen3-TTS-1.7B. All three run offline on CPU, are <b>deterministic</b> (same request, "
             "same bytes), and treat Mandarin + in-sentence English as a first-class case.",
             "Paradee-zh 最初是 Kokoro-82M 的 <b>8M 蒸馏学生</b>（<code>v1.2.1</code> ONNX &rarr; "
-            "<code>v2.0.0</code> 16.7 MiB 纯 Rust 运行时），并在 <b><code>v2.5.0</code></b> 跃迁为"
+            "<code>v2.0.0</code> 16.7 MiB 纯 Rust 运行时），并在 <b><code>v3.0.0</code></b> 跃迁为"
             "由强教师 Qwen3-TTS-1.7B 蒸馏的<b>单文件 29.94 MiB 流匹配 TTS</b>。三条路线都在纯 CPU "
             "离线运行、保持<b>确定性</b>（同输入逐字节一致），并把普通话与句内中英混读视为一等公民。")
         + '</p>'
@@ -507,28 +507,28 @@ def page_index():
             "文字不是声音；两种语言共用一张嘴；小是硬指标，不是加分项。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="model.html"><span class="num">02</span><span><span class="t">'
-        + L("Model: inside v2.5 single-file P8M2 and 8M", "模型：拆开 v2.5 单文件与 8M 模型")
+        + L("Model: inside v3.0 single-file P8M2 and 8M", "模型：拆开 v3.0 单文件与 8M 模型")
         + '</span><span class="d">'
-        + L("How v2.5 packs g2pO + 4-step DiT + Vocos into 29.9 MiB, vs v2.0 (16.7 MiB) and v1.2.1 (8.46 MB).",
-            "v2.5 如何把神经前端 + 4 步 DiT + Vocos 装进 29.9 MiB，以及它与 v2.0 / v1.2.1 的对照。")
+        + L("How v3.0 packs g2pO + 4-step DiT + Vocos into 29.9 MiB, vs v2.0 (16.7 MiB) and v1.2.1 (8.46 MB).",
+            "v3.0 如何把神经前端 + 4 步 DiT + Vocos 装进 29.9 MiB，以及它与 v2.0 / v1.2.1 的对照。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="training.html"><span class="num">03</span><span><span class="t">'
-        + L("Training: how v1.2 and v2.5 were made", "训练：v1.2 与 v2.5 是怎么练出来的")
+        + L("Training: how v1.2 and v3.0 were made", "训练：v1.2 与 v3.0 是怎么练出来的")
         + '</span><span class="d">'
-        + L("Kokoro-82M distillation, then how v2.5 broke that ceiling with Qwen3-TTS-1.7B and Harmonic-Sharp.",
-            "从 Kokoro-82M 热启动蒸馏，到 v2.5 用 Qwen3-TTS-1.7B 与 Harmonic-Sharp 打破天花板。")
+        + L("Kokoro-82M distillation, then how v3.0 broke that ceiling with Qwen3-TTS-1.7B and Harmonic-Sharp.",
+            "从 Kokoro-82M 热启动蒸馏，到 v3.0 用 Qwen3-TTS-1.7B 与 Harmonic-Sharp 打破天花板。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="benchmarks.html"><span class="num">04</span><span><span class="t">'
         + L("Benchmarks: how it compares", "评测：和其他引擎比怎么样")
         + '</span><span class="d">'
-        + L("One fixed set of 400 sentences, seven system arms (including v2.5 P8M2, v2.0 Rust & v1.2.1 ONNX).",
-            "400 句固定测试集、七组系统（含 v2.5 单文件 P8M2、v2.0 Rust 与 v1.2.1 ONNX）、同机同尺。")
+        + L("One fixed set of 400 sentences, seven system arms (including v3.0 P8M2, v2.0 Rust & v1.2.1 ONNX).",
+            "400 句固定测试集、七组系统（含 v3.0 单文件 P8M2、v2.0 Rust 与 v1.2.1 ONNX）、同机同尺。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="journey.html"><span class="num">05</span><span><span class="t">'
         + L("Versions: what changed", "版本：改了什么")
         + '</span><span class="d">'
-        + L("Seven deliveries: voice swap, reading layer, tone fix, slimmed Python, v2.0 Rust, and v2.5 Flow-Matching.",
-            "七次交付：换音色、读音层、修声调、Python 瘦身、v2.0 纯 Rust，以及 v2.5 流匹配跃迁。")
+        + L("Seven deliveries: voice swap, reading layer, tone fix, slimmed Python, v2.0 Rust, and v3.0 Flow-Matching.",
+            "七次交付：换音色、读音层、修声调、Python 瘦身、v2.0 纯 Rust，以及 v3.0 流匹配跃迁。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="limits.html"><span class="num">06</span><span><span class="t">'
         + L("Limits: how to read the numbers", "边界：数字该怎么读")
@@ -569,11 +569,11 @@ def page_index():
         + '</p>'
         '</div>'
         + keynums([
-            ("31.6", L("v2.5 Rust full stack (1 file)", "v2.5 Rust 单文件全栈"),
+            ("31.6", L("v3.0 Rust full stack (1 file)", "v3.0 Rust 单文件全栈"),
              L("29.9 MiB P8M2 + 1.65 MiB CLI, 0 external dicts", "29.9 MiB 单文件 + CLI，零外挂词典"), "MiB"),
             ("16.7", L("v2.0 Rust full stack (8M)", "v2.0 Rust 8M 全栈"),
              L("vs 374.7 MiB Python install (22.4&times; smaller)", "对比 Python 374.7 MiB（小 22.4 倍）"), "MiB"),
-            ("63.8", L("v2.5 single-utt RSS", "v2.5 单句峰值内存"),
+            ("63.8", L("v3.0 single-utt RSS", "v3.0 单句峰值内存"),
              L("31.6 MB footprint · 147 MB 400-utt batch", "31.6 MB 实占 · 400 句批 147 MB（对比 1,570 MB）"), "MB"),
             ("8.46", L("v1.2.1 int8 ONNX", "v1.2.1 int8 ONNX"),
              L("kept for browser ORT-Web & Python compat", "保留用于浏览器 ORT-Web 与 Python 兼容"), "MB"),
@@ -1049,11 +1049,11 @@ def page_model():
     blob = (
         '<div class="page-head">'
         '<div class="eyebrow">' + L("Chapter 02 - Model", "第二章 · 模型") + '</div>'
-        '<h1>' + L("Inside v2.5 single-file P8M2 and 8M", "拆开 v2.5 单文件与 8M 模型") + '</h1>'
+        '<h1>' + L("Inside v3.0 single-file P8M2 and 8M", "拆开 v3.0 单文件与 8M 模型") + '</h1>'
         '<p class="lede">'
-        + L("First, the new v2.5.0 self-contained P8M2 box (three compact models in one 29.94 MiB file, "
+        + L("First, the new v3.0.0 self-contained P8M2 box (three compact models in one 29.94 MiB file, "
             "zero external dictionaries). Then, the original 8M two-half architecture behind v1.2.1 and v2.0.0.",
-            "先拆开新一代 v2.5.0 自包含单文件 P8M2（三个紧凑模块装进 29.94 MiB，彻底告别外挂词典），"
+            "先拆开新一代 v3.0.0 自包含单文件 P8M2（三个紧凑模块装进 29.94 MiB，彻底告别外挂词典），"
             "再看 v1.2.1 与 v2.0.0 沿用的经典 8M 两半结构。")
         + '</p></div>'
     )
@@ -1077,17 +1077,17 @@ def page_model():
 
     body = (
         '<section class="chapter">'
-        '<h2 id="v25p8m2">' + L("v2.5.0: three compact engines in ONE 29.94 MiB file",
-                                "v2.5.0：三个紧凑引擎装进同一个 29.94 MiB 文件") + '</h2>'
+        '<h2 id="v25p8m2">' + L("v3.0.0: three compact engines in ONE 29.94 MiB file",
+                                "v3.0.0：三个紧凑引擎装进同一个 29.94 MiB 文件") + '</h2>'
         '<div class="prose">'
         '<p>'
         + L("In v1.2 and v2.0, reading Chinese polyphones depended on huge dictionary tables "
             "(411,957 phrases plus jieba), and audio quality hit Kokoro-82M's source-filter ceiling. "
-            "<b>v2.5.0 solves both in one self-contained <code>paradee_v25.p8m</code> file (29.94 MiB, "
+            "<b>v3.0.0 solves both in one self-contained <code>shuotts_v3.0.bin</code> file (29.94 MiB, "
             "28.00M INT8 parameters)</b> — no <code>--g2p</code> file, no <code>jieba</code>, "
             "no <code>pypinyin</code>, no <code>spaCy</code>, no <code>espeak</code>, 0 GPL:",
             "在 v1.2 和 v2.0 里，中文多音字要背着庞大的词典外挂（41 万条短语 + jieba），而音质也撞上了 "
-            "Kokoro-82M 源-滤波声码器的天花板。<b>v2.5.0 用单个 <code>paradee_v25.p8m</code> 文件"
+            "Kokoro-82M 源-滤波声码器的天花板。<b>v3.0.0 用单个 <code>shuotts_v3.0.bin</code> 文件"
             "（29.94 MiB，28.00M INT8 参数）同时破局</b>——不需要 <code>--g2p</code> 第二文件，没有 "
             "<code>jieba</code>/<code>pypinyin</code>/<code>spaCy</code>/<code>espeak</code>，零 GPL：")
         + '</p>'
@@ -1120,16 +1120,16 @@ def page_model():
         + '</li>'
         '</ul>'
         '</div>'
-        + fig(L("Inside paradee_v25.p8m (single-file P8M2)", "paradee_v25.p8m 内部结构（单文件 P8M2）"),
+        + fig(L("Inside shuotts_v3.0.bin (single-file P8M2)", "shuotts_v3.0.bin 内部结构（单文件 P8M2）"),
               _svg_p8m2(),
               L("One mmap file (31,395,036 B = 29.94 MiB; 480 aligned tensors + 3 aux blobs) holds "
                 "all three stages. PyTorch INT8 and pure Rust agree to +81..+95 dB SI-SDR.",
                 "一个 mmap 文件（31,395,036 B = 29.94 MiB；480 张对齐张量 + 3 个辅助块）装下全部三段。"
                 "PyTorch INT8 与纯 Rust 波形对齐精度达 +81..+95 dB SI-SDR。"))
-        + plain(L("Think of v2.5.0 as replacing a dictionary + stencil + buzzer (v1.2/v2.0) with a "
+        + plain(L("Think of v3.0.0 as replacing a dictionary + stencil + buzzer (v1.2/v2.0) with a "
                   "tiny reader + a 4-stroke watercolor painter + a studio speaker — all packed inside "
                   "one 29.9 MiB file.",
-                  "用大白话说：v1.2/v2.0 像是「厚词典 + 描红模版 + 简易蜂鸣器」，而 v2.5.0 换成了"
+                  "用大白话说：v1.2/v2.0 像是「厚词典 + 描红模版 + 简易蜂鸣器」，而 v3.0.0 换成了"
                   "「迷你神经朗读员 + 4 笔速绘声谱画家 + 棚录级声码器」，还全塞进了同一个 29.9 MiB 文件。"))
         + '</section>'
 
@@ -1324,10 +1324,10 @@ def page_model():
             ([L("process peak, bilingual (v1.2.1 Python)", "进程峰值，中英双语（v1.2.1 Python）"), "1,570 MB",
               L("measured on the benchmark run, both front ends resident",
                 "评测那一跑实测，两个前端都常驻")], ""),
-            ([L("v2.5.0 pure-Rust single-file P8M2 (full stack)", "v2.5.0 纯 Rust 单文件 P8M2（全栈）"), "<b>31.6 MiB</b>",
-              L("29.94 MiB paradee_v25.p8m + 1.65 MiB CLI (0 external dicts, 0 Python/ORT/GPL)",
-                "29.94 MiB 单文件 paradee_v25.p8m + 1.65 MiB CLI（零外挂词典、零 Python/ORT/GPL）")], "ours"),
-            ([L("v2.5.0 pure-Rust single-file P8M2 (peak RSS)", "v2.5.0 纯 Rust 单文件 P8M2（峰值内存）"), "<b>63.8 / 147 MB</b>",
+            ([L("v3.0.0 pure-Rust single-file P8M2 (full stack)", "v3.0.0 纯 Rust 单文件 P8M2（全栈）"), "<b>31.6 MiB</b>",
+              L("29.94 MiB shuotts_v3.0.bin + 1.65 MiB CLI (0 external dicts, 0 Python/ORT/GPL)",
+                "29.94 MiB 单文件 shuotts_v3.0.bin + 1.65 MiB CLI（零外挂词典、零 Python/ORT/GPL）")], "ours"),
+            ([L("v3.0.0 pure-Rust single-file P8M2 (peak RSS)", "v3.0.0 纯 Rust 单文件 P8M2（峰值内存）"), "<b>63.8 / 147 MB</b>",
               L("63.8 MB single utterance (31.6 MB footprint); 147 MB across 400 bilingual utterances (107.4 MB footprint)",
                 "单句 63.8 MB（实占 31.6 MB）；400 句双语批 147 MB（实占 107.4 MB，比 Python 降 10.7&times;）")], "ours"),
             ([L("v2.0.0 pure-Rust native (full stack on disk)", "v2.0.0 纯 Rust 原生（全栈磁盘）"), "<b>16.7 MiB</b>",
@@ -1366,10 +1366,10 @@ def page_model():
         '</div>'
         + table([L("setting", "设置"), L("real-time factor", "实时倍率"),
                  L("what it means", "含义")], [
-            ([L("v2.5.0 Rust P8M2, one thread (Accelerate BLAS)", "v2.5.0 Rust 单文件，单线程（Accelerate BLAS）"), "<b>39.5&times;</b>",
+            ([L("v3.0.0 Rust P8M2, one thread (Accelerate BLAS)", "v3.0.0 Rust 单文件，单线程（Accelerate BLAS）"), "<b>39.5&times;</b>",
               L("400-sentence bilingual batch (2,354 s audio in 59.5 s); 11.6 ms mmap load; 0.99% zh CER",
                 "400 句双语批（59.5 秒渲完 2,354 秒音频）；11.6 ms 加载；0.99% 普通话 CER")], "ours"),
-            ([L("v2.5.0 Rust P8M2, one thread (pure Rust)", "v2.5.0 Rust 单文件，单线程（纯 Rust 跨平台）"), "<b>12.4&times;</b>",
+            ([L("v3.0.0 Rust P8M2, one thread (pure Rust)", "v3.0.0 Rust 单文件，单线程（纯 Rust 跨平台）"), "<b>12.4&times;</b>",
               L("100% portable matrixmultiply, zero vendor BLAS; 12&times; faster than real time on 1 CPU core",
                 "零平台 BLAS，跨 Linux/Windows；单核仍快过实时 12 倍")], "ours"),
             ([L("v2.0.0 Rust 8M, one thread (Accelerate BLAS)", "v2.0.0 Rust 8M，单线程（Accelerate BLAS）"), "<b>76.6&times;</b>",
@@ -1576,8 +1576,8 @@ def _v25_s1_section():
         ], "hi" if r["step"] == last["step"] else ""))
 
     chart = fig(
-        L("v2.5 S1 Colab convergence: frozen 25 Hz VoxCPM1.5 encoder vs 100 Hz Mel",
-          "v2.5 S1 云端收敛曲线：冻结 25 Hz VoxCPM1.5 编码器 vs 100 Hz Mel"),
+        L("v3.0 S1 Colab convergence: frozen 25 Hz VoxCPM1.5 encoder vs 100 Hz Mel",
+          "v3.0 S1 云端收敛曲线：冻结 25 Hz VoxCPM1.5 编码器 vs 100 Hz Mel"),
         _svg_s1_curve(s1),
         L("All 151 logged training points (light green) and 6 EMA checkpoints (dark green) on %s cached "
           "bilingual studio utterances (%.2f h AISHELL-3 + LibriTTS-R, Google Colab Tesla T4, ~12.4 CU). "
@@ -1586,20 +1586,20 @@ def _v25_s1_section():
           "基于 %s 条缓存中英真人棚录音频（%.2f 小时 AISHELL-3 + LibriTTS-R，Google Colab Tesla T4，约耗 12.4 CU）的 "
           "151 个训练日志点（浅绿）与 6 个 EMA 验证点（深绿）。S1-VoxDistill 在 30k 步收敛至 0.4046 Mel L1，近乎腰斩 S1-MelPatch 8k 步的 0.7832。"
           % (fmt_int(ds["cached_train_utts"]), ds["cached_train_hours"])),
-        kicker=L("v2.5 R&D · Colab training log", "v2.5 研发进展 · Colab 训练日志"),
+        kicker=L("v3.0 R&D · Colab training log", "v3.0 研发进展 · Colab 训练日志"),
     )
 
     return (
         '<section class="chapter">'
-        '<h2 id="v25s1">' + L("How v2.5.0 broke the Kokoro ceiling",
-                             "v2.5.0 是怎么打破 Kokoro 天花板的") + '</h2>'
+        '<h2 id="v25s1">' + L("How v3.0.0 broke the Kokoro ceiling",
+                             "v3.0.0 是怎么打破 Kokoro 天花板的") + '</h2>'
         '<div class="prose">'
         '<p>' + L(
             "After v2.0.0 perfected the pure-Rust runtime, one hard wall remained: the weights were "
-            "still distilled from Kokoro-82M. To break free without blowing up disk or RAM, <b>v2.5.0</b> "
+            "still distilled from Kokoro-82M. To break free without blowing up disk or RAM, <b>v3.0.0</b> "
             "made four clean engineering choices — and honestly discarded two dead ends along the way:",
             "v2.0.0 把纯 Rust 运行时打磨到极致之后，只剩最后一堵墙：权重仍受限于 Kokoro-82M 教师上限。"
-            "为了在不撑爆磁盘和内存的前提下真正跃迁，<b>v2.5.0</b> 做了四步清晰的取舍——也诚实淘汰了两条弯路："
+            "为了在不撑爆磁盘和内存的前提下真正跃迁，<b>v3.0.0</b> 做了四步清晰的取舍——也诚实淘汰了两条弯路："
         ) + '</p>'
         '<ul>'
         '<li><b>' + L("1. Strong teacher + locked unified voice (V7c): ", "1. 强教师 + 锁定统一双语音色（V7c）：") + '</b>'
@@ -1646,10 +1646,10 @@ def _v25_s1_section():
             "The S1-VoxDistill Colab curve above (<code>reference/research/v25-s1-training-log.json</code>) "
             "is preserved as the honest stepping stone that taught us why an untouched converged vocoder "
             "(MIT Vocos-24kHz) paired with Mel-space Harmonic-Sharp beats training a tiny vocoder from scratch. "
-            "Full v2.5 log and rejected branches: <code>reference/research/v25-strong-teacher-exploration.md</code>.",
+            "Full v3.0 log and rejected branches: <code>reference/research/v25-strong-teacher-exploration.md</code>.",
             "上方保留的 S1-VoxDistill Colab 曲线（<code>reference/research/v25-s1-training-log.json</code>）"
             "是一块诚实的垫脚石：它让我们通过听测和频谱分析看清，与其从零训一颗小声码器，不如保留原版收敛的 "
-            "MIT Vocos-24kHz 并在 Mel 空间做 Harmonic-Sharp 锐化。完整 v2.5 实验与证伪记录见 "
+            "MIT Vocos-24kHz 并在 Mel 空间做 Harmonic-Sharp 锐化。完整 v3.0 实验与证伪记录见 "
             "<code>reference/research/v25-strong-teacher-exploration.md</code>。"
         ))
         + '</section>'

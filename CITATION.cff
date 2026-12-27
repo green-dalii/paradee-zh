@@ -1,27 +1,20 @@
 cff-version: 1.2.0
-message: "If you use this model, please cite it as below."
-title: "Paradee-zh: compact pure-Rust bilingual (Mandarin + English) TTS (v2.5 Harmonic-Sharp single-file P8M2 & v2.0/v1.2 8M)"
+message: "If you use ShuoTTS, please cite it as below."
+title: "ShuoTTS: single-file pure-Rust bilingual (Mandarin + English) edge TTS (v3.0.0 Neural g2pO + 4-Step Flow-Matching DiT + Vocos)"
 type: software
-version: 2.5.0
-date-released: 2026-12-26
+version: 3.0.0
+date-released: 2026-12-27
 license: Apache-2.0
 authors:
-  - name: "the Paradee-zh authors"
-repository-code: "https://github.com/green-dalii/paradee-zh"
+  - name: "the ShuoTTS authors"
+repository-code: "https://github.com/green-dalii/shuo-tts"
 references:
   - type: software
-    title: "Paradee: Distilling Kokoro-82M into an 8M-Parameter Single-Voice Text-to-Speech Model"
+    title: "Qwen3-TTS"
     authors:
-      - family-names: Mahendrakar
-        given-names: Sahil
-    year: 2026
-    url: "https://github.com/sahilmahendrakar/paradee"
-  - type: software
-    title: "Kokoro-82M-v1.1-zh"
-    authors:
-      - name: "hexgrad"
+      - name: "Qwen Team"
     year: 2025
-    url: "https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh"
+    url: "https://github.com/QwenLM/Qwen3-TTS"
   - type: software
     title: "Vocos: Closing the gap between time-domain and Fourier-based neural vocoders for high-quality audio synthesis"
     authors:
@@ -29,3 +22,16 @@ references:
         given-names: Hubert
     year: 2023
     url: "https://github.com/gemelo-ai/vocos"
+  - type: software
+    title: "Paradee: Distilling Kokoro-82M into an 8M-Parameter Single-Voice Text-to-Speech Model (v1–v2 lineage)"
+    authors:
+      - family-names: Mahendrakar
+        given-names: Sahil
+    year: 2026
+    url: "https://github.com/sahilmahendrakar/paradee"
+  - type: software
+    title: "Kokoro-82M-v1.1-zh (v1–v2 teacher)"
+    authors:
+      - name: "hexgrad"
+    year: 2025
+    url: "https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh"

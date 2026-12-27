@@ -1,5 +1,5 @@
 {
-  "description": "Measured Paradee-zh release evolution trajectory on the fixed Public-400 Mandarin set (200 zh sentences from release/benchmarks/eval_set.jsonl, scored with sherpa-onnx Paraformer-zh against the same normalized ref_norm). Every point is directly measured from its frozen release artifact.",
+  "description": "Measured ShuoTTS (formerly Paradee-zh) release evolution trajectory on the fixed Public-400 Mandarin set (200 zh sentences from release/benchmarks/eval_set.jsonl, scored with sherpa-onnx Paraformer-zh against the same normalized ref_norm). Every point is directly measured from its frozen release artifact.",
   "eval_set": "release/benchmarks/eval_set.jsonl",
   "eval_subset": "zh (n=200)",
   "instrument": "sherpa-onnx Paraformer-zh (scripts/asr_zh_cer.py)",
@@ -65,15 +65,15 @@
       "provenance": "release/benchmarks/table.json (v2_native) & sizes.json; same v1.2 7.885M weights"
     },
     {
-      "version": "v2.5.0",
-      "short": "v2.5.0",
-      "milestone": "Single-file P8M2 (0.99% CER)",
+      "version": "v3.0.0",
+      "short": "v3.0.0",
+      "milestone": "ShuoTTS single-file (0.99% CER)",
       "install_bytes": 33121932,
       "install_mib": 31.6,
       "zh_cer_pct": 0.99,
       "perfect_of_200": 169,
       "rtf": 39.5,
-      "stack": "Pure-Rust single-file P8M2 (g2pO + 4-step DiT + MIT Vocos, 0 external dicts, 0 GPL)",
+      "stack": "ShuoTTS v3.0.0 pure-Rust single-file P8M2 (g2pO + 4-step DiT + MIT Vocos, 0 external dicts, 0 GPL)",
       "provenance": "release/benchmarks/table.json (v25_native) & sizes.json; Qwen3-TTS-1.7B V7c distillation"
     }
   ]
