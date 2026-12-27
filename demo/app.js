@@ -390,7 +390,7 @@ function drawWave(x) {
   ctx.clearRect(0, 0, W, H);
   ctx.strokeStyle = '#eef1f5';
   ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
-  ctx.fillStyle = '#2f6f8f';
+  ctx.fillStyle = '#0b6e61';
   const step = Math.max(1, Math.floor(x.length / W));
   let peak = 0;
   for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i]));

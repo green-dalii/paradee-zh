@@ -65,13 +65,13 @@
         <tr><th>场景</th><th>句子</th><th>ShuoTTS v3.0.0 (29.9 MiB)</th><th>历史 v1.2.1 (8.46 MB)</th></tr>
       </thead>
       <tbody>
-        <tr><td class="cat">多音字+混读</td><td class="txt">你得做个称职的母亲，帮我 check 一下 latency！</td><td><audio controls preload="none" src="./samples/v3_polyphone.wav"></audio></td><td class="hint">（v3.0 神经 g2pO 专项修复）</td></tr>
-        <tr><td class="cat">日常中文</td><td class="txt">今天天气很好，我们一起去公园散步吧。</td><td><audio controls preload="none" src="./samples/v3_zh_invite.wav"></audio></td><td><audio controls preload="none" src="./samples/zh_invite.wav"></audio></td></tr>
-        <tr><td class="cat">会议时间</td><td class="txt">会议改到明天下午三点，请提前十分钟到。</td><td><audio controls preload="none" src="./samples/v3_zh_meeting.wav"></audio></td><td><audio controls preload="none" src="./samples/zh_meeting.wav"></audio></td></tr>
-        <tr><td class="cat">数字金额</td><td class="txt">订单金额是 1,280 元，优惠后 999.5 元。</td><td><audio controls preload="none" src="./samples/v3_zh_numbers.wav"></audio></td><td><audio controls preload="none" src="./samples/zh_numbers.wav"></audio></td></tr>
-        <tr><td class="cat">研发混读</td><td class="txt">这个 PR 我下午再 review 一下，CI 通过就 merge。</td><td><audio controls preload="none" src="./samples/v3_zh_mixed.wav"></audio></td><td><audio controls preload="none" src="./samples/zh_mixed.wav"></audio></td></tr>
-        <tr><td class="cat">指标混读</td><td class="txt">把这个 API 的 latency 从 120 毫秒降到 80 毫秒。</td><td><audio controls preload="none" src="./samples/v3_cs_latency.wav"></audio></td><td><audio controls preload="none" src="./samples/cs_latency.wav"></audio></td></tr>
-        <tr><td class="cat">纯英文</td><td class="txt">The quick brown fox jumps over the lazy dog.</td><td><audio controls preload="none" src="./samples/v3_en_demo.wav"></audio></td><td><audio controls preload="none" src="./samples/en_demo.wav"></audio></td></tr>
+        <tr><td class="cat">多音字+混读</td><td class="txt">你得做个称职的母亲，帮我 check 一下 latency！</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_polyphone.wav"></audio></td><td class="hint">（v3.0 神经 g2pO 专项修复）</td></tr>
+        <tr><td class="cat">日常中文</td><td class="txt">今天天气很好，我们一起去公园散步吧。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_invite.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_invite.wav"></audio></td></tr>
+        <tr><td class="cat">会议时间</td><td class="txt">会议改到明天下午三点，请提前十分钟到。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_meeting.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_meeting.wav"></audio></td></tr>
+        <tr><td class="cat">数字金额</td><td class="txt">订单金额是 1,280 元，优惠后 999.5 元。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_numbers.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_numbers.wav"></audio></td></tr>
+        <tr><td class="cat">研发混读</td><td class="txt">这个 PR 我下午再 review 一下，CI 通过就 merge。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_mixed.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_mixed.wav"></audio></td></tr>
+        <tr><td class="cat">指标混读</td><td class="txt">把这个 API 的 latency 从 120 毫秒降到 80 毫秒。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_cs_latency.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/cs_latency.wav"></audio></td></tr>
+        <tr><td class="cat">纯英文</td><td class="txt">The quick brown fox jumps over the lazy dog.</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_en_demo.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/en_demo.wav"></audio></td></tr>
       </tbody>
     </table>
     <p class="hint" style="margin-top:10px">本地一行运行：<code>./native/target/release/shuotts --model shuotts_v3.0.bin --text "你得做个称职的母亲，帮我 check 一下 latency！" --out out.wav</code></p>
