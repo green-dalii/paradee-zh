@@ -2,7 +2,7 @@
 title: ShuoTTS — Bilingual Edge TTS (Mandarin + English)
 emoji: 🔊
 colorFrom: green
-colorTo: teal
+colorTo: gray
 sdk: static
 app_file: index.html
 # Declaring the model here is what puts this Space on the model page ("Spaces using this
