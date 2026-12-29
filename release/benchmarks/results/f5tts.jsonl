@@ -1,0 +1,400 @@
+{"id": "cs-001", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个model部署上去以后,服务器的内存直接就满了。", "mos": 3.5982}
+{"id": "cs-002", "lang": "cs", "category": "cs1", "cer": 0.2692, "latin_recall": 0.0, "latin_missed": ["report"], "hyp": "這份報告,我下午3點前發給你,你再看看有沒有遺漏。", "mos": 3.4988}
+{"id": "cs-003", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "先跑一遍Baseline,把结果记下来再改代码。", "mos": 3.278}
+{"id": "cs-004", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "你把这个feature的开关先关掉,明天再测。", "mos": 3.7628}
+{"id": "cs-005", "lang": "cs", "category": "cs1", "cer": 0.1739, "latin_recall": 1.0, "latin_missed": [], "hyp": "训练用的DataSet有2-60个小时还在清洗。", "mos": 3.8538}
+{"id": "cs-006", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个版本的latency比上个版本低了不少", "mos": 4.0591}
+{"id": "cs-007", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 0.0, "latin_missed": ["pipeline"], "hyp": "我昨天把pipe line从头到尾又理了一遍", "mos": 3.4637}
+{"id": "cs-008", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "那个bug只在内存不够的时候才出现", "mos": 3.4595}
+{"id": "cs-009", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "你check一下日志,看看是不是又超时了。", "mos": 3.0784}
+{"id": "cs-010", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个prompt写得太长,模型反而抓不住重点。", "mos": 4.1693}
+{"id": "cs-011", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这段Audio的底噪有点大,先降噪再送进去。", "mos": 3.5375}
+{"id": "cs-012", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "老板让我把Demo录一遍发到群里", "mos": 2.496}
+{"id": "cs-013", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这台机器没有GPU,只能拿处理器慢慢跑", "mos": 2.7428}
+{"id": "cs-014", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "那個tokenizer對中文標點處理得不太好", "mos": 2.9657}
+{"id": "cs-015", "lang": "cs", "category": "cs1", "cer": 0.3333, "latin_recall": 0.0, "latin_missed": ["onnx"], "hyp": "魔航导出的Oni-X文件大概有A.2兆", "mos": 3.2227}
+{"id": "cs-016", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "我先用notebook试一下这个想法,可行再改成脚本。", "mos": 3.8162}
+{"id": "cs-017", "lang": "cs", "category": "cs1", "cer": 0.0556, "latin_recall": 0.0, "latin_missed": ["json"], "hyp": "這個接口返回的JS-N 裡少了兩個字段", "mos": 3.6388}
+{"id": "cs-018", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "说明文档我写在README里了,你先看看。", "mos": 3.0251}
+{"id": "cs-019", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这台手机的speaker音量有点小", "mos": 3.4988}
+{"id": "cs-020", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "那个benchmark的数据有点虚高,别太当真。", "mos": 3.4678}
+{"id": "cs-021", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "把这次release的清单整理一下发给我", "mos": 2.8306}
+{"id": "cs-022", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "這個config裡的參數別亂動 動了要重新測", "mos": 2.7922}
+{"id": "cs-023", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "用户反馈说合成的声音有点机械,听起来不太natural。", "mos": 3.6673}
+{"id": "cs-024", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "我加了一个监控,每天自动跑一次regression。", "mos": 3.419}
+{"id": "cs-025", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "那個server今天早上重啟過一次", "mos": 3.5166}
+{"id": "cs-026", "lang": "cs", "category": "cs1", "cer": 0.0455, "latin_recall": 1.0, "latin_missed": [], "hyp": "我先把这个任务拆成两步,每部写一个script。", "mos": 3.7957}
+{"id": "cs-027", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这段代码的风格和项目里其他地方不太consistent。", "mos": 3.6866}
+{"id": "cs-028", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "他让我周末前把slides改完发给他。", "mos": 3.55}
+{"id": "cs-029", "lang": "cs", "category": "cs1", "cer": 0.0435, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个library的作者回复的很快,问题已经修了。", "mos": 2.9453}
+{"id": "cs-030", "lang": "cs", "category": "cs1", "cer": 0.2857, "latin_recall": 0.0, "latin_missed": ["debug"], "hyp": "我在本地附现了一下,问题还卡在第八个阶段。", "mos": 4.0338}
+{"id": "cs-031", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "那條Warning一直沒管,後來果然出事了。", "mos": 3.5801}
+{"id": "cs-032", "lang": "cs", "category": "cs1", "cer": 0.3529, "latin_recall": 1.0, "latin_missed": [], "hyp": "把Batch调到System试试显存应该够", "mos": 3.1893}
+{"id": "cs-033", "lang": "cs", "category": "cs1", "cer": 0.0476, "latin_recall": 0.0, "latin_missed": ["version"], "hyp": "这个版本的声音比上个Varsion自然一些", "mos": 3.5775}
+{"id": "cs-034", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "客户那边的网络不太好,音频要compress一下。", "mos": 3.8783}
+{"id": "cs-035", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "他习惯先写test,再写实现速度反而更快。", "mos": 3.8035}
+{"id": "cs-036", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "這個指標漲了兩個點,但variance也變大了", "mos": 3.4347}
+{"id": "cs-037", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "我们的目标是让模型在低端设备上也能real-time运行。", "mos": 2.7122}
+{"id": "cs-038", "lang": "cs", "category": "cs1", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "那個腳本跑完會生成一份summary", "mos": 4.0121}
+{"id": "cs-039", "lang": "cs", "category": "cs1", "cer": 0.4, "latin_recall": 0.0, "latin_missed": ["frontend"], "hyp": "这次改动的范围不大,主要在风碳的", "mos": 3.4535}
+{"id": "cs-040", "lang": "cs", "category": "cs1", "cer": 0.05, "latin_recall": 1.0, "latin_missed": [], "hyp": "他说话的节奏很稳,pause也放的恰到好处。", "mos": 4.0822}
+{"id": "cs-041", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "你把这个model的checkpoint备份一下,别弄丢了。", "mos": 4.0534}
+{"id": "cs-042", "lang": "cs", "category": "cs2", "cer": 0.0909, "latin_recall": 0.5, "latin_missed": ["server"], "hyp": "先看一下SERV的LOG,再决定要不要重启。", "mos": 2.9839}
+{"id": "cs-043", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这版iOS的bug有点多,先别急着上线", "mos": 3.2161}
+{"id": "cs-044", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "我们用Whisper做转写再算一下Cer", "mos": 3.3635}
+{"id": "cs-045", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "把这个dataset按语言split成三份", "mos": 3.4657}
+{"id": "cs-046", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "训练的时候GPU的memory一直上不去很奇怪", "mos": 3.5924}
+{"id": "cs-047", "lang": "cs", "category": "cs2", "cer": 0.0476, "latin_recall": 1.0, "latin_missed": [], "hyp": "那个API的timeout设的太短经常报错", "mos": 2.4863}
+{"id": "cs-048", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "我在地铁上用mobile热点跑了一次test,居然通了", "mos": 3.7205}
+{"id": "cs-049", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "這段feature的代碼還沒merge到主分支", "mos": 3.5313}
+{"id": "cs-050", "lang": "cs", "category": "cs2", "cer": 0.1481, "latin_recall": 1.0, "latin_missed": [], "hyp": "它们的SLA要求response时间控制在去旱症毫秒以内。", "mos": 3.1655}
+{"id": "cs-051", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "帮我把这个PPT里的图Export出来", "mos": 4.1697}
+{"id": "cs-052", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个token的有效期只有一天,记得refresh。", "mos": 3.5501}
+{"id": "cs-053", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "我们组的Baseline是用Transformer做的。", "mos": 4.1874}
+{"id": "cs-054", "lang": "cs", "category": "cs2", "cer": 0.1579, "latin_recall": 0.5, "latin_missed": ["vim"], "hyp": "他喜欢用文音写Python说这样更快", "mos": 2.9339}
+{"id": "cs-055", "lang": "cs", "category": "cs2", "cer": 0.125, "latin_recall": 0.5, "latin_missed": ["cache"], "hyp": "这个bug是case没清导致的", "mos": 4.2937}
+{"id": "cs-056", "lang": "cs", "category": "cs2", "cer": 0.0357, "latin_recall": 1.0, "latin_missed": [], "hyp": "录进来的Audio有杂音,Sample也对不起,得先清理一下。", "mos": 3.7622}
+{"id": "cs-057", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个Pipeline的第二步经常Timeout", "mos": 3.6455}
+{"id": "cs-058", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "我先用Docker起一个Local环境测一测", "mos": 3.6628}
+{"id": "cs-059", "lang": "cs", "category": "cs2", "cer": 0.125, "latin_recall": 1.0, "latin_missed": [], "hyp": "那个model的parameter只有800万很小", "mos": 3.6612}
+{"id": "cs-060", "lang": "cs", "category": "cs2", "cer": 0.0333, "latin_recall": 0.5, "latin_missed": ["dataset"], "hyp": "这份Data Set有3万条,英文比例偏高,需要balance一下。", "mos": 3.2288}
+{"id": "cs-061", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "把这次的result存到cloud上方便对比", "mos": 3.0498}
+{"id": "cs-062", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "客户的反馈里提到Voice有点太formal了", "mos": 3.2423}
+{"id": "cs-063", "lang": "cs", "category": "cs2", "cer": 0.2174, "latin_recall": 0.5, "latin_missed": ["cache"], "hyp": "我加了一个 chaos 呈 response 快了不少", "mos": 4.1565}
+{"id": "cs-064", "lang": "cs", "category": "cs2", "cer": 0.0741, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个feature的优先几步高,可以放到下个sprint。", "mos": 3.4623}
+{"id": "cs-065", "lang": "cs", "category": "cs2", "cer": 0.0952, "latin_recall": 0.5, "latin_missed": ["cuda"], "hyp": "測試機上的區UDI版本和server不一致", "mos": 3.8424}
+{"id": "cs-066", "lang": "cs", "category": "cs2", "cer": 0.037, "latin_recall": 1.0, "latin_missed": [], "hyp": "它把default的voice改成了另一个,效果好了很多。", "mos": 3.5078}
+{"id": "cs-067", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个error只在Windows上出现很奇怪", "mos": 3.8347}
+{"id": "cs-068", "lang": "cs", "category": "cs2", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "那把Detach掉的Tensor再复制一份就行", "mos": 3.54}
+{"id": "cs-069", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "帮我把这个model部署到edge上,看看latency有没有降下来。", "mos": 3.4843}
+{"id": "cs-070", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "把这个feature的config加一个toggle,方便线上切换。", "mos": 4.0591}
+{"id": "cs-071", "lang": "cs", "category": "cs3", "cer": 0.0385, "latin_recall": 0.6666666666666666, "latin_missed": ["lr"], "hyp": "训练的时候把Batch Size和Lar都调小显存不够了", "mos": 3.1269}
+{"id": "cs-072", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "這次改動先做一次smoke test,跑通了再合進main分支", "mos": 3.5892}
+{"id": "cs-073", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个DataSet里有不少中文Text,需要再filter一遍。", "mos": 3.399}
+{"id": "cs-074", "lang": "cs", "category": "cs3", "cer": 0.04, "latin_recall": 0.6666666666666666, "latin_missed": ["cer"], "hyp": "先把Audio交给Whisper,再算CR就快多了", "mos": 3.279}
+{"id": "cs-075", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "那个server的CPU一直跑满怀疑是log太多", "mos": 3.5548}
+{"id": "cs-076", "lang": "cs", "category": "cs3", "cer": 0.0294, "latin_recall": 0.6666666666666666, "latin_missed": ["wav"], "hyp": "前端传过来的Audio格式不统一,要统一转成Wave再进Pipeline", "mos": 3.0478}
+{"id": "cs-077", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "這次release的內容不多,主要是修bug和改spec", "mos": 3.4569}
+{"id": "cs-078", "lang": "cs", "category": "cs3", "cer": 0.1154, "latin_recall": 0.6666666666666666, "latin_missed": ["png"], "hyp": "汇报用的那几页要Export成品一和PDF方便转发。", "mos": 3.3979}
+{"id": "cs-079", "lang": "cs", "category": "cs3", "cer": 0.0312, "latin_recall": 1.0, "latin_missed": [], "hyp": "它让我先把Docker Image在本地build出来,再传到服务器。", "mos": 3.856}
+{"id": "cs-080", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个API返回的JSON里只有Status有用", "mos": 3.21}
+{"id": "cs-081", "lang": "cs", "category": "cs3", "cer": 0.0625, "latin_recall": 0.6666666666666666, "latin_missed": ["oov"], "hyp": "我们把Tokenizer换了一版,Ole和Latency都少了很多。", "mos": 3.4369}
+{"id": "cs-082", "lang": "cs", "category": "cs3", "cer": 0.069, "latin_recall": 0.6666666666666666, "latin_missed": ["inference"], "hyp": "这个model的influence速度在mobile上还行", "mos": 3.5154}
+{"id": "cs-083", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "先跑一遍unit test,确认没问题再Commit上去。", "mos": 3.2854}
+{"id": "cs-084", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "老板要的report里要加一张latency和cost的图", "mos": 3.5612}
+{"id": "cs-085", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个Sprint的目标是把Pipeline和Metrics都跑通。", "mos": 3.8456}
+{"id": "cs-086", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "那份Dataset的license有点麻烦先别train", "mos": 3.5638}
+{"id": "cs-087", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "我把prompt改短了,response反而更自然,latency也降了", "mos": 3.6141}
+{"id": "cs-088", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个bug只在iOS和Android的浏览器上出现", "mos": 3.5549}
+{"id": "cs-089", "lang": "cs", "category": "cs3", "cer": 0.1429, "latin_recall": 0.3333333333333333, "latin_missed": ["lr", "batch"], "hyp": "訓練日誌裡Loss一直在抖,可能是Law和Bash都太大了。", "mos": 2.7692}
+{"id": "cs-090", "lang": "cs", "category": "cs3", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "用Curl测一下Endpoint的Response时间看看有没有变慢", "mos": 3.4171}
+{"id": "cs-091", "lang": "cs", "category": "cs_term", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "我昨晚把代码push到Github了,你拉一下最新的分支。", "mos": 3.2759}
+{"id": "cs-092", "lang": "cs", "category": "cs_term", "cer": 0.0345, "latin_recall": 0.6666666666666666, "latin_missed": ["onnx"], "hyp": "模型用ONX Runtime跑比原来的PyTorch快一些", "mos": 3.2331}
+{"id": "cs-093", "lang": "cs", "category": "cs_term", "cer": 0.1034, "latin_recall": 0.0, "latin_missed": ["faster-whisper"], "hyp": "他推荐用FastWhisper做转写,速度比原板快好几倍。", "mos": 3.7819}
+{"id": "cs-094", "lang": "cs", "category": "cs_term", "cer": 0.125, "latin_recall": 1.0, "latin_missed": [], "hyp": "这个版本在iPhone 15上测过发热控制的还可以", "mos": 3.517}
+{"id": "cs-095", "lang": "cs", "category": "cs_term", "cer": 0.0, "latin_recall": 1.0, "latin_missed": [], "hyp": "我们把服务从AWS迁到了阿里云成本降了不少", "mos": 2.8667}
+{"id": "cs-096", "lang": "cs", "category": "cs_term", "cer": 0.125, "latin_recall": 0.5, "latin_missed": ["yaml"], "hyp": "部署角本用的是Ansible,配置都写在UIML里。", "mos": 3.0993}
+{"id": "cs-097", "lang": "cs", "category": "cs_term", "cer": 0.2609, "latin_recall": 0.0, "latin_missed": ["tensorrt"], "hyp": "这个模型用天色RT加速之后帧率翻了一倍", "mos": 2.817}
+{"id": "cs-098", "lang": "cs", "category": "cs_term", "cer": 0.05, "latin_recall": null, "latin_missed": [], "hyp": "数据都放在S4上,本地只保留最近的几个分片。", "mos": 3.8319}
+{"id": "cs-099", "lang": "cs", "category": "cs_term", "cer": 0.1481, "latin_recall": 0.5, "latin_missed": ["docker"], "hyp": "我们用Darker Compose起服务,本地条是方便很多。", "mos": 2.9673}
+{"id": "cs-100", "lang": "cs", "category": "cs_term", "cer": 0.1304, "latin_recall": 0.5, "latin_missed": ["zustand"], "hyp": "前端用的是React,状态管理换了The Stand。", "mos": 3.4527}
+{"id": "en-001", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " The morning train was late again, so I walked to the office instead.", "mos": 4.1139}
+{"id": "en-002", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " Our team moved the whole pipeline to a smaller machine last week.", "mos": 3.9209}
+{"id": "en-003", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " She keeps a notebook beside the bed and writes down whatever she dreams.", "mos": 3.4853}
+{"id": "en-004", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " The bakery on the corner opens before sunrise and sells out by noon.", "mos": 3.9591}
+{"id": "en-005", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " Most of the files were already backed up, which saved us a lot of trouble.", "mos": 3.7627}
+{"id": "en-006", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " Nothing in the report surprised me except the size of the last number.", "mos": 3.6309}
+{"id": "en-007", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " My neighbor's dog barks at every passing bicycle but never at people.", "mos": 4.37}
+{"id": "en-008", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " We spent the afternoon sorting old photos into boxes by the year.", "mos": 4.0423}
+{"id": "en-009", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " The new hire asked better questions in one hour than I did in a month.", "mos": 3.7584}
+{"id": "en-010", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " Rain is expected to stop before the weekend, according to the forecast.", "mos": 4.4339}
+{"id": "en-011", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " He fixed the leaky faucet himself after watching a short video online.", "mos": 4.3445}
+{"id": "en-012", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " The library closes early on Fridays during the summer months.", "mos": 3.7936}
+{"id": "en-013", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " Traffic on the bridge was so slow that I finished a whole chapter.", "mos": 4.3395}
+{"id": "en-014", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " Her first attempt at baking bread turned out better than anyone expected.", "mos": 3.6554}
+{"id": "en-015", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " A small change in wording made the instructions much easier to follow.", "mos": 4.3084}
+{"id": "en-016", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " The old road runs along the river and ends at a wooden bridge.", "mos": 3.5019}
+{"id": "en-017", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " They planted three kinds of tomatoes and only one of them really thrived.", "mos": 3.8884}
+{"id": "en-018", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " I still keep the ticket from that concert in a drawer somewhere.", "mos": 4.1156}
+{"id": "en-019", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " The children built a fort out of cushions and refused to come out.", "mos": 3.7592}
+{"id": "en-020", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " Our landlord finally replaced the broken window in the upstairs bedroom.", "mos": 3.5971}
+{"id": "en-021", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " Everything on the menu sounded good, so we ordered two dishes and shared.", "mos": 3.9711}
+{"id": "en-022", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " The meeting ended early because the main speaker had lost his voice.", "mos": 4.2108}
+{"id": "en-023", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " A quiet walk after dinner helps me sleep better than any pill.", "mos": 4.0118}
+{"id": "en-024", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " The shop down the street repairs shoes for less than the mall does.", "mos": 3.7166}
+{"id": "en-025", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " Nobody remembered to bring a charger, and the phone died before noon.", "mos": 4.4434}
+{"id": "en-026", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " He reads the newspaper every morning, mostly for the crossword puzzle.", "mos": 3.9765}
+{"id": "en-027", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " The garden looks bare now, but the bulbs are already under the soil.", "mos": 3.9895}
+{"id": "en-028", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " My sister sends postcards from every city she visits, even the small ones.", "mos": 3.6198}
+{"id": "en-029", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " The bus driver waited an extra minute for the woman running behind.", "mos": 4.3861}
+{"id": "en-030", "lang": "en", "category": "decl", "wer": 0.0, "hyp": " We agreed to meet halfway at the cafe near the station.", "mos": 3.9862}
+{"id": "en-031", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Did you remember to lock the back door before we left?", "mos": 4.2597}
+{"id": "en-032", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Why does the printer jam only when the deadline is close?", "mos": 4.3813}
+{"id": "en-033", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Who left the window open when it started raining outside?", "mos": 4.2579}
+{"id": "en-034", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Have you tried turning it off and waiting a full minute?", "mos": 4.4173}
+{"id": "en-035", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Where did you put the keys that were on the kitchen table?", "mos": 4.4579}
+{"id": "en-036", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Isn't it strange that the same song plays every Tuesday afternoon?", "mos": 3.6897}
+{"id": "en-037", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Could you send me the notes from yesterday's meeting before noon?", "mos": 4.1627}
+{"id": "en-038", "lang": "en", "category": "question", "wer": 0.0, "hyp": " How long does the train take if we skip the express stop?", "mos": 3.7106}
+{"id": "en-039", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Are we still on for dinner on Thursday or should we move it?", "mos": 3.873}
+{"id": "en-040", "lang": "en", "category": "question", "wer": 0.0, "hyp": " What made you change your mind about taking the job abroad?", "mos": 3.8751}
+{"id": "en-041", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Does anyone know why the lights in the hallway keep flickering?", "mos": 3.5933}
+{"id": "en-042", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Should I bring a jacket or will it stay warm through the evening?", "mos": 4.2197}
+{"id": "en-043", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Why do you always check your phone the moment the movie starts?", "mos": 4.0351}
+{"id": "en-044", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Is this the line for the afternoon ferry or the one for the island tour?", "mos": 3.7263}
+{"id": "en-045", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Who taught you to make bread without a recipe or a timer?", "mos": 4.2528}
+{"id": "en-046", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Would it be easier to walk there than to find a parking spot?", "mos": 4.3858}
+{"id": "en-047", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Did the package arrive, or is it still sitting at the post office?", "mos": 3.6354}
+{"id": "en-048", "lang": "en", "category": "question", "wer": 0.0, "hyp": " How did they finish the whole renovation in only three weekends?", "mos": 4.3803}
+{"id": "en-049", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Aren't you the one who said we should never trust the weather app?", "mos": 3.7428}
+{"id": "en-050", "lang": "en", "category": "question", "wer": 0.0, "hyp": " Can you tell me whether the shop accepts cards or only cash?", "mos": 4.2572}
+{"id": "en-051", "lang": "en", "category": "list", "wer": 0.0, "hyp": " We need bread, milk, eggs, and a little butter for the cake.", "mos": 3.9592}
+{"id": "en-052", "lang": "en", "category": "list", "wer": 0.0, "hyp": " The box held old letters, a broken watch, two keys, and a photograph.", "mos": 4.405}
+{"id": "en-053", "lang": "en", "category": "list", "wer": 0.0, "hyp": " Bring a notebook, a pen, comfortable shoes, and something cold to drink.", "mos": 3.7684}
+{"id": "en-054", "lang": "en", "category": "list", "wer": 0.0, "hyp": " She packed socks, shirts, a raincoat and a very small towel.", "mos": 3.7502}
+{"id": "en-055", "lang": "en", "category": "list", "wer": 0.0, "hyp": " The course covers grammar, pronunciation, listening, and simple conversation.", "mos": 3.9596}
+{"id": "en-056", "lang": "en", "category": "list", "wer": 0.08333333333333333, "hyp": " On the table were apples, pierced walnuts, and a bowl of dates.", "mos": 3.7293}
+{"id": "en-057", "lang": "en", "category": "list", "wer": 0.0, "hyp": " He asked for rice, vegetables, soup and a cup of hot tea.", "mos": 4.1462}
+{"id": "en-058", "lang": "en", "category": "list", "wer": 0.0, "hyp": " The team includes a designer, a writer, two engineers, and a manager.", "mos": 4.2029}
+{"id": "en-059", "lang": "en", "category": "list", "wer": 0.0, "hyp": " We planted basil, mint, parsley and rosemary along the back fence.", "mos": 3.92}
+{"id": "en-060", "lang": "en", "category": "list", "wer": 0.0, "hyp": " The trip needs a map, a compass, water and plenty of patience.", "mos": 3.6084}
+{"id": "en-061", "lang": "en", "category": "list", "wer": 0.0, "hyp": " They discussed prices, delivery dates, payment terms, and the warranty.", "mos": 3.884}
+{"id": "en-062", "lang": "en", "category": "list", "wer": 0.0, "hyp": " In the drawer I found stamps, string, scissors, and an old receipt.", "mos": 4.1355}
+{"id": "en-063", "lang": "en", "category": "list", "wer": 0.0, "hyp": " The menu lists soup, salad, fish, chicken and two kinds of pasta.", "mos": 4.3552}
+{"id": "en-064", "lang": "en", "category": "list", "wer": 0.16666666666666666, "hyp": " Our checklist had gloves, helmet and a small first aid kit.", "mos": 3.6008}
+{"id": "en-065", "lang": "en", "category": "list", "wer": 0.08333333333333333, "hyp": " The shelves were full of jars, tin boxes, and dusty old bottles.", "mos": 4.3632}
+{"id": "en-066", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " My mother always said, measure twice and cut once.", "mos": 4.4302}
+{"id": "en-067", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " He leaned over and whispered, The door was already open when I got here.", "mos": 4.0315}
+{"id": "en-068", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " We can try again tomorrow, she said, closing the laptop.", "mos": 3.6404}
+{"id": "en-069", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " The sign on the wall read, No food or drink beyond this point.", "mos": 3.9395}
+{"id": "en-070", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " Don't worry about the mess, my aunt said. Nobody comes to visit the kitchen.", "mos": 3.7557}
+{"id": "en-071", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " In the interview, he admitted, I had no idea what I was doing at first.", "mos": 3.7113}
+{"id": "en-072", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " It's not about winning, the coach told them. It's about finishing together.", "mos": 4.3992}
+{"id": "en-073", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " She wrote in the margin, Ask again when the numbers are ready.", "mos": 3.9325}
+{"id": "en-074", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " I'll be there in ten minutes, he promised, and then he was late.", "mos": 4.0879}
+{"id": "en-075", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " The note on the fridge said, Leftovers are yours, but save me some soup.", "mos": 3.7159}
+{"id": "en-076", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " Why did nobody tell me? he asked. I could have helped.", "mos": 4.3021}
+{"id": "en-077", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " My grandfather used to say a good tool saves more time than a fast worker", "mos": 3.7705}
+{"id": "en-078", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " That's the second time this week, she muttered, staring at the flat tire.", "mos": 3.7528}
+{"id": "en-079", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " The first line of the book is, Everything here used to be a field.", "mos": 3.9936}
+{"id": "en-080", "lang": "en", "category": "quote", "wer": 0.0, "hyp": " Let's not decide tonight, he said. We're both too tired to think.", "mos": 3.7373}
+{"id": "en-081", "lang": "en", "category": "long", "wer": 0.0, "hyp": " After the storm passed, the neighbors came out one by one to check on each other and to clear the branches from the road.", "mos": 3.5729}
+{"id": "en-082", "lang": "en", "category": "long", "wer": 0.0, "hyp": " The engineer explained that the delay came from a single cable, which had been loose for weeks and nobody had noticed.", "mos": 4.3687}
+{"id": "en-083", "lang": "en", "category": "long", "wer": 0.0, "hyp": " She had planned to stay for one night, but the town was quiet and the people were kind, so she stayed for a week.", "mos": 3.5223}
+{"id": "en-084", "lang": "en", "category": "long", "wer": 0.0, "hyp": " What surprised the committee was not the cost of the project, but how quickly the workers adapted to the new schedule.", "mos": 4.5032}
+{"id": "en-085", "lang": "en", "category": "long", "wer": 0.0, "hyp": " He carried the box up four flights of stairs, set it down carefully, and then realized he had forgotten the key.", "mos": 4.2284}
+{"id": "en-086", "lang": "en", "category": "long", "wer": 0.0, "hyp": " Although the recipe looked simple, it took three attempts before the bread came out with the right texture and color.", "mos": 4.37}
+{"id": "en-087", "lang": "en", "category": "long", "wer": 0.0, "hyp": " The children waited by the gate every afternoon, hoping the bus would bring their father home before dark.", "mos": 3.936}
+{"id": "en-088", "lang": "en", "category": "long", "wer": 0.0, "hyp": " We talked for hours about nothing in particular, and by the end of the evening I felt as if I had known her for years.", "mos": 4.2087}
+{"id": "en-089", "lang": "en", "category": "long", "wer": 0.0, "hyp": " When the lights went out, the whole hall fell silent, and then someone started singing, and everyone joined in.", "mos": 3.174}
+{"id": "en-090", "lang": "en", "category": "long", "wer": 0.0, "hyp": " The old man fed the pigeons every morning at seven, and they were waiting for him long before he arrived.", "mos": 3.7897}
+{"id": "en-091", "lang": "en", "category": "number_spelled", "wer": 0.0, "hyp": " There were 340 people waiting outside the hall.", "mos": 4.4134}
+{"id": "en-092", "lang": "en", "category": "number_spelled", "wer": 0.0, "hyp": " The trip takes about two and a half hours by train.", "mos": 4.1008}
+{"id": "en-093", "lang": "en", "category": "number_spelled", "wer": 0.0, "hyp": " She paid $99 for a coat that lasted 10 years.", "mos": 3.9773}
+{"id": "en-094", "lang": "en", "category": "number_spelled", "wer": 0.0, "hyp": " Nearly one in four students chose the second option on the form.", "mos": 4.4383}
+{"id": "en-095", "lang": "en", "category": "number_spelled", "wer": 0.0, "hyp": " The temperature dropped to minus 5 degrees overnight.", "mos": 4.3476}
+{"id": "en-096", "lang": "en", "category": "number_spelled", "wer": 0.0, "hyp": " He has lived in the same house for 42 years.", "mos": 4.4146}
+{"id": "en-097", "lang": "en", "category": "number_spelled", "wer": 0.1, "hyp": " The meeting was moved from 9.30 to quarter past 10.", "mos": 3.6962}
+{"id": "en-098", "lang": "en", "category": "number_spelled", "wer": 0.0, "hyp": " Roughly 70% of the members voted in favor.", "mos": 4.4382}
+{"id": "en-099", "lang": "en", "category": "number_spelled", "wer": 0.0, "hyp": " The building is 120 meters tall.", "mos": 4.4684}
+{"id": "en-100", "lang": "en", "category": "number_spelled", "wer": 0.0, "hyp": " 1,200 tickets were sold in the first hour.", "mos": 3.9615}
+{"id": "zh-001", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "今年前两个月全国新能源汽车销量同比增长超过两成出口订单排到了下半年", "mos": 2.8062}
+{"id": "zh-002", "lang": "zh", "category": "news", "cer": 0.0303, "hyp": "市里新建的三所公办幼儿园九月开始招生周边居民终于不用在跨区接送孩子", "mos": 2.6399}
+{"id": "zh-003", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "受冷空气影响本周末北方大部地区气温将下降六到八度山区有雨夹雪", "mos": 3.7768}
+{"id": "zh-004", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "国产大飞机完成新一轮高原试飞各项性能指标均达到设计要求", "mos": 2.6809}
+{"id": "zh-005", "lang": "zh", "category": "news", "cer": 0.0606, "hyp": "铁路部门加开业兼临客列车方便务工人员提前返乡过年车站还增设了服务点", "mos": 3.3704}
+{"id": "zh-006", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "社区医院新增夜间门诊居民下班以后也能就近看病取药不用再拖到周末", "mos": 3.4391}
+{"id": "zh-007", "lang": "zh", "category": "news", "cer": 0.04, "hyp": "本市地铁四号线北段今日开通式运营沿线一共设站十二座", "mos": 3.2336}
+{"id": "zh-008", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "全县推广水稻绿色种植技术化肥用量比去年减少了将近四成", "mos": 2.9584}
+{"id": "zh-009", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "省教育厅发布通知中小学每天要保证一小时的体育活动时间", "mos": 3.4437}
+{"id": "zh-010", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "老城区加装电梯的审批流程简化了居民签字同意就可以开工", "mos": 3.6456}
+{"id": "zh-011", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "国内首条氢能源公交线路在城东投入运营票价与普通公交完全一致", "mos": 2.7564}
+{"id": "zh-012", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "这家老牌家电企业把研发中心搬回了县城带动本地就业两百多人", "mos": 3.6207}
+{"id": "zh-013", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "全国游泳锦标赛上十九岁的小将刷新了男子两百米自由泳全国纪录", "mos": 2.6548}
+{"id": "zh-014", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "农业专家提醒近期雨水偏多小麦要抓紧清沟排水防止烂根", "mos": 3.1729}
+{"id": "zh-015", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "快递进村工程已经覆盖全部乡镇村民网购的家电可以直接送到家门口", "mos": 3.0815}
+{"id": "zh-016", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "台风外围云系影响沿海地区海事部门要求渔船全部回港避风", "mos": 3.5224}
+{"id": "zh-017", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "城市更新项目正式启动老旧小区将同步改造管网路灯和停车位", "mos": 3.2869}
+{"id": "zh-018", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "银行下调了首套房贷利率购房者的月供压力因此有所减轻看房的人多了起来", "mos": 2.8629}
+{"id": "zh-019", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "大学毕业生就业服务月启动两千多家企业提供了上万个岗位", "mos": 3.1153}
+{"id": "zh-020", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "疾控中心提示流感进入高发期老人和儿童应该尽早接种疫苗", "mos": 3.3832}
+{"id": "zh-021", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "高速公路春节假期对小型客车免费通行交警提醒大家错峰出行", "mos": 3.2039}
+{"id": "zh-022", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "本地茶农改用无人机植保一亩地打药的时间从半天缩短到十分钟", "mos": 3.1125}
+{"id": "zh-023", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "科研团队研制出新型电池材料低温环境下的续航能力提升明显", "mos": 3.3203}
+{"id": "zh-024", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "博物馆推出夜间开放专场观众可以提前一周在线预约名额很快就满了", "mos": 3.5675}
+{"id": "zh-025", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "县医院引进了远程会诊系统乡镇患者不用再往市里来回跑", "mos": 3.1485}
+{"id": "zh-026", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "城区新增十二处口袋公园居民出门五分钟就能找到休闲的地方", "mos": 2.8483}
+{"id": "zh-027", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "港口集装箱吞吐量创下历史新高外贸航线增加到了八十条", "mos": 3.2965}
+{"id": "zh-028", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "供电公司开展线路检修明天上午部分片区将临时停电四个小时", "mos": 3.5019}
+{"id": "zh-029", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "体育场改造完成看台加了遮阳棚夏天看球不再被晒得睁不开眼", "mos": 3.5246}
+{"id": "zh-030", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "市场监管部门查处了一批假冒农资提醒农户到正规门店购买种子", "mos": 2.9794}
+{"id": "zh-031", "lang": "zh", "category": "news", "cer": 0.0312, "hyp": "秋季学七起义务教育阶段的学校全面推行课后延时服务家长可以自愿报名", "mos": 2.7625}
+{"id": "zh-032", "lang": "zh", "category": "news", "cer": 0.04, "hyp": "这条步行街完成量化工程晚上的人流量比改造前多了三成", "mos": 2.9509}
+{"id": "zh-033", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "航空公司新开直飞航线两地之间的飞行时间缩短到两个半小时", "mos": 3.1319}
+{"id": "zh-034", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "水库开闸放水下游河道的生态补水将持续到十月底沿线的湿地也慢慢恢复了", "mos": 2.9957}
+{"id": "zh-035", "lang": "zh", "category": "news", "cer": 0.037, "hyp": "全是排查燃气安全隐患免费为独居老人更换老化的软管和灶具", "mos": 3.0254}
+{"id": "zh-036", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "电竞产业园区正式挂牌成立首批入驻的企业以游戏研发和赛事运营为主", "mos": 3.1107}
+{"id": "zh-037", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "气象台发布高温橙色预警午后部分地区气温可达三十七度以上", "mos": 3.1723}
+{"id": "zh-038", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "图书馆延长了开放时间自习区的座位增加到六百个周末也不再闭馆", "mos": 2.8844}
+{"id": "zh-039", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "冷链物流中心投入使用生鲜从产地到餐桌的时间压缩到一天以内", "mos": 2.7249}
+{"id": "zh-040", "lang": "zh", "category": "news", "cer": 0.0, "hyp": "今年秋粮收购价格小幅上调种粮大户的收益比去年好一些", "mos": 2.9506}
+{"id": "zh-041", "lang": "zh", "category": "dialogue", "cer": 0.0476, "hyp": "你先别急等我把手上这点做完就跟你过去好吧", "mos": 4.017}
+{"id": "zh-042", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "这事儿你别问我啊我也就是听别人随口说的", "mos": 3.566}
+{"id": "zh-043", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "外面下雨了你带伞了没有呢", "mos": 3.4093}
+{"id": "zh-044", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "要我说啊这条路走起来可比绕远道快多了", "mos": 3.4085}
+{"id": "zh-045", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "别愣着啦赶紧把手里的活干完咱们好早点下班回家嘛", "mos": 3.7452}
+{"id": "zh-046", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "你不是说今天下午有空吗怎么又变卦了呢", "mos": 3.0066}
+{"id": "zh-047", "lang": "zh", "category": "dialogue", "cer": 0.0714, "hyp": "这菜咸了点下次少放半勺盐吧", "mos": 3.8703}
+{"id": "zh-048", "lang": "zh", "category": "dialogue", "cer": 0.1429, "hyp": "我瞧着这天气啊一会准的下雪", "mos": 4.2623}
+{"id": "zh-049", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "你就将就一下嘛人家也是一片好意", "mos": 3.5273}
+{"id": "zh-050", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "哎你说咱们要不要周末去郊区转转呢", "mos": 2.9272}
+{"id": "zh-051", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "那孩子说话挺有意思的一开口就把大家逗乐了", "mos": 3.5886}
+{"id": "zh-052", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "妈我这周末不回去了单位要加班呢", "mos": 3.5895}
+{"id": "zh-053", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "你也是的钥匙放哪儿都记不住还怪我乱翻", "mos": 3.7294}
+{"id": "zh-054", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "别急别急慢慢来一会儿就好了啊", "mos": 3.3388}
+{"id": "zh-055", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "这破电脑又卡了你帮我看看是咋回事吧", "mos": 3.7166}
+{"id": "zh-056", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "我记得他好像是去年结的婚具体哪个月记不清了", "mos": 3.9707}
+{"id": "zh-057", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "算了算了这事儿咱不提了换个话题吧", "mos": 3.212}
+{"id": "zh-058", "lang": "zh", "category": "dialogue", "cer": 0.0588, "hyp": "你说这雨下的路上全是水坑鞋都湿透了", "mos": 3.6289}
+{"id": "zh-059", "lang": "zh", "category": "dialogue", "cer": 0.05, "hyp": "要不咱先吃点东西再干活我都饿得没劲儿了", "mos": 4.0721}
+{"id": "zh-060", "lang": "zh", "category": "dialogue", "cer": 0.0455, "hyp": "小李最近气色不错啊是不是有什么好事瞒着我们", "mos": 3.4613}
+{"id": "zh-061", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "你能不能把声音调小点呢隔壁还有人在上夜班呢", "mos": 2.9956}
+{"id": "zh-062", "lang": "zh", "category": "dialogue", "cer": 0.0526, "hyp": "哎呦喂这一跤摔得可不轻赶紧去医院看看啊", "mos": 3.3779}
+{"id": "zh-063", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "他说是在外地出差可我怎么觉着不太像呢", "mos": 3.2455}
+{"id": "zh-064", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "行了行了我知道你厉害别在这儿显摆啦", "mos": 3.4648}
+{"id": "zh-065", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "你看你衣服扣子都系错了我帮你弄一下吧", "mos": 4.0525}
+{"id": "zh-066", "lang": "zh", "category": "dialogue", "cer": 0.0769, "hyp": "这地方我熟跟着我走准没错", "mos": 3.4861}
+{"id": "zh-067", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "说真的我觉得这事儿还得再商量商量", "mos": 3.4018}
+{"id": "zh-068", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "等会儿啊我先把电话挂了马上就回来", "mos": 3.2821}
+{"id": "zh-069", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "你想吃啥就直说嘛别老让我瞎猜", "mos": 2.7952}
+{"id": "zh-070", "lang": "zh", "category": "dialogue", "cer": 0.0, "hyp": "那谁家的孩子考上大学了真替他们高兴啊", "mos": 4.0744}
+{"id": "zh-071", "lang": "zh", "category": "number", "cer": 0.5833, "hyp": "会场一共能做搓行制人今天到场的大概有 end sixty 为", "mos": 3.757}
+{"id": "zh-072", "lang": "zh", "category": "number", "cer": 0.75, "hyp": "这批货的总价是投资人 six a hundred 正运费另外计算", "mos": 3.8303}
+{"id": "zh-073", "lang": "zh", "category": "number", "cer": 0.4583, "hyp": "气温从 c y 回升到 traava 昼夜温差实在太大", "mos": 3.1575}
+{"id": "zh-074", "lang": "zh", "category": "number", "cer": 0.8947, "hyp": "项目总投资 betwef fifty watson 分三期拨付到位", "mos": 3.4081}
+{"id": "zh-075", "lang": "zh", "category": "number", "cer": 0.4545, "hyp": "订单金额是拱好发焊只需要在四十一天内付清", "mos": 3.5516}
+{"id": "zh-076", "lang": "zh", "category": "number", "cer": 0.75, "hyp": "今年上半年营业收入同比增长 two ponep percent", "mos": 3.1262}
+{"id": "zh-077", "lang": "zh", "category": "number", "cer": 0.3846, "hyp": "这个型号的重量只有 wedn z e r 千克比上一代轻了有棚 q 千克", "mos": 3.0764}
+{"id": "zh-078", "lang": "zh", "category": "number", "cer": 0.5, "hyp": "报名人数达到 fin 三 n 五的 c 人最终只录取翠涛的人", "mos": 2.805}
+{"id": "zh-079", "lang": "zh", "category": "number", "cer": 0.2857, "hyp": "会议定在南恩寺里开始请大家提前三分钟到场", "mos": 3.0875}
+{"id": "zh-080", "lang": "zh", "category": "number", "cer": 0.4583, "hyp": "这趟车父亲又发从南站发车 a 天津阜地到达终点站", "mos": 3.1689}
+{"id": "zh-081", "lang": "zh", "category": "number", "cer": 0.4545, "hyp": "房价从每平方米浮出欧元降到了自裂发汗之元", "mos": 3.3417}
+{"id": "zh-082", "lang": "zh", "category": "number", "cer": 0.7083, "hyp": "参与调查的居民中大约 think seven percent 表示支持这项改造", "mos": 3.1139}
+{"id": "zh-083", "lang": "zh", "category": "number", "cer": 0.3913, "hyp": "库存只剩下 three 符豪瓦索台照这个速度一周就卖光", "mos": 2.8658}
+{"id": "zh-084", "lang": "zh", "category": "number", "cer": 0.5652, "hyp": "这段路限速 sixty 公里每小时区间测速全程佛 punfine 公里", "mos": 3.6943}
+{"id": "zh-085", "lang": "zh", "category": "number", "cer": 0.75, "hyp": "公司今年的研发投入占营收的 a panxsix per sine 比去年提高了 wampound q 个百分点", "mos": 3.3898}
+{"id": "zh-086", "lang": "zh", "category": "number", "cer": 0.4545, "hyp": "报名费是东门六 d 男学生凭学生正可以减费递员", "mos": 3.1242}
+{"id": "zh-087", "lang": "zh", "category": "number", "cer": 0.4286, "hyp": "同样 cc c 四 m 签发那天签的合同单据还在财务那里放着", "mos": 3.6599}
+{"id": "zh-088", "lang": "zh", "category": "number", "cer": 0.36, "hyp": "会议记录显示图尼潭妇年十月 five 日双方签署了第一份协议", "mos": 3.3294}
+{"id": "zh-089", "lang": "zh", "category": "number", "cer": 0.7333, "hyp": "这件商品原价换存 two nine 活动价动 gaadline 等于省了佛汉之源", "mos": 2.8223}
+{"id": "zh-090", "lang": "zh", "category": "number", "cer": 0.4706, "hyp": "预计报名人数在 a 行的 y hung 人之间", "mos": 3.0602}
+{"id": "zh-091", "lang": "zh", "category": "number", "cer": 0.3846, "hyp": "折扣幅度在 tson 囤 desn 之间具体要看采购量再定", "mos": 3.2284}
+{"id": "zh-092", "lang": "zh", "category": "number", "cer": 0.4706, "hyp": "每组需要招募 fast tank 志愿者男女不限", "mos": 3.0696}
+{"id": "zh-093", "lang": "zh", "category": "number", "cer": 0.36, "hyp": "温度控制在 a 点的床区饵比较合适太低了容易感冒", "mos": 3.7043}
+{"id": "zh-094", "lang": "zh", "category": "number", "cer": 0.8966, "hyp": "账单显示本月用电 flleaspyfy do 费用以供投 swave follow", "mos": 3.1557}
+{"id": "zh-095", "lang": "zh", "category": "number", "cer": 0.5, "hyp": "贷款利率是嘴碰 f is 三比年初下降了 ro 胖丝袜各百分点", "mos": 3.7953}
+{"id": "zh-096", "lang": "zh", "category": "number", "cer": 1.08, "hyp": "这次考试的平均分是三页泡 six 及格律 nine ven 胖 three percent", "mos": 3.1303}
+{"id": "zh-097", "lang": "zh", "category": "number", "cer": 0.5185, "hyp": "飞机预计承运费父亲起飞落地时间大约是纯粹飞", "mos": 2.6399}
+{"id": "zh-098", "lang": "zh", "category": "number", "cer": 0.2105, "hyp": "公司估值大约浮套一美元是上一轮的两倍", "mos": 3.1687}
+{"id": "zh-099", "lang": "zh", "category": "number", "cer": 0.5, "hyp": "他的体重从 a d two 胖腹公斤减到了三万用 on ty 公斤前后用了半年", "mos": 3.3868}
+{"id": "zh-100", "lang": "zh", "category": "number", "cer": 0.7391, "hyp": "这套房子面积一两盘 c 平方米总价还温 a d thousand", "mos": 3.2777}
+{"id": "zh-101", "lang": "zh", "category": "number", "cer": 0.7692, "hyp": "出厂编号为 tweltrtwenty six o iphd 的那批产品已经全部召回", "mos": 3.407}
+{"id": "zh-102", "lang": "zh", "category": "number", "cer": 0.45, "hyp": "参赛队伍一共枕头支其中 one ka 父来自外省", "mos": 3.8248}
+{"id": "zh-103", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "中国科学院的团队在自然杂志上发表了这项研究成果", "mos": 3.3449}
+{"id": "zh-104", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "上海浦东国际机场今天新增了三条国际航线", "mos": 3.5365}
+{"id": "zh-105", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "张桂梅老师的事迹被写进了中小学的德育读本", "mos": 2.9119}
+{"id": "zh-106", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "华为小米和比亚迪都参加了这次消费电子展", "mos": 2.9344}
+{"id": "zh-107", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "京沪高铁的二等座票价在节假日会略有上浮", "mos": 3.0121}
+{"id": "zh-108", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "故宫博物院每年接待的观众超过一千七百万人次", "mos": 2.5068}
+{"id": "zh-109", "lang": "zh", "category": "proper", "cer": 0.0952, "hyp": "王阳明在贵州农场悟到的故事已经流传了几百年", "mos": 2.8682}
+{"id": "zh-110", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "粤港澳大湾区的跨海通道把三座城市连成了一小时生活圈", "mos": 2.6373}
+{"id": "zh-111", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "李时珍写的本草纲目被翻译成了多种文字", "mos": 3.3443}
+{"id": "zh-112", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "成都高新区的这家创业公司拿到了新一轮融资", "mos": 3.2924}
+{"id": "zh-113", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "长江三峡水利枢纽今年首次开闸泄洪", "mos": 3.5055}
+{"id": "zh-114", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "北京协和医院的专家团队来到县医院开展义诊", "mos": 2.9683}
+{"id": "zh-115", "lang": "zh", "category": "proper", "cer": 0.0556, "hyp": "苏东坡在杭州做官的时候主持书浚了西湖", "mos": 2.9654}
+{"id": "zh-116", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "新疆喀什的古城改造保留了原来的街巷格局", "mos": 3.0969}
+{"id": "zh-117", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "敦煌莫高窟的壁画修复工作已经持续了三十多年", "mos": 3.3027}
+{"id": "zh-118", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "中山大学和暨南大学联合成立了这个研究中心", "mos": 3.3268}
+{"id": "zh-119", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "西湖龙井黄山毛峰和安溪铁观音都是很有名的茶", "mos": 3.0269}
+{"id": "zh-120", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "中铁十四局承建的这段隧道提前三个月贯通", "mos": 3.3286}
+{"id": "zh-121", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "鲁迅故居的院子里还种着他当年亲手栽的两棵丁香", "mos": 3.3155}
+{"id": "zh-122", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "安徽黄山江西庐山和湖南张家界都是热门景区", "mos": 2.6948}
+{"id": "zh-123", "lang": "zh", "category": "proper", "cer": 0.0, "hyp": "中国银行和建设银行下调了部分服务收费", "mos": 3.2633}
+{"id": "zh-124", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "大家都认为这个方案还得再改一改不能就这么定下来", "mos": 2.7446}
+{"id": "zh-125", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "他为了一家人的生计每天早出晚归很少休息", "mos": 3.4708}
+{"id": "zh-126", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "银行门口的队伍排到了街角我只好换个时间再来办事", "mos": 3.4421}
+{"id": "zh-127", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "路口没有红绿灯行人过马路的时候要格外小心", "mos": 3.0352}
+{"id": "zh-128", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "这根竹竿很长抬起来的时候要两个人一起扶着", "mos": 3.6681}
+{"id": "zh-129", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "他长得像他母亲脾气却随了父亲", "mos": 3.9398}
+{"id": "zh-130", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "这只箱子太重了我一个人根本搬不动", "mos": 3.7656}
+{"id": "zh-131", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "这本旧书他又重读了一遍还是觉得很有意思", "mos": 3.0281}
+{"id": "zh-132", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "图书馆的书我可以明天再还不急着今天送过去", "mos": 3.8384}
+{"id": "zh-133", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "这两件衣服的颜色差别不大价格却差了不少", "mos": 3.66}
+{"id": "zh-134", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "他还差两个人手就临时把休假的同事叫了回来", "mos": 3.6605}
+{"id": "zh-135", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "他常年出差在外家里的事情全靠爱人操持", "mos": 3.4022}
+{"id": "zh-136", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "我受不了一直这么等下去先去楼下走走", "mos": 3.5414}
+{"id": "zh-137", "lang": "zh", "category": "polyphone", "cer": 0.0588, "hyp": "老师交代的事情我都记下了你就放心吧", "mos": 3.0027}
+{"id": "zh-138", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "他得了钢笔字比赛的一等奖字写得又快又稳", "mos": 3.0817}
+{"id": "zh-139", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "天快黑了我得赶紧把这点活干完", "mos": 3.8661}
+{"id": "zh-140", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "地上的雪化了一半踩上去咯吱咯吱响", "mos": 3.5677}
+{"id": "zh-141", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "他慢慢地抬起头看了看窗外渐渐暗下来的天色", "mos": 2.9445}
+{"id": "zh-142", "lang": "zh", "category": "polyphone", "cer": 0.0833, "hyp": "他看着那封信半天没有说话", "mos": 4.019}
+{"id": "zh-143", "lang": "zh", "category": "polyphone", "cer": 0.0, "hyp": "孩子刚躺下就睡着了连被子都没盖好", "mos": 3.7525}
+{"id": "zh-144", "lang": "zh", "category": "polyphone", "cer": 0.0714, "hyp": "他穿着那件旧棉袄在院子里飘雪", "mos": 3.091}
+{"id": "zh-145", "lang": "zh", "category": "erhua", "cer": 0.125, "hyp": "小院里的那棵枣树今年结的特别多", "mos": 3.3274}
+{"id": "zh-146", "lang": "zh", "category": "erhua", "cer": 0.0, "hyp": "这条胡同儿走到头就是菜市场拐个弯儿就到", "mos": 3.2197}
+{"id": "zh-147", "lang": "zh", "category": "erhua", "cer": 0.0, "hyp": "周末带孩子出去玩儿比在家看电视强多了", "mos": 3.8414}
+{"id": "zh-148", "lang": "zh", "category": "erhua", "cer": 0.125, "hyp": "你把东西放这吧一会我再来收拾", "mos": 3.4992}
+{"id": "zh-149", "lang": "zh", "category": "erhua", "cer": 0.0667, "hyp": "那儿有个修车摊师傅的手艺挺好", "mos": 2.9389}
+{"id": "zh-150", "lang": "zh", "category": "erhua", "cer": 0.1667, "hyp": "这条道而进走五分钟就能到", "mos": 2.6661}
+{"id": "zh-151", "lang": "zh", "category": "erhua", "cer": 0.1333, "hyp": "早点扑尔的包子刚出笼热气腾腾的", "mos": 2.8529}
+{"id": "zh-152", "lang": "zh", "category": "erhua", "cer": 0.0667, "hyp": "我们找个空儿坐下来聊会天儿吧", "mos": 2.9652}
+{"id": "zh-153", "lang": "zh", "category": "erhua", "cer": 0.0769, "hyp": "这小孩嘴甜见了谁都叫得亲", "mos": 3.565}
+{"id": "zh-154", "lang": "zh", "category": "erhua", "cer": 0.0, "hyp": "胡同口儿新开了一家小卖部东西不贵", "mos": 3.4001}
+{"id": "zh-155", "lang": "zh", "category": "erhua", "cer": 0.0769, "hyp": "外头冷着呢你多穿点再出去", "mos": 4.1298}
+{"id": "zh-156", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "由于连续降雨导致部分路段积水市政部门连夜调来抽水设备主干道在今天早上七点前恢复了通行", "mos": 2.8224}
+{"id": "zh-157", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "这位工程师在车间里待了三个月把每道工序重新梳理了一遍最终把不良率降到百分之一以下", "mos": 2.922}
+{"id": "zh-158", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "展会现场人头攒动参展商带来了新型的储能设备和充电桩不少观众围着展台仔细询问价格和交货周期", "mos": 3.0401}
+{"id": "zh-159", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "学校把劳动课开到了田里学生们跟着农民学插秧虽然弄得满身是泥但个个兴奋得不肯回家", "mos": 3.266}
+{"id": "zh-160", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "医生提醒老年人秋季要注意保暖早晚温差大血压容易波动出现头晕胸闷要及时到医院检查", "mos": 2.5315}
+{"id": "zh-161", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "这条老街经过两年改造路面铺上了石板两边店铺的招牌统一了样式晚上灯光亮起来格外好看", "mos": 2.5212}
+{"id": "zh-162", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "为了让新员工尽快上手公司安排了为期两周的培训内容从安全生产到设备操作最后还要统一考试", "mos": 3.4364}
+{"id": "zh-163", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "比赛进入最后十分钟主队连续换了两名前锋攻势明显加强可惜几次射门都被对方门将扑出", "mos": 3.1169}
+{"id": "zh-164", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "他一边翻着账本一边跟客户核对数量反复确认了三遍才在合同上签字生怕哪里出了差错", "mos": 3.0081}
+{"id": "zh-165", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "今年夏天的用电负荷屡创新高电网公司增加了巡检频次同时呼吁居民在高峰时段尽量少用大功率电器", "mos": 2.657}
+{"id": "zh-166", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "志愿者挨家挨户敲门登记独居老人的身体状况和联系方式把需要帮助的人一一记在本子上", "mos": 2.6119}
+{"id": "zh-167", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "研究人员发现适量的户外活动有助于改善睡眠质量但睡前两小时不宜剧烈运动否则反而更难入睡", "mos": 2.7059}
+{"id": "zh-168", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "菜市场的摊主凌晨三点就去批发市场进货等到天亮的时候摊位上的蔬菜已经码得整整齐齐", "mos": 3.5457}
+{"id": "zh-169", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "高铁站新装的智能导航系统能根据车次推荐最近的检票口旅客扫码之后手机上就会出现实时路线提示", "mos": 2.9987}
+{"id": "zh-170", "lang": "zh", "category": "long", "cer": 0.0227, "hyp": "为了赶在雨季前完工施工队采取两班道的方式作业夜里工地上灯火通明机器的轰鸣声一直持续到天亮", "mos": 3.1254}
+{"id": "zh-171", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "这本书写的是一个普通家庭三代人的故事语言平淡细节却很扎实读完让人心里久久不能平静", "mos": 2.688}
+{"id": "zh-172", "lang": "zh", "category": "long", "cer": 0.0233, "hyp": "社区食堂中五十一点开饭一荤两素加一碗汤只要十几块钱附近上班的年轻人和老人都愿意来这里吃", "mos": 3.4914}
+{"id": "zh-173", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "消防员赶到现场的时候屋里已经浓烟滚滚他们一边疏散楼上的住户一边架起水枪从窗口向里喷水", "mos": 3.3664}
+{"id": "zh-174", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "天气转凉以后路边卖烤红薯的小推车又多了起来热气腾腾的香味隔着老远就能闻到", "mos": 2.9081}
+{"id": "zh-175", "lang": "zh", "category": "long", "cer": 0.0312, "hyp": "他坚持每天早起练字把一本字帖灵了整整三遍写出来的字终于有了点样子", "mos": 3.258}
+{"id": "zh-176", "lang": "zh", "category": "long", "cer": 0.0, "hyp": "假期里高速公路上的车流量大幅增加交警在几个容易拥堵的路段设置了临时执勤点引导车辆分流绕行", "mos": 2.3887}
+{"id": "zh-177", "lang": "zh", "category": "tolerant", "cer": 0.1786, "hyp": "这次活动定在 tra 福月随日周四下午三点地点在三号楼二层报告厅", "mos": 2.7794}
+{"id": "zh-178", "lang": "zh", "category": "tolerant", "cer": 0.8438, "hyp": "第二季度销售额环比增长为 upon five per cent 同比去年增长 toper perine 超出预期", "mos": 3.0379}
+{"id": "zh-179", "lang": "zh", "category": "tolerant", "cer": 0.5, "hyp": "今天室外温度嘴触 one 车间里更热体感大概有 three one", "mos": 3.2588}
+{"id": "zh-180", "lang": "zh", "category": "tolerant", "cer": 0.9, "hyp": "这台机器的尺寸是 two panf arm h harro buverin nine 米搬运的时候要小心", "mos": 2.7109}
+{"id": "zh-181", "lang": "zh", "category": "tolerant", "cer": 0.3913, "hyp": "从市区到机场大约 f 力 five 分钟路况好的话得自立分钟", "mos": 3.4439}
+{"id": "zh-182", "lang": "zh", "category": "tolerant", "cer": 0.0, "hyp": "请在表单里填写姓名电话和收货地址务必写清楚门牌号", "mos": 3.0456}
+{"id": "zh-183", "lang": "zh", "category": "tolerant", "cer": 0.36, "hyp": "这个格发 persent 表示允许的误差范围超过就要重新校准", "mos": 3.4955}
+{"id": "zh-184", "lang": "zh", "category": "tolerant", "cer": 0.4, "hyp": "采购清单 a 图纸 fie 包签字笔纯体制文件夹灿个", "mos": 3.362}
+{"id": "zh-185", "lang": "zh", "category": "tolerant", "cer": 0.0, "hyp": "请把年度报告和附件一起发给我邮件主题写清楚项目名称", "mos": 3.4889}
+{"id": "zh-186", "lang": "zh", "category": "tolerant", "cer": 0.3684, "hyp": "文件大小 dri 捧 finmb 用压缩包发过去比较快", "mos": 3.5393}
+{"id": "zh-187", "lang": "zh", "category": "tolerant", "cer": 0.2083, "hyp": "会议纪要里的 a 代办事象亨一栏请用全脚冒号不要用半角的", "mos": 3.4502}
+{"id": "zh-188", "lang": "zh", "category": "tolerant", "cer": 0.75, "hyp": "预算大概是 fifteen one 传递 one 具体数字下周再定", "mos": 2.9457}
+{"id": "zh-189", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "真的吗", "mos": 3.1627}
+{"id": "zh-190", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "快走吧", "mos": 3.8839}
+{"id": "zh-191", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "这也太贵了吧", "mos": 3.5775}
+{"id": "zh-192", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "你几点回来", "mos": 3.5647}
+{"id": "zh-193", "lang": "zh", "category": "short", "cer": 0.3333, "hyp": "天晴朗", "mos": 3.5244}
+{"id": "zh-194", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "小心点啊", "mos": 3.2788}
+{"id": "zh-195", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "就这么办", "mos": 3.866}
+{"id": "zh-196", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "味道真不错", "mos": 3.2849}
+{"id": "zh-197", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "谁在外面", "mos": 3.5299}
+{"id": "zh-198", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "别动站住", "mos": 3.5134}
+{"id": "zh-199", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "再等一会儿", "mos": 3.7213}
+{"id": "zh-200", "lang": "zh", "category": "short", "cer": 0.0, "hyp": "别急马上到", "mos": 3.3559}

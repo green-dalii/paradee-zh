@@ -6,6 +6,7 @@ members = [
     "crates/paradee-g2p",
     "crates/paradee-cli",
     "crates/paradee-ffi",
+    "crates/shuotts-wasm",
 ]
 
 [workspace.package]

@@ -1,27 +1,27 @@
 {
  "generated_by": "scripts/make_figures.py",
  "inputs": {
-  "release/README.md": "1bc33e5b99e4b707293b7810885e2c2525d45b18e3ad85851841f9daac8c6b05",
-  "release/benchmarks/BENCHMARKS.md": "914b339efedea9f29e827af25c5e59b657ed2623d791b66acae966ec98d550ca",
-  "release/benchmarks/sizes.json": "1a29ddd74403a4f59d9c61382530f81677ebad2453093223faecab2e7768c4c8",
+  "release/README.md": "27451ce3628122388d8a32f419f92852e0503842581e31cd5396bdc7d5ca578d",
+  "release/benchmarks/BENCHMARKS.md": "7d740381382f1c80c135ede444a167bae9e577844f7774b4e2a6b90e063ece3e",
+  "release/benchmarks/sizes.json": "83e11921e010832c6fbf3836f39feebc8f405e88c8945aa10793cd8af578b606",
   "release/benchmarks/trajectory.json": "28241c9e8c08cc4f8b6318c9b88bd9e320311602d405ec1d0e91abc761e7640e"
  },
  "outputs": {
   "fig_v3_overview.png": {
-   "bytes": 217101,
-   "sha256": "32592a14842b704ebdfe32c7c3b2fa781ed8c27bb2a322a207e762c4a9f4a019"
+   "bytes": 217565,
+   "sha256": "73bd91100484b7e472654cf6fa4d1f0235d3dd6747b1a080ca710358e6889298"
   },
   "fig_heldout_vs_teacher.png": {
    "bytes": 187465,
    "sha256": "0bf0d39dce5132d220c9f92802201a0d4a67607ff0dfac0dea4267e751bcf4df"
   },
   "fig_horizontal.png": {
-   "bytes": 373202,
-   "sha256": "8127037da5db930aa04b2a02b037d3de907136e1858f57ebcff70832e3b797cf"
+   "bytes": 441544,
+   "sha256": "de66dad322c42b3a114c0297a8e3348d78acf1a8a2917bbcf4362b2502d5a357"
   },
   "fig_footprint.png": {
-   "bytes": 319710,
-   "sha256": "5d820b0f30f81b0b3f05a36db7c186b58dc943664adbf21bbf4672264973f3e5"
+   "bytes": 467011,
+   "sha256": "2d44a0a26003867de0889148a456cd3b810448ffa1537d27e1aa5a002afcb4fd"
   }
  }
 }

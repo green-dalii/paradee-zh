@@ -1,5 +1,5 @@
 {
- "measured_at": "2026-12-26T23:55:00",
+ "measured_at": "2026-12-27T14:00:00",
  "method": "params = count or model card; weights = model files; runtime = weights + required front-end data + inference engine library; install = fresh venv + models (for v25_native: single self-contained P8M2 + CLI, zero external dicts/Python/ORT; for v2_native: standalone CLI + .p8m + paradee_g2p.bin, zero Python/ORT). Strict: a missing required path aborts instead of reporting 0.",
  "systems": {
   "v25_native": {
@@ -76,6 +76,61 @@
    "install_bytes": 1673128746,
    "engine_bytes": 659378520,
    "frontend_missing_optional": []
+  },
+  "qwen3_17b": {
+   "params_m": 1916.68,
+   "params_source": "sum(p.numel()) measured at load time from Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice",
+   "weights_bytes": 4520218951,
+   "frontend_bytes": 0,
+   "runtime_bytes": 5806957083,
+   "install_bytes": 5806957083,
+   "engine_bytes": 1286738132,
+   "frontend_missing_optional": [],
+   "note": "conservative lower bound: weights + core Python packages (torch, torchaudio, transformers, qwen_tts, librosa); excludes ~2-3 GiB nvidia-cuda-* wheel libraries"
+  },
+  "qwen3_06b": {
+   "params_m": 905.79,
+   "params_source": "sum(p.numel()) measured at load time from Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
+   "weights_bytes": 2498388392,
+   "frontend_bytes": 0,
+   "runtime_bytes": 3785126524,
+   "install_bytes": 3785126524,
+   "engine_bytes": 1286738132,
+   "frontend_missing_optional": [],
+   "note": "conservative lower bound: weights + core Python packages (torch, torchaudio, transformers, qwen_tts, librosa); excludes ~2-3 GiB nvidia-cuda-* wheel libraries"
+  },
+  "voxcpm15": {
+   "params_m": 888.21,
+   "params_source": "sum(p.numel()) measured at load time from openbmb/VoxCPM1.5",
+   "weights_bytes": 1953411237,
+   "frontend_bytes": 0,
+   "runtime_bytes": 3239304673,
+   "install_bytes": 3239304673,
+   "engine_bytes": 1285893436,
+   "frontend_missing_optional": [],
+   "note": "conservative lower bound: weights + core Python packages (torch, torchaudio, transformers, voxcpm, librosa); excludes ~2-3 GiB nvidia-cuda-* wheel libraries"
+  },
+  "cosyvoice2": {
+   "params_m": 639.17,
+   "params_source": "sum(p.numel()) measured at load time from FunAudioLLM/CosyVoice2-0.5B",
+   "weights_bytes": 4856507132,
+   "frontend_bytes": 307471179,
+   "runtime_bytes": 6841989683,
+   "install_bytes": 6841989683,
+   "engine_bytes": 1678011372,
+   "frontend_missing_optional": [],
+   "note": "conservative lower bound: weights + core Python packages (torch, torchaudio, transformers, diffusers, onnxruntime, whisper, librosa); excludes ~2-3 GiB nvidia-cuda-* wheel libraries"
+  },
+  "f5tts": {
+   "params_m": 350.63,
+   "params_source": "sum(p.numel()) measured at load time from SWivid/F5-TTS",
+   "weights_bytes": 1402802293,
+   "frontend_bytes": 0,
+   "runtime_bytes": 2688695729,
+   "install_bytes": 2688695729,
+   "engine_bytes": 1285893436,
+   "frontend_missing_optional": [],
+   "note": "conservative lower bound: weights + core Python packages (torch, torchaudio, transformers, vocos, f5_tts, librosa); excludes ~2-3 GiB nvidia-cuda-* wheel libraries"
   }
  }
 }

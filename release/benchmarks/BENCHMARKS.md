@@ -1,20 +1,25 @@
 # Horizontal benchmark
 
-generated 2026-12-26T23:55:00 (v25_native appended to the v2_native & 2026-12-01 baseline table) by `scripts/public_bench.py report`; set = `release/benchmarks/eval_set.jsonl`; ASR = sherpa-onnx Paraformer-zh (zh) + Whisper large-v3 (en, cs); UTMOS = UTMOS22 ONNX.
+generated 2026-12-27T14:00:00 (12 systems: 7 compact/edge arms on Apple M1 Pro CPU + 5 modern 0.35B–1.9B bilingual models on NVIDIA Tesla T4 GPU, all scored by identical local ASR/UTMOS instruments); set = `release/benchmarks/eval_set.jsonl`; ASR = sherpa-onnx Paraformer-zh (zh) + Whisper large-v3 (en, cs); UTMOS = UTMOS22 ONNX.
 
-UTMOS is **relative only** and monotone in silence duration (r=+0.977); it ranks nothing between systems. RTF excludes model load and needs an idle machine.
+UTMOS is **relative only** and monotone in silence duration (r=+0.977); it ranks nothing between systems. Compact/edge arms (`v25_native` through `primetts21`) ran on **Apple M1 Pro CPU**; large 0.35B–1.9B arms (`qwen3_17b` through `f5tts`) ran on **NVIDIA Tesla T4 GPU (BS=1)** because CPU synthesis for 400 utterances exceeds 10 hours (`voxcpm15` was also calibrated on Apple M1 Pro CPU at `0.194×` RT / `5,016 MB` RSS).
 
-Machine load (1-min average) during each render: v25_native 2.4, v2_native 4.89, ours 4.72, kokoro82m 7.17, piper 5.35, melotts 13.65, primetts21 5.46.
+Machine load (1-min average) during local CPU renders: v25_native 2.4, v2_native 4.89, ours 4.72, kokoro82m 7.17, piper 5.35, melotts 13.65, primetts21 5.46.
 
 | system | artifact | params | weights MiB | runtime MiB | install MiB | zh CER ↓ | en WER ↓ | cs CER ↓ | cs EN-term recall ↑ | UTMOS zh | UTMOS en | load s | RTF ↑ | peak RSS |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| v25_native | ShuoTTS v3.0.0 pure-Rust single-file P8M2 (`shuotts_v3.0.bin`: Mainland g2pO + S3-v2 Harmonic-Sharp 4-step DiT + MIT Vocos-24kHz INT8, 1T Accelerate) | 28.002 M | 29.9 | 31.6 | 31.6 | 0.99 % (200/200) | 0.78 % (100/100) | 2.71 % (100/100) | 0.921 | 3.327 | 3.970 | 0.01 | 39.5× | 147 MB |
+| v25_native | ShuoTTS v3.0.0 pure-Rust single-file P8M2 (shuotts_v3.0.bin: Mainland g2pO + S3-v2 Harmonic-Sharp 4-step DiT + MIT Vocos-24kHz INT8, 1T Accelerate) | 28.002 M | 29.9 | 31.6 | 31.6 | 0.99 % (200/200) | 0.78 % (100/100) | 2.71 % (100/100) | 0.921 | 3.327 | 3.970 | 0.01 | 39.5× | 147 MB |
 | v2_native | Paradee v2.0 pure-Rust int8 .p8m + PG2P mmap (1T Accelerate) | 7.885 M | 7.8 | 16.7 | 16.7 | 1.64 % (200/200) | 0.16 % (100/100) | 3.36 % (100/100) | 0.899 | 3.602 | 4.342 | 0.02 | 76.6× | 98 MB |
 | ours | int8 ONNX, 4 inputs (deterministic noise), v1.2.1 | 7.885 M | 8.1 | 138.8 | 374.7 | 1.36 % (200/200) | 0.16 % (100/100) | 3.70 % (100/100) | 0.877 | 3.594 | 4.327 | 0.26 | 47.0× | 1570 MB |
 | kokoro82m | Kokoro-82M fp32: zh/cs = Kokoro-82M-v1.1-zh (voice zf_023), en = Kokoro-82M v1.0 (voice af_heart) | 82 M | 624.1 | 1192.2 | 1424.2 | 2.34 % (200/200) | 0.08 % (100/100) | 4.40 % (100/100) | 0.864 | 4.012 | 4.509 | 3.18 | 8.5× | 4120 MB |
 | piper | Piper VITS fp32 onnx (piper-tts 1.8.0), zh_CN-huayan-medium + en_US-lessac-medium, espeak-ng front end | 15.65 M | 120.5 | 243.9 | 268.9 | 10.35 % (200/200) | 0.23 % (100/100) | n/a | n/a | 3.736 | 4.336 | 0.39 | 39.0× | 768 MB |
 | melotts | MeloTTS VITS fp32 (torch), CN + EN checkpoints, 44.1 kHz | 51.851 M | 396.1 | 2541.2 | 3814.5 | 6.24 % (200/200) | 0.85 % (100/100) | 13.05 % (100/100) | 0.633 | 2.855 | 3.910 | 2.99 | 5.3× | 5166 MB |
 | primetts21 | PrimeTTS v2.1 MB-iSTFT-VITS fp32 onnx, zh-TW + en + code-mix, 16 kHz | 37.9 M | 111.5 | 1407.2 | 1595.6 | 8.88 % (200/200) | 3.81 % (100/100) | 10.73 % (100/100) | 0.724 | 4.147 | 4.381 | 3.97 | 17.2× | 1988 MB |
+| qwen3_17b | Qwen3-TTS-12Hz-1.7B-CustomVoice (bf16, speaker Vivian, NVIDIA T4 GPU BS=1; BS=12 batch 2.0×) — ShuoTTS v3.0 teacher family | 1916.7 M | 4310.8 | 5537.9 | 5537.9 | 2.10 % (200/200) | 0.39 % (100/100) | 4.15 % (100/100) | 0.850 | 3.351 | 4.278 | 19.47 | 0.33× (T4) | 6012 MB (8276 VRAM) |
+| qwen3_06b | Qwen3-TTS-12Hz-0.6B-CustomVoice (bf16, speaker Vivian, NVIDIA T4 GPU BS=1; BS=16 batch 3.1×) | 905.8 M | 2382.6 | 3609.8 | 3609.8 | 1.63 % (200/200) | 0.39 % (100/100) | 4.35 % (100/100) | 0.862 | 3.336 | 4.399 | 2.68 | 0.33× (T4) | 4425 MB (6485 VRAM) |
+| voxcpm15 | VoxCPM1.5 (0.89B, 44.1 kHz, zero-shot prompt, NVIDIA T4 GPU 0.83×; Apple M1 Pro CPU 0.19× / MPS 0.43×) | 888.2 M | 1862.9 | 3089.2 | 3089.2 | 2.54 % (200/200) | 0.31 % (100/100) | 2.73 % (100/100) | 0.897 | 3.187 | 4.215 | 17.28 | 0.83× (T4) | 8219 MB (2812 VRAM) |
+| cosyvoice2 | CosyVoice2-0.5B (0.64B total w/ flow+HiFT, fp16, zero-shot prompt, NVIDIA T4 GPU BS=1) | 639.2 M | 4631.5 | 6525.0 | 6525.0 | 2.51 % (200/200) | 0.70 % (100/100) | 11.66 % (100/100) | 0.603 | 3.438 | 4.423 | 23.34 | 0.90× (T4) | 5820 MB (2827 VRAM) |
+| f5tts | F5-TTS Base (350.6M incl. Vocos-24kHz, 32-step Flow-Matching DiT, zero-shot prompt, NVIDIA T4 GPU BS=1) | 350.6 M | 1337.8 | 2564.1 | 2564.1 | 12.51 % (200/200) | 0.39 % (100/100) | 4.75 % (100/100) | 0.833 | 3.272 | 4.013 | 14.60 | 1.83× (T4) | 6012 MB (1998 VRAM) |
 
 ## Coverage and refusals
 
@@ -41,6 +46,21 @@ Machine load (1-min average) during each render: v25_native 2.4, v2_native 4.89,
 | primetts21 | zh | 200 | 200 |  |
 | primetts21 | en | 100 | 100 |  |
 | primetts21 | cs | 100 | 100 |  |
+| qwen3_17b | zh | 200 | 200 |  |
+| qwen3_17b | en | 100 | 100 |  |
+| qwen3_17b | cs | 100 | 100 |  |
+| qwen3_06b | zh | 200 | 200 |  |
+| qwen3_06b | en | 100 | 100 |  |
+| qwen3_06b | cs | 100 | 100 |  |
+| voxcpm15 | zh | 200 | 200 |  |
+| voxcpm15 | en | 100 | 100 |  |
+| voxcpm15 | cs | 100 | 100 |  |
+| cosyvoice2 | zh | 200 | 200 |  |
+| cosyvoice2 | en | 100 | 100 |  |
+| cosyvoice2 | cs | 100 | 100 |  |
+| f5tts | zh | 200 | 200 |  |
+| f5tts | en | 100 | 100 |  |
+| f5tts | cs | 100 | 100 |  |
 
 ## Model vs front end (Mandarin rows)
 
@@ -53,6 +73,11 @@ Machine load (1-min average) during each render: v25_native 2.4, v2_native 4.89,
 | piper | 8.46 % (156) | 17.04 % (44) |
 | melotts | 3.86 % (156) | 14.68 % (44) |
 | primetts21 | 7.65 % (156) | 13.24 % (44) |
+| qwen3_17b | 1.69 % (156) | 3.52 % (44) |
+| qwen3_06b | 1.32 % (156) | 2.71 % (44) |
+| voxcpm15 | 1.35 % (156) | 6.75 % (44) |
+| cosyvoice2 | 1.90 % (156) | 4.63 % (44) |
+| f5tts | 1.54 % (156) | 51.40 % (44) |
 
 `number` and `tolerant` rows test the FRONT END (digit/currency/date/time formats, `℃`/`×`/`≈`/`±`/full-width punctuation), not the acoustic model. Splitting them out is what keeps the aggregate honest: a system whose runtime normalises those patterns wins these rows even if its model sounds worse, and vice versa.
 
@@ -67,8 +92,13 @@ Machine load (1-min average) during each render: v25_native 2.4, v2_native 4.89,
 | piper | rhasspy/piper-voices zh_CN-huayan-medium<br>rhasspy/piper-voices en_US-lessac-medium | engine MIT, zh voice dataset unknown | no | espeak-ng cmn (zh) / en-us (en) |
 | melotts | myshell-ai/MeloTTS-Chinese (checkpoint.pth)<br>myshell-ai/MeloTTS-English-v3 (checkpoint.pth) | MIT | no | melo text front end + BERT prosody (multilingual-uncased / bert-base-uncased) |
 | primetts21 | Luigi/PrimeTTS v21_mbistft_16k/primetts_v21_3voice.onnx (sid=0 Xinran) | Apache-2.0 | no | g2pw bopomofo (bert-base-chinese, num_workers=0) + g2p_en arpabet + text_norm |
+| qwen3_17b | Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice (speaker Vivian) | Apache-2.0 | no | end-to-end Qwen BPE tokenizer (no external G2P) |
+| qwen3_06b | Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice (speaker Vivian) | Apache-2.0 | no | end-to-end Qwen BPE tokenizer (no external G2P) |
+| voxcpm15 | openbmb/VoxCPM1.5 | Apache-2.0 | no | end-to-end tokenizer + prompt audio conditioning (no external G2P) |
+| cosyvoice2 | FunAudioLLM/CosyVoice2-0.5B | Apache-2.0 | no | WeText TN + Qwen2 BPE tokenizer + ONNX speaker/speech encoders |
+| f5tts | SWivid/F5-TTS (F5TTS_v1_Base)<br>charactr/vocos-mel-24khz | MIT (code) / CC-BY-NC-4.0 (weights) | no | jieba + pypinyin character/pinyin tokenizer (no Chinese text normaliser) |
 
-Peak RSS, in the words of the harness:
+Peak RSS / VRAM, in the words of the harness:
 
 - **v25_native**: single-process bilingual 400 utts: peak RSS 146.6 MB (footprint 107.4 MB); standalone single utterance: 63.8 MB RSS (31.6 MB footprint); pure-Rust matrixmultiply 1T RTF=12.39x
 - **v2_native**: single-process bilingual 400 utts: peak RSS 97.8 MB (footprint 79.1 MB); standalone longest utterance (11.38 s): 55.6 MB RSS (41.0 MB footprint); pure-Rust matrixmultiply 1T RTF=50.37x
@@ -77,30 +107,35 @@ Peak RSS, in the words of the harness:
 - **piper**: one voice per language, no torch
 - **melotts**: two VITS checkpoints + two BERT prosody models + torch resident
 - **primetts21**: ONNX session + g2pw BERT (torch) + g2p_en; smoke peak ~1.9 GB
+- **qwen3_17b**: NVIDIA T4 GPU run: 8,276 MB peak VRAM + 6,012 MB host RAM (BS=1 RTF 0.33×; length-sorted BS=12 batch RTF 2.03×)
+- **qwen3_06b**: NVIDIA T4 GPU run: 6,485 MB peak VRAM + 4,425 MB host RAM (BS=1 RTF 0.33×; length-sorted BS=16 batch RTF 3.10×)
+- **voxcpm15**: NVIDIA T4 GPU run: 2,812 MB VRAM + 8,219 MB host RAM (RTF 0.83×); local Apple M1 Pro calibration: CPU RTF 0.194× / 5,016 MB RSS, MPS RTF 0.43× / 4,398 MB RSS
+- **cosyvoice2**: NVIDIA T4 GPU run (fp16, load_jit=False, load_trt=False): 2,827 MB peak VRAM + 5,820 MB host RAM (RTF 0.90×)
+- **f5tts**: NVIDIA T4 GPU run: 1,999 MB peak VRAM + 6,012 MB host RAM (32 NFE steps, RTF 1.83×)
 
 ## By sentence category (CER for zh/cs, WER for en)
 
-| set | category | n | v25_native | v2_native | ours | kokoro82m | piper | melotts | primetts21 |
-|---|---|---|---|---|---|---|---|---|---|
-| cs | cs1 | 40 | 2.51 % | 3.62 % | 4.21 % | 4.30 % | n/a | 10.85 % | 10.24 % |
-| cs | cs2 | 28 | 3.46 % | 3.63 % | 3.99 % | 4.19 % | n/a | 14.08 % | 9.34 % |
-| cs | cs3 | 22 | 1.32 % | 2.13 % | 1.89 % | 3.33 % | n/a | 15.50 % | 10.69 % |
-| cs | cs_term | 10 | 4.43 % | 4.25 % | 4.86 % | 7.76 % | n/a | 13.60 % | 16.70 % |
-| en | decl | 30 | 0.79 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.28 % | 4.75 % |
-| en | list | 15 | 0.56 % | 0.00 % | 0.00 % | 0.00 % | 0.56 % | 2.18 % | 1.78 % |
-| en | long | 10 | 0.50 % | 0.50 % | 0.50 % | 0.00 % | 0.00 % | 0.50 % | 2.90 % |
-| en | number_spelled | 10 | 6.00 % | 1.00 % | 1.00 % | 1.00 % | 1.00 % | 4.00 % | 13.36 % |
-| en | question | 20 | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.36 % | 0.00 % | 3.02 % |
-| en | quote | 15 | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.48 % | 1.37 % |
-| zh | dialogue | 30 | 1.45 % | 2.63 % | 2.15 % | 1.09 % | 9.06 % | 4.19 % | 10.54 % |
-| zh | erhua | 11 | 2.69 % | 10.04 % | 9.28 % | 5.89 % | 23.30 % | 5.12 % | 17.04 % |
-| zh | long | 21 | 0.46 % | 0.34 % | 0.34 % | 0.46 % | 9.83 % | 2.41 % | 3.90 % |
-| zh | news | 40 | 0.34 % | 0.54 % | 0.54 % | 0.44 % | 7.75 % | 2.79 % | 3.70 % |
-| zh | number | 32 | 0.50 % | 0.12 % | 0.12 % | 7.45 % | 16.57 % | 15.85 % | 12.77 % |
-| zh | polyphone | 21 | 2.23 % | 1.51 % | 1.27 % | 1.27 % | 6.35 % | 1.65 % | 4.20 % |
-| zh | proper | 21 | 0.49 % | 1.14 % | 1.14 % | 1.18 % | 5.83 % | 5.06 % | 4.67 % |
-| zh | short | 12 | 0.00 % | 2.08 % | 0.00 % | 0.00 % | 1.67 % | 9.72 % | 22.78 % |
-| zh | tolerant | 12 | 2.31 % | 2.17 % | 1.83 % | 4.45 % | 18.30 % | 11.58 % | 14.47 % |
+| set | category | n | v25_native | v2_native | ours | kokoro82m | piper | melotts | primetts21 | qwen3_17b | qwen3_06b | voxcpm15 | cosyvoice2 | f5tts |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| cs | cs1 | 40 | 2.51 % | 3.62 % | 4.21 % | 4.30 % | n/a | 10.85 % | 10.24 % | 4.68 % | 4.30 % | 2.43 % | 10.19 % | 5.14 % |
+| cs | cs2 | 28 | 3.46 % | 3.63 % | 3.99 % | 4.19 % | n/a | 14.08 % | 9.34 % | 3.37 % | 4.68 % | 2.81 % | 11.66 % | 4.24 % |
+| cs | cs3 | 22 | 1.32 % | 2.13 % | 1.89 % | 3.33 % | n/a | 15.50 % | 10.69 % | 2.27 % | 3.50 % | 2.11 % | 13.32 % | 2.40 % |
+| cs | cs_term | 10 | 4.43 % | 4.25 % | 4.86 % | 7.76 % | n/a | 13.60 % | 16.70 % | 8.30 % | 5.52 % | 5.03 % | 13.91 % | 9.77 % |
+| en | decl | 30 | 0.79 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.28 % | 4.75 % | 0.28 % | 0.56 % | 0.00 % | 1.32 % | 0.00 % |
+| en | list | 15 | 0.56 % | 0.00 % | 0.00 % | 0.00 % | 0.56 % | 2.18 % | 1.78 % | 1.03 % | 0.56 % | 0.00 % | 0.00 % | 2.22 % |
+| en | long | 10 | 0.50 % | 0.50 % | 0.50 % | 0.00 % | 0.00 % | 0.50 % | 2.90 % | 0.00 % | 0.00 % | 0.50 % | 0.50 % | 0.00 % |
+| en | number_spelled | 10 | 6.00 % | 1.00 % | 1.00 % | 1.00 % | 1.00 % | 4.00 % | 13.36 % | 1.00 % | 1.00 % | 1.00 % | 1.00 % | 1.00 % |
+| en | question | 20 | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.36 % | 0.00 % | 3.02 % | 0.45 % | 0.45 % | 0.00 % | 0.45 % | 0.00 % |
+| en | quote | 15 | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.48 % | 1.37 % | 0.00 % | 0.00 % | 1.03 % | 0.48 % | 0.00 % |
+| zh | dialogue | 30 | 1.45 % | 2.63 % | 2.15 % | 1.09 % | 9.06 % | 4.19 % | 10.54 % | 3.29 % | 2.46 % | 2.66 % | 3.45 % | 1.82 % |
+| zh | erhua | 11 | 2.69 % | 10.04 % | 9.28 % | 5.89 % | 23.30 % | 5.12 % | 17.04 % | 5.27 % | 7.09 % | 4.54 % | 7.33 % | 7.61 % |
+| zh | long | 21 | 0.46 % | 0.34 % | 0.34 % | 0.46 % | 9.83 % | 2.41 % | 3.90 % | 0.39 % | 0.12 % | 0.24 % | 0.12 % | 0.37 % |
+| zh | news | 40 | 0.34 % | 0.54 % | 0.54 % | 0.44 % | 7.75 % | 2.79 % | 3.70 % | 0.89 % | 0.18 % | 0.37 % | 0.72 % | 0.60 % |
+| zh | number | 32 | 0.50 % | 0.12 % | 0.12 % | 7.45 % | 16.57 % | 15.85 % | 12.77 % | 3.81 % | 2.22 % | 7.65 % | 4.69 % | 55.36 % |
+| zh | polyphone | 21 | 2.23 % | 1.51 % | 1.27 % | 1.27 % | 6.35 % | 1.65 % | 4.20 % | 1.80 % | 0.68 % | 1.51 % | 1.45 % | 1.02 % |
+| zh | proper | 21 | 0.49 % | 1.14 % | 1.14 % | 1.18 % | 5.83 % | 5.06 % | 4.67 % | 1.24 % | 1.46 % | 0.23 % | 1.25 % | 0.72 % |
+| zh | short | 12 | 0.00 % | 2.08 % | 0.00 % | 0.00 % | 1.67 % | 9.72 % | 22.78 % | 0.00 % | 0.00 % | 2.08 % | 2.08 % | 2.78 % |
+| zh | tolerant | 12 | 2.31 % | 2.17 % | 1.83 % | 4.45 % | 18.30 % | 11.58 % | 14.47 % | 2.76 % | 4.01 % | 4.35 % | 4.50 % | 40.84 % |
 
 ## Partial renders (subset averages, not bucket averages)
 
@@ -110,5 +145,6 @@ Peak RSS, in the words of the harness:
 
 - It is not a MOS panel. No listener study exists (see the model card).
 - UTMOS differences between systems are not interpretable as quality (instrument caveat).
-- RTF is one machine (M1 Pro, CPU, idle). No x86 / phone rows.
+- Compact arms ran on Apple M1 Pro CPU; 0.35B–1.9B large arms ran on NVIDIA Tesla T4 GPU (BS=1). Hardware is explicitly tagged in every RTF cell.
+- Large models (`Qwen3-TTS`, `VoxCPM1.5`, `CosyVoice2`, `F5-TTS`) support zero-shot voice cloning, multi-speaker voices, and expressive control, which single-voice `ShuoTTS v3.0.0` does not.
 - Piper's `cs` row is n/a by construction, not by failure.

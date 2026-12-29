@@ -11,7 +11,7 @@
 [![CI](https://github.com/green-dalii/shuo-tts/actions/workflows/ci.yml/badge.svg)](https://github.com/green-dalii/shuo-tts/actions/workflows/ci.yml)
 [![License: Apache-2.0 / 0 GPL](https://img.shields.io/badge/license-Apache--2.0%20%7C%200%20GPL-blue.svg)](LICENSE)
 
-> **从 `Paradee-zh` 到 `ShuoTTS v3.0.0`：** `v3.0.0` 完成了与 `v1–v2`（Kokoro / Paradee-8M 血缘）的全面架构脱钩——前端 G2P、声学主干、声码器与封装格式全部重构并整合进**单个 `29.94 MiB` 自包含二进制文件（`shuotts_v3.0.bin`，`28.0M` INT8）**，配合纯 Rust 零拷贝推理引擎（含 CLI 全栈仅 **`31.6 MiB`** —— **94.8% 为纯模型本体，零外挂词典、零 Python、零 ONNX Runtime、零 GPL**）。在固定 Public-400 横向基准（Apple M1 Pro 单核 CPU）上，`ShuoTTS v3.0.0` 达成普通话 CER **`0.99%`（核心正文 `0.98%`，超越 Kokoro-82M 的 `1.13%`）**、英文 WER **`0.78%`**、中英混读 CER **`2.71%`（英文词召回 `0.921`，全表最高）**、单核 **`39.5×` 实时**，单句峰值内存仅 **`63.8 MB` RSS**（400 句双语批 `147 MB`）。
+> **从 `Paradee-zh` 到 `ShuoTTS v3.0.0`：** `v3.0.0` 完成了与 `v1–v2`（Kokoro / Paradee-8M 血缘）的全面架构脱钩——前端 G2P、声学主干、声码器与封装格式全部重构并整合进**单个 `29.94 MiB` 自包含二进制文件（`shuotts_v3.0.bin`，`28.0M` INT8）**，配合纯 Rust 零拷贝推理引擎（含 CLI 全栈仅 **`31.6 MiB`** —— **94.8% 为纯模型本体，零外挂词典、零 Python、零 ONNX Runtime、零 GPL**），并已直接编译为 **`986 KB` 纯 Rust WebAssembly SIMD128 引擎在 Chrome 浏览器单线程实时跑出 `6.0×`**（[在线体验 Space](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)）。在固定 **12 系统 Public-400 横向基准**（同时覆盖端侧轻模型与 **`Qwen3-TTS-1.7B`、`Qwen3-TTS-0.6B`、`VoxCPM1.5`、`CosyVoice2-0.5B`、`F5-TTS`** 等现代 `0.35B–1.9B` 大参数主流模型）上，`ShuoTTS v3.0.0` 在**普通话 CER（`0.99%` / 核心 `0.98%`）**、**中英混读 CER（`2.71%`）**与**混读英文词召回（`0.921`）**三项全部位列 **12 系统第 1**，单核 CPU **`39.5×` 实时**（比 `0.35B–1.9B` 模型跑在 NVIDIA T4 GPU 上仍快 **`21–120×`**），单句峰值内存仅 **`63.8 MB` RSS**。
 
 ![ShuoTTS v3.0.0 对比历史版本核心指标](release/figures/fig_v3_overview.png)
 
@@ -30,9 +30,9 @@
 
 | 交付线 | 产物 | 全栈磁盘 | 双语峰值 RSS | 速度（M1 Pro 单核） | Public-400 实测 | 适用场景 |
 |---|---|---:|---:|---:|---|---|
-| **★ `ShuoTTS v3.0.0`（旗舰首选）** | `shuotts_v3.0.bin`（`29.94 MiB`）+ `shuotts` CLI（`1.65 MiB`） | **31.6 MiB**（`0` 词典） | **63.8 MB** 单句 · **147 MB** 批 | **39.5×**（Acc）/ 12.4×（Rust） | **0.99%** zh（核心 **0.98%**）· **0.78%** en · **2.71%** cs（**0.921** 召回） | 最高音质与识别率、单文件本地 / 桌面 / 端侧 / CPU 服务（零 GPL） |
+| **★ `ShuoTTS v3.0.0`（旗舰首选）** | `shuotts_v3.0.bin`（`29.94 MiB`）+ `shuotts` CLI（`1.65 MiB`）/ `shuotts_wasm.wasm`（`986 KB`） | **31.6 MiB**（`0` 词典） | **63.8 MB** 单句 · **147 MB** 批 | **39.5×**（1T Acc）· **6.0×**（Chrome WASM） | **0.99%** zh（核心 **0.98%**）· **0.78%** en · **2.71%** cs（**0.921** 召回） | 最高音质与识别率、单文件本地 / 端侧 / CPU 服务 / 浏览器 WASM（零 GPL） |
 | **`v2.0.0` 超轻 8M（兼容线）** | `paradee_v12.p8m` + `paradee_g2p.bin` + CLI | **16.7 MiB** | **55.6 MB** 单句 · **98 MB** 批 | **76.6×**（Acc）/ **50.4×**（Rust） | 1.64% zh · **0.16%** en · 3.36% cs（0.899 召回） | 硬约束 `<20 MiB` 闪存或极速 `37.7 ms` 冷启流式首包（零 GPL） |
-| **`v1.2.1` 浏览器 / ONNX（兼容线）** | `paradee_int8.onnx`（`8.46 MB`）+ `config.json` | 374.7 MiB（pip） | 567 MB zh · 1,570 MB 双语 | 35.3×（1T）/ 47.0×（2T） | 1.36% zh · **0.16%** en · 3.70% cs（0.877 召回） | 浏览器 WebAssembly（[在线 Space](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)）与旧版 Python ONNX |
+| **`v1.2.1` 历史 ONNX（兼容线）** | `paradee_int8.onnx`（`8.46 MB`）+ `config.json` | 374.7 MiB（pip） | 567 MB zh · 1,570 MB 双语 | 35.3×（1T）/ 47.0×（2T） | 1.36% zh · **0.16%** en · 3.70% cs（0.877 召回） | 既有 Python ONNX Runtime 管线兼容 |
 
 ## 试听样本（`v3.0.0` 对比历史 `v1.2.1`）
 
@@ -87,27 +87,38 @@ C / C++ / Swift / Kotlin / Go 嵌入请直接链接 `native/target/release/libpa
 
 ## 评测基准
 
-### 1. Public-400 横向基准（7 个系统，同机同尺）
+### 1. Public-400 横向基准（12 个系统：端侧轻模型 + 现代 `0.35B–1.9B` 大参数主流模型）
 
-固定公开 400 句集（200 普通话 / 100 英文 / 100 中英混读，Apache-2.0），全部在 Apple M1 Pro CPU 上用同一套 ASR 仪器打分（普通话 `sherpa-onnx Paraformer-zh`，英文与混读 `Whisper large-v3`）。逐句预测存档于 [`release/benchmarks/`](release/benchmarks/README.md)：
+固定公开 400 句集（200 普通话 / 100 英文 / 100 中英混读，Apache-2.0），全部采用同一套本地 ASR 仪器打分（普通话 `sherpa-onnx Paraformer-zh`，英文与混读 `Whisper large-v3`）。端侧轻模型在 **Apple M1 Pro CPU** 实测；`0.35B–1.9B` 大参数模型因纯 CPU 跑完 400 句需超 10 小时，故在 **NVIDIA Tesla T4 GPU（`BS=1`）** 实测（其中 **`VoxCPM1.5`** 另在同台 M1 Pro CPU 实测标定为 **`0.194×` RT / `5,016 MB` RSS**）。全部 12 臂逐句预测存档于 [`release/benchmarks/`](release/benchmarks/README.md)：
 
-| 系统 | 参数量 | 模型体积 | **全栈磁盘** | 峰值 RSS | 冷加载 | 速度（CPU） | **普通话 CER ↓**（核心 156） | 英文 WER ↓ | **混读 CER ↓** | **混读英文召回 ↑** |
+| 系统 | 参数量 | 模型体积 | **全栈磁盘** | 峰值内存（RAM + VRAM） | 冷加载 | 单流速度 | **普通话 CER ↓**（核心 156） | 英文 WER ↓ | **混读 CER ↓** | **混读英文召回 ↑** |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **★ ShuoTTS `v3.0.0`（Rust `P8M2`）** | **28.0M** | **29.9 MiB** | **31.6 MiB** | **147 MB**（单句 63.8 MB） | **11.6 ms** | **39.5×**（1T） | **0.99%**（**0.98%**） | 0.78% | **2.71%** | **0.921** |
-| 历史 `v2.0.0`（Rust 8M `P8M1`） | 7.9M | 7.8 MiB | **16.7 MiB** | **98 MB**（单句 55.6 MB） | 15.4 ms | **76.6×**（1T） | 1.64%（1.91%） | **0.16%** | 3.36% | 0.899 |
-| 历史 `v1.2.1`（Python + ONNX） | 7.9M | 8.1 MiB | 374.7 MiB | 1,570 MB（纯中 567 MB） | 260 ms | 47.0×（2T） | 1.36%（1.58%） | **0.16%** | 3.70% | 0.877 |
-| Kokoro-82M（fp32 PyTorch） | 82.0M | 624.1 MiB | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× | 2.34%（1.13%） | **0.08%** | 4.40% | 0.864 |
-| Piper（VITS fp32，无混读） | 15.7M | 120.5 MiB | 268.9 MiB | 768 MB | 0.39 s | 39.0× | 10.35%（8.46%） | 0.23% | n/a | n/a |
-| PrimeTTS v2.1（ONNX + BERT, 16k） | 37.9M | 111.5 MiB | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× | 8.88%（7.65%） | 3.81% | 10.73% | 0.724 |
-| MeloTTS（PyTorch + 2×BERT） | 51.9M | 396.1 MiB | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× | 6.24%（3.86%） | 0.85% | 13.05% | 0.633 |
+| **★ ShuoTTS `v3.0.0`（Rust `P8M2`）** | **28.0M** | **29.9 MiB** | **31.6 MiB** | **147 MB**（单句 63.8） | **11.6 ms** | **39.5×**（1T CPU） | **0.99%**（**0.98%**） | 0.78% | **2.71%** | **0.921** |
+| 历史 `v2.0.0`（Rust 8M `P8M1`） | 7.9M | 7.8 MiB | **16.7 MiB** | **98 MB**（单句 55.6） | 15.4 ms | **76.6×**（1T CPU） | 1.64%（1.91%） | **0.16%** | 3.36% | 0.899 |
+| 历史 `v1.2.1`（Python + ONNX） | 7.9M | 8.1 MiB | 374.7 MiB | 1,570 MB（纯中 567） | 260 ms | 47.0×（2T CPU） | 1.36%（1.58%） | **0.16%** | 3.70% | 0.877 |
+| *端侧轻模型基线（M1 Pro CPU）* | | | | | | | | | | |
+| Kokoro-82M（fp32 PyTorch） | 82.0M | 624.1 MiB | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5×（CPU） | 2.34%（1.13%） | **0.08%** | 4.40% | 0.864 |
+| Piper（VITS fp32，无混读） | 15.7M | 120.5 MiB | 268.9 MiB | 768 MB | 0.39 s | 39.0×（CPU） | 10.35%（8.46%） | 0.23% | n/a | n/a |
+| PrimeTTS v2.1（ONNX + BERT, 16k） | 37.9M | 111.5 MiB | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2×（CPU） | 8.88%（7.65%） | 3.81% | 10.73% | 0.724 |
+| MeloTTS（PyTorch + 2×BERT） | 51.9M | 396.1 MiB | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3×（CPU） | 6.24%（3.86%） | 0.85% | 13.05% | 0.633 |
+| *2025–2026 大参数主流模型（T4 GPU）* | | | | | | | | | | |
+| **Qwen3-TTS-1.7B**（`v3` 教师族） | 1,916.7M | 4,310.8 MiB | 5,537.9 MiB\* | 6.0 GB + 8.3 GB 显存 | 19.47 s | 0.33×（T4 GPU） | 2.10%（1.69%） | 0.39% | 4.15% | 0.850 |
+| **Qwen3-TTS-0.6B** | 905.8M | 2,382.6 MiB | 3,609.8 MiB\* | 4.4 GB + 6.5 GB 显存 | 2.68 s | 0.33×（T4 GPU） | 1.63%（1.32%） | 0.39% | 4.35% | 0.862 |
+| **VoxCPM1.5**（44.1 kHz） | 888.2M | 1,862.9 MiB | 3,089.2 MiB\* | 8.2 GB + 2.8 GB 显存 | 17.28 s | 0.83× T4（**0.19×** CPU） | 2.54%（1.35%） | 0.31% | 2.73% | 0.897 |
+| **CosyVoice2-0.5B**（含 Flow+HiFT） | 639.2M | 4,631.5 MiB | 6,525.0 MiB\* | 5.8 GB + 2.8 GB 显存 | 23.34 s | 0.90×（T4 GPU） | 2.51%（1.90%） | 0.70% | 11.66% | 0.603 |
+| **F5-TTS Base**（32 步 DiT，无中文 TN） | 350.6M | 1,337.8 MiB | 2,564.1 MiB\* | 6.0 GB + 2.0 GB 显存 | 14.60 s | 1.83×（T4 GPU） | 12.51%（1.54%） | 0.39% | 4.75% | 0.833 |
 
-![全栈体积 vs 普通话准确率与 v1.0.0 到 ShuoTTS v3.0.0 演进曲线](release/figures/fig_horizontal.png)
+*\*大参数模型全栈体积为保守下界：仅计模型权重 + 核心 Python 包（`torch`、`transformers`、模型包），未计入约 `2–3 GiB` 的 `nvidia-cuda-*` CUDA 运行时库。*
 
-### 2. 真实全栈开销：模型体积 vs 前端与运行时膨胀（堆积柱状图）
+> **为什么 `28M` 的 `ShuoTTS v3.0.0` 能在普通话与中英混读上反超 `0.6B–1.9B` 大模型？** 自回归语音大模型（`Qwen3-TTS`、`VoxCPM1.5`、`CosyVoice2`）在复杂数字、金额与生僻术语上偶发幻觉或重复（如把「245 万元」读成「两千四百五十元分分」）。`ShuoTTS v3.0.0` 通过强教师闭环筛选蒸馏 + 确定性文本规范化 + 大陆普通话神经 `g2pO` + 非自回归 4 步流匹配 DiT，以 **`1/68` 参数量** 与 **`1/175` 磁盘占用** 根除了自回归幻觉，并在纯 CPU 上比 `VoxCPM1.5` 快 **`204×`**（`39.5×` vs `0.194×`）。**客观取舍**：大参数模型在纯英文 WER（`0.31%–0.39%` vs `0.78%`）以及零样本音色克隆、多说话人与情感表现力方面仍有明显优势，单音色的 `ShuoTTS v3.0.0` 聚焦极致端侧效率与高可靠朗读。
 
-下图所有堆积柱均严格按 [`release/benchmarks/sizes.json`](release/benchmarks/sizes.json) 精确字节线性绘制。`ShuoTTS v3.0.0` **94.8% 都是纯模型本体（`29.9 MiB` 模型 + `1.6 MiB` CLI + `0` 外挂词典）**——全栈磁盘比 Kokoro-82M 小 **45×**、比 PrimeTTS v2.1 小 **51×**、比 MeloTTS 小 **121×**，同时峰值内存低 **28–35×**：
+![全 12 系统全栈体积 vs 普通话准确率与 v1.0.0 到 ShuoTTS v3.0.0 演进曲线](release/figures/fig_horizontal.png)
 
-![全 7 系统堆积磁盘开销（模型 vs 前端 vs 运行时）与峰值内存对比](release/figures/fig_footprint.png)
+### 2. 真实全栈开销：模型体积 vs 前端与运行时膨胀（全 12 系统堆积柱状图）
+
+下图所有堆积柱均严格按 [`release/benchmarks/sizes.json`](release/benchmarks/sizes.json) 精确字节线性绘制。`ShuoTTS v3.0.0` **94.8% 都是纯模型本体（`29.9 MiB` 模型 + `1.6 MiB` CLI + `0` 外挂词典）**——全栈磁盘比 PyTorch/BERT 端侧基线小 **45–121×**、比现代 `0.35B–1.9B` 大模型小 **81–206×**，峰值内存（RAM + 显存）低 **55–97×**：
+
+![全 12 系统堆积磁盘开销（模型 vs 前端 vs 运行时）与峰值内存/显存对比](release/figures/fig_footprint.png)
 
 ### 3. 已知边界与 `v3.1.0` 打磨路线
 
@@ -134,8 +145,8 @@ C / C++ / Swift / Kotlin / Go 嵌入请直接链接 `native/target/release/libpa
 
 | 文档 | 内容 |
 |---|---|
-| [**在线图解导览（中英七章）**](https://green-dalii.github.io/shuo-tts/zh-CN/) | 零外部依赖静态站点，深入浅出讲清背景、架构、训练、7 臂横向评测、版本演进与边界（源码见 [`docs/presentations/`](docs/presentations/README.md)） |
-| [**在线试听与浏览器 Demo（HF Space）**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) | `ShuoTTS v3.0.0` 棚录样本 A/B 对比 + 免安装浏览器 WebAssembly 实时合成 |
+| [**在线图解导览（中英七章）**](https://green-dalii.github.io/shuo-tts/zh-CN/) | 零外部依赖静态站点，深入浅出讲清背景、架构、训练、12 系统横向评测、版本演进与边界（源码见 [`docs/presentations/`](docs/presentations/README.md)） |
+| [**在线试听与浏览器 Demo（HF Space）**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) | `ShuoTTS v3.0.0` 纯 Rust WebAssembly SIMD128 浏览器实时合成（`986 KB` `.wasm`，Chrome 单核 `6.0×`）+ 棚录样本 A/B 对比 |
 | [**纯 Rust 原生运行时文档（`native/README.md`）**](native/README.md) | `shuotts` CLI、C ABI `libparadee_ffi`、`shuotts.py`、跨平台编译与流式 PCM |
 | [**部署与运行说明**](docs/zh-CN/deployment.md) · [**文档总索引**](docs/README.md) | 英文完整文档：[Quickstart](docs/en/quickstart.md) / [API](docs/en/api.md) / [Deployment](docs/en/deployment.md) / [FAQ](docs/en/faq.md) |
 | [**Hugging Face 模型卡**](release/README.md) · [**Public-400 评测集**](release/benchmarks/README.md) | 逐句 JSONL、体积明细、哈希与历史 `v1.2 / v2.0` 600 句对照 |

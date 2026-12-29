@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-26T23:55:00",
+ "generated_at": "2026-12-27T14:00:00",
  "bench_dir": "out/bench/p13",
  "set": "release/benchmarks/eval_set.jsonl",
  "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
@@ -47,11 +47,11 @@
     "weights_bytes": 31395036,
     "runtime_bytes": 33121932,
     "install_bytes": 33121932,
-    "artifact": "Paradee v2.5 pure-Rust single-file P8M2 (Mainland g2pO + S3-v2 Harmonic-Sharp 4-step + MIT Vocos-13.5M INT8, 1T Accelerate)",
+    "artifact": "ShuoTTS v3.0.0 pure-Rust single-file P8M2 (shuotts_v3.0.bin: Mainland g2pO + S3-v2 Harmonic-Sharp 4-step DiT + MIT Vocos-24kHz INT8, 1T Accelerate)",
     "license": "Apache-2.0 / MIT (Vocos)",
     "deterministic": true,
     "checkpoints": [
-     "paradee_v25.p8m"
+     "shuotts_v3.0.bin"
     ],
     "frontend": "embedded Mainland g2pO (1.99M RoPE Conformer + 168 KB compounds) + embedded EN PG2P (0 jieba/pypinyin/spaCy/espeak)",
     "rss_note": "single-process bilingual 400 utts: peak RSS 146.6 MB (footprint 107.4 MB); standalone single utterance: 63.8 MB RSS (31.6 MB footprint); pure-Rust matrixmultiply 1T RTF=12.39x"
@@ -1655,6 +1655,1213 @@
      "mos_median": 4.2772,
      "mos_min": 3.6698,
      "mos_max": 4.4433
+    }
+   }
+  },
+  "qwen3_17b": {
+   "n": 400,
+   "n_scored": 400,
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    }
+   },
+   "instrument_errors": [],
+   "stats": {
+    "system": "qwen3_17b",
+    "set": "release/benchmarks/eval_set.jsonl",
+    "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
+    "n": 400,
+    "n_ok": 400,
+    "n_err": 0,
+    "audio_s": 2125.44,
+    "wall_s": 1048.92,
+    "rtf_batch": 0.33,
+    "load_s": 19.47,
+    "threads": null,
+    "sample_rate": 24000,
+    "peak_rss_mb": 6011.9,
+    "peak_vram_mb": 8276.2,
+    "hardware": "NVIDIA Tesla T4 GPU (BS=1)",
+    "load_avg_1m": null,
+    "params_m": 1916.68,
+    "weights_bytes": 4520218951,
+    "runtime_bytes": 5806957083,
+    "install_bytes": 5806957083,
+    "artifact": "Qwen3-TTS-12Hz-1.7B-CustomVoice (bf16, speaker Vivian, NVIDIA T4 GPU BS=1; BS=12 batch 2.0×) — ShuoTTS v3.0 teacher family",
+    "license": "Apache-2.0",
+    "deterministic": false,
+    "checkpoints": [
+     "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice (speaker Vivian)"
+    ],
+    "frontend": "end-to-end Qwen BPE tokenizer (no external G2P)",
+    "rss_note": "NVIDIA T4 GPU run: 8,276 MB peak VRAM + 6,012 MB host RAM (BS=1 RTF 0.33×; length-sorted BS=12 batch RTF 2.03×)",
+    "gpu_batch_rtf": 2.03
+   },
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.021,
+    "cer_median": 0.0,
+    "cer_p90": 0.0717,
+    "perfect": 140,
+    "worst": 0.2632
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0329,
+     "p90": 0.0918
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.0527,
+     "p90": 0.0833
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0039,
+     "p90": 0.0256
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.0089,
+     "p90": 0.0346
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.0381,
+     "p90": 0.0827
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.018,
+     "p90": 0.0625
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0124,
+     "p90": 0.05
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.0276,
+     "p90": 0.085
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.0169
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.0352
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0028
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0103
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.0
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.01
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0045
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.003885003885003885,
+    "mean_utterance_wer": 0.00428088578088578,
+    "ci95_corpus_wer": [
+     0.0007479291812985142,
+     0.008442706680916954
+    ],
+    "ref_words": 1287,
+    "n": 100
+   },
+   "cs": {
+    "n": 100,
+    "cer_mean": 0.0415,
+    "cer_p90": 0.1747,
+    "cer_ok": 80,
+    "latin_rows": 99,
+    "latin_recall_mean": 0.8502,
+    "latin_recall_full": 77,
+    "missed_terms": [
+     [
+      "baseline"
+     ],
+     [
+      "onnx"
+     ],
+     [
+      "json"
+     ],
+     [
+      "batch"
+     ],
+     [
+      "real-time"
+     ],
+     [
+      "summary"
+     ],
+     [
+      "frontend"
+     ],
+     [
+      "cache"
+     ],
+     [
+      "cache"
+     ],
+     [
+      "cuda"
+     ]
+    ],
+    "pass": false
+   },
+   "cs_by_category": {
+    "cs1": {
+     "n": 40,
+     "mean": 0.0468,
+     "p90": 0.2259
+    },
+    "cs2": {
+     "n": 28,
+     "mean": 0.0337,
+     "p90": 0.1319
+    },
+    "cs3": {
+     "n": 22,
+     "mean": 0.0227,
+     "p90": 0.0736
+    },
+    "cs_term": {
+     "n": 10,
+     "mean": 0.083,
+     "p90": 0.2207
+    }
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 3.3508,
+     "mos_median": 3.4428,
+     "mos_min": 1.5837,
+     "mos_max": 4.2606
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 4.2779,
+     "mos_median": 4.4226,
+     "mos_min": 2.4242,
+     "mos_max": 4.5693
+    },
+    "cs": {
+     "n": 100,
+     "mos_mean": 3.6813,
+     "mos_median": 3.8015,
+     "mos_min": 1.5566,
+     "mos_max": 4.3082
+    }
+   }
+  },
+  "qwen3_06b": {
+   "n": 400,
+   "n_scored": 400,
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    }
+   },
+   "instrument_errors": [],
+   "stats": {
+    "system": "qwen3_06b",
+    "set": "release/benchmarks/eval_set.jsonl",
+    "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
+    "n": 400,
+    "n_ok": 400,
+    "n_err": 0,
+    "audio_s": 2077.68,
+    "wall_s": 669.18,
+    "rtf_batch": 0.33,
+    "load_s": 2.68,
+    "threads": null,
+    "sample_rate": 24000,
+    "peak_rss_mb": 4425.3,
+    "peak_vram_mb": 6485.2,
+    "hardware": "NVIDIA Tesla T4 GPU (BS=1)",
+    "load_avg_1m": null,
+    "params_m": 905.79,
+    "weights_bytes": 2498388392,
+    "runtime_bytes": 3785126524,
+    "install_bytes": 3785126524,
+    "artifact": "Qwen3-TTS-12Hz-0.6B-CustomVoice (bf16, speaker Vivian, NVIDIA T4 GPU BS=1; BS=16 batch 3.1×)",
+    "license": "Apache-2.0",
+    "deterministic": false,
+    "checkpoints": [
+     "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice (speaker Vivian)"
+    ],
+    "frontend": "end-to-end Qwen BPE tokenizer (no external G2P)",
+    "rss_note": "NVIDIA T4 GPU run: 6,485 MB peak VRAM + 4,425 MB host RAM (BS=1 RTF 0.33×; length-sorted BS=16 batch RTF 3.10×)",
+    "gpu_batch_rtf": 3.1
+   },
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.0163,
+    "cer_median": 0.0,
+    "cer_p90": 0.0588,
+    "perfect": 159,
+    "worst": 0.3333
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0246,
+     "p90": 0.0714
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.0709,
+     "p90": 0.125
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0012,
+     "p90": 0.0
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.0018,
+     "p90": 0.0
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.0222,
+     "p90": 0.0579
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.0068,
+     "p90": 0.0
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0146,
+     "p90": 0.0476
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.0401,
+     "p90": 0.1035
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.0132
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.0271
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0056
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0056
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.0
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.01
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0045
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.003885003885003885,
+    "mean_utterance_wer": 0.004409090909090909,
+    "ci95_corpus_wer": [
+     0.0007842830162605371,
+     0.007651843964379439
+    ],
+    "ref_words": 1287,
+    "n": 100
+   },
+   "cs": {
+    "n": 100,
+    "cer_mean": 0.0435,
+    "cer_p90": 0.1542,
+    "cer_ok": 80,
+    "latin_rows": 99,
+    "latin_recall_mean": 0.862,
+    "latin_recall_full": 77,
+    "missed_terms": [
+     [
+      "check"
+     ],
+     [
+      "json"
+     ],
+     [
+      "benchmark"
+     ],
+     [
+      "warning"
+     ],
+     [
+      "pause"
+     ],
+     [
+      "cache"
+     ],
+     [
+      "timeout"
+     ],
+     [
+      "dataset"
+     ],
+     [
+      "voice"
+     ],
+     [
+      "cache"
+     ]
+    ],
+    "pass": false
+   },
+   "cs_by_category": {
+    "cs1": {
+     "n": 40,
+     "mean": 0.043,
+     "p90": 0.1674
+    },
+    "cs2": {
+     "n": 28,
+     "mean": 0.0468,
+     "p90": 0.1527
+    },
+    "cs3": {
+     "n": 22,
+     "mean": 0.035,
+     "p90": 0.1024
+    },
+    "cs_term": {
+     "n": 10,
+     "mean": 0.0552,
+     "p90": 0.1255
+    }
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 3.3357,
+     "mos_median": 3.3598,
+     "mos_min": 2.2967,
+     "mos_max": 4.3442
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 4.3985,
+     "mos_median": 4.4722,
+     "mos_min": 3.5587,
+     "mos_max": 4.5522
+    },
+    "cs": {
+     "n": 100,
+     "mos_mean": 3.6957,
+     "mos_median": 3.705,
+     "mos_min": 2.4548,
+     "mos_max": 4.3758
+    }
+   }
+  },
+  "voxcpm15": {
+   "n": 400,
+   "n_scored": 400,
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    }
+   },
+   "instrument_errors": [],
+   "stats": {
+    "system": "voxcpm15",
+    "set": "release/benchmarks/eval_set.jsonl",
+    "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
+    "n": 400,
+    "n_ok": 400,
+    "n_err": 0,
+    "audio_s": 1914.4,
+    "wall_s": 2311.71,
+    "rtf_batch": 0.83,
+    "load_s": 17.28,
+    "threads": null,
+    "sample_rate": 44100,
+    "peak_rss_mb": 8218.8,
+    "peak_vram_mb": 2812.1,
+    "hardware": "NVIDIA Tesla T4 GPU (BS=1); M1 Pro CPU calibrated 0.194×",
+    "load_avg_1m": null,
+    "params_m": 888.21,
+    "weights_bytes": 1953411237,
+    "runtime_bytes": 3239304673,
+    "install_bytes": 3239304673,
+    "artifact": "VoxCPM1.5 (0.89B, 44.1 kHz, zero-shot prompt, NVIDIA T4 GPU 0.83×; Apple M1 Pro CPU 0.19× / MPS 0.43×)",
+    "license": "Apache-2.0",
+    "deterministic": false,
+    "checkpoints": [
+     "openbmb/VoxCPM1.5"
+    ],
+    "frontend": "end-to-end tokenizer + prompt audio conditioning (no external G2P)",
+    "rss_note": "NVIDIA T4 GPU run: 2,812 MB VRAM + 8,219 MB host RAM (RTF 0.83×); local Apple M1 Pro calibration: CPU RTF 0.194× / 5,016 MB RSS, MPS RTF 0.43× / 4,398 MB RSS",
+    "cpu_rtf_m1pro": 0.194,
+    "mps_rtf_m1pro": 0.43,
+    "cpu_rss_m1pro_mb": 5016.3
+   },
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.0254,
+    "cer_median": 0.0,
+    "cer_p90": 0.08,
+    "perfect": 149,
+    "worst": 0.5455
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0266,
+     "p90": 0.0918
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.0454,
+     "p90": 0.1053
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0024,
+     "p90": 0.0
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.0037,
+     "p90": 0.0
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.0765,
+     "p90": 0.2246
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.0151,
+     "p90": 0.0588
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0023,
+     "p90": 0.0
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0208,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.0435,
+     "p90": 0.0863
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.0135
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.0675
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.005
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.01
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0103
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.003108003108003108,
+    "mean_utterance_wer": 0.003038461538461539,
+    "ci95_corpus_wer": [
+     0.0,
+     0.007166177428216761
+    ],
+    "ref_words": 1287,
+    "n": 100
+   },
+   "cs": {
+    "n": 100,
+    "cer_mean": 0.0273,
+    "cer_p90": 0.1183,
+    "cer_ok": 88,
+    "latin_rows": 99,
+    "latin_recall_mean": 0.8973,
+    "latin_recall_full": 85,
+    "missed_terms": [
+     [
+      "baseline"
+     ],
+     [
+      "onnx"
+     ],
+     [
+      "json"
+     ],
+     [
+      "frontend"
+     ],
+     [
+      "dataset"
+     ],
+     [
+      "cache"
+     ],
+     [
+      "log"
+     ],
+     [
+      "wav"
+     ],
+     [
+      "inference"
+     ],
+     [
+      "onnx",
+      "pytorch"
+     ]
+    ],
+    "pass": false
+   },
+   "cs_by_category": {
+    "cs1": {
+     "n": 40,
+     "mean": 0.0243,
+     "p90": 0.0618
+    },
+    "cs2": {
+     "n": 28,
+     "mean": 0.0281,
+     "p90": 0.1041
+    },
+    "cs3": {
+     "n": 22,
+     "mean": 0.0211,
+     "p90": 0.0657
+    },
+    "cs_term": {
+     "n": 10,
+     "mean": 0.0503,
+     "p90": 0.1342
+    }
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 3.1865,
+     "mos_median": 3.3017,
+     "mos_min": 1.2797,
+     "mos_max": 4.1917
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 4.2147,
+     "mos_median": 4.3383,
+     "mos_min": 2.6208,
+     "mos_max": 4.532
+    },
+    "cs": {
+     "n": 100,
+     "mos_mean": 3.6664,
+     "mos_median": 3.7642,
+     "mos_min": 2.4203,
+     "mos_max": 4.4081
+    }
+   }
+  },
+  "cosyvoice2": {
+   "n": 400,
+   "n_scored": 400,
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    }
+   },
+   "instrument_errors": [],
+   "stats": {
+    "system": "cosyvoice2",
+    "set": "release/benchmarks/eval_set.jsonl",
+    "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
+    "n": 400,
+    "n_ok": 400,
+    "n_err": 0,
+    "audio_s": 2157.56,
+    "wall_s": 2390.16,
+    "rtf_batch": 0.9,
+    "load_s": 23.34,
+    "threads": null,
+    "sample_rate": 24000,
+    "peak_rss_mb": 5820.1,
+    "peak_vram_mb": 2827.1,
+    "hardware": "NVIDIA Tesla T4 GPU (BS=1)",
+    "load_avg_1m": null,
+    "params_m": 639.17,
+    "weights_bytes": 4856507132,
+    "runtime_bytes": 6841989683,
+    "install_bytes": 6841989683,
+    "artifact": "CosyVoice2-0.5B (0.64B total w/ flow+HiFT, fp16, zero-shot prompt, NVIDIA T4 GPU BS=1)",
+    "license": "Apache-2.0",
+    "deterministic": false,
+    "checkpoints": [
+     "FunAudioLLM/CosyVoice2-0.5B"
+    ],
+    "frontend": "WeText TN + Qwen2 BPE tokenizer + ONNX speaker/speech encoders",
+    "rss_note": "NVIDIA T4 GPU run (fp16, load_jit=False, load_trt=False): 2,827 MB peak VRAM + 5,820 MB host RAM (RTF 0.90×)"
+   },
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.0251,
+    "cer_median": 0.0,
+    "cer_p90": 0.0719,
+    "perfect": 146,
+    "worst": 0.3158
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0345,
+     "p90": 0.1078
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.0733,
+     "p90": 0.1538
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0012,
+     "p90": 0.0
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.0072,
+     "p90": 0.0372
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.0469,
+     "p90": 0.145
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.0145,
+     "p90": 0.0588
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0125,
+     "p90": 0.0476
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0208,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.045,
+     "p90": 0.1507
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.019
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.0463
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0132
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.005
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.01
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0045
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0048
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.006993006993006993,
+    "mean_utterance_wer": 0.007097735597735597,
+    "ci95_corpus_wer": [
+     0.002902325438965709,
+     0.012059690913656199
+    ],
+    "ref_words": 1287,
+    "n": 100
+   },
+   "cs": {
+    "n": 100,
+    "cer_mean": 0.1166,
+    "cer_p90": 0.3111,
+    "cer_ok": 54,
+    "latin_rows": 99,
+    "latin_recall_mean": 0.6027,
+    "latin_recall_full": 47,
+    "missed_terms": [
+     [
+      "report"
+     ],
+     [
+      "dataset"
+     ],
+     [
+      "check"
+     ],
+     [
+      "prompt"
+     ],
+     [
+      "audio"
+     ],
+     [
+      "tokenizer"
+     ],
+     [
+      "onnx"
+     ],
+     [
+      "notebook"
+     ],
+     [
+      "readme"
+     ],
+     [
+      "benchmark"
+     ]
+    ],
+    "pass": false
+   },
+   "cs_by_category": {
+    "cs1": {
+     "n": 40,
+     "mean": 0.1019,
+     "p90": 0.3197
+    },
+    "cs2": {
+     "n": 28,
+     "mean": 0.1166,
+     "p90": 0.3094
+    },
+    "cs3": {
+     "n": 22,
+     "mean": 0.1332,
+     "p90": 0.2622
+    },
+    "cs_term": {
+     "n": 10,
+     "mean": 0.1391,
+     "p90": 0.3168
+    }
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 3.4378,
+     "mos_median": 3.4165,
+     "mos_min": 2.279,
+     "mos_max": 4.3023
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 4.4226,
+     "mos_median": 4.4524,
+     "mos_min": 3.7969,
+     "mos_max": 4.5512
+    },
+    "cs": {
+     "n": 100,
+     "mos_mean": 3.5303,
+     "mos_median": 3.5419,
+     "mos_min": 2.6599,
+     "mos_max": 4.1838
+    }
+   }
+  },
+  "f5tts": {
+   "n": 400,
+   "n_scored": 400,
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    }
+   },
+   "instrument_errors": [],
+   "stats": {
+    "system": "f5tts",
+    "set": "release/benchmarks/eval_set.jsonl",
+    "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
+    "n": 400,
+    "n_ok": 400,
+    "n_err": 0,
+    "audio_s": 2026.17,
+    "wall_s": 1106.98,
+    "rtf_batch": 1.83,
+    "load_s": 14.6,
+    "threads": null,
+    "sample_rate": 24000,
+    "peak_rss_mb": 6011.9,
+    "peak_vram_mb": 1998.5,
+    "hardware": "NVIDIA Tesla T4 GPU (BS=1)",
+    "load_avg_1m": null,
+    "params_m": 350.63,
+    "weights_bytes": 1402802293,
+    "runtime_bytes": 2688695729,
+    "install_bytes": 2688695729,
+    "artifact": "F5-TTS Base (350.6M incl. Vocos-24kHz, 32-step Flow-Matching DiT, zero-shot prompt, NVIDIA T4 GPU BS=1)",
+    "license": "MIT (code) / CC-BY-NC-4.0 (weights)",
+    "deterministic": false,
+    "checkpoints": [
+     "SWivid/F5-TTS (F5TTS_v1_Base)",
+     "charactr/vocos-mel-24khz"
+    ],
+    "frontend": "jieba + pypinyin character/pinyin tokenizer (no Chinese text normaliser)",
+    "rss_note": "NVIDIA T4 GPU run: 1,999 MB peak VRAM + 6,012 MB host RAM (32 NFE steps, RTF 1.83×)"
+   },
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.1251,
+    "cer_median": 0.0,
+    "cer_p90": 0.4735,
+    "perfect": 127,
+    "worst": 1.08
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0182,
+     "p90": 0.0601
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.0761,
+     "p90": 0.1333
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0037,
+     "p90": 0.0227
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.006,
+     "p90": 0.0318
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.5536,
+     "p90": 0.7673
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.0102,
+     "p90": 0.0588
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0072,
+     "p90": 0.0
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0278,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.4084,
+     "p90": 0.8344
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.0154
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.514
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0222
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.0
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.01
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.003885003885003885,
+    "mean_utterance_wer": 0.004333333333333333,
+    "ci95_corpus_wer": [
+     0.0007569879555327017,
+     0.008449028497639089
+    ],
+    "ref_words": 1287,
+    "n": 100
+   },
+   "cs": {
+    "n": 100,
+    "cer_mean": 0.0475,
+    "cer_p90": 0.1481,
+    "cer_ok": 79,
+    "latin_rows": 99,
+    "latin_recall_mean": 0.8333,
+    "latin_recall_full": 73,
+    "missed_terms": [
+     [
+      "report"
+     ],
+     [
+      "pipeline"
+     ],
+     [
+      "onnx"
+     ],
+     [
+      "json"
+     ],
+     [
+      "debug"
+     ],
+     [
+      "version"
+     ],
+     [
+      "frontend"
+     ],
+     [
+      "server"
+     ],
+     [
+      "vim"
+     ],
+     [
+      "cache"
+     ]
+    ],
+    "pass": false
+   },
+   "cs_by_category": {
+    "cs1": {
+     "n": 40,
+     "mean": 0.0514,
+     "p90": 0.2709
+    },
+    "cs2": {
+     "n": 28,
+     "mean": 0.0424,
+     "p90": 0.1319
+    },
+    "cs3": {
+     "n": 22,
+     "mean": 0.024,
+     "p90": 0.0684
+    },
+    "cs_term": {
+     "n": 10,
+     "mean": 0.0977,
+     "p90": 0.1594
+    }
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 3.2719,
+     "mos_median": 3.2835,
+     "mos_min": 2.3887,
+     "mos_max": 4.2623
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 4.0133,
+     "mos_median": 3.9817,
+     "mos_min": 3.174,
+     "mos_max": 4.5032
+    },
+    "cs": {
+     "n": 100,
+     "mos_mean": 3.4677,
+     "mos_median": 3.5033,
+     "mos_min": 2.4863,
+     "mos_max": 4.2937
     }
    }
   }

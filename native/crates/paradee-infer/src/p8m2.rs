@@ -3,6 +3,7 @@
 //! Supports per-output-channel symmetric `i8` + `f32` scales, IEEE-754 `f16` (pure-Rust decode),
 //! `f32` micro-tensors, and 64-byte-aligned auxiliary blobs (`poly_compounds_gz`, `g2p_tables_gz`, `en_pg2p`).
 
+#[cfg(not(target_arch = "wasm32"))]
 use memmap2::Mmap;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -59,6 +60,7 @@ pub struct HeaderV2 {
 }
 
 enum Backing {
+    #[cfg(not(target_arch = "wasm32"))]
     Mmap(Mmap),
     Owned(Vec<u8>),
 }
@@ -67,6 +69,7 @@ impl Backing {
     #[inline]
     fn as_bytes(&self) -> &[u8] {
         match self {
+            #[cfg(not(target_arch = "wasm32"))]
             Backing::Mmap(m) => m,
             Backing::Owned(v) => v,
         }
@@ -116,10 +119,16 @@ pub struct P8m2File {
 }
 
 impl P8m2File {
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn open(path: &Path) -> Result<Self, String> {
         let file = File::open(path).map_err(|e| format!("open {:?}: {e}", path))?;
         let mmap = unsafe { Mmap::map(&file).map_err(|e| format!("mmap {:?}: {e}", path))? };
         Self::from_backing(Backing::Mmap(mmap))
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn open(_path: &Path) -> Result<Self, String> {
+        Err("filesystem mmap is unavailable on wasm32; use from_bytes()".to_string())
     }
 
     pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, String> {

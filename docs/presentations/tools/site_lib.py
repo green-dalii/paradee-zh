@@ -109,6 +109,11 @@ SYSTEMS = [
     ("piper", "Piper", Z("VITS, one voice per language", "VITS，每种语言一个音色")),
     ("melotts", "MeloTTS", Z("VITS + BERT prosody", "VITS + BERT 韵律")),
     ("primetts21", "PrimeTTS v2.1", Z("MB-iSTFT-VITS, 16 kHz", "MB-iSTFT-VITS，16 kHz")),
+    ("qwen3_17b", "Qwen3-TTS-1.7B", Z("1.92B v3 teacher family (T4 GPU)", "1.92B v3 教师族（T4 GPU）")),
+    ("qwen3_06b", "Qwen3-TTS-0.6B", Z("0.91B autoregressive LM (T4 GPU)", "0.91B 自回归语音大模型（T4 GPU）")),
+    ("voxcpm15", "VoxCPM1.5", Z("0.89B 44.1 kHz (T4 GPU; 0.19x M1 CPU)", "0.89B 44.1 kHz（T4 GPU；M1 CPU 0.19×）")),
+    ("cosyvoice2", "CosyVoice2-0.5B", Z("0.64B LLM+Flow+HiFT (T4 GPU)", "0.64B LLM+Flow+HiFT（T4 GPU）")),
+    ("f5tts", "F5-TTS Base", Z("351M 32-step DiT, no ZH TN (T4 GPU)", "351M 32 步 DiT，无中文 TN（T4 GPU）")),
 ]
 
 
@@ -168,8 +173,8 @@ UI = {
                        "自动指标，只在同一把尺子内可比"),
     "note.utmos_en": Z("automated proxy, comparable only within one instrument",
                        "自动指标，只在同一把尺子内可比"),
-    "note.rtf": Z("times faster than real time on one M1 Pro (ShuoTTS v3.0 & v2.0 Rust = 1 thread; v1.2.1 ONNX = 2 threads)",
-                  "比实时快多少倍，同一台 M1 Pro（ShuoTTS v3.0 与 v2.0 Rust 为单线程；v1.2.1 ONNX 为双线程）"),
+    "note.rtf": Z("single-stream RTF: compact arms on M1 Pro CPU (v3.0/v2.0 = 1T); 0.35B-1.9B large models on NVIDIA T4 GPU (BS=1)",
+                  "单流实时倍率：端侧轻模型在 M1 Pro CPU 实测（v3.0/v2.0 为单核）；0.35B–1.9B 大模型在 NVIDIA T4 GPU（BS=1）实测"),
     "note.rss_mb": Z("whole process including the text front end", "整个进程，含文本前端"),
     "note.weights_mib": Z("the model file alone", "只算模型文件"),
     "note.params_m": Z("count, not file size", "数的是个数，不是文件大小"),
@@ -422,6 +427,8 @@ def load_bench():
             "runtime_mib": sz["runtime_bytes"] / MIB,
             "install_mib": sz["install_bytes"] / MIB,
             "zh_cer": tt["zh_cer"]["cer_mean"] * 100,
+            "zh_core_cer": (tt.get("zh_slices", {}).get("core", {}).get("cer_mean", 0.0) * 100),
+            "zh_front_cer": (tt.get("zh_slices", {}).get("frontend", {}).get("cer_mean", 0.0) * 100),
             "zh_cer_n": tt["zh_cer"]["n"],
             "en_wer": tt["en_wer"]["corpus_wer"] * 100,
             "en_wer_n": tt["en_wer"]["n"],

@@ -183,25 +183,19 @@
   /* ------------------------------------------- model vs front end (zh) ---- */
   function renderFrontend(host) {
     var w = widthOf(host);
-    var data = [
-      { id: "v25_native", core: 0.98, front: 1.00 },
-      { id: "v2_native", core: 1.91, front: 0.68 },
-      { id: "ours", core: 1.58, front: 0.59 },
-      { id: "kokoro82m", core: 1.13, front: 6.63 },
-      { id: "piper", core: 8.46, front: 17.04 },
-      { id: "melotts", core: 3.86, front: 14.68 },
-      { id: "primetts21", core: 7.65, front: 13.24 }
-    ];
-    var names = {};
-    PD.systems.forEach(function (s) { names[s.id] = s.name; });
+    var data = PD.systems.map(function (s) {
+      return { id: s.id, name: s.name, core: s.zh_core_cer, front: s.zh_front_cer };
+    });
+    var maxCore = Math.max.apply(null, data.map(function (d) { return d.core || 0; })) * 1.12 || 10;
+    var maxFront = Math.max.apply(null, data.map(function (d) { return d.front || 0; })) * 1.12 || 20;
     var labelW = Math.max(96, Math.min(200, w * 0.32));
     var valW = 62;
     var track = w - labelW - valW - 4;
     var groups = [
-      { key: "core", title: t("frontend_core"), color: "--accent", max: 9.6 },
-      { key: "front", title: t("frontend_front"), color: "--accent-2", max: 18.4 }
+      { key: "core", title: t("frontend_core"), color: "--accent", max: maxCore },
+      { key: "front", title: t("frontend_front"), color: "--accent-2", max: maxFront }
     ];
-    var rowH = 27, headH = 26;
+    var rowH = 26, headH = 26;
     var h = groups.length * (headH + data.length * rowH) + 8;
     var out = "";
     var y = 0;
@@ -209,9 +203,9 @@
       out += text(0, y + 14, g.title.toUpperCase(), "axis");
       y += headH;
       data.forEach(function (d) {
-        var len = track * (d[g.key] / g.max);
+        var len = track * ((d[g.key] || 0) / g.max);
         var isOurs = d.id === "v25_native" || d.id === "v2_native" || d.id === "ours";
-        out += text(0, y + 17, names[d.id], "bar-name" + (isOurs ? " ours" : ""));
+        out += text(0, y + 17, d.name, "bar-name" + (isOurs ? " ours" : ""));
         out += rect(labelW, y + 6, len, 15, "", ' fill="' + css(g.color) + '" opacity="0.9"');
         out += text(w - 4, y + 18, fmt(d[g.key], 2) + " %", "bar-val", "end");
         y += rowH;

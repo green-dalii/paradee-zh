@@ -11,7 +11,7 @@
 [![CI](https://github.com/green-dalii/shuo-tts/actions/workflows/ci.yml/badge.svg)](https://github.com/green-dalii/shuo-tts/actions/workflows/ci.yml)
 [![License: Apache-2.0 / 0 GPL](https://img.shields.io/badge/license-Apache--2.0%20%7C%200%20GPL-blue.svg)](LICENSE)
 
-> **What changed in `v3.0.0` (formerly `Paradee-zh`):** `ShuoTTS v3.0.0` is a ground-up architectural break from the `v1–v2` Kokoro/Paradee-8M lineage. Front end, acoustic backbone, vocoder, and packaging are all redesigned into **one `29.94 MiB` self-contained binary (`shuotts_v3.0.bin`, `28.0M` INT8)** powered by a pure-Rust zero-copy engine (**`31.6 MiB` full stack** including the CLI — **94.8% pure model, 0 external dictionaries, 0 Python, 0 ONNX Runtime, 0 GPL**). On the fixed Public-400 benchmark (Apple M1 Pro CPU, 1 thread), `ShuoTTS v3.0.0` achieves **`0.99%` Mandarin CER (`0.98%` core text — beating Kokoro-82M's `1.13%`)**, **`0.78%` English WER**, **`2.71%` code-switch CER (`0.921` EN-term recall)**, **`39.5×` real time**, and **`63.8 MB` single-utterance RSS** (`147 MB` 400-utterance bilingual batch).
+> **What changed in `v3.0.0` (formerly `Paradee-zh`):** `ShuoTTS v3.0.0` is a ground-up architectural break from the `v1–v2` Kokoro/Paradee-8M lineage. Front end, acoustic backbone, vocoder, and packaging are all redesigned into **one `29.94 MiB` self-contained binary (`shuotts_v3.0.bin`, `28.0M` INT8)** powered by a pure-Rust zero-copy engine (**`31.6 MiB` full stack** including the CLI — **94.8% pure model, 0 external dictionaries, 0 Python, 0 ONNX Runtime, 0 GPL**) and also compiled directly to a **`986 KB` pure-Rust WebAssembly SIMD128 engine running live in Chrome at `6.0×` real time** ([try live Space](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)). On the fixed **12-system Public-400 benchmark** (spanning both compact edge engines and modern `0.35B–1.9B` models including **`Qwen3-TTS-1.7B`**, **`Qwen3-TTS-0.6B`**, **`VoxCPM1.5`**, **`CosyVoice2-0.5B`**, and **`F5-TTS`**), `ShuoTTS v3.0.0` ranks **#1 overall** on **Mandarin CER (`0.99%` / `0.98%` core)**, **code-switch CER (`2.71%`)**, and **code-switch EN-term recall (`0.921`)**, at **`39.5×` real time on 1 CPU core** (`21×–120×` faster than `0.35B–1.9B` models on an NVIDIA Tesla T4 GPU) and **`63.8 MB` single-utterance RSS**.
 
 ![ShuoTTS v3.0.0 vs Legacy v2.0.0 & v1.2.1 Overview](release/figures/fig_v3_overview.png)
 
@@ -30,9 +30,9 @@ Most "lightweight" open-source TTS models quote only a raw checkpoint size while
 
 | Track | Artifacts | Full-Stack Disk | Bilingual Peak RSS | Speed (1T M1 Pro) | Public-400 Quality | Best For |
 |---|---|---:|---:|---:|---|---|
-| **★ `ShuoTTS v3.0.0` (Flagship)** | `shuotts_v3.0.bin` (`29.94 MiB`) + `shuotts` CLI (`1.65 MiB`) | **31.6 MiB** (`0` dicts) | **63.8 MB** 1-utt · **147 MB** batch | **39.5×** (Acc) / 12.4× (Rust) | **0.99%** zh (`0.98%` core) · **0.78%** en · **2.71%** cs (**0.921** recall) | Highest quality, single-file local / desktop / edge / server CPU (0 GPL) |
+| **★ `ShuoTTS v3.0.0` (Flagship)** | `shuotts_v3.0.bin` (`29.94 MiB`) + `shuotts` CLI (`1.65 MiB`) / `shuotts_wasm.wasm` (`986 KB`) | **31.6 MiB** (`0` dicts) | **63.8 MB** 1-utt · **147 MB** batch | **39.5×** (1T Acc) · **6.0×** (Chrome WASM) | **0.99%** zh (`0.98%` core) · **0.78%** en · **2.71%** cs (**0.921** recall) | Highest quality, single-file native / edge / server CPU / browser WASM (0 GPL) |
 | **`v2.0.0` Ultra-Compact 8M (Legacy)** | `paradee_v12.p8m` + `paradee_g2p.bin` + CLI | **16.7 MiB** | **55.6 MB** 1-utt · **98 MB** batch | **76.6×** (Acc) / **50.4×** (Rust) | 1.64% zh · **0.16%** en · 3.36% cs (0.899 recall) | Hard `<20 MiB` flash / ultra-fast `37.7 ms` streaming TTFA (0 GPL) |
-| **`v1.2.1` Browser / ONNX (Legacy)** | `paradee_int8.onnx` (`8.46 MB`) + `config.json` | 374.7 MiB (pip) | 567 MB zh · 1,570 MB bi | 35.3× (1T) / 47.0× (2T) | 1.36% zh · **0.16%** en · 3.70% cs (0.877 recall) | In-browser WebAssembly ([live Space](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)) & legacy Python ONNX |
+| **`v1.2.1` Legacy ONNX** | `paradee_int8.onnx` (`8.46 MB`) + `config.json` | 374.7 MiB (pip) | 567 MB zh · 1,570 MB bi | 35.3× (1T) / 47.0× (2T) | 1.36% zh · **0.16%** en · 3.70% cs (0.877 recall) | Legacy Python ONNX Runtime pipelines |
 
 ## Audio Samples (`v3.0.0` vs Legacy `v1.2.1`)
 
@@ -87,27 +87,38 @@ For C / C++ / Swift / Kotlin / Go embedding, link `native/target/release/libpara
 
 ## Evaluation
 
-### 1. Public-400 Horizontal Benchmark (7 Systems, Same Machine & Instruments)
+### 1. Public-400 Horizontal Benchmark (12 Systems: Compact Edge + Modern `0.35B–1.9B` Models)
 
-Fixed public 400-sentence benchmark (`200 zh / 100 en / 100 cs`, Apache-2.0) scored on Apple M1 Pro CPU using identical ASR instruments (`sherpa-onnx Paraformer-zh` for Mandarin, `Whisper large-v3` for English & code-switching). Every row is backed by committed per-utterance JSONL under [`release/benchmarks/`](release/benchmarks/README.md):
+Fixed public 400-sentence benchmark (`200 zh / 100 en / 100 cs`, Apache-2.0) scored by identical local ASR instruments (`sherpa-onnx Paraformer-zh` for Mandarin, `Whisper large-v3` for English & code-switching). Compact edge arms ran on **Apple M1 Pro CPU**; large `0.35B–1.9B` baselines ran on **NVIDIA Tesla T4 GPU (`BS=1`)** because 400-utterance CPU synthesis exceeds 10 hours (`VoxCPM1.5` was additionally calibrated on Apple M1 Pro CPU at **`0.194×` RT / `5,016 MB` RSS**). Every row is backed by committed per-utterance JSONL under [`release/benchmarks/`](release/benchmarks/README.md):
 
-| System | Params | Model Weights | **Full-Stack Disk** | Peak RSS | Load | Speed (CPU) | **zh CER ↓** (core 156) | en WER ↓ | **cs CER ↓** | **cs EN Recall ↑** |
+| System | Params | Model Weights | **Full-Stack Disk** | Peak Memory | Load | Speed (1-stream) | **zh CER ↓** (core 156) | en WER ↓ | **cs CER ↓** | **cs EN Recall ↑** |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **★ ShuoTTS `v3.0.0` (Rust `P8M2`)** | **28.0M** | **29.9 MiB** | **31.6 MiB** | **147 MB** (63.8 MB 1-utt) | **11.6 ms** | **39.5×** (1T) | **0.99%** (**0.98%**) | 0.78% | **2.71%** | **0.921** |
-| Legacy `v2.0.0` (Rust 8M `P8M1`) | 7.9M | 7.8 MiB | **16.7 MiB** | **98 MB** (55.6 MB 1-utt) | 15.4 ms | **76.6×** (1T) | 1.64% (1.91%) | **0.16%** | 3.36% | 0.899 |
-| Legacy `v1.2.1` (Python + ONNX) | 7.9M | 8.1 MiB | 374.7 MiB | 1,570 MB (567 MB zh) | 260 ms | 47.0× (2T) | 1.36% (1.58%) | **0.16%** | 3.70% | 0.877 |
-| Kokoro-82M (fp32 PyTorch) | 82.0M | 624.1 MiB | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× | 2.34% (1.13%) | **0.08%** | 4.40% | 0.864 |
-| Piper (VITS fp32, no CS) | 15.7M | 120.5 MiB | 268.9 MiB | 768 MB | 0.39 s | 39.0× | 10.35% (8.46%) | 0.23% | n/a | n/a |
-| PrimeTTS v2.1 (ONNX + BERT, 16k) | 37.9M | 111.5 MiB | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× | 8.88% (7.65%) | 3.81% | 10.73% | 0.724 |
-| MeloTTS (PyTorch + 2×BERT) | 51.9M | 396.1 MiB | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× | 6.24% (3.86%) | 0.85% | 13.05% | 0.633 |
+| **★ ShuoTTS `v3.0.0` (Rust `P8M2`)** | **28.0M** | **29.9 MiB** | **31.6 MiB** | **147 MB** (63.8 1-utt) | **11.6 ms** | **39.5×** (1T CPU) | **0.99%** (**0.98%**) | 0.78% | **2.71%** | **0.921** |
+| Legacy `v2.0.0` (Rust 8M `P8M1`) | 7.9M | 7.8 MiB | **16.7 MiB** | **98 MB** (55.6 1-utt) | 15.4 ms | **76.6×** (1T CPU) | 1.64% (1.91%) | **0.16%** | 3.36% | 0.899 |
+| Legacy `v1.2.1` (Python + ONNX) | 7.9M | 8.1 MiB | 374.7 MiB | 1,570 MB (567 zh) | 260 ms | 47.0× (2T CPU) | 1.36% (1.58%) | **0.16%** | 3.70% | 0.877 |
+| *Compact edge baselines (M1 Pro CPU)* | | | | | | | | | | |
+| Kokoro-82M (fp32 PyTorch) | 82.0M | 624.1 MiB | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× (CPU) | 2.34% (1.13%) | **0.08%** | 4.40% | 0.864 |
+| Piper (VITS fp32, no CS) | 15.7M | 120.5 MiB | 268.9 MiB | 768 MB | 0.39 s | 39.0× (CPU) | 10.35% (8.46%) | 0.23% | n/a | n/a |
+| PrimeTTS v2.1 (ONNX + BERT, 16k) | 37.9M | 111.5 MiB | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× (CPU) | 8.88% (7.65%) | 3.81% | 10.73% | 0.724 |
+| MeloTTS (PyTorch + 2×BERT) | 51.9M | 396.1 MiB | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× (CPU) | 6.24% (3.86%) | 0.85% | 13.05% | 0.633 |
+| *2025–2026 large models (NVIDIA T4 GPU)* | | | | | | | | | | |
+| **Qwen3-TTS-1.7B** (`v3` teacher family) | 1,916.7M | 4,310.8 MiB | 5,537.9 MiB\* | 6.0 GB + 8.3 GB VRAM | 19.47 s | 0.33× (T4 GPU) | 2.10% (1.69%) | 0.39% | 4.15% | 0.850 |
+| **Qwen3-TTS-0.6B** | 905.8M | 2,382.6 MiB | 3,609.8 MiB\* | 4.4 GB + 6.5 GB VRAM | 2.68 s | 0.33× (T4 GPU) | 1.63% (1.32%) | 0.39% | 4.35% | 0.862 |
+| **VoxCPM1.5** (44.1 kHz) | 888.2M | 1,862.9 MiB | 3,089.2 MiB\* | 8.2 GB + 2.8 GB VRAM | 17.28 s | 0.83× T4 (**0.19×** CPU) | 2.54% (1.35%) | 0.31% | 2.73% | 0.897 |
+| **CosyVoice2-0.5B** (incl. Flow + HiFT) | 639.2M | 4,631.5 MiB | 6,525.0 MiB\* | 5.8 GB + 2.8 GB VRAM | 23.34 s | 0.90× (T4 GPU) | 2.51% (1.90%) | 0.70% | 11.66% | 0.603 |
+| **F5-TTS Base** (32-step DiT, no ZH TN) | 350.6M | 1,337.8 MiB | 2,564.1 MiB\* | 6.0 GB + 2.0 GB VRAM | 14.60 s | 1.83× (T4 GPU) | 12.51% (1.54%) | 0.39% | 4.75% | 0.833 |
 
-![Full-Stack Size vs Mandarin Accuracy & v1.0.0 to ShuoTTS v3.0.0 Evolution](release/figures/fig_horizontal.png)
+*\*Conservative lower bound for large models: weights + core Python packages (`torch`, `transformers`, model package), excluding `~2–3 GiB` of `nvidia-cuda-*` wheels.*
+
+> **Why does `28M ShuoTTS v3.0.0` beat `0.6B–1.9B` speech LMs on Mandarin & Code-Switching?** Autoregressive speech LMs (`Qwen3-TTS`, `VoxCPM1.5`, `CosyVoice2`) occasionally hallucinate or stutter on long numbers, currency, and technical terms (`245万元 → 两千四百五十元分分`). By combining loopback-gated distillation from `Qwen3-TTS-1.7B` with deterministic text normalization, Mainland neural `g2pO`, and a non-autoregressive 4-step Flow-Matching DiT, `ShuoTTS v3.0.0` eliminates autoregressive hallucinations at **`1/68` the parameters** and **`1/175` the disk** — while running **`204×` faster on CPU** than `VoxCPM1.5` (`39.5×` vs `0.194×`). **Honest trade-off**: large models lead on pure English WER (`0.31%–0.39%` vs `0.78%`) and offer zero-shot voice cloning, multi-speaker voices, and expressive control that single-voice `ShuoTTS v3.0.0` does not.
+
+![Full-Stack Size vs Mandarin Accuracy Across 12 Systems](release/figures/fig_horizontal.png)
 
 ### 2. True Full-Stack Footprint: Model Weights vs Front-End & Runtime Bloat
 
-Stacked bar lengths below are strictly linear and proportional to exact bytes in [`release/benchmarks/sizes.json`](release/benchmarks/sizes.json). `ShuoTTS v3.0.0` is **94.8% pure model (`29.9 MiB` model + `1.6 MiB` CLI + `0` external dicts)** — **45× smaller than Kokoro-82M**, **51× smaller than PrimeTTS v2.1**, and **121× smaller than MeloTTS**, while using **28–35× less peak RAM**:
+Stacked bar lengths below are strictly linear and proportional to exact bytes in [`release/benchmarks/sizes.json`](release/benchmarks/sizes.json). `ShuoTTS v3.0.0` puts **94.8% into pure model weights (`29.9 MiB` model + `1.6 MiB` CLI + `0` external dicts)** — **45–121× smaller** than PyTorch/BERT edge baselines and **81–206× smaller** than modern `0.35B–1.9B` models (with **55–97× lower RAM + VRAM**):
 
-![Full-Stack Footprint Stacked Bars and Peak RAM Across All 7 Systems](release/figures/fig_footprint.png)
+![Full-Stack Footprint Stacked Bars and Peak Memory Across All 12 Systems](release/figures/fig_footprint.png)
 
 ### 3. Honest Limitations & `v3.1.0` Polish Roadmap
 
@@ -134,8 +145,8 @@ Stacked bar lengths below are strictly linear and proportional to exact bytes in
 
 | Document | Audience | Contents |
 |---|---|---|
-| [**Illustrated Guide (7 chapters, EN / 中文)**](https://green-dalii.github.io/shuo-tts/) | Everyone | Visual walkthrough of architecture, data, training, 7-arm benchmarks, version evolution, and limits (offline static site under [`docs/presentations/`](docs/presentations/README.md)) |
-| [**Hosted Browser Demo (HF Space)**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) | Everyone | `ShuoTTS v3.0.0` studio audio A/B showcase + live client-side WebAssembly sandbox |
+| [**Illustrated Guide (7 chapters, EN / 中文)**](https://green-dalii.github.io/shuo-tts/) | Everyone | Visual walkthrough of architecture, data, training, 12-system benchmarks, version evolution, and limits (offline static site under [`docs/presentations/`](docs/presentations/README.md)) |
+| [**Hosted Browser Demo (HF Space)**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) | Everyone | Live `ShuoTTS v3.0.0` pure-Rust WebAssembly SIMD128 sandbox (`986 KB` `.wasm`, `6.0×` RT in Chrome) + studio audio A/B showcase |
 | [**Native Rust Runtime (`native/README.md`)**](native/README.md) | App / edge developers | `shuotts` CLI, `libparadee_ffi` C ABI, `shuotts.py`, cross-compilation, streaming PCM |
 | [**Quickstart**](docs/en/quickstart.md) · [**API**](docs/en/api.md) · [**Deployment**](docs/en/deployment.md) ([中文](docs/zh-CN/deployment.md)) · [**FAQ**](docs/en/faq.md) | Developers | Full docs index in [`docs/README.md`](docs/README.md) |
 | [**Hugging Face Model Card**](release/README.md) · [**Public-400 Benchmarks**](release/benchmarks/README.md) | Evaluators | Per-utterance JSONL, sizes, hashes, and legacy `v1.2 / v2.0` held-out 600 table |

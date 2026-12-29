@@ -267,6 +267,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "shuotts-wasm"
+version = "3.0.0"
+dependencies = [
+ "paradee-dsp",
+ "paradee-g2p",
+ "paradee-infer",
+]
+
+[[package]]
 name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"

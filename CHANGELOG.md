@@ -40,6 +40,16 @@
   · **PyTorch INT8 ↔ 纯 Rust 对齐（同 `x0` 注入）**：`zh/cs/en` 时长 100% 精确相等、`mel_mae = 1e-6`、波形 **`SI-SDR = +80.99 dB (zh) / +95.01 dB (cs) / +88.61 dB (en)`**；434 句 G2P 中文 **`226/226 = 100.00%`** 一致（`0.86 ms/句`）。
   · **体积 / 内存 / 速度**：单文件模型 **`29.94 MiB`**、全栈 **`31.59 MiB`**（含 CLI，94.8% 为纯模型本体）；冷加载 **`11.6–24.2 ms`**；单句峰值 **`31.6 MB` footprint / `63.8 MB` RSS**，400 句批 **`107.4 MB` footprint / `146.6 MB` RSS**（复用 `Scratch` 降幅 `-72%`）；1T Accelerate **`39.53× RT`**（`2,353.6 s` 音频 `59.54 s` 渲完；纯 Rust `matrixmultiply` 1T `12.39× RT`）。
   · **识别率全面突破（`public_bench.py` 同尺横向口径，400 句逐句存档于 `release/benchmarks/results/v25_native.jsonl`）**：**`zh CER = 0.99%`**（核心 156 句 **`0.98%`** 超越 Kokoro-82M `1.13%`；语料级 `0.81%`；34 金句 `1.12%` vs `v2.0 6.32%` 降 82%）、**`en WER = 0.78%`**（统一单音色 `V7c`）、**`cs CER = 2.71%`**（语料级 `2.23%`，vs `v2.0 3.36%`）、**`cs EN 召回 = 0.921`**（vs `v2.0 0.899`，全表最高）。
+- **纯 Rust `ShuoTTS v3.0.0` 浏览器 WebAssembly 实时引擎（`native/crates/shuotts-wasm`，已上线 HF Space）**：
+  · 零外部 JS 导入（`WASM imports: []`）、`-C target-feature=+simd128` 编译产物仅 `986 KB`（gzip `360 KB`），在浏览器 Web Worker 内零依赖加载 `shuotts_v3.0.bin`（`29.94 MiB`），Chrome 单核实测 **`6.02×` 实时**，同时为全部试听 `<audio>` 补齐 `crossorigin="anonymous"` 修复 `COEP: require-corp` 播放拦截。
+- **Public-400 横向基准扩至 12 系统（新增 5 个 2025–2026 `0.35B–1.9B` 主流双语大模型同尺对照）**：
+  · 全部 400 句由同一套本地 Paraformer-zh / Whisper large-v3 / UTMOS22 打分并逐句存档于 `release/benchmarks/results/`：
+    - `Qwen3-TTS-1.7B`（`1,916.7M`, T4 BS=1 `0.33×`）：zh `2.10%`（核心 `1.69%`）、en `0.39%`、cs `4.15%`（召回 `0.850`）；
+    - `Qwen3-TTS-0.6B`（`905.8M`, T4 BS=1 `0.33×`）：zh `1.63%`（核心 `1.32%`）、en `0.39%`、cs `4.35%`（召回 `0.862`）；
+    - `VoxCPM1.5`（`888.2M`, T4 `0.83×` / 本机 M1 Pro CPU `0.194×`）：zh `2.54%`（核心 `1.35%`）、en `0.31%`、cs `2.73%`（召回 `0.897`）；
+    - `CosyVoice2-0.5B`（`639.2M`, T4 `0.90×`）：zh `2.51%`（核心 `1.90%`）、en `0.70%`、cs `11.66%`（召回 `0.603`）；
+    - `F5-TTS Base`（`350.6M`, T4 `1.83×`）：zh `12.51%`（核心 `1.54%`，无中文 TN）、en `0.39%`、cs `4.75%`（召回 `0.833`）。
+  · `ShuoTTS v3.0.0`（`28.0M`, `31.6 MiB`, M1 Pro 1T CPU `39.5×`）在普通话 CER（`0.99%` / 核心 `0.98%`）、混读 CER（`2.71%`）与混读英文召回（`0.921`）三项位列 12 系统第 1；大参数模型在纯英文 WER（`0.31%–0.39%`）与零样本音色克隆上占优。
 - **完整实验与负结果留档**：[v25-strong-teacher-exploration.md](reference/research/v25-strong-teacher-exploration.md) 完整记录 S0–S3 探索、两条证伪分支（剪枝 `Vocos-7.23M` 相位振铃、`Vocos-v2` 与随机 S3-Mel 联调发糊）以及 §10 `v3.1.0` 听感打磨待办。
 
 <a id="v200"></a>

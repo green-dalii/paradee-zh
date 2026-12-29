@@ -19,9 +19,16 @@ from site_lib import (FACTS, L, loc, t, table, fig, reset_figs, plain, note, war
                       bench_table, esc, fmt_int, load_bench, CATEGORY_LABELS, CATEGORY_N,
                       page_layout, data_table, fold, stepper, check, char_diff, tone_contour)
 
-SYSTEMS_ORDER = ["v25_native", "v2_native", "ours", "kokoro82m", "piper", "melotts", "primetts21"]
-SHORT = {"v25_native": "v3.0 P8M2", "v2_native": "v2.0 Rust", "ours": "v1.2.1 ONNX", "kokoro82m": "Kokoro",
-         "piper": "Piper", "melotts": "MeloTTS", "primetts21": "PrimeTTS"}
+SYSTEMS_ORDER = [
+    "v25_native", "v2_native", "ours", "kokoro82m", "piper", "melotts", "primetts21",
+    "qwen3_17b", "qwen3_06b", "voxcpm15", "cosyvoice2", "f5tts",
+]
+SHORT = {
+    "v25_native": "v3.0 P8M2", "v2_native": "v2.0 Rust", "ours": "v1.2.1",
+    "kokoro82m": "Kokoro", "piper": "Piper", "melotts": "Melo", "primetts21": "Prime",
+    "qwen3_17b": "Qwen3-1.7B", "qwen3_06b": "Qwen3-0.6B", "voxcpm15": "VoxCPM1.5",
+    "cosyvoice2": "Cosy2", "f5tts": "F5-TTS",
+}
 
 ARTIFACT_ZH = {
     "v25_native": "ShuoTTS v3.0 纯 Rust 单文件 P8M2（大陆神经 g2pO + 4 步 Harmonic-Sharp DiT + MIT Vocos INT8，1 核 Accelerate）",
@@ -33,10 +40,16 @@ ARTIFACT_ZH = {
              "en_US-lessac-medium，espeak-ng 前端",
     "melotts": "MeloTTS VITS fp32（torch），CN + EN checkpoint，44.1 kHz",
     "primetts21": "PrimeTTS v2.1 MB-iSTFT-VITS fp32 onnx，zh-TW + en + 混读，16 kHz",
+    "qwen3_17b": "Qwen3-TTS-12Hz-1.7B-CustomVoice（bf16，Vivian，NVIDIA T4 GPU BS=1；BS=12 批 2.0×）—— ShuoTTS v3.0 教师族",
+    "qwen3_06b": "Qwen3-TTS-12Hz-0.6B-CustomVoice（bf16，Vivian，NVIDIA T4 GPU BS=1；BS=16 批 3.1×）",
+    "voxcpm15": "VoxCPM1.5（0.89B，44.1 kHz，零样本，T4 GPU 0.83×；本机 M1 Pro CPU 0.19× / MPS 0.43×）",
+    "cosyvoice2": "CosyVoice2-0.5B（含 Flow+HiFT 共 0.64B，fp16，零样本，NVIDIA T4 GPU BS=1）",
+    "f5tts": "F5-TTS Base（含 Vocos 共 350.6M，32 步流匹配 DiT，零样本，NVIDIA T4 GPU BS=1）",
 }
 LICENSE_ZH = {
     "engine MIT, zh voice dataset unknown": "引擎 MIT，中文音色数据集未知",
     "Apache-2.0 / MIT (Vocos)": "Apache-2.0 / MIT（Vocos）",
+    "MIT (code) / CC-BY-NC-4.0 (weights)": "代码 MIT / 权重 CC-BY-NC-4.0",
 }
 
 
@@ -117,11 +130,11 @@ def page_benchmarks():
         '<div class="eyebrow">' + L("Chapter 04 - Benchmarks", "第 04 章 · 评测") + '</div>'
         '<h1>' + L("How it compares", "跟别的引擎比，怎么样") + '</h1>'
         '<p class="lede">' + L(
-            "One fixed set of 400 sentences, five engines, one idle machine and the same "
-            "measurement tools on every arm. This chapter shows the numbers, then says what "
-            "they do not mean.",
-            "400 句固定测试集、五个引擎、一台空载的机器，每一组跑的都是同一套测量工具。"
-            "这一章先把数字摆出来，再讲这些数字不意味着什么。") + '</p>'
+            "One fixed set of 400 sentences, twelve systems — spanning compact edge engines on CPU "
+            "and modern 0.35B–1.9B bilingual models on GPU — scored by the exact same ASR & UTMOS "
+            "instruments. This chapter shows the numbers, then says what they do not mean.",
+            "400 句固定测试集、十二套系统——同时覆盖纯 CPU 端侧轻模型与 GPU 上的现代 0.35B–1.9B "
+            "主流双语大模型——每一组跑的都是同一套测量工具。这一章先把数字摆出来，再讲这些数字不意味着什么。") + '</p>'
         '</div>'
     )
 
@@ -339,20 +352,23 @@ def page_benchmarks():
             "recall and naturalness.",
             "选一个指标。条形图上是所有系统在同一批句子上的成绩，高亮的那一行是本模型。"
             "错误率越低越好，速度、召回和自然度越高越好。") + '</p></div>'
-        + fig(L("Seven system arms, one sentence set", "七组系统，同一批句子"),
+        + fig(L("Twelve system arms, one sentence set", "十二组系统，同一批句子"),
               '<div class="chart" data-chart="metrics"></div>',
               L(
-                  "Read the shape, not the third decimal. <b>v3.0.0 (single-file Rust P8M2)</b> takes "
-                  "the lead on intelligibility across Mandarin (<b>0.99 %</b> CER, <b>0.98 %</b> core text — "
-                  "beating even Kokoro-82M's 1.13 %) and code-switching (<b>2.71 %</b> CER, <b>0.921</b> "
-                  "EN-term recall) plus <b>0.78 %</b> English WER in one unified studio voice, at "
-                  "<b>39.5&times; (1T)</b> and <b>31.6 MiB</b> full stack. <b>v2.0.0 (8M Rust)</b> holds "
-                  "the speed and size crown (<b>76.6&times; 1T</b>, <b>16.7 MiB</b> full stack).",
-                  "看形状，别看小数点后第三位。<b>v3.0.0（单文件纯 Rust P8M2）</b>在普通话（<b>0.99 %</b> CER、"
-                  "核心正文 <b>0.98 %</b>，首次超越 Kokoro-82M 的 1.13 %）与中英混读（<b>2.71 %</b> CER、"
-                  "英文词召回 <b>0.921</b>）双双拿下全表第一，单一双语音色英文 WER 仅 <b>0.78 %</b>，单核 "
-                  "<b>39.5&times;</b>、全栈 <b>31.6 MiB</b>。<b>v2.0.0（8M 纯 Rust）</b>则保持极致速度与体积纪录"
-                  "（单核 <b>76.6&times;</b>、全栈 <b>16.7 MiB</b>）。"),
+                  "Read the shape, not the third decimal. Across all 12 arms — including 0.35B–1.9B "
+                  "large models (<b>Qwen3-TTS-1.7B</b>, <b>Qwen3-TTS-0.6B</b>, <b>VoxCPM1.5</b>, "
+                  "<b>CosyVoice2-0.5B</b>, <b>F5-TTS</b>) — <b>ShuoTTS v3.0.0 (28M single-file Rust)</b> "
+                  "ranks <b>#1 overall</b> on Mandarin CER (<b>0.99 %</b> total / <b>0.98 %</b> core), "
+                  "code-switch CER (<b>2.71 %</b>), and EN-term recall (<b>0.921</b>), running at "
+                  "<b>39.5&times; (1T CPU)</b> vs <b>0.33–1.83&times; (NVIDIA T4 GPU)</b> for the large models. "
+                  "Honest trade-off: the 0.35B–1.9B models lead on pure English WER (<b>0.31–0.39 %</b> vs "
+                  "<b>0.78 %</b>) and support zero-shot voice cloning.",
+                  "看形状，别看小数点后第三位。在全部 12 组系统（含 <b>Qwen3-TTS-1.7B</b>、<b>Qwen3-TTS-0.6B</b>、"
+                  "<b>VoxCPM1.5</b>、<b>CosyVoice2-0.5B</b>、<b>F5-TTS</b> 五个 0.35B–1.9B 主流大模型）中，"
+                  "<b>ShuoTTS v3.0.0（28M 单文件纯 Rust）</b>在普通话 CER（总计 <b>0.99 %</b> / 核心 <b>0.98 %</b>）、"
+                  "中英混读 CER（<b>2.71 %</b>）与英文词召回（<b>0.921</b>）全部排第 1，单核 CPU <b>39.5&times;</b> "
+                  "远超大模型在 T4 GPU 上的 <b>0.33–1.83&times;</b>。客观取舍：大参数模型在纯英文 WER（<b>0.31–0.39 %</b> "
+                  "vs <b>0.78 %</b>）及零样本音色克隆上更具优势。"),
               table_html=fold(bench_table(systems, "zh_cer")))
         + '</section>'
 
@@ -384,11 +400,7 @@ def page_benchmarks():
                   "错误率<b>下降</b>的系统——因为运行时在进入读字环节之前就把这些模式规范化"
                   "了，而其他系统把原文直接丢给模型。"),
               table_html=data_table(L("system", "系统"), L("core CER (156)", "核心 CER（156 句）"), [
-                  (L("ShuoTTS v3.0 (Rust P8M2)", "ShuoTTS v3.0（单文件 P8M2）"), "0.98 %"),
-                  (L("Paradee v2.0 (Rust 8M)", "Paradee v2.0（Rust 8M）"), "1.91 %"),
-                  (L("Paradee v1.2.1 (ONNX)", "Paradee v1.2.1（ONNX）"), "1.58 %"),
-                  ("Kokoro-82M", "1.13 %"),
-                  ("Piper", "8.46 %"), ("MeloTTS", "3.86 %"), ("PrimeTTS v2.1", "7.65 %")]))
+                  (s["name"], "%.2f %%" % s["zh_core_cer"]) for s in systems]))
         + '</section>'
 
         '<section class="chapter">'

@@ -4,10 +4,12 @@
 //! in-memory HashMaps or tries!
 
 use flate2::read::ZlibDecoder;
+#[cfg(not(target_arch = "wasm32"))]
 use memmap2::Mmap;
 use serde::Deserialize;
 use std::cell::RefCell;
 use std::collections::HashMap;
+#[cfg(not(target_arch = "wasm32"))]
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -500,6 +502,7 @@ pub enum EnLexEntry {
 }
 
 enum Backing {
+    #[cfg(not(target_arch = "wasm32"))]
     Mmap(Mmap),
     Owned(Vec<u8>),
 }
@@ -508,6 +511,7 @@ impl Backing {
     #[inline]
     fn as_bytes(&self) -> &[u8] {
         match self {
+            #[cfg(not(target_arch = "wasm32"))]
             Backing::Mmap(m) => m,
             Backing::Owned(v) => v,
         }
@@ -535,10 +539,16 @@ pub struct G2pDb {
 }
 
 impl G2pDb {
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn open(path: &Path) -> Result<Self, String> {
         let file = File::open(path).map_err(|e| format!("open {:?}: {e}", path))?;
         let mmap = unsafe { Mmap::map(&file).map_err(|e| format!("mmap {:?}: {e}", path))? };
         Self::from_backing(Backing::Mmap(mmap))
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn open(_path: &Path) -> Result<Self, String> {
+        Err("filesystem mmap is unavailable on wasm32; use from_bytes()".to_string())
     }
 
     /// Construct from in-memory bytes (for WebAssembly / embedded assets without filesystem access).
