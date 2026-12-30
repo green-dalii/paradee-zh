@@ -26,7 +26,7 @@ import numpy as np
 import soundfile as sf
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 for p in (str(ROOT / "scripts"),):
     if p not in sys.path:
         sys.path.insert(0, p)

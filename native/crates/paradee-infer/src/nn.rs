@@ -98,10 +98,13 @@ pub fn sgemm(
     }
 }
 
-/// Reusable scratch buffers to keep peak RSS tiny.
+/// Reusable scratch buffers to keep peak RSS tiny and avoid hot-loop heap churn.
 pub struct Scratch {
     pub w: Vec<f32>,
     pub col: Vec<f32>,
+    pub b1: Vec<f32>,
+    pub b2: Vec<f32>,
+    pub b3: Vec<f32>,
     pub backend: BlasBackend,
 }
 
@@ -110,6 +113,9 @@ impl Scratch {
         Self {
             w: Vec::with_capacity(512 * 1024),
             col: Vec::with_capacity(1024 * 1024),
+            b1: Vec::new(),
+            b2: Vec::new(),
+            b3: Vec::new(),
             backend,
         }
     }

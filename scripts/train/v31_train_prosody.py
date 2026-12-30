@@ -34,8 +34,10 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = Path(__file__).resolve().parent.parent.parent
+for _sp in (str(ROOT / "scripts/train"), str(ROOT / "scripts")):
+    if _sp not in sys.path:
+        sys.path.insert(0, _sp)
 
 import v25_s3_flow_tts as s3
 
@@ -291,19 +293,29 @@ def evaluate_val(model: s3.ParadeeV25FlowTTS, val_items: list[dict], device: tor
     return summary
 
 
-def build_weighted_sampler_pool(items: list[dict]) -> tuple[list[dict], list[float]]:
-    """Bucket-balanced weights (zh_core 30%, zh_short 12%, cs 26%, en 32%) with 4x boost for v3.1 targeted rows."""
+def build_weighted_sampler_pool(
+    items: list[dict],
+    erhua_boost: float = 1.0,
+) -> tuple[list[dict], list[float]]:
+    """Bucket-balanced weights (zh_core 30%, zh_short 12%, cs 26%, en 32%) with 4x boost for v3.1 targeted rows
+    and optional extra boost on authentic `R` erhua rows so the `R` embedding & decoder converge cleanly."""
     target_share = {"zh_core": 0.30, "zh_short": 0.12, "cs": 0.26, "en": 0.32}
+
+    def _mult(it: dict) -> float:
+        m = 4.0 if it.get("targeted") else 1.0
+        if erhua_boost > 1.0 and it.get("has_erhua"):
+            # Authentic targeted erhua rows get full boost; base_11k R rows get half boost
+            m *= erhua_boost if it.get("targeted") else max(1.0, 0.5 * erhua_boost)
+        return m
+
     cnt_b: dict[str, float] = {}
     for it in items:
         b = it["bucket"]
-        mult = 4.0 if it.get("targeted") else 1.0
-        cnt_b[b] = cnt_b.get(b, 0.0) + mult
+        cnt_b[b] = cnt_b.get(b, 0.0) + _mult(it)
     weights = []
     for it in items:
         b = it["bucket"]
-        mult = 4.0 if it.get("targeted") else 1.0
-        w = target_share.get(b, 0.25) * mult / max(cnt_b.get(b, 1.0), 1.0)
+        w = target_share.get(b, 0.25) * _mult(it) / max(cnt_b.get(b, 1.0), 1.0)
         weights.append(w)
     s = sum(weights)
     weights = [w / s for w in weights]
@@ -321,6 +333,11 @@ def main() -> None:
     ap.add_argument("--save-every", type=int, default=1000)
     ap.add_argument("--pace-speech", type=float, default=1.07)
     ap.add_argument("--pace-punct", type=float, default=1.14)
+    ap.add_argument("--erhua-boost", type=float, default=1.0)
+    ap.add_argument("--text-lr", type=float, default=5.0e-5)
+    ap.add_argument("--dec-lr", type=float, default=4.5e-5)
+    ap.add_argument("--dur-lr", type=float, default=2.0e-4)
+    ap.add_argument("--warmup", type=int, default=150)
     ap.add_argument("--seed", type=int, default=20261230)
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args()
@@ -361,19 +378,21 @@ def main() -> None:
     ema = copy.deepcopy(model).eval()
 
     # Differential learning rates: fast rhythm adaptation in dur_pred, gentle refinement in text_enc & decoder
+    base_lrs = [args.dur_lr, 8.0e-5, args.text_lr, args.dec_lr]
     param_groups = [
-        {"params": list(model.dur_pred.parameters()), "lr": 2.0e-4, "weight_decay": 1e-4},
-        {"params": list(model.pos_proj.parameters()), "lr": 8.0e-5, "weight_decay": 1e-4},
-        {"params": list(model.text_enc.parameters()), "lr": 5.0e-5, "weight_decay": 1e-4},
-        {"params": list(model.decoder.parameters()), "lr": 4.5e-5, "weight_decay": 1e-4},
+        {"params": list(model.dur_pred.parameters()), "lr": base_lrs[0], "weight_decay": 1e-4},
+        {"params": list(model.pos_proj.parameters()), "lr": base_lrs[1], "weight_decay": 1e-4},
+        {"params": list(model.text_enc.parameters()), "lr": base_lrs[2], "weight_decay": 1e-4},
+        {"params": list(model.decoder.parameters()), "lr": base_lrs[3], "weight_decay": 1e-4},
     ]
     opt = torch.optim.AdamW(param_groups, betas=(0.9, 0.98), eps=1e-8)
 
-    items, weights = build_weighted_sampler_pool(tr["items"])
+    items, weights = build_weighted_sampler_pool(tr["items"], erhua_boost=args.erhua_boost)
     cdf = np.cumsum(weights)
     cdf[-1] = 1.0
     n_targeted = sum(1 for it in items if it.get("targeted"))
-    print(f"[v3.1] dev={dev} train={len(items)} (targeted={n_targeted}) val={len(va['items'])} steps={args.steps} bs={args.bs}", flush=True)
+    n_erhua = sum(1 for it in items if it.get("has_erhua"))
+    print(f"[v3.1] dev={dev} train={len(items)} (targeted={n_targeted}, erhua={n_erhua}, boost={args.erhua_boost}) val={len(va['items'])} steps={args.steps} bs={args.bs}", flush=True)
 
     # Step 0 baseline eval
     ev0 = evaluate_val(ema, va["items"], dev)
@@ -388,13 +407,12 @@ def main() -> None:
 
     for step in range(1, args.steps + 1):
         model.train()
-        # Warmup 150 steps -> cosine decay to 10%
-        if step <= 150:
-            lr_mult = step / 150.0
+        # Warmup -> cosine decay to 10%
+        if step <= args.warmup:
+            lr_mult = step / max(args.warmup, 1)
         else:
-            prog = (step - 150) / max(args.steps - 150, 1)
+            prog = (step - args.warmup) / max(args.steps - args.warmup, 1)
             lr_mult = 0.10 + 0.90 * 0.5 * (1.0 + math.cos(math.pi * prog))
-        base_lrs = [2.0e-4, 8.0e-5, 5.0e-5, 4.5e-5]
         for pg, blr in zip(opt.param_groups, base_lrs):
             pg["lr"] = blr * lr_mult
 

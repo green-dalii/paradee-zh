@@ -34,8 +34,10 @@ import numpy as np
 import soundfile as sf
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = Path(__file__).resolve().parent.parent.parent
+for _sp in (str(ROOT / "scripts/train"), str(ROOT / "scripts")):
+    if _sp not in sys.path:
+        sys.path.insert(0, _sp)
 
 
 ZH_ERHUA_CONV = [

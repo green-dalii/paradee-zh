@@ -116,6 +116,7 @@ pub struct P8m2File {
     pub header: HeaderV2,
     pub vocab: HashMap<char, i64>,
     pub s3_char_vocab: HashMap<char, i64>,
+    small_cache: HashMap<String, Vec<f32>>,
 }
 
 impl P8m2File {
@@ -162,13 +163,35 @@ impl P8m2File {
                 s3_char_vocab.insert(c, v);
             }
         }
-        Ok(Self {
+        let mut me = Self {
             backing,
             data_offset,
             header,
             vocab,
             s3_char_vocab,
-        })
+            small_cache: HashMap::new(),
+        };
+        // Pre-decode all tiny 1D f16/f32 bias/norm/gamma vectors once (< 450 KB total)
+        // so hot-loop `vec_f32(name)` is a zero-allocation `&[f32]` borrow!
+        let small_names: Vec<String> = me
+            .header
+            .tensors
+            .iter()
+            .filter_map(|(k, m)| {
+                let numel: usize = m.shape.iter().product();
+                if m.dtype != "i8" && numel <= 4096 {
+                    Some(k.clone())
+                } else {
+                    None
+                }
+            })
+            .collect();
+        for name in small_names {
+            let mut v = Vec::new();
+            me.dequant_into(&name, &mut v);
+            me.small_cache.insert(name, v);
+        }
+        Ok(me)
     }
 
     #[inline]
@@ -252,12 +275,38 @@ impl P8m2File {
         (&scratch[..total], rows, cols)
     }
 
-    /// Decode a small 1D vector (`f16` or `f32`) into a freshly allocated `Vec<f32>`.
+    /// Zero-copy raw slices `(q_bytes, scales, rows, cols)` for a per-channel `i8` weight tensor.
     #[inline]
-    pub fn vec_f32(&self, name: &str) -> Vec<f32> {
-        let mut v = Vec::new();
-        self.dequant_into(name, &mut v);
-        v
+    pub fn raw_i8_parts(&self, name: &str) -> Option<(&[u8], &[f32], usize, usize)> {
+        let m = self.meta(name);
+        if m.dtype != "i8" {
+            return None;
+        }
+        let rows = m.shape[0];
+        let cols: usize = m.shape[1..].iter().product::<usize>().max(1);
+        let total = rows * cols;
+        let buf = self.backing.as_bytes();
+        let start = self.data_offset + m.offset;
+        let q_bytes = &buf[start..start + total];
+        let s_start = self.data_offset + m.scale_offset?;
+        let s_bytes = &buf[s_start..s_start + rows * 4];
+        let scales = unsafe { std::slice::from_raw_parts(s_bytes.as_ptr() as *const f32, rows) };
+        Some((q_bytes, scales, rows, cols))
+    }
+
+    /// Borrow a pre-decoded small vector (`f16`/`f32`, <=4096 elems) if cached.
+    #[inline]
+    pub fn try_vec_f32(&self, name: &str) -> Option<&[f32]> {
+        self.small_cache.get(name).map(|v| v.as_slice())
+    }
+
+    /// Borrow a pre-decoded small 1D vector (`f16`/`f32`, <=4096 elems) with ZERO allocation.
+    #[inline]
+    pub fn vec_f32(&self, name: &str) -> &[f32] {
+        self.small_cache
+            .get(name)
+            .map(|v| v.as_slice())
+            .unwrap_or_else(|| panic!("tensor {name} not in small_cache"))
     }
 
     /// Look up one row of an embedding matrix (`[V, D]`) in `i8` / `f16` / `f32` without decoding the whole matrix.

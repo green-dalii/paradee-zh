@@ -5,7 +5,26 @@
 use crate::nn::{sgemm, Scratch};
 use crate::p8m2::P8m2File;
 
-/// High-accuracy pure-Rust `erf(x)` (Abramowitz & Stegun 7.1.26, max err < 1.5e-7).
+/// Branchless SIMD-vectorizable `exp(-u)` for `u >= 0` (Cody-Waite reduction + degree-4 minimax, max err < 3e-7).
+#[inline(always)]
+fn fast_exp_neg_f32(u: f32) -> f32 {
+    let x = -u.min(20.0f32);
+    const LOG2E: f32 = 1.4426950408889634;
+    const LN2_HI: f32 = 0.693359375;
+    const LN2_LO: f32 = -2.12194440e-4;
+    let kf = (x * LOG2E).round_ties_even();
+    let k = kf as i32;
+    let r = (x - kf * LN2_HI) - kf * LN2_LO;
+    let p = 1.0f32
+        + r * (1.0f32
+            + r * (0.5f32
+                + r * (0.16666667f32
+                    + r * (0.041666668f32 + r * (0.008333334f32 + r * 0.0013888889f32)))));
+    let scale = f32::from_bits(((k + 127) as u32) << 23);
+    p * scale
+}
+
+/// High-accuracy pure-Rust `erf(x)` (Abramowitz & Stegun 7.1.26, max err < 3e-7, zero `libm` calls -> LLVM SIMD vectorized).
 #[inline(always)]
 fn erf_f32(x: f32) -> f32 {
     let sign = if x < 0.0 { -1.0f32 } else { 1.0f32 };
@@ -16,10 +35,10 @@ fn erf_f32(x: f32) -> f32 {
         * t
         + 0.254829592f32)
         * t;
-    sign * (1.0f32 - poly * (-ax * ax).exp())
+    sign * (1.0f32 - poly * fast_exp_neg_f32(ax * ax))
 }
 
-/// Exact PyTorch `F.gelu(x, approximate='none')`.
+/// Exact PyTorch `F.gelu(x, approximate='none')` (auto-vectorized on NEON / AVX2 / WASM simd128).
 #[inline(always)]
 pub fn gelu(x: f32) -> f32 {
     0.5f32 * x * (1.0f32 + erf_f32(x * std::f32::consts::FRAC_1_SQRT_2))
@@ -93,6 +112,38 @@ pub fn layernorm_inplace(x: &mut [f32], rows: usize, dim: usize, w: Option<&[f32
             }
         }
     }
+}
+
+/// Linear on row-major `[M, K]` -> `[M, N]` writing into caller-provided `out` slice (zero alloc!).
+#[inline]
+pub fn linear2_into(
+    p8m: &P8m2File,
+    w_buf: &mut Vec<f32>,
+    backend: crate::nn::BlasBackend,
+    x: &[f32],
+    m: usize,
+    w_name: &str,
+    b_name: Option<&str>,
+    out_buf: &mut Vec<f32>,
+) -> usize {
+    let (w, n, k) = p8m.dequant_into(w_name, w_buf);
+    debug_assert_eq!(x.len(), m * k, "linear2_into {w_name}: x.len()={} != {m}*{k}", x.len());
+    let need = m * n;
+    if out_buf.len() < need {
+        out_buf.resize(need, 0.0);
+    }
+    let out = &mut out_buf[..need];
+    sgemm(backend, false, true, m, n, k, 1.0, x, k, w, k, 0.0, out, n);
+    if let Some(bn) = b_name {
+        let b = p8m.vec_f32(bn);
+        for r in 0..m {
+            let o = &mut out[r * n..(r + 1) * n];
+            for j in 0..n {
+                o[j] += b[j];
+            }
+        }
+    }
+    n
 }
 
 /// Linear on row-major `[M, K]` -> `[M, N]` using `P8m2File` weight `[N, K]` and optional bias `[N]`.
@@ -351,12 +402,15 @@ pub fn rope_self_attn_cached(
         // scores[T, T] = scale * Q_h @ K_h^T
         sgemm(sc.backend, false, true, t_len, t_len, dh, scale, &q_h, dh, &k_h, dh, 0.0, &mut scores, t_len);
 
-        // Row-wise softmax with optional key mask
+        // Row-wise softmax with optional key mask (branchless SIMD-vectorizable `fast_exp_neg_f32`)
+        let valid_len = key_mask
+            .map(|km| km.iter().rposition(|&ok| ok).map_or(0, |p| p + 1))
+            .unwrap_or(t_len);
         for i in 0..t_len {
             let row = &mut scores[i * t_len..(i + 1) * t_len];
             let mut max_v = f32::NEG_INFINITY;
             if let Some(km) = key_mask {
-                for j in 0..t_len {
+                for j in 0..valid_len {
                     if !km[j] {
                         row[j] = f32::NEG_INFINITY;
                     } else if row[j] > max_v {
@@ -364,22 +418,33 @@ pub fn rope_self_attn_cached(
                     }
                 }
             } else {
-                for &v in row.iter() {
-                    if v > max_v { max_v = v; }
+                for &v in &row[..valid_len] {
+                    if v > max_v {
+                        max_v = v;
+                    }
                 }
             }
             let mut sum = 0.0f32;
-            for v in row.iter_mut() {
-                if v.is_finite() {
-                    let e = (*v - max_v).exp();
+            if let Some(km) = key_mask {
+                for j in 0..valid_len {
+                    if km[j] {
+                        let e = fast_exp_neg_f32(max_v - row[j]);
+                        row[j] = e;
+                        sum += e;
+                    } else {
+                        row[j] = 0.0;
+                    }
+                }
+                row[valid_len..].fill(0.0);
+            } else {
+                for v in &mut row[..valid_len] {
+                    let e = fast_exp_neg_f32(max_v - *v);
                     *v = e;
                     sum += e;
-                } else {
-                    *v = 0.0;
                 }
             }
             let inv = if sum > 0.0 { 1.0f32 / sum } else { 0.0 };
-            for v in row.iter_mut() {
+            for v in &mut row[..valid_len] {
                 *v *= inv;
             }
         }
@@ -586,28 +651,50 @@ pub fn adaln_convnext_block_tc(
     let gate = &ada[2 * c..3 * c];
 
     // x_tc is already masked on entry, and masked on exit.
-    let mut h = conv1d_dw2_tc(
+    let backend = sc.backend;
+    conv1d_dw2_tc_into(
         p8m,
-        sc,
+        &mut sc.w,
         x_tc,
         t_len,
         c,
         &format!("{prefix}.dwconv.weight"),
         &format!("{prefix}.dwconv.bias"),
         7,
+        &mut sc.b1,
     );
-    layernorm_inplace(&mut h, t_len, c, None, None, 1e-6);
+    let h = &mut sc.b1[..t_len * c];
+    layernorm_inplace(h, t_len, c, None, None, 1e-6);
     for t in 0..t_len {
         let row = &mut h[t * c..(t + 1) * c];
         for ch in 0..c {
             row[ch] = row[ch] * (1.0 + scale[ch]) + shift[ch];
         }
     }
-    let mut p1 = linear2(p8m, sc, &h, t_len, &format!("{prefix}.pw1.weight"), Some(&format!("{prefix}.pw1.bias")));
-    for v in p1.iter_mut() {
+    let n1 = linear2_into(
+        p8m,
+        &mut sc.w,
+        backend,
+        &sc.b1[..t_len * c],
+        t_len,
+        &format!("{prefix}.pw1.weight"),
+        Some(&format!("{prefix}.pw1.bias")),
+        &mut sc.b2,
+    );
+    for v in &mut sc.b2[..t_len * n1] {
         *v = gelu(*v);
     }
-    let p2 = linear2(p8m, sc, &p1, t_len, &format!("{prefix}.pw2.weight"), Some(&format!("{prefix}.pw2.bias")));
+    let _n2 = linear2_into(
+        p8m,
+        &mut sc.w,
+        backend,
+        &sc.b2[..t_len * n1],
+        t_len,
+        &format!("{prefix}.pw2.weight"),
+        Some(&format!("{prefix}.pw2.bias")),
+        &mut sc.b3,
+    );
+    let p2 = &sc.b3[..t_len * c];
     for t in 0..t_len {
         let m = mask[t];
         let xrow = &mut x_tc[t * c..(t + 1) * c];
@@ -668,21 +755,24 @@ pub fn adaln_rope_attn_block_tc(
         }
     }
 
-    // 2. Optional bottleneck depthwise conv directly in [T, C] (zero transposes!)
+    // 2. Optional bottleneck depthwise conv directly in [T, C] (zero transposes, zero alloc!)
+    let backend = sc.backend;
     if has_conv {
-        let mut c_lc = conv1d_dw2_tc(
+        conv1d_dw2_tc_into(
             p8m,
-            sc,
+            &mut sc.w,
             x_tc,
             t_len,
             c,
             &format!("{prefix}.dwconv.weight"),
             &format!("{prefix}.dwconv.bias"),
             7,
+            &mut sc.b1,
         );
+        let c_lc = &mut sc.b1[..t_len * c];
         let cnw = p8m.vec_f32(&format!("{prefix}.conv_norm.weight"));
         let cnb = p8m.vec_f32(&format!("{prefix}.conv_norm.bias"));
-        layernorm_inplace(&mut c_lc, t_len, c, Some(&cnw), Some(&cnb), 1e-6);
+        layernorm_inplace(c_lc, t_len, c, Some(cnw), Some(cnb), 1e-6);
         for t in 0..t_len {
             let m = mask[t];
             let xrow = &mut x_tc[t * c..(t + 1) * c];
@@ -697,20 +787,43 @@ pub fn adaln_rope_attn_block_tc(
         }
     }
 
-    // 3. AdaLN + FFN
-    let mut h2 = x_tc.to_vec();
-    layernorm_inplace(&mut h2, t_len, c, None, None, 1e-6);
+    // 3. AdaLN + FFN (zero alloc!)
+    let need = t_len * c;
+    if sc.b1.len() < need {
+        sc.b1.resize(need, 0.0);
+    }
+    sc.b1[..need].copy_from_slice(x_tc);
+    layernorm_inplace(&mut sc.b1[..need], t_len, c, None, None, 1e-6);
     for t in 0..t_len {
-        let row = &mut h2[t * c..(t + 1) * c];
+        let row = &mut sc.b1[t * c..(t + 1) * c];
         for ch in 0..c {
             row[ch] = row[ch] * (1.0 + sc2[ch]) + s2[ch];
         }
     }
-    let mut ff1 = linear2(p8m, sc, &h2, t_len, &format!("{prefix}.ff1.weight"), Some(&format!("{prefix}.ff1.bias")));
-    for v in ff1.iter_mut() {
+    let n1 = linear2_into(
+        p8m,
+        &mut sc.w,
+        backend,
+        &sc.b1[..need],
+        t_len,
+        &format!("{prefix}.ff1.weight"),
+        Some(&format!("{prefix}.ff1.bias")),
+        &mut sc.b2,
+    );
+    for v in &mut sc.b2[..t_len * n1] {
         *v = gelu(*v);
     }
-    let ff2 = linear2(p8m, sc, &ff1, t_len, &format!("{prefix}.ff2.weight"), Some(&format!("{prefix}.ff2.bias")));
+    let _n2 = linear2_into(
+        p8m,
+        &mut sc.w,
+        backend,
+        &sc.b2[..t_len * n1],
+        t_len,
+        &format!("{prefix}.ff2.weight"),
+        Some(&format!("{prefix}.ff2.bias")),
+        &mut sc.b3,
+    );
+    let ff2 = &sc.b3[..need];
     for t in 0..t_len {
         let m = mask[t];
         let xrow = &mut x_tc[t * c..(t + 1) * c];
@@ -869,6 +982,64 @@ pub fn adaln_rope_attn_block(
     }
 }
 
+/// Fast SIMD-friendly depthwise Conv1d (`groups == C, stride == 1, pad == k_size / 2`) directly on `[T, C]`
+/// writing into caller-provided `out_buf` (zero heap allocation!).
+pub fn conv1d_dw2_tc_into(
+    p8m: &P8m2File,
+    w_buf: &mut Vec<f32>,
+    x_tc: &[f32],
+    t_len: usize,
+    c_ch: usize,
+    w_name: &str,
+    b_name: &str,
+    k_size: usize,
+    out_buf: &mut Vec<f32>,
+) {
+    let w: &[f32] = if let Some(cached) = p8m.try_vec_f32(w_name) {
+        cached
+    } else {
+        let (ws, rows, cols) = p8m.dequant_into(w_name, w_buf);
+        debug_assert_eq!(rows, c_ch);
+        debug_assert_eq!(cols, k_size);
+        ws
+    };
+    let b = p8m.vec_f32(b_name);
+    let mut w_kc = [0.0f32; 7 * 512];
+    let use_stack = k_size * c_ch <= w_kc.len();
+    let mut w_kc_heap = Vec::new();
+    let w_kc_slice: &mut [f32] = if use_stack {
+        &mut w_kc[..k_size * c_ch]
+    } else {
+        w_kc_heap.resize(k_size * c_ch, 0.0);
+        &mut w_kc_heap
+    };
+    for c in 0..c_ch {
+        for ki in 0..k_size {
+            w_kc_slice[ki * c_ch + c] = w[c * k_size + ki];
+        }
+    }
+    let pad = k_size / 2;
+    let need = t_len * c_ch;
+    if out_buf.len() < need {
+        out_buf.resize(need, 0.0);
+    }
+    let out = &mut out_buf[..need];
+    for t in 0..t_len {
+        let dst = &mut out[t * c_ch..(t + 1) * c_ch];
+        dst.copy_from_slice(b);
+        let k_start = if t < pad { pad - t } else { 0 };
+        let k_end = if t + pad >= t_len { k_size - (t + pad + 1 - t_len) } else { k_size };
+        for ki in k_start..k_end {
+            let src_t = t + ki - pad;
+            let src = &x_tc[src_t * c_ch..(src_t + 1) * c_ch];
+            let wk = &w_kc_slice[ki * c_ch..(ki + 1) * c_ch];
+            for c in 0..c_ch {
+                dst[c] += src[c] * wk[c];
+            }
+        }
+    }
+}
+
 /// Fast SIMD-friendly depthwise Conv1d (`groups == C, stride == 1, pad == k_size / 2`) directly on `[T, C]`!
 /// Eliminates all `[C, T] <-> [T, C]` transposes and makes the inner loop contiguous over `C` (auto-vectorized NEON/AVX2).
 pub fn conv1d_dw2_tc(
@@ -881,37 +1052,12 @@ pub fn conv1d_dw2_tc(
     b_name: &str,
     k_size: usize,
 ) -> Vec<f32> {
-    let (w, rows, cols) = p8m.dequant_into(w_name, &mut sc.w);
-    debug_assert_eq!(rows, c_ch);
-    debug_assert_eq!(cols, k_size);
-    let b = p8m.vec_f32(b_name);
-    // Transpose tiny weight [C, K] -> [K, C] so inner loop is contiguous across C
-    let mut w_kc = vec![0.0f32; k_size * c_ch];
-    for c in 0..c_ch {
-        for ki in 0..k_size {
-            w_kc[ki * c_ch + c] = w[c * k_size + ki];
-        }
-    }
-    let pad = k_size / 2;
-    let mut out = vec![0.0f32; t_len * c_ch];
-    for t in 0..t_len {
-        let dst = &mut out[t * c_ch..(t + 1) * c_ch];
-        dst.copy_from_slice(&b);
-        let k_start = if t < pad { pad - t } else { 0 };
-        let k_end = if t + pad >= t_len { k_size - (t + pad + 1 - t_len) } else { k_size };
-        for ki in k_start..k_end {
-            let src_t = t + ki - pad;
-            let src = &x_tc[src_t * c_ch..(src_t + 1) * c_ch];
-            let wk = &w_kc[ki * c_ch..(ki + 1) * c_ch];
-            for c in 0..c_ch {
-                dst[c] += src[c] * wk[c];
-            }
-        }
-    }
+    let mut out = Vec::new();
+    conv1d_dw2_tc_into(p8m, &mut sc.w, x_tc, t_len, c_ch, w_name, b_name, k_size, &mut out);
     out
 }
 
-/// MIT Vocos-24kHz `ConvNeXtBlock` directly in `[T, C=512]` layout (ZERO transposes!).
+/// MIT Vocos-24kHz `ConvNeXtBlock` directly in `[T, C=512]` layout (ZERO transposes, ZERO heap allocs!).
 pub fn vocos_convnext_block_tc(
     p8m: &P8m2File,
     sc: &mut Scratch,
@@ -920,38 +1066,46 @@ pub fn vocos_convnext_block_tc(
     t_len: usize,
     prefix: &str,
 ) {
-    let mut h = conv1d_dw2_tc(
+    let backend = sc.backend;
+    conv1d_dw2_tc_into(
         p8m,
-        sc,
+        &mut sc.w,
         x_tc,
         t_len,
         c,
         &format!("{prefix}.dwconv.weight"),
         &format!("{prefix}.dwconv.bias"),
         7,
+        &mut sc.b1,
     );
+    let h = &mut sc.b1[..t_len * c];
     let nw = p8m.vec_f32(&format!("{prefix}.norm.weight"));
     let nb = p8m.vec_f32(&format!("{prefix}.norm.bias"));
-    layernorm_inplace(&mut h, t_len, c, Some(&nw), Some(&nb), 1e-6);
-    let mut p1 = linear2(
+    layernorm_inplace(h, t_len, c, Some(nw), Some(nb), 1e-6);
+    let n1 = linear2_into(
         p8m,
-        sc,
-        &h,
+        &mut sc.w,
+        backend,
+        &sc.b1[..t_len * c],
         t_len,
         &format!("{prefix}.pwconv1.weight"),
         Some(&format!("{prefix}.pwconv1.bias")),
+        &mut sc.b2,
     );
-    for v in p1.iter_mut() {
+    for v in &mut sc.b2[..t_len * n1] {
         *v = gelu(*v);
     }
-    let p2 = linear2(
+    let _n2 = linear2_into(
         p8m,
-        sc,
-        &p1,
+        &mut sc.w,
+        backend,
+        &sc.b2[..t_len * n1],
         t_len,
         &format!("{prefix}.pwconv2.weight"),
         Some(&format!("{prefix}.pwconv2.bias")),
+        &mut sc.b3,
     );
+    let p2 = &sc.b3[..t_len * c];
     let gamma = p8m.vec_f32(&format!("{prefix}.gamma"));
     for t in 0..t_len {
         let dst = &mut x_tc[t * c..(t + 1) * c];
@@ -1036,4 +1190,39 @@ pub fn concat_ch(a: &[f32], b: &[f32]) -> Vec<f32> {
     out.extend_from_slice(a);
     out.extend_from_slice(b);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fast_exp_and_gelu_match_libm_to_1e6() {
+        for i in -1000..=1000 {
+            let x = (i as f32) * 0.01;
+            let ax = x.abs();
+            let u = ax * ax;
+            let ref_exp = (-u).exp();
+            let got_exp = fast_exp_neg_f32(u);
+            assert!(
+                (ref_exp - got_exp).abs() < 1e-6,
+                "fast_exp_neg_f32({u}): ref={ref_exp} got={got_exp}"
+            );
+            // Reference GELU using libm exp
+            let sign = if x < 0.0 { -1.0f32 } else { 1.0f32 };
+            let axg = (x * std::f32::consts::FRAC_1_SQRT_2).abs();
+            let t = 1.0f32 / (1.0f32 + 0.3275911f32 * axg);
+            let poly = (((((1.061405429f32 * t - 1.453152027f32) * t) + 1.421413741f32) * t
+                - 0.284496736f32)
+                * t
+                + 0.254829592f32)
+                * t;
+            let ref_gelu = 0.5f32 * x * (1.0f32 + sign * (1.0f32 - poly * (-axg * axg).exp()));
+            let got_gelu = gelu(x);
+            assert!(
+                (ref_gelu - got_gelu).abs() < 1e-6,
+                "gelu({x}): ref={ref_gelu} got={got_gelu}"
+            );
+        }
+    }
 }

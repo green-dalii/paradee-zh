@@ -1,26 +1,25 @@
 # scripts/
 
 Everything here is either the **shipped runtime** or a **tool that produces or checks an artifact**.
-Nothing in this directory is a fixture; data-only golden inputs live in `tests/fixtures/` and the
-tracked canonical config lives in `configs/`.
+Nothing in this directory is a fixture; data-only golden inputs live in `tests/fixtures/` and tracked
+canonical configs live in `configs/`.
 
-## What is what
+## Layout
 
-| group | files | notes |
+| group | location | notes |
 |---|---|---|
-| **Runtime (shipped)** | `paradee_zh.py`, `large_pinyin_corpus.json` | `paradee_zh.py` is the installed module (`pyproject.toml` maps `py-modules` from this directory); `large_pinyin_corpus.json` is the optional reduced-dictionary data it loads from its own directory, and is copied next to it in the release package |
-| **Pipeline** | `make_configs.py`, `prepare_corpus.py`, `gen_teacher_multi.py`, `merge_teacher_shards.py`, `train_text.py`, `train_vhead.py`, `hotstart.py`, `export_paradee_zh_en.py` | corpus → train → export; see AGENTS.md §5 |
-| **Evaluation** | `make_eval_set.py`, `eval_report.py`, `asr_zh_cer.py`, `asr_en_wer.py`, `utmos_score.py`, `spk_sim.py`, `whisper_cs.py`, `tone_check.py`, `cs_cer_split.py`, `rtf_bench.py`, `public_bench.py`, `bench_size.py`, `reproduce_key_numbers.py` | numbers in the README / model card are recomputed from frozen artifacts by `reproduce_key_numbers.py` |
-| **Gates** | `check_doc_links.py`, `check_docs_i18n.py`, `check_release_hygiene.py`, `check_repo_structure.py`, `check_teacher.py`, `corpus_gate.py`, `g2p_consistency.py`, `golden_check.py`, `input_battery.py`, `verify_artifact.sh` | CI + pre-flight; each exits non-zero on failure |
-| **Release build** | `build_hf_release.py`, `build_web_demo.py`, `freeze_baseline.py` | the release directory is built, never hand-edited |
-| **Orchestration** | `run_*.sh`, `watch_m3.sh` | long unattended chains; they assume the repository root as CWD |
-| **Subdirectories** | `browser_g2p/` (JS G2P port + parity data), `corpus_build/` (historical corpus builders) | self-contained; see their READMEs |
+| **Runtime (shipped)** | `shuotts.py`, `paradee_native.py`, `paradee_zh.py`, `voices.py`, `g2p_b1.py`, `g2p_reading.py`, `large_pinyin_corpus.json` | `shuotts.py` is the zero-dependency Python SDK wrapping the pure-Rust `libparadee_ffi` / `shuotts` binary; `paradee_zh.py` is the legacy ONNX runtime module mapped by `pyproject.toml` |
+| **Evaluation** | `public_bench.py`, `asr_zh_cer.py`, `asr_en_wer.py`, `utmos_score.py`, `spk_sim.py`, `whisper_cs.py`, `tone_check.py`, `rtf_bench.py`, `bench_size.py`, `reproduce_key_numbers.py`, `listen_pack.py` | Public-400 benchmark suite and metric scripts; numbers in the README / model card are recomputed from frozen artifacts |
+| **CI & Release Gates** | `check_doc_links.py`, `check_docs_i18n.py`, `check_presentations.py`, `check_release_hygiene.py`, `check_repo_structure.py`, `golden_check.py`, `make_figures.py`, `build_hf_release.py`, `build_v3_space.py`, `build_web_demo.py`, `freeze_baseline.py` | CI + pre-flight gates and release/Space builders; each gate exits non-zero on failure |
+| **Training & Export (`train/`)** | `train/v25_*.py`, `train/v31_*.py` | Active ShuoTTS v3.x (`S3-v2/v3` Flow-Matching + 1.95 MB INT8 `NeuralG2P` + Vocos-24kHz) corpus, training, distillation, `P8M2` export, and blind A/B scripts |
+| **Legacy Archive (`archive/v1/`)** | `archive/v1/*.py`, `archive/v1/*.sh` | Superseded v1.x Kokoro-distillation training, export, and unattended shell chain scripts kept for historical reproducibility |
+| **Subdirectories** | `browser_g2p/` (JS G2P port + parity data), `native_g2p/` (`PG2P` builder), `corpus_build/` (historical v1.x corpus builders) | self-contained; see their READMEs |
 
 ## Rules
 
 - Run everything **from the repository root**: scripts resolve `data/`, `models/`, `out/` relative
   to CWD, not to their own file.
 - Data-only test inputs belong in `tests/fixtures/`, not here. `scripts/golden_zh_en.json` is the
-  one exception: it is frozen-baseline input for `golden_check.py` / `verify_artifact.sh` and its
-  sha256 is recorded in `baseline/v1.2.1_manifest.json`.
+  one exception: it is frozen-baseline input for `golden_check.py` and its sha256 is recorded in
+  `baseline/v1.2.1_manifest.json`.
 - Do not add a second copy of a number or a document here; point at the owning document instead.

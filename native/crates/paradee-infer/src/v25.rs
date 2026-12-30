@@ -309,34 +309,6 @@ fn split_en_runs(s: &str) -> Vec<(&str, bool)> {
     out
 }
 
-fn tech_en_override(word_low: &str) -> Option<&'static str> {
-    match word_low {
-        "shuotts" => Some("ʃwˈO tˌitˌiˈɛs"),
-        "kokoro" => Some("kˈOkəɹO"),
-        "redis" => Some("ɹˈɛdɪs"),
-        "nginx" => Some("ˈɛnʤɪnˌɛks"),
-        "kubectl" => Some("kjˌubkˈʌTəl"),
-        "sqlite" => Some("ˌɛskjˌuˈɛl lˈIt"),
-        "onnx" => Some("ˌOˌɛnˌɛnˈɛks"),
-        "khz" => Some("kˈɪləhˌɜɹts"),
-        "cli" => Some("sˌiˌɛlˈI"),
-        "cer" => Some("sˌiˌiˈɑɹ"),
-        "wer" => Some("dˌʌbᵊljuˌiˈɑɹ"),
-        "rtf" => Some("ˌɑɹtˌiˈɛf"),
-        "oov" => Some("ˌOˌOvˈi"),
-        "tts" => Some("tˌitˌiˈɛs"),
-        "api" => Some("ˌApˌiˈI"),
-        "gpu" => Some("ʤˌipˌijˈu"),
-        "cpu" => Some("sˌipˌijˈu"),
-        "wasm" => Some("wˈɑzəm"),
-        "readme" => Some("ɹˈidmi"),
-        "cache" => Some("kˈæʃ"),
-        "timeout" => Some("tˈImWt"),
-        "wav" => Some("wˈæv"),
-        _ => None,
-    }
-}
-
 /// Remove stray `-` directly before digits (when not preceded by a digit) inside non-EN spans:
 /// true negatives were already converted to `负` by `normalize_text`, so any remaining `-`
 /// before digits is a separator, never a minus sign.
@@ -360,23 +332,47 @@ fn strip_stray_minus_before_digit(s: &str) -> String {
     out
 }
 
-/// Clean English phonemization using embedded `en_db` + tech lexicon overrides + weak-form `A` fix.
-fn phonemize_en_clean(en_db: &G2pDb, text: &str) -> (String, Vec<i64>) {
-    // Apply exact tech lexicon override for single-word CS tokens, else run full `en_g2p::phonemize_en`
-    let trimmed = text.trim();
-    let ps = if let Some(ov) = tech_en_override(&trimmed.to_ascii_lowercase()) {
-        ov.to_string()
-    } else {
-        // Also handle sentences containing tech words (Redis/nginx/kubectl/sqlite)
-        let mut raw = en_g2p::phonemize_en(en_db, text);
-        // Weak-form indefinite article `A`: `en_g2p` already handles lowercase/initial `a`,
-        // fix `: ˈA <word>` or `(ˈA <word>` where capitalized `A` precedes a content word.
-        if text.contains(" A ") || text.starts_with("A ") {
-            // Simple safe rewrite only for explicit `: ˈA ` or `(ˈA ` patterns
-            raw = raw.replace(": ˈA ", ": ɐ ").replace("(ˈA ", "(ɐ ");
+/// Split CamelCase identifiers (e.g. `FastAPI` -> `Fast API`, `VoxCPM` -> `Vox CPM`, `HTTPServer` -> `HTTP Server`).
+fn split_camel_word(word: &str) -> String {
+    let b = word.as_bytes();
+    let has_lower = b.iter().any(|c| c.is_ascii_lowercase());
+    let has_upper = b.iter().any(|c| c.is_ascii_uppercase());
+    if !(has_lower && has_upper) {
+        return word.to_string();
+    }
+    let mut out = String::with_capacity(word.len() + 4);
+    for i in 0..b.len() {
+        if i > 0 {
+            let prev = b[i - 1];
+            let cur = b[i];
+            let next_lower = i + 1 < b.len() && b[i + 1].is_ascii_lowercase();
+            let boundary = (prev.is_ascii_lowercase() && cur.is_ascii_uppercase())
+                || (prev.is_ascii_uppercase() && cur.is_ascii_uppercase() && next_lower);
+            if boundary {
+                out.push(' ');
+            }
         }
-        raw
-    };
+        out.push(b[i] as char);
+    }
+    out
+}
+
+/// Clean English phonemization using embedded `en_db` (which already contains data-driven lexicon entries)
+/// + lexicon-guarded CamelCase splitting for unseen identifiers + weak-form `A` fix.
+fn phonemize_en_clean(en_db: &G2pDb, text: &str) -> (String, Vec<i64>) {
+    let trimmed = text.trim();
+    let mut pre = String::with_capacity(trimmed.len() + 16);
+    for (seg, is_word) in split_en_runs(trimmed) {
+        if is_word && !en_db.en_lex_contains(seg) && !en_db.en_lex_contains(&seg.to_ascii_lowercase()) {
+            pre.push_str(&split_camel_word(seg));
+        } else {
+            pre.push_str(seg);
+        }
+    }
+    let mut ps = en_g2p::phonemize_en(en_db, &pre);
+    if pre.contains(" A ") || pre.starts_with("A ") {
+        ps = ps.replace(": ˈA ", ": ɐ ").replace("(ˈA ", "(ɐ ");
+    }
     let mut cids = Vec::with_capacity(ps.chars().count());
     for c in ps.chars() {
         if c == ' ' {
@@ -541,12 +537,18 @@ impl ParadeeV25Engine {
         }
 
         // Step C: Lightweight phonetic tone sandhi (`不`, `一`, `3+3`)
+        // Note: erhua (`儿` -> `r5` vs `er2`), `调`, `铺`, and code-switched `和` are ALL resolved
+        // end-to-end by the 4-layer RoPE Conformer NeuralG2P above (ZERO hardcoded lists!).
         const ORD_PREV: &str = "第初零〇一二三四五六七八九十百千万";
         for idx in 0..n {
             let Some(ref cur) = out[idx] else { continue };
+            if cur == "r5" {
+                continue;
+            }
             let nxt_t = if idx + 1 < n {
                 out[idx + 1]
                     .as_deref()
+                    .filter(|&s| s != "r5")
                     .and_then(|s| s.bytes().last())
                     .filter(|b| (b'1'..=b'5').contains(b))
                     .map(|b| b as char)
@@ -599,16 +601,47 @@ impl ParadeeV25Engine {
         } else {
             let mut ps_out: Vec<char> = Vec::new();
             let mut cid_out: Vec<i64> = Vec::new();
+
+            // Pass 1: Normalize non-EN spans and concatenate full sentence so g2pO Conformer sees
+            // complete cross-English context (fixes e.g. `把 cache 和 timeout 调好`).
+            let mut seg_infos: Vec<(String, bool, bool)> = Vec::new();
+            let mut full_ctx = String::with_capacity(norm.len() + 32);
             for (seg, is_en_run) in split_en_runs(norm) {
                 if seg.is_empty() {
                     continue;
                 }
                 if is_en_run {
+                    full_ctx.push_str(seg);
+                    seg_infos.push((seg.to_string(), true, false));
+                } else {
+                    let seg_safe = strip_stray_minus_before_digit(seg);
+                    let zh_dig = if seg_safe.chars().any(|c| c.is_ascii_digit()) {
+                        cn2an_transform(&seg_safe)
+                    } else {
+                        seg_safe
+                    };
+                    let zh_norm = map_punctuation(&zh_dig);
+                    let had_lead_space = zh_norm.starts_with(' ');
+                    full_ctx.push_str(&zh_norm);
+                    seg_infos.push((zh_norm, false, had_lead_space));
+                }
+            }
+
+            let full_pinyins = self.predict_pinyin(&full_ctx, &mut sc);
+            let mut ctx_char_off = 0usize;
+
+            for (seg_str, is_en_run, had_lead_space) in seg_infos {
+                let seg_chars: Vec<char> = seg_str.chars().collect();
+                let seg_clen = seg_chars.len();
+                let seg_pys = &full_pinyins[ctx_char_off..ctx_char_off + seg_clen];
+                ctx_char_off += seg_clen;
+
+                if is_en_run {
                     // Standalone uppercase `A` inside Mandarin/CS (e.g. "A4 纸", "方案A") is letter /eɪ/, never weak /ɐ/.
-                    let (en_ps, en_cids) = if seg == "A" {
+                    let (en_ps, en_cids) = if seg_str == "A" {
                         ("ˈA".to_string(), vec![CHAR_EN_WORD, CHAR_EN_WORD])
                     } else {
-                        phonemize_en_clean(&self.assets.en_db, seg)
+                        phonemize_en_clean(&self.assets.en_db, &seg_str)
                     };
                     if en_ps.is_empty() {
                         continue;
@@ -620,15 +653,7 @@ impl ParadeeV25Engine {
                     ps_out.extend(en_ps.chars());
                     cid_out.extend(en_cids);
                 } else {
-                    let seg_safe = strip_stray_minus_before_digit(seg);
-                    let zh_dig = if seg_safe.chars().any(|c| c.is_ascii_digit()) {
-                        cn2an_transform(&seg_safe)
-                    } else {
-                        seg_safe
-                    };
-                    let zh_norm = map_punctuation(&zh_dig);
-                    let had_lead_space = zh_norm.starts_with(' ');
-                    let zh_stripped = zh_norm.trim();
+                    let zh_stripped = seg_str.trim();
                     if zh_stripped.is_empty() {
                         continue;
                     }
@@ -642,20 +667,55 @@ impl ParadeeV25Engine {
                         cid_out.push(CHAR_EN_SPACE);
                     }
 
-                    let pinyins = self.predict_pinyin(zh_stripped, &mut sc);
-                    for (ch_c, py_opt) in zh_stripped.chars().zip(pinyins.into_iter()) {
-                        if let Some(py) = py_opt {
-                            let bopo = pinyin_to_bopomofo(&py);
-                            if !bopo.is_empty() && bopo.chars().all(|x| self.p8m.in_vocab(x)) {
+                    // Align stripped window inside seg_chars / seg_pys
+                    let mut l_trim = 0usize;
+                    while l_trim < seg_clen && seg_chars[l_trim].is_whitespace() {
+                        l_trim += 1;
+                    }
+                    let mut r_trim = seg_clen;
+                    while r_trim > l_trim && seg_chars[r_trim - 1].is_whitespace() {
+                        r_trim -= 1;
+                    }
+                    for k in l_trim..r_trim {
+                        let ch_c = seg_chars[k];
+                        match seg_pys[k].as_deref() {
+                            Some("r5") => {
+                                // Retroflex erhua predicted by NeuralG2P: insert 'R' right before the previous syllable's tone digit!
+                                if let Some(&last_ch) = ps_out.last() {
+                                    if matches!(last_ch, '1'..='5') {
+                                        let tone_ch = ps_out.pop().unwrap();
+                                        let tone_cid = cid_out.pop().unwrap();
+                                        let er_cid = self.p8m.s3_char_vocab.get(&ch_c).copied().unwrap_or(CHAR_RARE_ZH);
+                                        ps_out.push('R');
+                                        cid_out.push(er_cid);
+                                        ps_out.push(tone_ch);
+                                        cid_out.push(tone_cid);
+                                        continue;
+                                    }
+                                }
+                                let bopo = pinyin_to_bopomofo("er2");
                                 let cid = self.p8m.s3_char_vocab.get(&ch_c).copied().unwrap_or(CHAR_RARE_ZH);
                                 for bc in bopo.chars() {
                                     ps_out.push(bc);
                                     cid_out.push(cid);
                                 }
                             }
-                        } else if self.p8m.in_vocab(ch_c) && ch_c != '/' {
-                            ps_out.push(ch_c);
-                            cid_out.push(if ch_c == ' ' { CHAR_EN_SPACE } else { CHAR_PUNCT });
+                            Some(py) => {
+                                let bopo = pinyin_to_bopomofo(py);
+                                if !bopo.is_empty() && bopo.chars().all(|x| self.p8m.in_vocab(x)) {
+                                    let cid = self.p8m.s3_char_vocab.get(&ch_c).copied().unwrap_or(CHAR_RARE_ZH);
+                                    for bc in bopo.chars() {
+                                        ps_out.push(bc);
+                                        cid_out.push(cid);
+                                    }
+                                }
+                            }
+                            None => {
+                                if self.p8m.in_vocab(ch_c) && ch_c != '/' {
+                                    ps_out.push(ch_c);
+                                    cid_out.push(if ch_c == ' ' { CHAR_EN_SPACE } else { CHAR_PUNCT });
+                                }
+                            }
                         }
                     }
                 }
@@ -1243,5 +1303,21 @@ impl ParadeeV25Engine {
     /// Convert v2.5 frame durations (93.75 Hz, hop=256) into seconds timestamps per char/word.
     pub fn frame_seconds(&self) -> f64 {
         (self.p8m.header.hop_length as f64) / (SR as f64)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn camel_case_splitter_generalizes_unseen_identifiers() {
+        assert_eq!(split_camel_word("FastAPI"), "Fast API");
+        assert_eq!(split_camel_word("VoxCPM"), "Vox CPM");
+        assert_eq!(split_camel_word("HTTPServer"), "HTTP Server");
+        assert_eq!(split_camel_word("ShuoTTS"), "Shuo TTS");
+        assert_eq!(split_camel_word("PyTorch"), "Py Torch");
+        assert_eq!(split_camel_word("baseline"), "baseline");
+        assert_eq!(split_camel_word("QPS"), "QPS");
     }
 }

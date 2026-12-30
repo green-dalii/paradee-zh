@@ -173,6 +173,7 @@ _SYMBOLS = {"℃": "摄氏度", "℉": "华氏度", "‰": "千分之", "°": "�
 _SYMBOLS_RE = re.compile("|".join(re.escape(k) for k in sorted(_SYMBOLS, key=len, reverse=True)))
 _MULT_SUFFIX = re.compile(r"(?<=[\d%])\s*×(?!\s*\d)")                           # 39.5× -> 39.5倍 (keep 2.4×1.2 -> 乘以)
 _ALNUM_HYPHEN = re.compile(r"([A-Za-z][A-Za-z0-9]*)[-–—](?=\d)")               # Public-400 -> Public 400, Kokoro-82M -> Kokoro 82M
+_MODEL_SCALE_HYPHEN = re.compile(r"(?<=\d)[-–—](?=\d+(?:\.\d+)?[BMKT](?![A-Za-z]))")  # Llama-3.1-8B -> Llama 3.1 8B (not 3.1到8B)
 _VERSION = re.compile(r"(?<![A-Za-z0-9])([vV])(\d+\.\d+\.\d+(?:\.\d+)*)(?![\d.])")  # v3.0.0 -> v 3点0点0
 _CN_DIGIT = "零一二三四五六七八九"
 # identifier-like digit runs: a phone/order number is read digit by digit, a quantity is not.
@@ -215,6 +216,7 @@ def normalize_text(text, lang="zh"):
     text = _ISO_DATE.sub(lambda m: f"{m.group(1)}年{int(m.group(2))}月{int(m.group(3))}日", text)
     text = _VERSION.sub(_version_to_spoken, text)
     text = _ALNUM_HYPHEN.sub(r"\1 ", text)
+    text = _MODEL_SCALE_HYPHEN.sub(" ", text)
     text = _CURRENCY_NUM.sub(lambda m: m.group(2).replace(",", "") + _CURRENCY[m.group(1)], text)
     text = _THOUSANDS.sub("", text)
     text = _MULT_SUFFIX.sub("倍", text)

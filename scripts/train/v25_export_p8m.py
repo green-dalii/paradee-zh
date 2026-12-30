@@ -30,8 +30,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
-for p in (str(ROOT / "scripts"), str(ROOT / "scripts/native_g2p")):
+ROOT = Path(__file__).resolve().parent.parent.parent
+for p in (str(ROOT / "scripts/train"), str(ROOT / "scripts"), str(ROOT / "scripts/native_g2p")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
@@ -50,8 +50,15 @@ def build_en_only_pg2p_blob(browser_data_dir: Path) -> bytes:
     for lo, hi in py_num:
         sec_py_num.extend(struct.pack("<II", lo, hi))
 
-    en_lex = eg["lex"]
-    en_oov = eg["oov"]
+    en_lex = dict(eg["lex"])
+    en_oov = dict(eg["oov"])
+    ov_p = ROOT / "configs/en_lex_overrides.json"
+    if ov_p.exists():
+        for k, v in json.loads(ov_p.read_text(encoding="utf-8")).items():
+            if k.startswith("_") or not isinstance(v, str):
+                continue
+            for variant in {k, k.lower(), k.upper(), k.capitalize()}:
+                en_lex[variant] = v
     en_syms: set[str] = set()
     en_pos_tags_set: set[str] = set()
     for v in en_oov.values():

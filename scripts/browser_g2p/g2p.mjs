@@ -1116,6 +1116,7 @@ const RE_NORM = {
   iso: /(?<!\d)(\d{4})[-–—/](\d{1,2})[-–—/](\d{1,2})(?!\d)[ \t]*/,
   version: /(?<![A-Za-z0-9])([vV])(\d+\.\d+\.\d+(?:\.\d+)*)(?![\d.])/,
   alnumHyphen: /([A-Za-z][A-Za-z0-9]*)[-–—](?=\d)/,
+  modelScaleHyphen: /(?<=\d)[-–—](?=\d+(?:\.\d+)?[BMKT](?![A-Za-z]))/,
   thousands: /(?<=\d),(?=\d{3}(?!\d))/,
   currency: new RegExp("(" + _curKeys + ")\\s*(" + NORM_NUM + ")", "g"),
   multSuffix: /(?<=[\d%])\s*×(?!\s*\d)/,
@@ -1144,6 +1145,7 @@ function normalizeText(text, lang = "zh") {
   s = pySub(RE_NORM.iso, s, (m) => `${m[1]}年${+m[2]}月${+m[3]}日`);
   s = pySub(RE_NORM.version, s, (m) => `${m[1]} ${m[2].split(".").join("点")}`);
   s = pySub(RE_NORM.alnumHyphen, s, (m) => `${m[1]} `);
+  s = pySub(RE_NORM.modelScaleHyphen, s, () => " ");
   s = pySub(RE_NORM.currency, s, (m) => m[2].replaceAll(",", "") + NORM_CURRENCY[m[1]]);
   s = pySub(RE_NORM.thousands, s, () => "");
   s = pySub(RE_NORM.multSuffix, s, () => "倍");

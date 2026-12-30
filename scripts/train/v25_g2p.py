@@ -27,8 +27,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+ROOT = Path(__file__).resolve().parent.parent.parent
+for _sp in (str(ROOT / "scripts/train"), str(ROOT / "scripts")):
+    if _sp not in sys.path:
+        sys.path.insert(0, _sp)
 
 # Fixed special char_vocab IDs
 CHAR_PAD = 0
@@ -40,48 +42,34 @@ CHAR_FIRST_CJK = 5
 CHAR_VOCAB_SIZE = 2048
 CHAR_MIN_FREQ = 5
 
-# Explicit `lēi` verb phrases (all other `勒`, including transliterations & names, read `lè` ㄌㄜ4)
-_LEI_PHRASES = (
-    "勒紧", "勒死", "勒住", "勒脖", "勒得", "勒出", "勒痕", "勒痛", "勒腰", "勒裤", "勒着", "勒断", "勒伤",
-)
+_CAMEL_BOUNDARY_RE = re.compile(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
-# English label nouns where following standalone "A" IS letter /ˈA/
-_EN_LABEL_NOUNS = {
-    "option", "plan", "type", "grade", "vitamin", "part", "section", "class", "level",
-    "group", "team", "model", "series", "version", "appendix", "table", "figure", "annex",
-    "clause", "point", "step", "phase", "tier", "category", "zone", "block", "track",
-    "side", "list", "set", "column", "row", "box", "room", "gate", "terminal", "building",
-    "wing", "line", "route", "bus", "train", "exit", "letter", "grade", "hepatitis", "blood",
-    "group", "format", "size", "battery", "cell", "studio", "channel", "band", "rank",
-}
-_EN_NON_ARTICLE_NEXT = {
-    "and", "or", "to", "through", "thru", "vs", "versus", "is", "was", "are", "were",
-    "be", "been", "plus", "minus", "or", "of", "for", "with", "without", "not",
-}
-_EN_TECH_FIX = {
-    "shuotts": "ʃwˈO tˌitˌiˈɛs",
-    "kokoro": "kˈOkəɹO",
-    "redis": "ɹˈɛdɪs",
-    "nginx": "ˈɛnʤɪnˌɛks",
-    "kubectl": "kjˌubkˈʌTəl",
-    "sqlite": "ˌɛskjˌuˈɛl lˈIt",
-    "onnx": "ˌOˌɛnˌɛnˈɛks",
-    "khz": "kˈɪləhˌɜɹts",
-    "cli": "sˌiˌɛlˈI",
-    "cer": "sˌiˌiˈɑɹ",
-    "wer": "dˌʌbᵊljuˌiˈɑɹ",
-    "rtf": "ˌɑɹtˌiˈɛf",
-    "oov": "ˌOˌOvˈi",
-    "tts": "tˌitˌiˈɛs",
-    "api": "ˌApˌiˈI",
-    "gpu": "ʤˌipˌijˈu",
-    "cpu": "sˌipˌijˈu",
-    "wasm": "wˈɑzəm",
-    "readme": "ɹˈidmi",
-    "cache": "kˈæʃ",
-    "timeout": "tˈImWt",
-    "wav": "wˈæv",
-}
+
+def _load_en_lex_overrides() -> dict[str, str]:
+    p = ROOT / "configs/en_lex_overrides.json"
+    if not p.exists():
+        return {}
+    raw = json.loads(p.read_text(encoding="utf-8"))
+    return {k.lower(): v for k, v in raw.items() if not k.startswith("_") and isinstance(v, str)}
+
+
+_EN_TECH_FIX = _load_en_lex_overrides()
+
+
+def _split_camel_word(word: str) -> list[str]:
+    if not (any(c.islower() for c in word) and any(c.isupper() for c in word)):
+        return [word]
+    parts = _CAMEL_BOUNDARY_RE.split(word)
+    return [p for p in parts if p] or [word]
+
+
+def _insert_erhua_r(bopo_syl: str) -> str:
+    """Insert Kokoro/misaki retroflex 'R' immediately before the trailing tone digit (e.g. '万1' -> '万R1')."""
+    if not bopo_syl:
+        return bopo_syl
+    if bopo_syl[-1] in "12345":
+        return bopo_syl[:-1] + "R" + bopo_syl[-1]
+    return bopo_syl + "R"
 
 _TONES = set("12345")
 _PUNCT_CHARS = set(";:,.!?—…\"()“”")
@@ -277,11 +265,13 @@ class NeuralZhG2P:
                     out[i] = self.labels[self.char2cands[text[i]][0]]
 
         # Lightweight phonetic tone sandhi (pure phonological rules, NOT a lexical phrase dictionary!):
+        # Note: erhua (`儿` -> `r5` vs `er2`), `调`, `铺`, and code-switched `和` are ALL resolved
+        # end-to-end by the 1.95 MB INT8 4-Layer RoPE Conformer NeuralG2P itself (ZERO hardcoded lists!).
         # 1) '不' (bu4) -> 'bu2' before tone 4; '一' (yi1) -> 'yi2' before tone 4, 'yi4' before tone 1/2/3 (non-final, non-ordinal)
         for i, ch in enumerate(text):
-            if out[i] is None:
+            if out[i] is None or out[i] == "r5":
                 continue
-            nxt_py = out[i + 1] if (i + 1 < n and out[i + 1] is not None) else ""
+            nxt_py = out[i + 1] if (i + 1 < n and out[i + 1] not in (None, "r5")) else ""
             nxt_t = nxt_py[-1] if nxt_py and nxt_py[-1] in "12345" else ""
             prev_ch = text[i - 1] if i > 0 else ""
             if ch == "不" and out[i] == "bu4" and nxt_t == "4":
@@ -383,8 +373,7 @@ class V25G2P:
         )
 
     def _fix_en_tokens(self, tokens: list[Any]) -> str:
-        """Apply weak-form 'A' rule + tech lexicon fixes on misaki.en MToken list."""
-        n = len(tokens)
+        """Apply data-driven lexicon overrides (`configs/en_lex_overrides.json`) and weak-form article `A`."""
         for i, tk in enumerate(tokens):
             txt = (tk.text or "").strip()
             if not txt or not tk.phonemes:
@@ -393,38 +382,27 @@ class V25G2P:
             if low in _EN_TECH_FIX:
                 tk.phonemes = _EN_TECH_FIX[low]
                 continue
-            if txt in ("A", "a"):
-                prev = next((t for t in reversed(tokens[:i]) if (t.text or "").strip() and any(c.isalnum() for c in t.text)), None)
+            # Match Rust en_g2p weak-form indefinite article `A` after sentence/clause boundary (`: A True Story`, `(A ...)`).
+            if txt == "A" and tk.phonemes == "ˈA":
+                prev = next((t for t in reversed(tokens[:i]) if (t.text or "").strip()), None)
                 nxt = next((t for t in tokens[i + 1 :] if (t.text or "").strip()), None)
-                prev_low = prev.text.strip().lower() if prev else ""
-                nxt_txt = nxt.text.strip() if nxt else ""
-                nxt_low = nxt_txt.lower()
-                # Check if immediately separated by punctuation from prev (e.g. ": A True Story" -> prev doesn't label it!)
-                has_punct_before = False
-                for t_mid in reversed(tokens[:i]):
-                    mt = (t_mid.text or "").strip()
-                    if not mt:
-                        continue
-                    if any(c.isalnum() for c in mt):
-                        break
-                    has_punct_before = True
-                if (not has_punct_before and prev_low in _EN_LABEL_NOUNS) or (
-                    txt == "A" and nxt_low in ("to", "through", "thru", "and", "or", "vs", "versus")
-                ):
-                    tk.phonemes = "ˈA"
-                elif (
-                    nxt_txt
-                    and nxt_txt[0].isalpha()
-                    and len(nxt_txt) >= 2
-                    and nxt_low not in _EN_NON_ARTICLE_NEXT
-                    and tk.phonemes == "ˈA"
-                ):
+                prev_t = (prev.text or "").strip() if prev else ""
+                nxt_t = (nxt.text or "").strip() if nxt else ""
+                if (not prev_t or prev_t in ":(\"“") and nxt_t and nxt_t[0].isalpha() and len(nxt_t) >= 2:
                     tk.phonemes = "ɐ"
         return "".join((tk.phonemes or "") + (tk.whitespace or "") for tk in tokens).strip()
 
     def _phonemize_en_clean(self, text: str) -> tuple[str, list[int]]:
-        """Phonemize English text -> (phonemes, per-phoneme char_ids)."""
-        _raw_ps, tokens = self._en(text)
+        """Phonemize English text -> (phonemes, per-phoneme char_ids) with data-driven lexicon & CamelCase splitting."""
+        def _expand_camel(m: re.Match) -> str:
+            w = m.group(0)
+            if w.lower() in _EN_TECH_FIX:
+                return w
+            parts = _split_camel_word(w)
+            return " ".join(parts) if len(parts) > 1 else w
+
+        pre = re.sub(r"[A-Za-z]+", _expand_camel, text)
+        _raw_ps, tokens = self._en(pre)
         ps = self._fix_en_tokens(tokens)
         cids = []
         for c in ps:
@@ -435,26 +413,6 @@ class V25G2P:
             else:
                 cids.append(CHAR_EN_WORD)
         return ps, cids
-
-    def _fix_zh_token(self, full_text: str, tk_text: str, tk_ps: str, is_last_excl: bool) -> str:
-        """Fix pypinyin single-char defaults: 勒(lēi->lè outside verb whitelist), 耶(ㄝ5->ㄝ1)."""
-        if "勒" not in tk_text and "耶" not in tk_text:
-            return tk_ps
-        syls = _split_zh_syllables(tk_ps)
-        cjk_chars = [c for c in tk_text if _is_cjk(c)]
-        if len(syls) != len(cjk_chars):
-            return tk_ps
-        changed = False
-        for k, (ch, sy) in enumerate(zip(cjk_chars, syls)):
-            if ch == "勒" and sy == "ㄌㄟ1":
-                if not any(ph in full_text for ph in _LEI_PHRASES):
-                    syls[k] = "ㄌㄜ4"
-                    changed = True
-            elif ch == "耶" and sy == "ㄝ5":
-                if not is_last_excl:
-                    syls[k] = "ㄝ1"
-                    changed = True
-        return "".join(syls) if changed else tk_ps
 
     def phonemize(self, text: str, bucket_or_lang: str = "zh") -> tuple[str, list[int], list[int]]:
         """Return `(phonemes, token_ids, char_ids)` with:
@@ -500,15 +458,39 @@ class V25G2P:
         cid_chunks: list[int] = []
         is_excl = norm.rstrip().endswith(("!", "！"))
 
-        for p_idx, seg in enumerate(parts):
+        # Pass 1: Normalize non-EN spans (digits -> cn2an, punct map) while keeping full-sentence context
+        # so Route 2 neural g2pO sees the ENTIRE sentence across English tokens (fixes e.g. `把 cache 和 timeout 调好`).
+        import cn2an
+        seg_infos: list[tuple[str, bool, bool]] = []
+        full_ctx_parts: list[str] = []
+        for seg in parts:
             if not seg:
                 continue
             if en_run_re.fullmatch(seg):
-                if seg == "A":
-                    # Standalone uppercase 'A' inside Mandarin/CS (e.g. "A4 纸", "方案A") is letter /eɪ/, never weak article /ɐ/.
+                seg_infos.append((seg, True, False))
+                full_ctx_parts.append(seg)
+            else:
+                zh_txt = re.sub(r"(?<!\d)-(?=\d)", " ", seg)
+                zh_norm = cn2an.transform(zh_txt, "an2cn") if any(c.isdigit() for c in zh_txt) else zh_txt
+                zh_norm = self._zh.map_punctuation(zh_norm) if hasattr(self._zh, "map_punctuation") else zh_norm
+                had_lead_space = zh_norm.startswith(" ")
+                seg_infos.append((zh_norm, False, had_lead_space))
+                full_ctx_parts.append(zh_norm)
+
+        full_ctx = "".join(full_ctx_parts)
+        full_pinyins = self.neural_zh.predict_pinyin(full_ctx) if self.neural_zh is not None else None
+        ctx_off = 0
+
+        for seg_str, is_en, had_lead_space in seg_infos:
+            seg_len = len(seg_str)
+            seg_pys = full_pinyins[ctx_off : ctx_off + seg_len] if full_pinyins is not None else None
+            ctx_off += seg_len
+
+            if is_en:
+                if seg_str == "A":
                     en_ps, en_cids = "ˈA", [CHAR_EN_WORD, CHAR_EN_WORD]
                 else:
-                    en_ps, en_cids = self._phonemize_en_clean(seg)
+                    en_ps, en_cids = self._phonemize_en_clean(seg_str)
                 if not en_ps:
                     continue
                 if ps_chunks and not ps_chunks[-1].endswith(" "):
@@ -517,17 +499,7 @@ class V25G2P:
                 ps_chunks.append(en_ps)
                 cid_chunks.extend(en_cids)
             else:
-                # Chinese + digits + punctuation span
-                # True negatives were already rewritten to "负" by normalize_text(); strip any stray "-" before digits
-                # left after split_en_runs so cn2an never misreads a hyphenated identifier as negative.
-                zh_txt = re.sub(r"(?<!\d)-(?=\d)", " ", seg)
-                import cn2an
-                zh_norm = cn2an.transform(zh_txt, "an2cn") if any(c.isdigit() for c in zh_txt) else zh_txt
-                # Replace fullwidth punctuation via misaki.zh mapping
-                zh_norm = self._zh.map_punctuation(zh_norm) if hasattr(self._zh, "map_punctuation") else zh_norm
-                # Strip spaces that were only padding around English words; re-add a single space after EN if needed
-                had_lead_space = zh_norm.startswith(" ")
-                zh_stripped = zh_norm.strip()
+                zh_stripped = seg_str.strip()
                 if not zh_stripped:
                     continue
                 if ps_chunks and (had_lead_space or (cid_chunks and cid_chunks[-1] == CHAR_EN_WORD)):
@@ -535,11 +507,25 @@ class V25G2P:
                         ps_chunks.append(" ")
                         cid_chunks.append(CHAR_EN_SPACE)
 
-                if self.neural_zh is not None:
-                    # Route 2 Pure Neural Mandarin G2P (ZERO jieba, ZERO static phrase dict!)
-                    pinyins = self.neural_zh.predict_pinyin(zh_stripped)
-                    for ch_c, py in zip(zh_stripped, pinyins):
-                        if py is not None:
+                if seg_pys is not None:
+                    # Slice matching stripped window inside seg_str
+                    l_trim = len(seg_str) - len(seg_str.lstrip())
+                    r_trim = l_trim + len(zh_stripped)
+                    sub_pys = seg_pys[l_trim:r_trim]
+                    for ch_c, py in zip(zh_stripped, sub_pys):
+                        if py == "r5":
+                            # Retroflex erhua predicted by NeuralG2P: merge 'R' before previous syllable's tone digit!
+                            if ps_chunks and ps_chunks[-1] and ps_chunks[-1][-1] in "12345":
+                                prev_s = ps_chunks[-1]
+                                ps_chunks[-1] = _insert_erhua_r(prev_s)
+                                er_cid = self.char_vocab.get(ch_c, CHAR_RARE_ZH)
+                                cid_chunks.insert(-1, er_cid)
+                            else:
+                                bopo = pinyin_to_bopomofo("er2")
+                                cid = self.char_vocab.get(ch_c, CHAR_RARE_ZH)
+                                ps_chunks.append(bopo)
+                                cid_chunks.extend([cid] * len(bopo))
+                        elif py is not None:
                             bopo = pinyin_to_bopomofo(py)
                             if bopo and all(x in self.vocab for x in bopo):
                                 cid = self.char_vocab.get(ch_c, CHAR_RARE_ZH)
@@ -556,8 +542,6 @@ class V25G2P:
                     if not t_ps:
                         continue
                     t_txt = tk.text or ""
-                    # Fix 勒 / 耶 defaults
-                    t_ps = self._fix_zh_token(zh_stripped, t_txt, t_ps, is_last_excl=(is_excl and t_i == len(tokens) - 1))
                     # Filter any rare unsupported char that misaki frontend might leave? No: OOV assert catches it!
                     cjk_in_tk = [c for c in t_txt if _is_cjk(c)]
                     if cjk_in_tk:

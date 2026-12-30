@@ -1,0 +1,20 @@
+{
+  "_comment": "Single-source-of-truth English OOV/brand/acronym overrides merged into P8M2 en_pg2p lexicon at export time (zero hardcoded word lists in Python or Rust code).",
+  "ShuoTTS": "ʃwˈO tˌitˌiˈɛs",
+  "Kokoro": "kˈOkəɹO",
+  "Redis": "ɹˈɛdɪs",
+  "Nginx": "ˈɛnʤɪnˌɛks",
+  "kubectl": "kjˌubkˈʌTəl",
+  "SQLite": "ˌɛskjˌuˈɛl lˈIt",
+  "ONNX": "ˌOˌɛnˌɛnˈɛks",
+  "PyTorch": "pˈI tˈɔɹʧ",
+  "iOS": "ˈI ˌOˈɛs",
+  "AWS": "ˌAdˌʌbᵊljuˈɛs",
+  "kHz": "kˈɪləhˌɜɹts",
+  "CLI": "sˌiˌɛlˈI",
+  "CER": "sˌiˌiˈɑɹ",
+  "WER": "dˌʌbᵊljuˌiˈɑɹ",
+  "OOV": "ˌOˌOvˈi",
+  "WASM": "wˈɑzəm",
+  "README": "ɹˈidmi"
+}
