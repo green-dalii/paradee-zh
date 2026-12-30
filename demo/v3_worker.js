@@ -227,14 +227,23 @@ async function synthDocument(id, text, voiceMode, speed) {
     if (phonemes) allPs.push(phonemes);
 
     if (chunks.length > 1) {
-      self.postMessage({
-        type: 'synth_progress',
+      const streamCopy = pcm.length > 0 ? pcm.slice() : null;
+      const payload = {
+        type: 'chunk',
         id,
         done: i + 1,
         total: chunks.length,
+        pcm: streamCopy,
+        pauseMs: i < chunks.length - 1 ? ch.pauseMs : 0,
+        sampleRate,
         elapsedMs: performance.now() - t0,
         durS: totalSamples / sampleRate,
-      });
+      };
+      if (streamCopy) {
+        self.postMessage(payload, [streamCopy.buffer]);
+      } else {
+        self.postMessage(payload);
+      }
       // Yield to let cancel messages arrive cleanly between sentences
       await yieldTick();
     }

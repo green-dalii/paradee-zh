@@ -14,10 +14,10 @@ const I18N = {
   zh: {
     toggle: 'English',
     pill: 'v3.0.0 · 纯 Rust WASM · 29.94 MiB 单文件',
-    lead: '真正的 <b>ShuoTTS v3.0.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 986 KB + <code>shuotts_v3.0.bin</code> 29.94 MiB，内嵌神经多音字注音 <code>g2pO</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字长文分段合成。</b>',
+    lead: '真正的 <b>ShuoTTS v3.0.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 998 KB + <code>shuotts_v3.0.bin</code> 29.94 MiB，内嵌神经多音字注音 <code>g2pO</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字长文边算边播。</b>',
     kpi1: '单文件全包（零外挂词典）',
     kpi2: '纯 Rust WASM 引擎（0 ORT）',
-    kpi3: '单次支持字数（自动分句）',
+    kpi3: '单次支持字数（边算边播）',
     kpi4: 'Public-400 普通话 CER（第 1/12）',
     synth_title: '浏览器实时合成（普通话 / 英文 / 中英混读 / 长文）',
     btn_go: '▶ 立即合成',
@@ -48,10 +48,10 @@ const I18N = {
   en: {
     toggle: '中文',
     pill: 'v3.0.0 · Pure-Rust WASM · 29.94 MiB Single File',
-    lead: 'Real <b>ShuoTTS v3.0.0</b> running 100% locally in your browser (<code>shuotts_wasm.wasm</code> 986 KB + <code>shuotts_v3.0.bin</code> 29.94 MiB, with embedded neural <code>g2pO</code> + 4-step Flow-Matching DiT + MIT <code>Vocos-24kHz</code>). <b>No server, no uploads, up to 10,000 characters with automatic sentence chunking.</b>',
+    lead: 'Real <b>ShuoTTS v3.0.0</b> running 100% locally in your browser (<code>shuotts_wasm.wasm</code> 998 KB + <code>shuotts_v3.0.bin</code> 29.94 MiB, with embedded neural <code>g2pO</code> + 4-step Flow-Matching DiT + MIT <code>Vocos-24kHz</code>). <b>No server, no uploads, up to 10,000 characters with sentence-by-sentence streaming playback.</b>',
     kpi1: 'Single file (0 external dicts)',
     kpi2: 'Pure-Rust WASM (0 ORT)',
-    kpi3: 'Max chars (auto-chunked)',
+    kpi3: 'Max chars (stream playback)',
     kpi4: 'Public-400 ZH CER (#1 of 12)',
     synth_title: 'Live Browser Synthesis (Mandarin / English / Code-Switch / Long Text)',
     btn_go: '▶ Synthesize',
@@ -120,9 +120,54 @@ const state = {
   reqId: 0,
   lastBlobUrl: null,
   lastPcm: null,
+  streamedJobId: 0,
+  firstChunkMs: null,
   diag: { ready: false, last: null, error: null },
 };
 window.__v3demo = state.diag;
+
+// Sentence-level Web Audio API streaming queue for multi-sentence / long-text synthesis
+const streamAudio = {
+  ctx: null,
+  nextTime: 0,
+  nodes: [],
+  ensureCtx() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  },
+  reset() {
+    for (const node of this.nodes) {
+      try { node.stop(); } catch (_) {}
+      try { node.disconnect(); } catch (_) {}
+    }
+    this.nodes = [];
+    this.nextTime = 0;
+  },
+  enqueue(pcm, sr, pauseMs) {
+    const ctx = this.ensureCtx();
+    if (!ctx || !pcm || !pcm.length) return;
+    const buf = ctx.createBuffer(1, pcm.length, sr);
+    buf.copyToChannel(pcm, 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    const now = ctx.currentTime;
+    const startAt = Math.max(now + 0.025, this.nextTime);
+    src.start(startAt);
+    this.nextTime = startAt + buf.duration + (pauseMs || 0) / 1000;
+    this.nodes.push(src);
+    src.onended = () => {
+      const idx = this.nodes.indexOf(src);
+      if (idx >= 0) this.nodes.splice(idx, 1);
+    };
+  },
+};
 
 function setStatus(msg, cls = '') {
   statusEl.textContent = msg;
@@ -256,20 +301,31 @@ worker.onmessage = (ev) => {
     setStatus(uiLang === 'zh'
       ? `ShuoTTS v3.0.0 已就绪（初始化 ${m.initMs} ms · 本地纯浏览器 WASM SIMD128）。输入任意中英文或长段落即可合成！`
       : `ShuoTTS v3.0.0 ready (init ${m.initMs} ms · local WASM SIMD128). Type or paste up to 10,000 chars!`, 'ok');
-  } else if (m.type === 'synth_progress') {
+  } else if (m.type === 'chunk' || m.type === 'synth_progress') {
+    if (m.id !== state.reqId) return;
     progWrap.hidden = false;
     const pct = Math.max(6, Math.round((m.done / m.total) * 100));
     progBar.style.width = `${pct}%`;
+    if (m.type === 'chunk' && m.pcm && m.pcm.length > 0) {
+      if (state.firstChunkMs === null) state.firstChunkMs = Math.round(m.elapsedMs);
+      state.streamedJobId = m.id;
+      streamAudio.enqueue(m.pcm, m.sampleRate || 24000, m.pauseMs || 0);
+    }
+    const ttfaNote = state.firstChunkMs !== null
+      ? (uiLang === 'zh' ? `，首句 ${state.firstChunkMs} ms 已开播` : `, streaming live · TTFA ${state.firstChunkMs} ms`)
+      : '';
     setStatus(uiLang === 'zh'
-      ? `正在分段合成：第 ${m.done} / ${m.total} 句（已生成 ${m.durS.toFixed(1)} s 音频，用时 ${(m.elapsedMs / 1000).toFixed(1)} s）…`
-      : `Synthesizing chunk ${m.done} / ${m.total} (${m.durS.toFixed(1)} s audio generated in ${(m.elapsedMs / 1000).toFixed(1)} s)…`);
+      ? `正在边算边播：第 ${m.done} / ${m.total} 句（已生成 ${m.durS.toFixed(1)} s 音频${ttfaNote}）…`
+      : `Streaming chunk ${m.done} / ${m.total} (${m.durS.toFixed(1)} s audio${ttfaNote})…`);
   } else if (m.type === 'cancelled') {
     progWrap.hidden = true;
+    streamAudio.reset();
     setBusy(false);
     setStatus(uiLang === 'zh'
       ? `已停止（已完成 ${m.done} / ${m.total} 句）。`
       : `Stopped (${m.done} / ${m.total} chunks completed).`);
   } else if (m.type === 'result') {
+    if (m.id !== state.reqId) return;
     progBar.style.width = '100%';
     setTimeout(() => { progWrap.hidden = true; }, 280);
     setBusy(false);
@@ -284,7 +340,10 @@ worker.onmessage = (ev) => {
     $('out-box').hidden = false;
     const player = $('player');
     player.src = state.lastBlobUrl;
-    player.play().catch(() => {});
+    // Only auto-play the <audio> element when not already playing via live Web Audio stream
+    if (state.streamedJobId !== m.id) {
+      player.play().catch(() => {});
+    }
     $('dl-wav').href = state.lastBlobUrl;
 
     $('s-ms').textContent = synthMs >= 1000 ? `${(synthMs / 1000).toFixed(2)} s` : `${Math.round(synthMs)} ms`;
@@ -296,10 +355,22 @@ worker.onmessage = (ev) => {
 
     let peak = 0;
     for (let i = 0; i < pcm.length; i++) peak = Math.max(peak, Math.abs(pcm[i]));
-    state.diag.last = { samples: pcm.length, durS, synthMs: Math.round(synthMs), rtf, peak, phonemes, chunks };
+    state.diag.last = {
+      samples: pcm.length,
+      durS,
+      synthMs: Math.round(synthMs),
+      ttfaMs: state.firstChunkMs,
+      rtf,
+      peak,
+      phonemes,
+      chunks,
+    };
+    const ttfaStr = state.firstChunkMs !== null
+      ? (uiLang === 'zh' ? `，首包 ${state.firstChunkMs} ms` : `, TTFA ${state.firstChunkMs} ms`)
+      : '';
     setStatus(uiLang === 'zh'
-      ? `合成完成：${durS.toFixed(2)} s 音频（${chunks} 句），用时 ${Math.round(synthMs)} ms（${rtf.toFixed(2)}× 实时）。`
-      : `Done: ${durS.toFixed(2)} s audio (${chunks} chunks) in ${Math.round(synthMs)} ms (${rtf.toFixed(2)}× RT).`, 'ok');
+      ? `合成完成：${durS.toFixed(2)} s 音频（${chunks} 句${ttfaStr}），总耗时 ${Math.round(synthMs)} ms（${rtf.toFixed(2)}× 实时）。`
+      : `Done: ${durS.toFixed(2)} s audio (${chunks} chunks${ttfaStr}) in ${Math.round(synthMs)} ms (${rtf.toFixed(2)}× RT).`, 'ok');
   } else if (m.type === 'error') {
     progWrap.hidden = true;
     state.diag.error = m.message;
@@ -323,6 +394,12 @@ function runSynth(textOverride = null, voiceOverride = null) {
   }
   const voice = voiceOverride || $('voice').value || 'auto';
   const speed = parseFloat($('speed').value) || 1.0;
+  streamAudio.reset();
+  streamAudio.ensureCtx(); // Unlock Web Audio inside click/keyboard gesture
+  const player = $('player');
+  if (player && !player.paused) player.pause();
+  state.streamedJobId = 0;
+  state.firstChunkMs = null;
   setBusy(true);
   state.reqId += 1;
   progWrap.hidden = false;
@@ -367,7 +444,12 @@ document.querySelectorAll('.speed-chip').forEach((c) => {
 });
 $('go').addEventListener('click', () => runSynth());
 $('stop').addEventListener('click', () => {
+  streamAudio.reset();
   if (state.busy) worker.postMessage({ type: 'cancel' });
+});
+// If user manually hits play on <audio>, stop any ongoing Web Audio stream to avoid overlap
+$('player').addEventListener('play', () => {
+  streamAudio.reset();
 });
 $('clear-btn').addEventListener('click', () => {
   $('text').value = '';

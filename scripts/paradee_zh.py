@@ -171,6 +171,9 @@ _CURRENCY_NUM = re.compile("(" + "|".join(re.escape(k) for k in sorted(_CURRENCY
 _SYMBOLS = {"℃": "摄氏度", "℉": "华氏度", "‰": "千分之", "°": "度", "×": "乘以", "÷": "除以",
             "≈": "约", "≤": "小于等于", "≥": "大于等于", "±": "正负", "→": "到", "～": "到", "~": "到"}
 _SYMBOLS_RE = re.compile("|".join(re.escape(k) for k in sorted(_SYMBOLS, key=len, reverse=True)))
+_MULT_SUFFIX = re.compile(r"(?<=[\d%])\s*×(?!\s*\d)")                           # 39.5× -> 39.5倍 (keep 2.4×1.2 -> 乘以)
+_ALNUM_HYPHEN = re.compile(r"([A-Za-z][A-Za-z0-9]*)[-–—](?=\d)")               # Public-400 -> Public 400, Kokoro-82M -> Kokoro 82M
+_VERSION = re.compile(r"(?<![A-Za-z0-9])([vV])(\d+\.\d+\.\d+(?:\.\d+)*)(?![\d.])")  # v3.0.0 -> v 3点0点0
 _CN_DIGIT = "零一二三四五六七八九"
 # identifier-like digit runs: a phone/order number is read digit by digit, a quantity is not.
 _PHONE_GROUPS = re.compile(r"(?<![\d.])0?\d{2,4}(?:-\d{3,5}){1,3}(?![\d.])")   # 010-6234-5678, 400-800-1234
@@ -183,6 +186,11 @@ _CLOCK = re.compile(r"(?<!\d)(\d{1,2}):(\d{2})(?![\d:])")                       
 
 def _digit_by_digit(m):
     return "".join(_CN_DIGIT[int(c)] for c in m.group(0) if c.isdigit())
+
+
+def _version_to_spoken(m):
+    parts = m.group(2).split(".")
+    return f"{m.group(1)} " + "点".join(parts)
 
 
 def normalize_text(text, lang="zh"):
@@ -200,12 +208,16 @@ def normalize_text(text, lang="zh"):
     if (not any(c in text for c in "¥￥$€£") and "," not in text and not _ISO_DATE.search(text)
             and not _SYMBOLS_RE.search(text) and not _PHONE_GROUPS.search(text)
             and not _LONG_DIGITS.search(text) and not re.search(r"\d\s*[-–—]\s*\d", text)
-            and not _PCT_RANGE.search(text)
+            and not _PCT_RANGE.search(text) and not _ALNUM_HYPHEN.search(text)
+            and not _VERSION.search(text)
             and not re.search(r"(?<![\d.\w])-\d", text) and not _CLOCK.search(text)):
         return text                                         # fast path: nothing to do
     text = _ISO_DATE.sub(lambda m: f"{m.group(1)}年{int(m.group(2))}月{int(m.group(3))}日", text)
+    text = _VERSION.sub(_version_to_spoken, text)
+    text = _ALNUM_HYPHEN.sub(r"\1 ", text)
     text = _CURRENCY_NUM.sub(lambda m: m.group(2).replace(",", "") + _CURRENCY[m.group(1)], text)
     text = _THOUSANDS.sub("", text)
+    text = _MULT_SUFFIX.sub("倍", text)
     text = _SYMBOLS_RE.sub(lambda m: _SYMBOLS[m.group(0)], text)
     text = _PHONE_GROUPS.sub(_digit_by_digit, text)         # before the range rule: a phone's '-' is not a range
     text = _LONG_DIGITS.sub(_digit_by_digit, text)

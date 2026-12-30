@@ -112,3 +112,24 @@ def test_default_en_extra_is_torch_free():
     assert "spacy-curated-transformers" not in en, "torch comes back through spacy-curated-transformers"
     assert "torch" not in en, "the default en extra must stay torch-free; use en-full for the heavy stack"
     assert any("misaki[en]" in d.lower() for d in extra["en-full"]), "en-full must keep the heavy stack"
+
+
+def test_normalize_text_v301_regressions():
+    """Step 1 TN regressions (GitHub #1): alphanumeric hyphens, × multiplier vs multiply, versions."""
+    import sys
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import paradee_zh
+
+    n = paradee_zh.normalize_text
+    assert n("Public-400 实测", "zh") == "Public 400 实测"
+    assert n("超越 Kokoro-82M", "zh") == "超越 Kokoro 82M"
+    assert n("Qwen3-0.6B 与 GPT-4", "zh") == "Qwen3 0.6B 与 GPT 4"
+    assert n("单核 39.5× 实时", "zh") == "单核 39.5倍 实时"
+    assert n("提速 4×，更快", "zh") == "提速 4倍，更快"
+    assert n("尺寸 2.4×1.2×0.9 米", "zh") == "尺寸 2.4乘以1.2乘以0.9 米"
+    assert n("ShuoTTS v3.0.0 发布", "zh") == "ShuoTTS v 3点0点0 发布"
+    # True negatives, ISO dates, ranges, and English passthrough stay intact
+    assert n("气温从 -5℃ 回升到 12℃", "zh") == "气温从 负5摄氏度 回升到 12摄氏度"
+    assert n("2026-08-14 发布", "zh") == "2026年8月14日发布"
+    assert n("需要 3-5 天", "zh") == "需要 3到5 天"
+    assert n("Public-400 -5", "en") == "Public-400 -5"

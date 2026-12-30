@@ -203,7 +203,9 @@ impl P8m2File {
         let rows = m.shape[0];
         let cols: usize = m.shape[1..].iter().product::<usize>().max(1);
         let total = rows * cols;
-        scratch.resize(total, 0.0);
+        if scratch.len() < total {
+            scratch.resize(total, 0.0);
+        }
         let buf = self.backing.as_bytes();
         let start = self.data_offset + m.offset;
 
@@ -216,8 +218,8 @@ impl P8m2File {
             "f16" => {
                 let bytes = &buf[start..start + total * 2];
                 let src = unsafe { std::slice::from_raw_parts(bytes.as_ptr() as *const u16, total) };
-                for i in 0..total {
-                    scratch[i] = f16_to_f32(u16::from_le(src[i]));
+                for (dst, &v) in scratch[..total].iter_mut().zip(src.iter()) {
+                    *dst = f16_to_f32(u16::from_le(v));
                 }
             }
             "i8" => {
@@ -225,12 +227,23 @@ impl P8m2File {
                 let s_start = self.data_offset + m.scale_offset.expect("missing scale_offset");
                 let s_bytes = &buf[s_start..s_start + rows * 4];
                 let scales = unsafe { std::slice::from_raw_parts(s_bytes.as_ptr() as *const f32, rows) };
-                for r in 0..rows {
-                    let sc = scales[r];
+                for (r, &sc) in scales.iter().enumerate() {
                     let q_row = &q_bytes[r * cols..(r + 1) * cols];
                     let dst_row = &mut scratch[r * cols..(r + 1) * cols];
-                    for c in 0..cols {
-                        dst_row[c] = (q_row[c] as i8 as f32) * sc;
+                    let mut qc = q_row.chunks_exact(8);
+                    let mut dc = dst_row.chunks_exact_mut(8);
+                    for (qb, db) in qc.by_ref().zip(dc.by_ref()) {
+                        db[0] = (qb[0] as i8 as f32) * sc;
+                        db[1] = (qb[1] as i8 as f32) * sc;
+                        db[2] = (qb[2] as i8 as f32) * sc;
+                        db[3] = (qb[3] as i8 as f32) * sc;
+                        db[4] = (qb[4] as i8 as f32) * sc;
+                        db[5] = (qb[5] as i8 as f32) * sc;
+                        db[6] = (qb[6] as i8 as f32) * sc;
+                        db[7] = (qb[7] as i8 as f32) * sc;
+                    }
+                    for (d, &q) in dc.into_remainder().iter_mut().zip(qc.remainder().iter()) {
+                        *d = (q as i8 as f32) * sc;
                     }
                 }
             }

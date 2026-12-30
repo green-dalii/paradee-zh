@@ -59,10 +59,28 @@ _EN_NON_ARTICLE_NEXT = {
     "be", "been", "plus", "minus", "or", "of", "for", "with", "without", "not",
 }
 _EN_TECH_FIX = {
+    "shuotts": "ʃwˈO tˌitˌiˈɛs",
+    "kokoro": "kˈOkəɹO",
     "redis": "ɹˈɛdɪs",
     "nginx": "ˈɛnʤɪnˌɛks",
     "kubectl": "kjˌubkˈʌTəl",
     "sqlite": "ˌɛskjˌuˈɛl lˈIt",
+    "onnx": "ˌOˌɛnˌɛnˈɛks",
+    "khz": "kˈɪləhˌɜɹts",
+    "cli": "sˌiˌɛlˈI",
+    "cer": "sˌiˌiˈɑɹ",
+    "wer": "dˌʌbᵊljuˌiˈɑɹ",
+    "rtf": "ˌɑɹtˌiˈɛf",
+    "oov": "ˌOˌOvˈi",
+    "tts": "tˌitˌiˈɛs",
+    "api": "ˌApˌiˈI",
+    "gpu": "ʤˌipˌijˈu",
+    "cpu": "sˌipˌijˈu",
+    "wasm": "wˈɑzəm",
+    "readme": "ɹˈidmi",
+    "cache": "kˈæʃ",
+    "timeout": "tˈImWt",
+    "wav": "wˈæv",
 }
 
 _TONES = set("12345")
@@ -195,6 +213,7 @@ class NeuralZhG2P:
         if poly_p.exists():
             import gzip
             self.poly_phrases = json.loads(gzip.decompress(poly_p.read_bytes()).decode("utf-8"))
+        self.poly_phrases.setdefault("长得", [[0, "zhang3"], [1, "de5"]])
         self.active_polyphones: set[str] = set(self.tables.get("active_polyphones", []))
         if not self.active_polyphones:
             cpp_tr_p = ROOT / ".tmp/cpp_dataset/train.sent"
@@ -485,7 +504,11 @@ class V25G2P:
             if not seg:
                 continue
             if en_run_re.fullmatch(seg):
-                en_ps, en_cids = self._phonemize_en_clean(seg)
+                if seg == "A":
+                    # Standalone uppercase 'A' inside Mandarin/CS (e.g. "A4 纸", "方案A") is letter /eɪ/, never weak article /ɐ/.
+                    en_ps, en_cids = "ˈA", [CHAR_EN_WORD, CHAR_EN_WORD]
+                else:
+                    en_ps, en_cids = self._phonemize_en_clean(seg)
                 if not en_ps:
                     continue
                 if ps_chunks and not ps_chunks[-1].endswith(" "):
@@ -495,10 +518,9 @@ class V25G2P:
                 cid_chunks.extend(en_cids)
             else:
                 # Chinese + digits + punctuation span
-                # Run misaki's exact digit-to-Chinese normalization (cn2an) on this span
-                zh_txt = ZHG2P.retone(seg) if hasattr(ZHG2P, "retone") and False else seg
-                # Apply misaki.zh's exact cn2an + punctuation mapping by calling self._zh on non-empty CJK/digit spans
-                # Note: calling self._zh.frontend after cn2an gives us exact MToken list!
+                # True negatives were already rewritten to "负" by normalize_text(); strip any stray "-" before digits
+                # left after split_en_runs so cn2an never misreads a hyphenated identifier as negative.
+                zh_txt = re.sub(r"(?<!\d)-(?=\d)", " ", seg)
                 import cn2an
                 zh_norm = cn2an.transform(zh_txt, "an2cn") if any(c.isdigit() for c in zh_txt) else zh_txt
                 # Replace fullwidth punctuation via misaki.zh mapping

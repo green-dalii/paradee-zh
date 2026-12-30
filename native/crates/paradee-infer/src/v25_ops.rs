@@ -120,6 +120,63 @@ pub fn linear2(
     out
 }
 
+/// Raw 1D convolution on channel-first `[C_in, L_in]` -> `[C_out, L_out]` using caller-provided `w [C_out, C_in*K]`.
+pub fn conv1d2_raw(
+    w: &[f32],
+    bias: Option<&[f32]>,
+    sc: &mut Scratch,
+    x: &[f32],
+    c_in: usize,
+    l_in: usize,
+    c_out: usize,
+    k_size: usize,
+    stride: usize,
+    pad: usize,
+) -> (Vec<f32>, usize) {
+    let ck = c_in * k_size;
+    debug_assert_eq!(w.len(), c_out * ck);
+    let l_out = (l_in + 2 * pad - k_size) / stride + 1;
+    let mut out = vec![0.0f32; c_out * l_out];
+
+    if k_size == 1 && stride == 1 && pad == 0 {
+        sgemm(sc.backend, false, false, c_out, l_out, c_in, 1.0, w, c_in, x, l_in, 0.0, &mut out, l_out);
+    } else {
+        if sc.col.len() < ck * l_out {
+            sc.col.resize(ck * l_out, 0.0);
+        }
+        for c in 0..c_in {
+            let x_c = &x[c * l_in..(c + 1) * l_in];
+            for ki in 0..k_size {
+                let dst = &mut sc.col[(c * k_size + ki) * l_out..(c * k_size + ki + 1) * l_out];
+                if stride == 1 {
+                    let shift = ki as isize - pad as isize;
+                    for t in 0..l_out {
+                        let st = t as isize + shift;
+                        dst[t] = if st >= 0 && (st as usize) < l_in { x_c[st as usize] } else { 0.0 };
+                    }
+                } else {
+                    for t in 0..l_out {
+                        let st = (t * stride + ki) as isize - pad as isize;
+                        dst[t] = if st >= 0 && (st as usize) < l_in { x_c[st as usize] } else { 0.0 };
+                    }
+                }
+            }
+        }
+        sgemm(sc.backend, false, false, c_out, l_out, ck, 1.0, w, ck, &sc.col[..ck * l_out], l_out, 0.0, &mut out, l_out);
+    }
+
+    if let Some(b) = bias {
+        for c in 0..c_out {
+            let bv = b[c];
+            let row = &mut out[c * l_out..(c + 1) * l_out];
+            for v in row.iter_mut() {
+                *v += bv;
+            }
+        }
+    }
+    (out, l_out)
+}
+
 /// 1D convolution on channel-first `[C_in, L_in]` -> `[C_out, L_out]`.
 pub fn conv1d2(
     p8m: &P8m2File,
@@ -230,28 +287,33 @@ fn apply_rope_head(buf: &mut [f32], t_len: usize, dh: usize, cos_tbl: &[f32], si
     }
 }
 
-fn build_rope_tables(t_len: usize, dh: usize) -> (Vec<f32>, Vec<f32>) {
+/// Precomputed split-half RoPE `(cos, sin)` tables reusable across layers and ODE steps.
+pub struct RopeTable {
+    pub cos: Vec<f32>,
+    pub sin: Vec<f32>,
+}
+
+pub fn build_rope_table(t_len: usize, dh: usize) -> RopeTable {
     let half = dh / 2;
     let mut freqs = vec![0.0f32; half];
     for i in 0..half {
         freqs[i] = 1.0f32 / 10000.0f32.powf((i as f32) / (half as f32));
     }
-    let mut cos_tbl = vec![0.0f32; t_len * half];
-    let mut sin_tbl = vec![0.0f32; t_len * half];
+    let mut cos = vec![0.0f32; t_len * half];
+    let mut sin = vec![0.0f32; t_len * half];
     for t in 0..t_len {
         let tf = t as f32;
         for i in 0..half {
             let (s, c) = (tf * freqs[i]).sin_cos();
-            cos_tbl[t * half + i] = c;
-            sin_tbl[t * half + i] = s;
+            cos[t * half + i] = c;
+            sin[t * half + i] = s;
         }
     }
-    (cos_tbl, sin_tbl)
+    RopeTable { cos, sin }
 }
 
-/// RoPE Multi-Head Self-Attention on `[T, C]` -> `[T, C]`.
-/// `key_mask` (`None` = all valid) masks out padded keys (`false` -> `-inf` before softmax).
-pub fn rope_self_attn(
+/// RoPE Multi-Head Self-Attention on `[T, C]` -> `[T, C]` reusing a precomputed `RopeTable`.
+pub fn rope_self_attn_cached(
     p8m: &P8m2File,
     sc: &mut Scratch,
     x_tc: &[f32],
@@ -259,6 +321,7 @@ pub fn rope_self_attn(
     dim: usize,
     heads: usize,
     key_mask: Option<&[bool]>,
+    rope: &RopeTable,
     prefix: &str,
 ) -> Vec<f32> {
     let dh = dim / heads;
@@ -266,7 +329,6 @@ pub fn rope_self_attn(
     let qkv_b = format!("{prefix}.qkv.bias");
     let qkv = linear2(p8m, sc, x_tc, t_len, &qkv_w, Some(&qkv_b)); // [T, 3*C]
 
-    let (cos_tbl, sin_tbl) = build_rope_tables(t_len, dh);
     let scale = 1.0f32 / (dh as f32).sqrt();
     let mut merged = vec![0.0f32; t_len * dim];
     let mut q_h = vec![0.0f32; t_len * dh];
@@ -283,8 +345,8 @@ pub fn rope_self_attn(
             k_h[t * dh..(t + 1) * dh].copy_from_slice(&qkv[base + dim + h_off..base + dim + h_off + dh]);
             v_h[t * dh..(t + 1) * dh].copy_from_slice(&qkv[base + 2 * dim + h_off..base + 2 * dim + h_off + dh]);
         }
-        apply_rope_head(&mut q_h, t_len, dh, &cos_tbl, &sin_tbl);
-        apply_rope_head(&mut k_h, t_len, dh, &cos_tbl, &sin_tbl);
+        apply_rope_head(&mut q_h, t_len, dh, &rope.cos, &rope.sin);
+        apply_rope_head(&mut k_h, t_len, dh, &rope.cos, &rope.sin);
 
         // scores[T, T] = scale * Q_h @ K_h^T
         sgemm(sc.backend, false, true, t_len, t_len, dh, scale, &q_h, dh, &k_h, dh, 0.0, &mut scores, t_len);
@@ -334,14 +396,31 @@ pub fn rope_self_attn(
     linear2(p8m, sc, &merged, t_len, &proj_w, Some(&proj_b))
 }
 
-/// `ConformerTextBlock` on `[L, C]` (all tokens valid for single-utterance inference).
-pub fn conformer_text_block(
+/// RoPE Multi-Head Self-Attention on `[T, C]` -> `[T, C]`.
+/// `key_mask` (`None` = all valid) masks out padded keys (`false` -> `-inf` before softmax).
+pub fn rope_self_attn(
+    p8m: &P8m2File,
+    sc: &mut Scratch,
+    x_tc: &[f32],
+    t_len: usize,
+    dim: usize,
+    heads: usize,
+    key_mask: Option<&[bool]>,
+    prefix: &str,
+) -> Vec<f32> {
+    let rope = build_rope_table(t_len, dim / heads);
+    rope_self_attn_cached(p8m, sc, x_tc, t_len, dim, heads, key_mask, &rope, prefix)
+}
+
+/// `ConformerTextBlock` on `[L, C]` reusing a precomputed `RopeTable` and SIMD `[L, C]` depthwise conv.
+pub fn conformer_text_block_cached(
     p8m: &P8m2File,
     sc: &mut Scratch,
     x_lc: &mut [f32],
     l: usize,
     dim: usize,
     heads: usize,
+    rope: &RopeTable,
     prefix: &str,
 ) {
     // 1. Pre-LN RoPE Self-Attention
@@ -349,28 +428,26 @@ pub fn conformer_text_block(
     let n1w = p8m.vec_f32(&format!("{prefix}.norm1.weight"));
     let n1b = p8m.vec_f32(&format!("{prefix}.norm1.bias"));
     layernorm_inplace(&mut h1, l, dim, Some(&n1w), Some(&n1b), 1e-6);
-    let a = rope_self_attn(p8m, sc, &h1, l, dim, heads, None, &format!("{prefix}.attn"));
+    let a = rope_self_attn_cached(p8m, sc, &h1, l, dim, heads, None, rope, &format!("{prefix}.attn"));
     for i in 0..x_lc.len() {
         x_lc[i] += a[i];
     }
 
-    // 2. Depthwise Conv + GELU + Pointwise
+    // 2. Depthwise Conv (in-place [L, C], zero transposes) + GELU + Pointwise
     let mut hc = x_lc.to_vec();
     let ncw = p8m.vec_f32(&format!("{prefix}.norm_c.weight"));
     let ncb = p8m.vec_f32(&format!("{prefix}.norm_c.bias"));
     layernorm_inplace(&mut hc, l, dim, Some(&ncw), Some(&ncb), 1e-6);
-    let hc_cl = transpose_lc_to_cl(&hc, l, dim);
-    let dw_cl = conv1d_dw2(
+    let mut dw_lc = conv1d_dw2_tc(
         p8m,
         sc,
-        &hc_cl,
-        dim,
+        &hc,
         l,
+        dim,
         &format!("{prefix}.dwconv.weight"),
         &format!("{prefix}.dwconv.bias"),
         5,
     );
-    let mut dw_lc = transpose_cl_to_lc(&dw_cl, dim, l);
     for v in dw_lc.iter_mut() {
         *v = gelu(*v);
     }
@@ -415,6 +492,20 @@ pub fn conformer_text_block(
     }
 }
 
+/// `ConformerTextBlock` on `[L, C]` (all tokens valid for single-utterance inference).
+pub fn conformer_text_block(
+    p8m: &P8m2File,
+    sc: &mut Scratch,
+    x_lc: &mut [f32],
+    l: usize,
+    dim: usize,
+    heads: usize,
+    prefix: &str,
+) {
+    let rope = build_rope_table(l, dim / heads);
+    conformer_text_block_cached(p8m, sc, x_lc, l, dim, heads, &rope, prefix);
+}
+
 /// `ConvNeXtBlock1d` on `[C, L]` (used in `s3.dur_pred.blocks.*`).
 pub fn convnext_block_1d(
     p8m: &P8m2File,
@@ -456,6 +547,180 @@ pub fn apply_mask_cl(x_cl: &mut [f32], c: usize, t_len: usize, mask: &[f32]) {
         let row = &mut x_cl[ch * t_len..(ch + 1) * t_len];
         for t in 0..t_len {
             row[t] *= mask[t];
+        }
+    }
+}
+
+#[inline]
+pub fn apply_mask_tc(x_tc: &mut [f32], t_len: usize, c: usize, mask: &[f32]) {
+    for t in 0..t_len {
+        let m = mask[t];
+        if m == 1.0 {
+            continue;
+        }
+        let row = &mut x_tc[t * c..(t + 1) * c];
+        if m == 0.0 {
+            row.fill(0.0);
+        } else {
+            for v in row.iter_mut() {
+                *v *= m;
+            }
+        }
+    }
+}
+
+/// Zero-transpose `AdaLNConvNeXtBlock` directly in `[T, C]` layout (SIMD-friendly `conv1d_dw2_tc`).
+pub fn adaln_convnext_block_tc(
+    p8m: &P8m2File,
+    sc: &mut Scratch,
+    x_tc: &mut [f32],
+    c: usize,
+    t_len: usize,
+    te_silu: &[f32],
+    mask: &[f32],
+    prefix: &str,
+) {
+    let ada = linear2(p8m, sc, te_silu, 1, &format!("{prefix}.ada.weight"), Some(&format!("{prefix}.ada.bias")));
+    let shift = &ada[0..c];
+    let scale = &ada[c..2 * c];
+    let gate = &ada[2 * c..3 * c];
+
+    // x_tc is already masked on entry, and masked on exit.
+    let mut h = conv1d_dw2_tc(
+        p8m,
+        sc,
+        x_tc,
+        t_len,
+        c,
+        &format!("{prefix}.dwconv.weight"),
+        &format!("{prefix}.dwconv.bias"),
+        7,
+    );
+    layernorm_inplace(&mut h, t_len, c, None, None, 1e-6);
+    for t in 0..t_len {
+        let row = &mut h[t * c..(t + 1) * c];
+        for ch in 0..c {
+            row[ch] = row[ch] * (1.0 + scale[ch]) + shift[ch];
+        }
+    }
+    let mut p1 = linear2(p8m, sc, &h, t_len, &format!("{prefix}.pw1.weight"), Some(&format!("{prefix}.pw1.bias")));
+    for v in p1.iter_mut() {
+        *v = gelu(*v);
+    }
+    let p2 = linear2(p8m, sc, &p1, t_len, &format!("{prefix}.pw2.weight"), Some(&format!("{prefix}.pw2.bias")));
+    for t in 0..t_len {
+        let m = mask[t];
+        let xrow = &mut x_tc[t * c..(t + 1) * c];
+        let prow = &p2[t * c..(t + 1) * c];
+        if m == 0.0 {
+            xrow.fill(0.0);
+        } else {
+            for ch in 0..c {
+                xrow[ch] = (xrow[ch] + prow[ch] * gate[ch]) * m;
+            }
+        }
+    }
+}
+
+/// Zero-transpose `AdaLNRoPEAttnBlock` directly in `[T, C]` layout reusing precomputed `RopeTable` & `key_mask`.
+pub fn adaln_rope_attn_block_tc(
+    p8m: &P8m2File,
+    sc: &mut Scratch,
+    x_tc: &mut [f32],
+    c: usize,
+    t_len: usize,
+    heads: usize,
+    has_conv: bool,
+    te_silu: &[f32],
+    mask: &[f32],
+    key_mask: &[bool],
+    rope: &RopeTable,
+    prefix: &str,
+) {
+    let ada = linear2(p8m, sc, te_silu, 1, &format!("{prefix}.ada.weight"), Some(&format!("{prefix}.ada.bias")));
+    let s1 = &ada[0..c];
+    let sc1 = &ada[c..2 * c];
+    let g1 = &ada[2 * c..3 * c];
+    let s2 = &ada[3 * c..4 * c];
+    let sc2 = &ada[4 * c..5 * c];
+    let g2 = &ada[5 * c..6 * c];
+
+    // 1. AdaLN + RoPE Attention (cached cos/sin)
+    let mut h1 = x_tc.to_vec();
+    layernorm_inplace(&mut h1, t_len, c, None, None, 1e-6);
+    for t in 0..t_len {
+        let row = &mut h1[t * c..(t + 1) * c];
+        for ch in 0..c {
+            row[ch] = row[ch] * (1.0 + sc1[ch]) + s1[ch];
+        }
+    }
+    let a = rope_self_attn_cached(p8m, sc, &h1, t_len, c, heads, Some(key_mask), rope, &format!("{prefix}.attn"));
+    for t in 0..t_len {
+        let m = mask[t];
+        let xrow = &mut x_tc[t * c..(t + 1) * c];
+        let arow = &a[t * c..(t + 1) * c];
+        if m == 0.0 {
+            xrow.fill(0.0);
+        } else {
+            for ch in 0..c {
+                xrow[ch] = (xrow[ch] + arow[ch] * g1[ch]) * m;
+            }
+        }
+    }
+
+    // 2. Optional bottleneck depthwise conv directly in [T, C] (zero transposes!)
+    if has_conv {
+        let mut c_lc = conv1d_dw2_tc(
+            p8m,
+            sc,
+            x_tc,
+            t_len,
+            c,
+            &format!("{prefix}.dwconv.weight"),
+            &format!("{prefix}.dwconv.bias"),
+            7,
+        );
+        let cnw = p8m.vec_f32(&format!("{prefix}.conv_norm.weight"));
+        let cnb = p8m.vec_f32(&format!("{prefix}.conv_norm.bias"));
+        layernorm_inplace(&mut c_lc, t_len, c, Some(&cnw), Some(&cnb), 1e-6);
+        for t in 0..t_len {
+            let m = mask[t];
+            let xrow = &mut x_tc[t * c..(t + 1) * c];
+            let crow = &c_lc[t * c..(t + 1) * c];
+            if m == 0.0 {
+                xrow.fill(0.0);
+            } else {
+                for ch in 0..c {
+                    xrow[ch] = (xrow[ch] + gelu(crow[ch]) * 0.25) * m;
+                }
+            }
+        }
+    }
+
+    // 3. AdaLN + FFN
+    let mut h2 = x_tc.to_vec();
+    layernorm_inplace(&mut h2, t_len, c, None, None, 1e-6);
+    for t in 0..t_len {
+        let row = &mut h2[t * c..(t + 1) * c];
+        for ch in 0..c {
+            row[ch] = row[ch] * (1.0 + sc2[ch]) + s2[ch];
+        }
+    }
+    let mut ff1 = linear2(p8m, sc, &h2, t_len, &format!("{prefix}.ff1.weight"), Some(&format!("{prefix}.ff1.bias")));
+    for v in ff1.iter_mut() {
+        *v = gelu(*v);
+    }
+    let ff2 = linear2(p8m, sc, &ff1, t_len, &format!("{prefix}.ff2.weight"), Some(&format!("{prefix}.ff2.bias")));
+    for t in 0..t_len {
+        let m = mask[t];
+        let xrow = &mut x_tc[t * c..(t + 1) * c];
+        let frow = &ff2[t * c..(t + 1) * c];
+        if m == 0.0 {
+            xrow.fill(0.0);
+        } else {
+            for ch in 0..c {
+                xrow[ch] = (xrow[ch] + frow[ch] * g2[ch]) * m;
+            }
         }
     }
 }

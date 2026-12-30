@@ -9,9 +9,10 @@ use crate::model::SynthPiece;
 use crate::nn::{BlasBackend, Scratch};
 use crate::p8m2::P8m2File;
 use crate::v25_ops::{
-    adaln_convnext_block, adaln_rope_attn_block, apply_mask_cl, concat_ch, conformer_text_block,
-    conv1d2, convnext_block_1d, layernorm_inplace, linear2, silu, transpose_cl_to_lc,
-    transpose_lc_to_cl, upsample_nearest_2x, vocos_convnext_block_tc,
+    adaln_convnext_block_tc, adaln_rope_attn_block_tc, apply_mask_cl, apply_mask_tc, build_rope_table,
+    concat_ch, conformer_text_block_cached, conv1d2, conv1d2_raw, convnext_block_1d,
+    layernorm_inplace, linear2, silu, transpose_cl_to_lc, transpose_lc_to_cl, upsample_nearest_2x,
+    vocos_convnext_block_tc, RopeTable,
 };
 use flate2::read::GzDecoder;
 use paradee_dsp::{VocosIstft, SR};
@@ -60,8 +61,12 @@ impl V25G2pAssets {
         GzDecoder::new(poly_gz)
             .read_to_string(&mut poly_str)
             .map_err(|e| format!("decompress poly_compounds_gz: {e}"))?;
-        let poly_compounds: HashMap<String, Vec<(usize, String)>> =
+        let mut poly_compounds: HashMap<String, Vec<(usize, String)>> =
             serde_json::from_str(&poly_str).map_err(|e| format!("parse poly_compounds: {e}"))?;
+        // Runtime hotfix for high-frequency spoken polyphone compound missed in v3.0.0 table (Public-400 zh-129).
+        poly_compounds
+            .entry("长得".to_string())
+            .or_insert_with(|| vec![(0, "zhang3".to_string()), (1, "de5".to_string())]);
 
         // 2. Decompress g2p_tables_gz
         let tbl_gz = p8m.aux_slice("g2p_tables_gz")?;
@@ -306,12 +311,53 @@ fn split_en_runs(s: &str) -> Vec<(&str, bool)> {
 
 fn tech_en_override(word_low: &str) -> Option<&'static str> {
     match word_low {
+        "shuotts" => Some("ʃwˈO tˌitˌiˈɛs"),
+        "kokoro" => Some("kˈOkəɹO"),
         "redis" => Some("ɹˈɛdɪs"),
         "nginx" => Some("ˈɛnʤɪnˌɛks"),
         "kubectl" => Some("kjˌubkˈʌTəl"),
         "sqlite" => Some("ˌɛskjˌuˈɛl lˈIt"),
+        "onnx" => Some("ˌOˌɛnˌɛnˈɛks"),
+        "khz" => Some("kˈɪləhˌɜɹts"),
+        "cli" => Some("sˌiˌɛlˈI"),
+        "cer" => Some("sˌiˌiˈɑɹ"),
+        "wer" => Some("dˌʌbᵊljuˌiˈɑɹ"),
+        "rtf" => Some("ˌɑɹtˌiˈɛf"),
+        "oov" => Some("ˌOˌOvˈi"),
+        "tts" => Some("tˌitˌiˈɛs"),
+        "api" => Some("ˌApˌiˈI"),
+        "gpu" => Some("ʤˌipˌijˈu"),
+        "cpu" => Some("sˌipˌijˈu"),
+        "wasm" => Some("wˈɑzəm"),
+        "readme" => Some("ɹˈidmi"),
+        "cache" => Some("kˈæʃ"),
+        "timeout" => Some("tˈImWt"),
+        "wav" => Some("wˈæv"),
         _ => None,
     }
+}
+
+/// Remove stray `-` directly before digits (when not preceded by a digit) inside non-EN spans:
+/// true negatives were already converted to `负` by `normalize_text`, so any remaining `-`
+/// before digits is a separator, never a minus sign.
+fn strip_stray_minus_before_digit(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'-' && i + 1 < b.len() && b[i + 1].is_ascii_digit() {
+            let prev_digit = i > 0 && b[i - 1].is_ascii_digit();
+            if !prev_digit {
+                out.push(' ');
+                i += 1;
+                continue;
+            }
+        }
+        let ch = s[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
 }
 
 /// Clean English phonemization using embedded `en_db` + tech lexicon overrides + weak-form `A` fix.
@@ -463,8 +509,9 @@ impl ParadeeV25Engine {
                 };
                 self.p8m.embed_row("g2p.emb.weight", tid, &mut x[idx * dim..(idx + 1) * dim], false);
             }
+            let rope_g2p = build_rope_table(n, dim / 4);
             for li in 0..n_layers {
-                conformer_text_block(&self.p8m, sc, &mut x, n, dim, 4, &format!("g2p.blocks.{li}"));
+                conformer_text_block_cached(&self.p8m, sc, &mut x, n, dim, 4, &rope_g2p, &format!("g2p.blocks.{li}"));
             }
             let nw = self.p8m.vec_f32("g2p.norm.weight");
             let nb = self.p8m.vec_f32("g2p.norm.bias");
@@ -557,7 +604,12 @@ impl ParadeeV25Engine {
                     continue;
                 }
                 if is_en_run {
-                    let (en_ps, en_cids) = phonemize_en_clean(&self.assets.en_db, seg);
+                    // Standalone uppercase `A` inside Mandarin/CS (e.g. "A4 纸", "方案A") is letter /eɪ/, never weak /ɐ/.
+                    let (en_ps, en_cids) = if seg == "A" {
+                        ("ˈA".to_string(), vec![CHAR_EN_WORD, CHAR_EN_WORD])
+                    } else {
+                        phonemize_en_clean(&self.assets.en_db, seg)
+                    };
                     if en_ps.is_empty() {
                         continue;
                     }
@@ -568,10 +620,11 @@ impl ParadeeV25Engine {
                     ps_out.extend(en_ps.chars());
                     cid_out.extend(en_cids);
                 } else {
-                    let zh_dig = if seg.chars().any(|c| c.is_ascii_digit()) {
-                        cn2an_transform(seg)
+                    let seg_safe = strip_stray_minus_before_digit(seg);
+                    let zh_dig = if seg_safe.chars().any(|c| c.is_ascii_digit()) {
+                        cn2an_transform(&seg_safe)
                     } else {
-                        seg.to_string()
+                        seg_safe
                     };
                     let zh_norm = map_punctuation(&zh_dig);
                     let had_lead_space = zh_norm.starts_with(' ');
@@ -652,43 +705,35 @@ impl ParadeeV25Engine {
         Ok((ps_final, tids, cids))
     }
 
-    /// Run `S3-v2` U-Net Conv-DiT velocity decoder once: `(x_t [100, T], t, cond [324, T]) -> v [100, T]`.
+    /// Run `S3-v2` U-Net Conv-DiT velocity decoder once: `(x_t [100, T], t) -> v [100, T]`,
+    /// reusing pre-projected `stem_cond [192, t0]`, `w_stem_x [192, 100*3]`, masks, and RoPE tables
+    /// across all ODE steps, and running all AdaLN blocks directly in `[T, C]` (zero inner transposes).
+    #[allow(clippy::too_many_arguments)]
     fn run_unet_decoder(
         &self,
         sc: &mut Scratch,
         x_t: &[f32],
         t_val: f32,
-        cond: &[f32],
         t_orig: usize,
+        t0: usize,
+        w_stem_x: &[f32],
+        stem_cond: &[f32],
+        mask0: &[f32],
+        mask1: &[f32],
+        mask2: &[f32],
+        key_mask1: &[bool],
+        key_mask2: &[bool],
+        rope_t1: &RopeTable,
+        rope_t2: &RopeTable,
     ) -> Vec<f32> {
         let mel_dim = 100usize;
-        let cond_dim = 324usize;
-        let pad_r = (4 - (t_orig % 4)) % 4;
-        let t0 = t_orig + pad_r;
         let t1 = t0 / 2;
         let t2 = t0 / 4;
 
-        let mut mask0 = vec![0.0f32; t0];
-        for i in 0..t_orig {
-            mask0[i] = 1.0;
-        }
-        let mut mask1 = vec![0.0f32; t1];
-        for i in 0..t1 {
-            mask1[i] = mask0[2 * i].max(mask0[2 * i + 1]);
-        }
-        let mut mask2 = vec![0.0f32; t2];
-        for i in 0..t2 {
-            mask2[i] = mask1[2 * i].max(mask1[2 * i + 1]);
-        }
-
-        // Pad x_t and cond along time axis -> stem_in [424, t0]
-        let mut stem_in = vec![0.0f32; (mel_dim + cond_dim) * t0];
+        // Pad only x_t [100, t_orig] -> [100, t0]; cond [324, t0] was pre-projected once before the ODE loop!
+        let mut x_pad = vec![0.0f32; mel_dim * t0];
         for c in 0..mel_dim {
-            stem_in[c * t0..c * t0 + t_orig].copy_from_slice(&x_t[c * t_orig..(c + 1) * t_orig]);
-        }
-        for c in 0..cond_dim {
-            let dst = (mel_dim + c) * t0;
-            stem_in[dst..dst + t_orig].copy_from_slice(&cond[c * t_orig..(c + 1) * t_orig]);
+            x_pad[c * t0..c * t0 + t_orig].copy_from_slice(&x_t[c * t_orig..(c + 1) * t_orig]);
         }
 
         // SinusoidalTimeEmb (freq_dim=96, dim=128)
@@ -722,26 +767,20 @@ impl ParadeeV25Engine {
         );
         let te_silu: Vec<f32> = te.iter().map(|&v| silu(v)).collect();
 
-        // Stem + Level 0 (192, t0)
-        let (mut h0, _) = conv1d2(
-            &self.p8m,
-            sc,
-            &stem_in,
-            mel_dim + cond_dim,
-            t0,
-            "s3.decoder.stem.weight",
-            Some("s3.decoder.stem.bias"),
-            3,
-            1,
-            1,
-        );
-        apply_mask_cl(&mut h0, 192, t0, &mask0);
-        for li in 0..2 {
-            adaln_convnext_block(&self.p8m, sc, &mut h0, 192, t0, &te_silu, &mask0, &format!("s3.decoder.d0.{li}"));
+        // Stem (100-ch conv on x_t + precomputed 324-ch cond conv + bias) + Level 0 (192, t0) in [T, C]
+        let (mut h0_cl, _) = conv1d2_raw(w_stem_x, None, sc, &x_pad, mel_dim, t0, 192, 3, 1, 1);
+        for i in 0..h0_cl.len() {
+            h0_cl[i] += stem_cond[i];
         }
+        apply_mask_cl(&mut h0_cl, 192, t0, mask0);
+        let mut h0_tc = transpose_cl_to_lc(&h0_cl, 192, t0);
+        for li in 0..2 {
+            adaln_convnext_block_tc(&self.p8m, sc, &mut h0_tc, 192, t0, &te_silu, mask0, &format!("s3.decoder.d0.{li}"));
+        }
+        let h0 = transpose_lc_to_cl(&h0_tc, t0, 192);
 
-        // Down 1 + Level 1 (240, t1)
-        let (mut h1, _) = conv1d2(
+        // Down 1 + Level 1 (240, t1) in [T, C]
+        let (mut h1_cl, _) = conv1d2(
             &self.p8m,
             sc,
             &h0,
@@ -753,14 +792,29 @@ impl ParadeeV25Engine {
             2,
             1,
         );
-        apply_mask_cl(&mut h1, 240, t1, &mask1);
+        apply_mask_cl(&mut h1_cl, 240, t1, mask1);
+        let mut h1_tc = transpose_cl_to_lc(&h1_cl, 240, t1);
         for li in 0..2 {
-            adaln_convnext_block(&self.p8m, sc, &mut h1, 240, t1, &te_silu, &mask1, &format!("s3.decoder.d1_conv.{li}"));
+            adaln_convnext_block_tc(&self.p8m, sc, &mut h1_tc, 240, t1, &te_silu, mask1, &format!("s3.decoder.d1_conv.{li}"));
         }
-        adaln_rope_attn_block(&self.p8m, sc, &mut h1, 240, t1, 4, false, &te_silu, &mask1, "s3.decoder.d1_attn");
+        adaln_rope_attn_block_tc(
+            &self.p8m,
+            sc,
+            &mut h1_tc,
+            240,
+            t1,
+            4,
+            false,
+            &te_silu,
+            mask1,
+            key_mask1,
+            rope_t1,
+            "s3.decoder.d1_attn",
+        );
+        let h1 = transpose_lc_to_cl(&h1_tc, t1, 240);
 
-        // Down 2 + Bottleneck (288, t2)
-        let (mut h2, _) = conv1d2(
+        // Down 2 + Bottleneck (288, t2) in [T, C]
+        let (mut h2_cl, _) = conv1d2(
             &self.p8m,
             sc,
             &h1,
@@ -772,15 +826,30 @@ impl ParadeeV25Engine {
             2,
             1,
         );
-        apply_mask_cl(&mut h2, 288, t2, &mask2);
+        apply_mask_cl(&mut h2_cl, 288, t2, mask2);
+        let mut h2_tc = transpose_cl_to_lc(&h2_cl, 288, t2);
         for li in 0..4 {
-            adaln_rope_attn_block(&self.p8m, sc, &mut h2, 288, t2, 6, true, &te_silu, &mask2, &format!("s3.decoder.mid.{li}"));
+            adaln_rope_attn_block_tc(
+                &self.p8m,
+                sc,
+                &mut h2_tc,
+                288,
+                t2,
+                6,
+                true,
+                &te_silu,
+                mask2,
+                key_mask2,
+                rope_t2,
+                &format!("s3.decoder.mid.{li}"),
+            );
         }
+        let h2 = transpose_lc_to_cl(&h2_tc, t2, 288);
 
-        // Up 1 (288 + 240 -> 240, t1)
+        // Up 1 (288 + 240 -> 240, t1) in [T, C]
         let u1_up = upsample_nearest_2x(&h2, 288, t2);
         let u1_cat = concat_ch(&u1_up, &h1);
-        let (mut u1, _) = conv1d2(
+        let (mut u1_cl, _) = conv1d2(
             &self.p8m,
             sc,
             &u1_cat,
@@ -792,16 +861,31 @@ impl ParadeeV25Engine {
             1,
             1,
         );
-        apply_mask_cl(&mut u1, 240, t1, &mask1);
+        apply_mask_cl(&mut u1_cl, 240, t1, mask1);
+        let mut u1_tc = transpose_cl_to_lc(&u1_cl, 240, t1);
         for li in 0..2 {
-            adaln_convnext_block(&self.p8m, sc, &mut u1, 240, t1, &te_silu, &mask1, &format!("s3.decoder.u1_conv.{li}"));
+            adaln_convnext_block_tc(&self.p8m, sc, &mut u1_tc, 240, t1, &te_silu, mask1, &format!("s3.decoder.u1_conv.{li}"));
         }
-        adaln_rope_attn_block(&self.p8m, sc, &mut u1, 240, t1, 4, false, &te_silu, &mask1, "s3.decoder.u1_attn");
+        adaln_rope_attn_block_tc(
+            &self.p8m,
+            sc,
+            &mut u1_tc,
+            240,
+            t1,
+            4,
+            false,
+            &te_silu,
+            mask1,
+            key_mask1,
+            rope_t1,
+            "s3.decoder.u1_attn",
+        );
+        let u1 = transpose_lc_to_cl(&u1_tc, t1, 240);
 
-        // Up 0 (240 + 192 -> 192, t0)
+        // Up 0 (240 + 192 -> 192, t0) in [T, C] -> directly feeds Final AdaLN (zero extra transpose!)
         let u0_up = upsample_nearest_2x(&u1, 240, t1);
         let u0_cat = concat_ch(&u0_up, &h0);
-        let (mut u0, _) = conv1d2(
+        let (u0_cl, _) = conv1d2(
             &self.p8m,
             sc,
             &u0_cat,
@@ -813,12 +897,13 @@ impl ParadeeV25Engine {
             1,
             1,
         );
-        apply_mask_cl(&mut u0, 192, t0, &mask0);
+        let mut out_lc = transpose_cl_to_lc(&u0_cl, 192, t0);
+        apply_mask_tc(&mut out_lc, t0, 192, mask0);
         for li in 0..2 {
-            adaln_convnext_block(&self.p8m, sc, &mut u0, 192, t0, &te_silu, &mask0, &format!("s3.decoder.u0.{li}"));
+            adaln_convnext_block_tc(&self.p8m, sc, &mut out_lc, 192, t0, &te_silu, mask0, &format!("s3.decoder.u0.{li}"));
         }
 
-        // Final AdaLN + Projection (192 -> 100)
+        // Final AdaLN + Projection (192 -> 100) directly on `out_lc`
         let f_ada = linear2(
             &self.p8m,
             sc,
@@ -829,7 +914,6 @@ impl ParadeeV25Engine {
         );
         let sh = &f_ada[0..192];
         let sc_v = &f_ada[192..384];
-        let mut out_lc = transpose_cl_to_lc(&u0, 192, t0);
         layernorm_inplace(&mut out_lc, t0, 192, None, None, 1e-6);
         for t in 0..t0 {
             let row = &mut out_lc[t * 192..(t + 1) * 192];
@@ -925,8 +1009,9 @@ impl ParadeeV25Engine {
         for i in 0..x.len() {
             x[i] += ce[i];
         }
+        let rope_l = build_rope_table(l, text_dim / 4);
         for li in 0..6 {
-            conformer_text_block(&self.p8m, &mut sc, &mut x, l, text_dim, 4, &format!("s3.text_enc.blocks.{li}"));
+            conformer_text_block_cached(&self.p8m, &mut sc, &mut x, l, text_dim, 4, &rope_l, &format!("s3.text_enc.blocks.{li}"));
         }
         let now = self.p8m.vec_f32("s3.text_enc.norm_out.weight");
         let nob = self.p8m.vec_f32("s3.text_enc.norm_out.bias");
@@ -943,7 +1028,7 @@ impl ParadeeV25Engine {
         // 2. Global RoPE DurationPredictor (2x ConformerTextBlock + 1x ConvNeXtBlock1d)
         let mut dx = x.clone();
         for li in 0..2 {
-            conformer_text_block(&self.p8m, &mut sc, &mut dx, l, text_dim, 4, &format!("s3.dur_pred.global_blocks.{li}"));
+            conformer_text_block_cached(&self.p8m, &mut sc, &mut dx, l, text_dim, 4, &rope_l, &format!("s3.dur_pred.global_blocks.{li}"));
         }
         let mut dx_cl = transpose_lc_to_cl(&dx, l, text_dim);
         convnext_block_1d(&self.p8m, &mut sc, &mut dx_cl, text_dim, l, 5, "s3.dur_pred.blocks.0");
@@ -1014,6 +1099,54 @@ impl ParadeeV25Engine {
         cond.extend_from_slice(&pos_feat);
 
         // 4. Sway ODE Euler loop (default 4 steps, cfg=1.0)
+        // Precompute masks, RoPE tables, and constant stem cond-branch projection ONCE for all ODE steps!
+        let mel_dim = 100usize;
+        let cond_dim = 324usize;
+        let pad_r = (4 - (t_total % 4)) % 4;
+        let t0 = t_total + pad_r;
+        let t1 = t0 / 2;
+        let t2 = t0 / 4;
+
+        let mut mask0 = vec![0.0f32; t0];
+        for i in 0..t_total {
+            mask0[i] = 1.0;
+        }
+        let mut mask1 = vec![0.0f32; t1];
+        for i in 0..t1 {
+            mask1[i] = mask0[2 * i].max(mask0[2 * i + 1]);
+        }
+        let mut mask2 = vec![0.0f32; t2];
+        for i in 0..t2 {
+            mask2[i] = mask1[2 * i].max(mask1[2 * i + 1]);
+        }
+        let key_mask1: Vec<bool> = mask1.iter().map(|&m| m > 0.5).collect();
+        let key_mask2: Vec<bool> = mask2.iter().map(|&m| m > 0.5).collect();
+        let rope_t1 = build_rope_table(t1, 240 / 4);
+        let rope_t2 = build_rope_table(t2, 288 / 6);
+
+        // Split stem weight [192, 424*3] into w_stem_x [192, 100*3] and w_stem_c [192, 324*3]
+        let (w_stem_x, w_stem_c) = {
+            let (w_full, c_out, ck) = self.p8m.dequant_into("s3.decoder.stem.weight", &mut sc.w);
+            debug_assert_eq!(c_out, 192);
+            debug_assert_eq!(ck, (mel_dim + cond_dim) * 3);
+            let kx = mel_dim * 3;
+            let kc = cond_dim * 3;
+            let mut wx = vec![0.0f32; c_out * kx];
+            let mut wc = vec![0.0f32; c_out * kc];
+            for r in 0..c_out {
+                let row = &w_full[r * ck..(r + 1) * ck];
+                wx[r * kx..(r + 1) * kx].copy_from_slice(&row[..kx]);
+                wc[r * kc..(r + 1) * kc].copy_from_slice(&row[kx..]);
+            }
+            (wx, wc)
+        };
+        let mut cond_pad = vec![0.0f32; cond_dim * t0];
+        for c in 0..cond_dim {
+            cond_pad[c * t0..c * t0 + t_total].copy_from_slice(&cond[c * t_total..(c + 1) * t_total]);
+        }
+        let stem_bias = self.p8m.vec_f32("s3.decoder.stem.bias");
+        let (stem_cond, _) = conv1d2_raw(&w_stem_c, Some(&stem_bias), &mut sc, &cond_pad, cond_dim, t0, 192, 3, 1, 1);
+
         let sway_coef = self.p8m.header.sway_coef;
         let mut t_grid = vec![0.0f32; steps + 1];
         for i in 0..=steps {
@@ -1034,9 +1167,24 @@ impl ParadeeV25Engine {
             v25_seeded_normal(seed, 100 * t_total, temp)
         };
         for i in 0..steps {
-            let t0 = t_grid[i];
-            let dt = t_grid[i + 1] - t0;
-            let v = self.run_unet_decoder(&mut sc, &mel, t0, &cond, t_total);
+            let t_cur = t_grid[i];
+            let dt = t_grid[i + 1] - t_cur;
+            let v = self.run_unet_decoder(
+                &mut sc,
+                &mel,
+                t_cur,
+                t_total,
+                t0,
+                &w_stem_x,
+                &stem_cond,
+                &mask0,
+                &mask1,
+                &mask2,
+                &key_mask1,
+                &key_mask2,
+                &rope_t1,
+                &rope_t2,
+            );
             for j in 0..mel.len() {
                 mel[j] += dt * v[j];
             }

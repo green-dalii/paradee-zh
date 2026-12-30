@@ -1114,8 +1114,11 @@ const _curKeys = Object.keys(NORM_CURRENCY).sort((a, b) => b.length - a.length).
 const _symKeys = Object.keys(NORM_SYMBOLS).sort((a, b) => b.length - a.length).map(esc).join("|");
 const RE_NORM = {
   iso: /(?<!\d)(\d{4})[-–—/](\d{1,2})[-–—/](\d{1,2})(?!\d)[ \t]*/,
+  version: /(?<![A-Za-z0-9])([vV])(\d+\.\d+\.\d+(?:\.\d+)*)(?![\d.])/,
+  alnumHyphen: /([A-Za-z][A-Za-z0-9]*)[-–—](?=\d)/,
   thousands: /(?<=\d),(?=\d{3}(?!\d))/,
   currency: new RegExp("(" + _curKeys + ")\\s*(" + NORM_NUM + ")", "g"),
+  multSuffix: /(?<=[\d%])\s*×(?!\s*\d)/,
   symbols: new RegExp(_symKeys, "g"),
   phone: /(?<![\d.])0?\d{2,4}(?:-\d{3,5}){1,3}(?![\d.])/,
   longDigits: /(?<![\d.])\d{10,}(?![\d.])/,
@@ -1130,7 +1133,8 @@ function normalizeText(text, lang = "zh") {
   if (!(lk.startsWith("zh") || lk === "z" || lk === "cmn")) return text;
   const any = ["¥", "￥", "$", "€", "£"].some((c) => text.includes(c));
   const quick = (re, s) => { re.lastIndex = 0; return re.test(s); };
-  if (!any && !text.includes(",") && !quick(RE_NORM.iso, text) && !quick(RE_NORM.symbols, text)
+  if (!any && !text.includes(",") && !quick(RE_NORM.iso, text) && !quick(RE_NORM.version, text)
+      && !quick(RE_NORM.alnumHyphen, text) && !quick(RE_NORM.symbols, text)
       && !quick(RE_NORM.phone, text) && !quick(RE_NORM.longDigits, text)
       && !/\d\s*[-–—]\s*\d/.test(text) && !quick(RE_NORM.pctRange, text)
       && !/(?<![\d.\w])-\d/.test(text) && !quick(RE_NORM.clock, text)) {
@@ -1138,8 +1142,11 @@ function normalizeText(text, lang = "zh") {
   }
   let s = text;
   s = pySub(RE_NORM.iso, s, (m) => `${m[1]}年${+m[2]}月${+m[3]}日`);
+  s = pySub(RE_NORM.version, s, (m) => `${m[1]} ${m[2].split(".").join("点")}`);
+  s = pySub(RE_NORM.alnumHyphen, s, (m) => `${m[1]} `);
   s = pySub(RE_NORM.currency, s, (m) => m[2].replaceAll(",", "") + NORM_CURRENCY[m[1]]);
   s = pySub(RE_NORM.thousands, s, () => "");
+  s = pySub(RE_NORM.multSuffix, s, () => "倍");
   s = pySub(RE_NORM.symbols, s, (m) => NORM_SYMBOLS[m[0]]);
   s = pySub(RE_NORM.phone, s, (m) => _digitByDigit(m[0]));
   s = pySub(RE_NORM.longDigits, s, (m) => _digitByDigit(m[0]));

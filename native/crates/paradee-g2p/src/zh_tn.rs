@@ -421,6 +421,8 @@ pub fn normalize_text(text: &str, lang: &str) -> String {
         return text.to_string();
     }
     let mut s = normalize_iso_dates(text);
+    s = normalize_versions(&s);
+    s = normalize_alnum_hyphens(&s);
     s = normalize_currency(&s);
     s = normalize_thousands(&s);
     s = normalize_symbols(&s);
@@ -431,6 +433,79 @@ pub fn normalize_text(text: &str, lang: &str) -> String {
     s = normalize_digit_range(&s);
     s = normalize_negative(&s);
     s
+}
+
+/// Rewrite 3+ part version tokens like `v3.0.0` / `V1.2.1` -> `v 3点0点0`.
+fn normalize_versions(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < b.len() {
+        let prev_alnum = i > 0 && b[i - 1].is_ascii_alphanumeric();
+        if !prev_alnum && (b[i] == b'v' || b[i] == b'V') && i + 1 < b.len() && b[i + 1].is_ascii_digit() {
+            let mut cur = i + 1;
+            let mut parts: Vec<&str> = Vec::new();
+            let mut ok = true;
+            loop {
+                let st = cur;
+                while cur < b.len() && b[cur].is_ascii_digit() {
+                    cur += 1;
+                }
+                if cur == st {
+                    ok = false;
+                    break;
+                }
+                parts.push(&s[st..cur]);
+                if cur < b.len() && b[cur] == b'.' && cur + 1 < b.len() && b[cur + 1].is_ascii_digit() {
+                    cur += 1;
+                } else {
+                    break;
+                }
+            }
+            let next_bad = cur < b.len() && (b[cur].is_ascii_digit() || b[cur] == b'.');
+            if ok && parts.len() >= 3 && !next_bad {
+                out.push(b[i] as char);
+                out.push(' ');
+                out.push_str(&parts.join("点"));
+                i = cur;
+                continue;
+            }
+        }
+        let ch = s[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+/// Rewrite alphanumeric identifier hyphens like `Public-400` -> `Public 400`, `Kokoro-82M` -> `Kokoro 82M`,
+/// `Qwen3-0.6B` -> `Qwen3 0.6B` so downstream `split_en_runs` + `cn2an` never reads `-400` as `负四百`.
+fn normalize_alnum_hyphens(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < b.len() {
+        let ch = s[i..].chars().next().unwrap();
+        if is_dash(ch) {
+            let next_i = i + ch.len_utf8();
+            let next_is_digit = next_i < b.len() && b[next_i].is_ascii_digit();
+            if next_is_digit && i > 0 && b[i - 1].is_ascii_alphanumeric() {
+                // Walk back over contiguous ASCII alphanumeric token and check it starts with a letter.
+                let mut start = i;
+                while start > 0 && b[start - 1].is_ascii_alphanumeric() {
+                    start -= 1;
+                }
+                if b[start].is_ascii_alphabetic() {
+                    out.push(' ');
+                    i = next_i;
+                    continue;
+                }
+            }
+        }
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
 }
 
 fn is_dash(c: char) -> bool {
@@ -580,14 +655,45 @@ fn normalize_thousands(s: &str) -> String {
 }
 
 fn normalize_symbols(s: &str) -> String {
+    let chars: Vec<char> = s.chars().collect();
+    let n = chars.len();
     let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
+    let mut i = 0;
+    while i < n {
+        let ch = chars[i];
+        if ch == '×' {
+            // Multiplier suffix: `39.5× 实时` / `4×` -> `倍`; binary multiplication `2.4×1.2` -> `乘以`.
+            let mut p = i;
+            let mut had_space_before = false;
+            while p > 0 && is_py_space(chars[p - 1]) {
+                p -= 1;
+                had_space_before = true;
+            }
+            let prev_is_num_or_pct = p > 0 && (chars[p - 1].is_ascii_digit() || chars[p - 1] == '%');
+            let mut q = i + 1;
+            while q < n && is_py_space(chars[q]) {
+                q += 1;
+            }
+            let next_is_digit = q < n && chars[q].is_ascii_digit();
+            if prev_is_num_or_pct && !next_is_digit {
+                if had_space_before {
+                    while out.ends_with(|c: char| is_py_space(c)) {
+                        out.pop();
+                    }
+                }
+                out.push('倍');
+                i += 1;
+                continue;
+            }
+            out.push_str("乘以");
+            i += 1;
+            continue;
+        }
         match ch {
             '℃' => out.push_str("摄氏度"),
             '℉' => out.push_str("华氏度"),
             '‰' => out.push_str("千分之"),
             '°' => out.push('度'),
-            '×' => out.push_str("乘以"),
             '÷' => out.push_str("除以"),
             '≈' => out.push('约'),
             '≤' => out.push_str("小于等于"),
@@ -596,6 +702,7 @@ fn normalize_symbols(s: &str) -> String {
             '→' | '～' | '~' => out.push('到'),
             _ => out.push(ch),
         }
+        i += 1;
     }
     out
 }
@@ -893,4 +1000,29 @@ pub fn split_phonemes(ps: &str) -> Vec<String> {
         out.push(cur.into_iter().collect());
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_alnum_hyphens_and_negatives() {
+        assert_eq!(normalize_text("Public-400 实测", "zh"), "Public 400 实测");
+        assert_eq!(normalize_text("超越 Kokoro-82M", "zh"), "超越 Kokoro 82M");
+        assert_eq!(normalize_text("Qwen3-0.6B 与 GPT-4", "zh"), "Qwen3 0.6B 与 GPT 4");
+        // True negatives, ISO dates, and ranges must stay intact
+        assert_eq!(normalize_text("气温从 -5℃ 回升到 12℃", "zh"), "气温从 负5摄氏度 回升到 12摄氏度");
+        assert_eq!(normalize_text("2026-08-14 发布", "zh"), "2026年8月14日发布");
+        assert_eq!(normalize_text("需要 3-5 天", "zh"), "需要 3到5 天");
+        assert_eq!(normalize_text("Public-400 -5", "en"), "Public-400 -5");
+    }
+
+    #[test]
+    fn normalize_multiplier_vs_multiply_and_versions() {
+        assert_eq!(normalize_text("单核 39.5× 实时", "zh"), "单核 39.5倍 实时");
+        assert_eq!(normalize_text("提速 4×，更快", "zh"), "提速 4倍，更快");
+        assert_eq!(normalize_text("尺寸 2.4×1.2×0.9 米", "zh"), "尺寸 2.4乘以1.2乘以0.9 米");
+        assert_eq!(normalize_text("ShuoTTS v3.0.0 发布", "zh"), "ShuoTTS v 3点0点0 发布");
+    }
 }
