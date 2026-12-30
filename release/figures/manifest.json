@@ -1,7 +1,7 @@
 {
  "generated_by": "scripts/make_figures.py",
  "inputs": {
-  "release/README.md": "27451ce3628122388d8a32f419f92852e0503842581e31cd5396bdc7d5ca578d",
+  "release/README.md": "1131f5da0991139347583bb143d75964c96ade798ba47657a24f8896384335bd",
   "release/benchmarks/BENCHMARKS.md": "7d740381382f1c80c135ede444a167bae9e577844f7774b4e2a6b90e063ece3e",
   "release/benchmarks/sizes.json": "83e11921e010832c6fbf3836f39feebc8f405e88c8945aa10793cd8af578b606",
   "release/benchmarks/trajectory.json": "28241c9e8c08cc4f8b6318c9b88bd9e320311602d405ec1d0e91abc761e7640e"
@@ -11,13 +11,33 @@
    "bytes": 217565,
    "sha256": "73bd91100484b7e472654cf6fa4d1f0235d3dd6747b1a080ca710358e6889298"
   },
+  "fig_architecture_v3.png": {
+   "bytes": 405890,
+   "sha256": "b215e5bb47bb5102919e3d0f50697b666c6d6f6d124af0e7291607530322bf8a"
+  },
+  "fig_flow_matching_explainer.png": {
+   "bytes": 512266,
+   "sha256": "dac7c432070ecbeb51a1ab1126b2eefc37f76c1b3e8cdab0045b611d2ed10bfd"
+  },
+  "fig_benchmark_scorecard.png": {
+   "bytes": 587970,
+   "sha256": "9e22e6613c7fe94c48fd621a6fcffef3250aa3a999ef49d0b6f2e95033d38b7d"
+  },
+  "fig_core_vs_frontend.png": {
+   "bytes": 329655,
+   "sha256": "5582ed6a8e8742001d1486ae3bc185355fc33497dbb2ce29a00683a9ecbf1144"
+  },
+  "fig_speed_memory_frontier.png": {
+   "bytes": 399922,
+   "sha256": "6d469edb554e9d7baed99bcc5054b69642b7d51add609d67169ae87212cded6b"
+  },
   "fig_heldout_vs_teacher.png": {
    "bytes": 187465,
    "sha256": "0bf0d39dce5132d220c9f92802201a0d4a67607ff0dfac0dea4267e751bcf4df"
   },
   "fig_horizontal.png": {
-   "bytes": 441544,
-   "sha256": "de66dad322c42b3a114c0297a8e3348d78acf1a8a2917bbcf4362b2502d5a357"
+   "bytes": 443607,
+   "sha256": "62af2086698dd754cd7f432b89d8b36f55cbb1de3307e345d741680d3525a1cc"
   },
   "fig_footprint.png": {
    "bytes": 467011,

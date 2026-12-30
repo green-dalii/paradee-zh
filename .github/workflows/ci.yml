@@ -76,9 +76,10 @@ jobs:
         run: python -m pytest -q -rs
 
   native:
-    # v2.0.0 zero-dependency pure-Rust runtime (CLI + C ABI + DSP + G2P + 7-op engine).
+    # ShuoTTS v3.0.0 & Legacy v2.0.0 zero-dependency pure-Rust runtime (CLI + C ABI + WASM SIMD128).
     name: native rust (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -86,6 +87,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.os == 'ubuntu-latest' && 'wasm32-unknown-unknown' || '' }}
       - name: Run Rust unit & contract tests (0 warnings)
         env:
           RUSTFLAGS: "-D warnings"
@@ -94,3 +97,8 @@ jobs:
         env:
           RUSTFLAGS: "-D warnings"
         run: cargo build --manifest-path native/Cargo.toml --release
+      - name: Build pure-Rust WebAssembly SIMD128 engine (ubuntu-latest)
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          RUSTFLAGS: "-D warnings -C target-feature=+simd128"
+        run: cargo build --manifest-path native/Cargo.toml --target wasm32-unknown-unknown --release -p shuotts-wasm

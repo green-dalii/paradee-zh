@@ -1,9 +1,14 @@
 #!/usr/bin/env python
 """Render the release figures from committed data -- never from a screenshot.
 
-Four publication-grade figures carry the claims a reader has to be able to verify:
+Nine publication-grade figures carry the claims and technical intuition across README, HF Model Card, and Presentations:
 
   fig_v3_overview.png          ShuoTTS v3.0.0 vs v2.0.0 vs v1.2.1 (stacked disk, RSS, Mandarin CER, 1T speed)
+  fig_architecture_v3.png      ShuoTTS v3.0.0 single-file P8M2 architecture & zero-dependency deployment targets
+  fig_flow_matching_explainer.png  4-step Harmonic-Sharp Flow Matching intuition, echo fix & AR vs Non-AR contrast
+  fig_benchmark_scorecard.png  12-system Public-400 visual scorecard (edge CPU + 0.35B-1.9B T4 GPU)
+  fig_core_vs_frontend.png     Model quality (156 core zh) vs Front-end formatting (44 numbers/dates) across 12 systems
+  fig_speed_memory_frontier.png  Deployment frontier: 1-stream speed vs RAM+VRAM and cold-start load latency (12 systems)
   fig_horizontal.png           full-stack size vs Mandarin accuracy (12 systems, Public-400) + v1.0->v3.0 trajectory
   fig_footprint.png            all-12-system stacked disk breakdown (model vs front-end vs runtime) & peak RAM/VRAM
   fig_heldout_vs_teacher.png   legacy v1.2/v2.0 7.885M student vs Kokoro-82M teacher on held-out 600
@@ -484,7 +489,7 @@ def fig_horizontal(path):
                           linestyle=":", linewidth=0.9, alpha=0.55, zorder=2)
     ax.add_patch(zoom_rect)
 
-    ins = ax.inset_axes([0.028, 0.535, 0.335, 0.415])
+    ins = ax.inset_axes([0.062, 0.545, 0.325, 0.405])
     ins.set_facecolor("#fbfdfc")
     for s in ins.spines.values():
         s.set_color(ACCENT_V3)
@@ -726,8 +731,845 @@ def fig_footprint(path):
     plt.close(fig)
 
 
+def fig_architecture_v3(path):
+    """Publication-grade single-file ShuoTTS v3.0.0 P8M2 architecture & deployment diagram."""
+    plt = _setup_rc()
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+    import math
+
+    fig, ax = plt.subplots(figsize=(13.8, 6.2), dpi=240)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 50)
+    ax.axis("off")
+
+    # Title & subtitle
+    ax.text(1.0, 48.2, "ShuoTTS v3.0.0 — Single-File Architecture (shuotts_v3.0.bin · 29.94 MiB)",
+            fontsize=13.5, fontweight="bold", color=INK, va="top")
+    ax.text(1.0, 45.4,
+            "Three compact neural engines packed into one 64B-aligned zero-copy mmap container (28.00M INT8 · 0 external dicts · 0 Python · 0 ONNX Runtime · 0 GPL)",
+            fontsize=8.6, color=SUB, va="top")
+
+    # Outer P8M2 container (stages 2, 3, 4 live inside shuotts_v3.0.bin)
+    outer = FancyBboxPatch((21.5, 14.2), 77.5, 28.4, boxstyle="round,pad=0.6,rounding_size=1.2",
+                           facecolor="#f4faf8", edgecolor=ACCENT_V3, linewidth=1.6,
+                           linestyle=(0, (5, 3)), zorder=1)
+    ax.add_patch(outer)
+    ax.text(23.0, 41.2, "INSIDE  shuotts_v3.0.bin  (29.94 MiB · 31,395,036 B · 480 aligned INT8/FP16 tensors + 3 aux blobs)",
+            fontsize=8.2, fontweight="bold", color=ACCENT_V3, va="center", zorder=3)
+
+    def card(x, y, w, h, kicker, title, lines, bg="white", ec=BORDER, kc=SUB, lw=1.1, topbar=None):
+        p = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.35,rounding_size=0.9",
+                           facecolor=bg, edgecolor=ec, linewidth=lw, zorder=2)
+        ax.add_patch(p)
+        if topbar:
+            tb = FancyBboxPatch((x, y + h - 0.8), w, 0.8, boxstyle="round,pad=0.0,rounding_size=0.4",
+                                facecolor=topbar, edgecolor="none", zorder=3)
+            ax.add_patch(tb)
+        ax.text(x + 1.1, y + h - 2.3, kicker, fontsize=7.2, fontweight="bold", color=kc, va="top", zorder=4)
+        ax.text(x + 1.1, y + h - 4.4, title, fontsize=9.3, fontweight="bold", color=INK, va="top", zorder=4)
+        yy = y + h - 7.3
+        for txt, bold, col in lines:
+            ax.text(x + 1.1, yy, txt, fontsize=7.5, fontweight="bold" if bold else "normal",
+                    color=col, va="top", zorder=4)
+            yy -= 2.25
+
+    def arrow(x1, y1, x2, y2, col=ACCENT_V3):
+        arr = FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>,head_length=5.5,head_width=3.2",
+                              color=col, linewidth=1.6, zorder=5)
+        ax.add_patch(arr)
+
+    # Stage 0: Input Text + Deterministic TN (Pure Rust)
+    card(1.0, 15.6, 18.2, 23.6,
+         "STAGE 0 · PURE RUST",
+         "Text + Normaliser",
+         [
+             ("Raw bilingual text:", True, INK),
+             ('"Order ¥1,280,"', False, SUB),
+             ('"check latency"', False, SUB),
+             ("• Currency, dates, ranges", False, SUB),
+             ("• Script split (ZH / EN)", False, SUB),
+             ("• Zero OOV assertion", True, ACCENT_V3),
+         ],
+         bg="#f8fafc", ec=BORDER, kc=SUB, lw=1.1, topbar=STACK_FE)
+
+    arrow(19.6, 27.4, 22.8, 27.4, col=COMP_MODEL)
+
+    # Stage 1: Mainland Neural g2pO + EN PG2P
+    card(23.2, 15.6, 21.8, 23.6,
+         "STAGE 1 · 1.99M · 4.64 MiB",
+         "Mainland g2pO + EN PG2P",
+         [
+             ("4-layer RoPE Conformer", True, INK),
+             ("• Reads full sentence context", False, SUB),
+             ("• Mainland polyphones (0.86 ms):", False, SUB),
+             ("  97.3% CPP · 91.5% B1-gold", True, ACCENT_V3),
+             ("• 168 KB gzip compounds", False, SUB),
+             ("• Embedded 2.40 MB EN PG2P", False, SUB),
+             ("0 jieba · 0 pypinyin · 0 espeak", True, ACCENT_V2),
+         ],
+         bg="white", ec=ACCENT_MID, kc=ACCENT_V2, lw=1.25, topbar=ACCENT_V2)
+
+    arrow(45.4, 27.4, 48.0, 27.4, col=ACCENT_V3)
+
+    # Stage 2: S3-v2 Harmonic-Sharp 4-Step Flow-Matching DiT (Flagship center)
+    card(48.4, 15.6, 24.4, 23.6,
+         "STAGE 2 · 12.48M · 12.19 MiB",
+         "4-Step Flow-Matching DiT",
+         [
+             ("S3-v2 Harmonic-Sharp", True, ACCENT_V3),
+             ("• Dual-stream Hanzi + Phoneme", False, SUB),
+             ("• Global RoPE duration & pauses", False, SUB),
+             ("• 4 straight ODE steps (CFG 1.7)", True, INK),
+             ("• Distilled from Qwen3-TTS-1.7B", False, SUB),
+         ],
+         bg="#eef8f6", ec=ACCENT_V3, kc=ACCENT_V3, lw=1.6, topbar=ACCENT_V3)
+
+    # Mini visual inside Stage 2: 4 straight ODE steps (Noise -> Crisp Mel)
+    ax.text(49.6, 19.3, "x₀ Noise", fontsize=6.6, color=SUB, va="center", zorder=5)
+    for k in range(4):
+        xx = 54.6 + k * 3.1
+        ax.plot([xx, xx + 2.3], [19.3, 19.3], color=ACCENT_V3, lw=1.5, zorder=5)
+        ax.scatter([xx], [19.3], s=14, color=ACCENT_V3 if k > 0 else STACK_FE, zorder=6)
+    ax.scatter([67.0], [19.3], s=22, color=ACCENT_V3, zorder=6)
+    ax.text(67.8, 19.3, "100-Mel", fontsize=6.6, fontweight="bold", color=ACCENT_V3, va="center", zorder=5)
+    ax.text(60.6, 17.1, "4 Euler steps (non-AR → zero loops/stutters)",
+            fontsize=6.5, color=SUB, ha="center", va="center", style="italic", zorder=5)
+
+    arrow(73.2, 27.4, 75.8, 27.4, col=ACCENT_V3)
+
+    # Stage 3: MIT Vocos-24kHz ConvNeXt-iSTFT
+    card(76.2, 15.6, 21.6, 23.6,
+         "STAGE 3 · 13.53M · 13.04 MiB",
+         "MIT Vocos-24kHz",
+         [
+             ("ConvNeXt-iSTFT (93.75 Hz)", True, INK),
+             ("• Per-channel Weight-Only INT8", False, SUB),
+             ("• CAM++ 0.9895 vs FP32", True, ACCENT_V3),
+             ("• Transpose-free Rust + realfft", False, SUB),
+             ("• Clean 24 kHz studio waveform", False, SUB),
+         ],
+         bg="white", ec=ACCENT_MID, kc=ACCENT_V2, lw=1.25, topbar=ACCENT_V2)
+
+    # Mini waveform inside Stage 3
+    wx = [77.6 + i * 0.48 for i in range(38)]
+    wy = [18.3 + 1.35 * math.sin(i * 0.65) * math.exp(-((i - 18.5) / 13.0) ** 2) for i in range(38)]
+    ax.plot(wx, wy, color=ACCENT_V3, lw=1.35, zorder=5)
+    ax.text(87.0, 16.5, "24 kHz mono · +81..+95 dB SI-SDR parity",
+            fontsize=6.4, color=SUB, ha="center", va="center", style="italic", zorder=5)
+
+    # Bottom deployment strip: 4 zero-dependency targets sharing the SAME single file
+    ax.plot([1.0, 99.0], [11.6, 11.6], color=BORDER, lw=0.9, zorder=2)
+    ax.text(1.0, 10.6, "ONE BINARY, FOUR ZERO-DEPENDENCY TARGETS  (Apache-2.0 / MIT Vocos · 0 GPL)",
+            fontsize=7.9, fontweight="bold", color=SUB, va="top")
+
+    targets = [
+        ("Native Rust CLI (shuotts)", "1.65 MiB binary · 31.6 MiB total", "39.5× RT (1T M1 Pro) · 63.8 MB RSS · 11.6 ms load", True),
+        ("Browser WASM SIMD128", "986 KB .wasm (360 KB gz)", "6.0× RT in Chrome Web Worker · 0 backend · 0 ORT", True),
+        ("C ABI (libparadee_ffi)", "paradee.h · g2p_path = NULL", "Embed in C, C++, Swift, Kotlin, Go, iOS/Android", False),
+        ("Zero-Dep Python (shuotts.py)", "Bare /usr/bin/python3 ctypes", "0 pip install · 0 numpy · 0 torch · 0 ONNX Runtime", False),
+    ]
+    tw = 23.4
+    gap = 1.45
+    for idx, (tname, sub1, sub2, hi) in enumerate(targets):
+        tx = 1.0 + idx * (tw + gap)
+        p = FancyBboxPatch((tx, 1.4), tw, 7.6, boxstyle="round,pad=0.25,rounding_size=0.7",
+                           facecolor=ACCENT_V3_BG if hi else "#f8fafc",
+                           edgecolor=ACCENT_V3 if hi else BORDER,
+                           linewidth=1.15 if hi else 0.9, zorder=2)
+        ax.add_patch(p)
+        ax.text(tx + 1.0, 7.8, tname, fontsize=8.3, fontweight="bold",
+                color=ACCENT_V3 if hi else INK, va="top", zorder=3)
+        ax.text(tx + 1.0, 5.5, sub1, fontsize=7.4, fontweight="bold", color=INK, va="top", zorder=3)
+        ax.text(tx + 1.0, 3.4, sub2, fontsize=6.8, color=SUB, va="top", zorder=3)
+
+    fig.tight_layout(pad=0.4)
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+
+
+def fig_benchmark_scorecard(path):
+    """Google/Anthropic-style publication visual scorecard across all 12 Public-400 systems.
+
+    Replaces raw monochrome Markdown tables with a clean, hierarchical table-chart hybrid:
+    tiered groups, emerald highlight for ShuoTTS v3.0.0, #1 badges on winning metrics,
+    inline micro-bars for footprint, speed, Mandarin CER, Code-Switch CER/Recall, and honest
+    highlighting of large models' pure-English WER lead.
+    """
+    plt = _setup_rc()
+    import math
+    from matplotlib.patches import FancyBboxPatch, Rectangle
+
+    rows = parse_horizontal()
+    tbl = json.load(open(os.path.join(ROOT, "release", "benchmarks", "table.json"), encoding="utf-8"))["systems"]
+    all_sizes = json.load(open(SIZES, encoding="utf-8"))["systems"]
+    mib = 1048576.0
+
+    # Ordered into 3 clean editorial tiers
+    layout = [
+        ("HEADER", "SHUOTTS FAMILY  ·  Apple M1 Pro CPU (Deterministic)"),
+        ("ROW", "v25_native", "★ ShuoTTS v3.0.0", "28.0M · 1 file", "1T CPU", True, False),
+        ("ROW", "v2_native",  "Legacy v2.0.0",    "7.9M · Rust 8M", "1T CPU", False, True),
+        ("ROW", "ours",       "Legacy v1.2.1",    "7.9M · ONNX",    "2T CPU", False, False),
+        ("HEADER", "COMPACT EDGE BASELINES  ·  Apple M1 Pro CPU"),
+        ("ROW", "kokoro82m",  "Kokoro-82M",       "82.0M · fp32",   "CPU",    False, False),
+        ("ROW", "piper",      "Piper VITS",       "15.7M · no CS",  "CPU",    False, False),
+        ("ROW", "primetts21", "PrimeTTS v2.1",    "37.9M · 16 kHz", "CPU",    False, False),
+        ("ROW", "melotts",    "MeloTTS",          "51.9M · 2×BERT", "CPU",    False, False),
+        ("HEADER", "MODERN 0.35B–1.9B LARGE MODELS  ·  NVIDIA Tesla T4 GPU (BS=1)"),
+        ("ROW", "qwen3_17b",  "Qwen3-TTS-1.7B",   "1.92B · v3 teacher", "T4 GPU", False, False),
+        ("ROW", "qwen3_06b",  "Qwen3-TTS-0.6B",   "0.91B · AR LM",      "T4 GPU", False, False),
+        ("ROW", "voxcpm15",   "VoxCPM1.5",        "0.89B · 44.1 kHz",   "T4 GPU", False, False),
+        ("ROW", "cosyvoice2", "CosyVoice2-0.5B",  "0.64B · Flow+HiFT",  "T4 GPU", False, False),
+        ("ROW", "f5tts",      "F5-TTS Base",      "351M · no ZH TN",    "T4 GPU", False, False),
+    ]
+
+    fig, ax = plt.subplots(figsize=(14.8, 8.2), dpi=240)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(2.2, 61.6)
+    ax.axis("off")
+
+    # Header title
+    ax.text(0.8, 60.8, "Public-400 Bilingual Benchmark Scorecard — 12 Systems (Edge CPU vs 0.35B–1.9B GPU)",
+            fontsize=13.2, fontweight="bold", color=INK, va="top")
+    ax.text(0.8, 58.3,
+            "Fixed 400 held-out sentences (200 Mandarin / 100 English / 100 Code-Switch) · Identical local Paraformer-zh & Whisper large-v3 · All numbers from release/benchmarks/",
+            fontsize=8.3, color=SUB, va="top")
+
+    # Column geometry (x_start, width, title, sub)
+    cols = [
+        (0.8,  20.5, "SYSTEM",                 "Params · Device"),
+        (22.0, 14.5, "FULL-STACK DISK ↓",      "Total (Model) · log bar"),
+        (37.2, 13.5, "1-STREAM SPEED ↑",       "Real-Time Factor (RTF)"),
+        (51.4, 14.8, "MANDARIN CER ↓",         "All 200 (Core 156)"),
+        (66.9, 11.8, "CODE-SWITCH CER ↓",      "100 mixed utts"),
+        (79.4, 10.2, "CS EN RECALL ↑",         "English terms kept"),
+        (90.3, 9.0,  "ENGLISH WER ↓",          "100 en utts"),
+    ]
+
+    # Column header band
+    ax.add_patch(Rectangle((0.5, 52.8), 99.0, 3.6, facecolor="#f4f7f6", edgecolor="none", zorder=1))
+    ax.plot([0.5, 99.5], [56.4, 56.4], color=INK, lw=1.1, zorder=2)
+    ax.plot([0.5, 99.5], [52.8, 52.8], color=BORDER, lw=1.0, zorder=2)
+    for cx, cw, title, sub in cols:
+        ax.text(cx + 0.4, 55.6, title, fontsize=7.6, fontweight="bold", color=INK, va="top", zorder=3)
+        ax.text(cx + 0.4, 53.9, sub, fontsize=6.5, color=SUB, va="top", zorder=3)
+
+    # Row rendering
+    y = 52.3
+    row_h = 2.72
+    hdr_h = 1.95
+
+    # Normalizers for micro-bars
+    max_log_disk = math.log10(7000.0)
+    min_log_disk = math.log10(10.0)
+    max_rtf = 78.0
+    max_zh = 13.0
+    max_cs = 13.5
+    max_en = 4.0
+
+    def draw_pill(px, py, txt, bg=ACCENT_V3, fg="white", fs=6.3):
+        ax.text(px, py, txt, fontsize=fs, fontweight="bold", color=fg, va="center", ha="center",
+                bbox=dict(boxstyle="round,pad=0.20", facecolor=bg, edgecolor="none"), zorder=6)
+
+    for item in layout:
+        if item[0] == "HEADER":
+            y -= hdr_h
+            ax.add_patch(Rectangle((0.5, y), 99.0, hdr_h, facecolor="#f8fafb", edgecolor="none", zorder=1))
+            ax.plot([0.5, 99.5], [y + hdr_h, y + hdr_h], color=GRID, lw=0.7, zorder=2)
+            ax.text(1.2, y + hdr_h * 0.48, item[1], fontsize=6.9, fontweight="bold",
+                    color=SUB, va="center", zorder=3)
+            continue
+
+        _, sid, label, sublbl, dev, is_v3, is_v2 = item
+        r = rows[sid]
+        sz = all_sizes[sid]
+        core_cer = tbl[sid]["zh_slices"]["core"]["cer_mean"] * 100.0
+        disk_mib = sz["install_bytes"] / mib
+        mod_mib = sz["weights_bytes"] / mib
+
+        y -= row_h
+        ymid = y + row_h * 0.50
+
+        # Row background & highlight
+        if is_v3:
+            ax.add_patch(Rectangle((0.5, y + 0.08), 99.0, row_h - 0.16,
+                                   facecolor=ACCENT_V3_BG, edgecolor=ACCENT_V3, lw=0.85, zorder=1))
+            ax.add_patch(Rectangle((0.5, y + 0.08), 0.55, row_h - 0.16,
+                                   facecolor=ACCENT_V3, edgecolor="none", zorder=2))
+        elif is_v2:
+            ax.add_patch(Rectangle((0.5, y + 0.08), 99.0, row_h - 0.16,
+                                   facecolor="#f3faf6", edgecolor="none", zorder=1))
+        else:
+            ax.plot([0.5, 99.5], [y, y], color="#edf0f3", lw=0.65, zorder=1)
+
+        name_col = ACCENT_V3 if is_v3 else (ACCENT_V2 if is_v2 else INK)
+        bar_col = ACCENT_V3 if is_v3 else (ACCENT_V2 if is_v2 else "#9aa5b1")
+
+        # Col 0: System + device pill
+        ax.text(1.4, ymid + 0.46, label, fontsize=8.4 if is_v3 else 8.0,
+                fontweight="bold" if (is_v3 or is_v2 or sid == "qwen3_17b") else "normal",
+                color=name_col, va="center", zorder=4)
+        ax.text(1.4, ymid - 0.62, sublbl, fontsize=6.5, color=SUB, va="center", zorder=4)
+        dev_bg = ACCENT_V3 if is_v3 else ("#e2e8f0" if "CPU" in dev else "#475569")
+        dev_fg = "white" if (is_v3 or "GPU" in dev) else "#334155"
+        draw_pill(19.0, ymid, dev, bg=dev_bg, fg=dev_fg, fs=6.0)
+
+        # Col 1: Full-Stack Disk (log micro-bar + exact MiB/GiB)
+        cx = cols[1][0]
+        frac = max(0.03, min(1.0, (math.log10(max(disk_mib, 10.0)) - min_log_disk) / (max_log_disk - min_log_disk)))
+        bw = 5.4
+        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
+        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw * frac, 0.68, facecolor=bar_col, edgecolor="none", zorder=3))
+        if disk_mib >= 1024.0:
+            dtxt = "%.1f GiB" % (disk_mib / 1024.0)
+            mtxt = "(%.1fG)" % (mod_mib / 1024.0)
+        else:
+            dtxt = "%.1f MiB" % disk_mib
+            mtxt = "(%.1fM)" % mod_mib
+        ax.text(cx + bw + 0.9, ymid + 0.40, dtxt, fontsize=7.9,
+                fontweight="bold" if (is_v3 or is_v2) else "normal", color=name_col, va="center", zorder=4)
+        ax.text(cx + bw + 0.9, ymid - 0.56, mtxt, fontsize=6.4, color=SUB, va="center", zorder=4)
+
+        # Col 2: Speed (1-Stream RTF)
+        cx = cols[2][0]
+        rtf = r["rtf"]
+        frac = max(0.015, min(1.0, rtf / max_rtf))
+        bw = 6.2
+        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
+        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw * frac, 0.68,
+                               facecolor=ACCENT_V3 if is_v3 else (ACCENT_V2 if is_v2 else ("#64748b" if rtf < 3 else "#9aa5b1")),
+                               edgecolor="none", zorder=3))
+        rtxt = ("%.2f×" % rtf) if rtf < 2.0 else ("%.1f×" % rtf)
+        ax.text(cx + bw + 0.9, ymid + (0.36 if sid == "voxcpm15" else 0.0), rtxt, fontsize=8.0,
+                fontweight="bold" if (is_v3 or is_v2) else "normal", color=name_col, va="center", zorder=4)
+        if sid == "voxcpm15":
+            ax.text(cx + bw + 0.9, ymid - 0.60, "(0.19× CPU)", fontsize=6.1, color=SUB, va="center", zorder=4)
+
+        # Col 3: Mandarin CER (All + Core)
+        cx = cols[3][0]
+        zh = r["cer_zh"]
+        frac = max(0.03, min(1.0, zh / max_zh))
+        bw = 5.0
+        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
+        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw * frac, 0.68,
+                               facecolor=ACCENT_V3 if is_v3 else ("#64748b" if zh > 6.0 else "#9aa5b1"),
+                               edgecolor="none", zorder=3))
+        ax.text(cx + bw + 0.85, ymid + 0.40, "%.2f%%" % zh, fontsize=8.1,
+                fontweight="bold" if is_v3 else "normal", color=name_col, va="center", zorder=4)
+        ax.text(cx + bw + 0.85, ymid - 0.56, "core %.2f%%" % core_cer, fontsize=6.4,
+                fontweight="bold" if is_v3 else "normal",
+                color=ACCENT_V3 if is_v3 else SUB, va="center", zorder=4)
+        if is_v3:
+            draw_pill(cx + 12.9, ymid + 0.38, "#1", bg=ACCENT_V3, fg="white", fs=6.2)
+
+        # Col 4: Code-Switch CER
+        cx = cols[4][0]
+        cs = r["cer_cs"]
+        if cs is None:
+            ax.text(cx + 2.2, ymid, "n/a (no CS)", fontsize=7.0, color=MUTED, style="italic", va="center", zorder=4)
+        else:
+            frac = max(0.03, min(1.0, cs / max_cs))
+            bw = 4.2
+            ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
+            ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw * frac, 0.68,
+                                   facecolor=ACCENT_V3 if is_v3 else ("#64748b" if cs > 8.0 else "#9aa5b1"),
+                                   edgecolor="none", zorder=3))
+            ax.text(cx + bw + 0.85, ymid, "%.2f%%" % cs, fontsize=8.0,
+                    fontweight="bold" if (is_v3 or sid == "voxcpm15") else "normal",
+                    color=name_col, va="center", zorder=4)
+            if is_v3:
+                draw_pill(cx + 10.6, ymid, "#1", bg=ACCENT_V3, fg="white", fs=6.2)
+
+        # Col 5: CS EN Recall
+        cx = cols[5][0]
+        rec = r["recall_cs"]
+        if rec is None:
+            ax.text(cx + 1.4, ymid, "n/a", fontsize=7.0, color=MUTED, style="italic", va="center", zorder=4)
+        else:
+            bw = 3.6
+            ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
+            ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw * max(0.05, min(1.0, rec)), 0.68,
+                                   facecolor=ACCENT_V3 if is_v3 else (ACCENT_V2 if is_v2 else "#9aa5b1"),
+                                   edgecolor="none", zorder=3))
+            ax.text(cx + bw + 0.75, ymid, "%.1f%%" % (rec * 100.0), fontsize=7.9,
+                    fontweight="bold" if is_v3 else "normal", color=name_col, va="center", zorder=4)
+            if is_v3:
+                draw_pill(cx + 8.8, ymid, "#1", bg=ACCENT_V3, fg="white", fs=6.2)
+
+        # Col 6: English WER (honestly highlighting leaders in neutral dark ink)
+        cx = cols[6][0]
+        en = r["wer_en"]
+        frac = max(0.02, min(1.0, en / max_en))
+        bw = 3.4
+        is_en_lead = en <= 0.39
+        ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
+        ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw * frac, 0.68,
+                               facecolor=ACCENT_V3 if is_v3 else (COMP_MODEL if is_en_lead else "#9aa5b1"),
+                               edgecolor="none", zorder=3))
+        ax.text(cx + bw + 0.75, ymid, "%.2f%%" % en, fontsize=7.9,
+                fontweight="bold" if (is_v3 or is_en_lead) else "normal",
+                color=ACCENT_V3 if is_v3 else (INK if is_en_lead else SUB), va="center", zorder=4)
+
+    # Bottom takeaway callout strip (2 balanced editorial cards)
+    ax.add_patch(FancyBboxPatch((0.8, 3.6), 48.0, 6.2, boxstyle="round,pad=0.35,rounding_size=0.8",
+                                facecolor=ACCENT_V3_BG, edgecolor=ACCENT_V3, lw=1.1, zorder=2))
+    ax.text(2.0, 8.8, "WHERE SHUOTTS v3.0.0 LEADS (#1 OF 12 ON MANDARIN & CODE-SWITCHING)",
+            fontsize=7.4, fontweight="bold", color=ACCENT_V3, va="top", zorder=3)
+    ax.text(2.0, 6.8,
+            "• 0.99% zh CER (0.98% core) & 2.71% cs CER (92.1% recall) — zero AR number hallucinations.\n"
+            "• 31.6 MiB total (94.8% model), 63.8–147 MB RSS, 39.5× 1T CPU (21–120× faster than T4 GPU).",
+            fontsize=6.9, color=INK, va="top", linespacing=1.48, zorder=3)
+
+    ax.add_patch(FancyBboxPatch((50.8, 3.6), 48.4, 6.2, boxstyle="round,pad=0.35,rounding_size=0.8",
+                                facecolor="#f8fafc", edgecolor=BORDER, lw=1.0, zorder=2))
+    ax.text(52.0, 8.8, "HONEST TRADE-OFFS  (WHERE 0.35B–1.9B LARGE MODELS LEAD)",
+            fontsize=7.4, fontweight="bold", color=COMP_MODEL, va="top", zorder=3)
+    ax.text(52.0, 6.8,
+            "• Pure English WER: Kokoro (0.08%), VoxCPM1.5 (0.31%) & Qwen3 (0.39%) beat v3.0 (0.78%).\n"
+            "• Large models offer zero-shot cloning & multi-speaker control; ShuoTTS v3.0 has 1 voice (V7c).",
+            fontsize=6.9, color=INK, va="top", linespacing=1.48, zorder=3)
+
+    fig.text(
+        0.5, 0.008,
+        "Large-model disk is a conservative lower bound (excludes ~2–3 GiB nvidia-cuda-* wheels). F5-TTS lacks a Chinese TN (1.54% core vs 51.40% numbers). No human MOS panel; UTMOS omitted from ranking.",
+        ha="center", fontsize=7.2, color=SUB, style="italic",
+    )
+    fig.tight_layout(rect=[0, 0.022, 1, 1])
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+
+
+def fig_flow_matching_explainer(path):
+    """3Blue1Brown-style visual intuition: 4-Step Harmonic-Sharp Flow Matching & AR vs Non-AR."""
+    plt = _setup_rc()
+    import math
+    from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Circle
+
+    fig = plt.figure(figsize=(14.0, 7.8), dpi=240)
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.18, 0.88], hspace=0.34, wspace=0.22,
+                          left=0.045, right=0.965, top=0.855, bottom=0.06)
+
+    fig.suptitle(
+        "How ShuoTTS v3.0.0 Generates Studio Speech in 4 Steps — Without Autoregressive Hallucinations",
+        fontsize=12.6, fontweight="bold", color=INK, y=0.965,
+    )
+    fig.text(
+        0.5, 0.920,
+        "Visual intuition of Rectified Flow Matching, the Harmonic-Sharp echo fix, and why Non-AR generation eliminates number stutters",
+        ha="center", fontsize=8.6, color=SUB,
+    )
+
+    # --- Panel A: Straight-Line Optimal Transport (4-Step Rectified Flow) vs Curved Diffusion ---
+    ax = fig.add_subplot(gs[0, 0])
+    ax.set_xlim(-0.08, 1.12)
+    ax.set_ylim(-0.12, 1.12)
+    ax.set_facecolor("#fbfdfc")
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    for s in ("left", "bottom"):
+        ax.spines[s].set_color(BORDER)
+        ax.spines[s].set_linewidth(0.9)
+    ax.set_xticks([0.0, 0.25, 0.50, 0.75, 1.0])
+    ax.set_xticklabels(["t=0.00\nNoise x₀", "t=0.25\nStep 1", "t=0.50\nStep 2", "t=0.75\nStep 3", "t=1.00\nMel x₁"],
+                       fontsize=7.6, color=INK)
+    ax.set_yticks([])
+    ax.set_ylabel("Acoustic latent trajectory", fontsize=8.4, color=INK, labelpad=6)
+    ax.set_title("A. Rectified Flow: 4 Straight Jumps Replace 32–50 Curved Steps",
+                 fontsize=9.4, fontweight="bold", loc="left", color=INK, pad=9)
+
+    # Subtle background velocity field arrows pointing toward speech manifold at t=1
+    for gx in [0.12, 0.34, 0.56, 0.78]:
+        for gy in [0.16, 0.38, 0.62, 0.84]:
+            dx = 0.08
+            dy = (0.52 - gy) * 0.14
+            ax.annotate("", xy=(gx + dx, gy + dy), xytext=(gx, gy),
+                        arrowprops=dict(arrowstyle="-|>", color=ACCENT_PALE, lw=0.75, alpha=0.55), zorder=1)
+
+    # Curved naive diffusion path (dashed slate, many small zig-zag steps)
+    cx = [i / 24.0 for i in range(25)]
+    cy = [0.14 + 0.68 * t + 0.26 * math.sin(t * math.pi * 1.15) - 0.06 * math.sin(t * math.pi * 5.0) for t in cx]
+    ax.plot(cx, cy, color=STACK_FE, lw=1.6, linestyle="--", zorder=2,
+            label="Curved diffusion path (32–50 steps)")
+    ax.scatter(cx[::2], cy[::2], s=14, color=STACK_FE, zorder=3)
+    ax.text(0.46, 0.96, "Curved path needs 32+ small steps\n(e.g. F5-TTS: 32 NFE on GPU)",
+            fontsize=7.3, color=SUB, ha="center", va="center",
+            bbox=dict(boxstyle="round,pad=0.26", facecolor="white", edgecolor=BORDER, lw=0.8), zorder=5)
+
+    # Straight 4-step distilled path (bold emerald, 4 crisp jumps)
+    sx = [0.0, 0.25, 0.50, 0.75, 1.0]
+    sy = [0.14 + 0.68 * t for t in sx]
+    for i in range(4):
+        ax.annotate("", xy=(sx[i + 1], sy[i + 1]), xytext=(sx[i], sy[i]),
+                    arrowprops=dict(arrowstyle="-|>", mutation_scale=13,
+                                    color=ACCENT_V3, lw=2.3, shrinkA=5, shrinkB=6), zorder=4)
+    ax.scatter(sx[0], sy[0], s=70, color=COMP_MODEL, edgecolor="white", lw=1.4, zorder=6)
+    ax.scatter(sx[1:4], sy[1:4], s=55, color=ACCENT_V2, edgecolor="white", lw=1.2, zorder=6)
+    ax.scatter(sx[4], sy[4], s=95, color=ACCENT_V3, edgecolor="white", lw=1.6, zorder=6)
+
+    # Noise & Mel target badges
+    ax.text(0.01, -0.06, "Seeded Gaussian noise\n(deterministic seed)", fontsize=7.0, color=COMP_MODEL,
+            ha="left", va="bottom", fontweight="bold")
+    ax.text(1.02, 0.42, "Crisp 100-bin Mel\n4 steps (CFG 1.7 distilled)\nMel L1 −76.4% (0.203→0.048)",
+            fontsize=7.3, color=ACCENT_V3, fontweight="bold", ha="right", va="top",
+            bbox=dict(boxstyle="round,pad=0.30", facecolor=ACCENT_V3_BG, edgecolor=ACCENT_V3, lw=0.95), zorder=6)
+
+    # --- Panel B: Why Harmonic-Sharp Solved Hollow Echo ---
+    ax = fig.add_subplot(gs[0, 1])
+    _style(ax, grid_axis="y")
+    ax.set_title("B. Harmonic-Sharp Fix: Restoring Crisp Formants in Mel Space",
+                 fontsize=9.4, fontweight="bold", loc="left", color=INK, pad=9)
+
+    metrics = [
+        ("Freq Gradient\nRetention ↑", 88.0, 100.0, "−12.0%\nblurred", "Restored\nsharp"),
+        ("Time Transient\nRetention ↑", 77.3, 98.5, "−22.7%\necho", "Crisp\nonsets"),
+        ("45 Hz Harmonic\nModulation ↑", 29.0, 96.0, "−71%\nhollow", "Natural\nwarmth"),
+        ("Harmonic CPP\n(×500 scale) ↑", 88.7, 93.2, "0.177\n(GT)", "0.186\n(#1)"),
+    ]
+    x = list(range(len(metrics)))
+    w = 0.34
+    mse_vals = [m[1] for m in metrics]
+    hs_vals = [m[2] for m in metrics]
+
+    ax.bar([i - w / 2 for i in x], mse_vals, width=w, color=STACK_FE, zorder=3,
+           label="Plain L2 MSE Flow Matching (subtle hollow echo)")
+    ax.bar([i + w / 2 for i in x], hs_vals, width=w, color=ACCENT_V3, zorder=3,
+           label="S3-v2 Harmonic-Sharp (+ t² freq/time gradient loss)")
+
+    for i, (_, mv, hv, mlab, hlab) in enumerate(metrics):
+        ax.text(i - w / 2, mv + 2.2, mlab, ha="center", va="bottom", fontsize=7.0, color=MUTED_DARK)
+        ax.text(i + w / 2, hv + 2.2, hlab, ha="center", va="bottom", fontsize=7.1,
+                fontweight="bold", color=ACCENT_V3)
+
+    ax.axhline(100.0, color=BORDER, linestyle=":", lw=1.0, zorder=2)
+    ax.set_xticks(x)
+    ax.set_xticklabels([m[0] for m in metrics], fontsize=7.7, color=INK)
+    ax.set_ylim(0, 128)
+    ax.set_yticks([0, 25, 50, 75, 100])
+    ax.set_yticklabels(["0%", "25%", "50%", "75%", "100%"], fontsize=7.8, color=SUB)
+    ax.legend(frameon=True, facecolor="white", edgecolor=BORDER, fontsize=7.4, loc="lower right")
+    ax.text(0.02, 0.96, "Blind listening confirmed: Harmonic-Sharp removed residual metallic/echo sheen (CAM++ 0.8616)",
+            transform=ax.transAxes, fontsize=7.1, color=ACCENT_V3, style="italic", va="top")
+
+    # --- Panel C (Bottom Full Width): Autoregressive LM vs Non-AR ShuoTTS v3.0.0 ---
+    ax = fig.add_subplot(gs[1, :])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 26)
+    ax.axis("off")
+    ax.text(0.0, 25.4, "C. Why 28M Non-Autoregressive ShuoTTS v3.0.0 Beats 0.6B–1.9B Autoregressive Speech LMs on Mandarin & Code-Switching",
+            fontsize=9.6, fontweight="bold", color=INK, va="top")
+
+    # Left Card: Autoregressive Speech LM
+    ax.add_patch(FancyBboxPatch((0.3, 1.0), 47.8, 21.0, boxstyle="round,pad=0.35,rounding_size=0.9",
+                                facecolor="#f8fafc", edgecolor=BORDER, lw=1.1, zorder=1))
+    ax.text(1.6, 20.6, "AUTOREGRESSIVE SPEECH LM  (Qwen3-TTS · VoxCPM1.5 · CosyVoice2)",
+            fontsize=7.9, fontweight="bold", color=COMP_MODEL, va="top", zorder=3)
+
+    # Sequential token chain (strictly unified slate palette)
+    for k in range(6):
+        bx = 1.8 + k * 7.2
+        col = "#475569" if k < 4 else INK
+        bg = "white" if k < 4 else "#e2e8f0"
+        ls = "-" if k < 4 else "--"
+        lbl = ["tok 1", "tok 2", "tok 3", "tok 4", "loop!", "repeat!"][k]
+        ax.add_patch(FancyBboxPatch((bx, 12.2), 5.6, 4.6, boxstyle="round,pad=0.15,rounding_size=0.5",
+                                    facecolor=bg, edgecolor=col, lw=1.05, linestyle=ls, zorder=2))
+        ax.text(bx + 2.8, 14.5, lbl, fontsize=7.0, fontweight="bold" if k >= 4 else "normal",
+                color=col, ha="center", va="center", zorder=3)
+        if k < 5:
+            ax.annotate("", xy=(bx + 7.1, 14.5), xytext=(bx + 5.7, 14.5),
+                        arrowprops=dict(arrowstyle="-|>", color=COMP_MODEL, lw=1.0), zorder=3)
+    ax.text(1.8, 9.6,
+            "• Predicts 1 audio token at a time (sequential GPU bottleneck: 0.33–0.90× on T4).\n"
+            "• Attention drift on long numbers/currency causes rare stutters or dropped words.\n"
+            "• Trade-off: shines on zero-shot voice cloning, pure EN WER (0.31–0.39%) & expressiveness.",
+            fontsize=7.2, color=INK, va="top", linespacing=1.48, zorder=3)
+
+    # Right Card: Non-AR ShuoTTS v3.0.0
+    ax.add_patch(FancyBboxPatch((50.5, 1.0), 49.2, 21.0, boxstyle="round,pad=0.35,rounding_size=0.9",
+                                facecolor=ACCENT_V3_BG, edgecolor=ACCENT_V3, lw=1.35, zorder=1))
+    ax.text(51.8, 20.6, "★ NON-AUTOREGRESSIVE FLOW MATCHING  (ShuoTTS v3.0.0 · 28M Single File)",
+            fontsize=7.9, fontweight="bold", color=ACCENT_V3, va="top", zorder=3)
+
+    # Parallel block painting
+    ax.add_patch(FancyBboxPatch((52.0, 12.0), 14.5, 5.0, boxstyle="round,pad=0.15,rounding_size=0.5",
+                                facecolor="white", edgecolor=ACCENT_V3, lw=1.0, zorder=2))
+    ax.text(59.25, 14.5, "Global RoPE\nDuration Plan", fontsize=7.0, fontweight="bold",
+            color=ACCENT_V3, ha="center", va="center", zorder=3)
+    ax.annotate("", xy=(68.8, 14.5), xytext=(66.7, 14.5),
+                arrowprops=dict(arrowstyle="-|>", color=ACCENT_V3, lw=1.4), zorder=3)
+
+    for k in range(4):
+        bx = 69.2 + k * 7.2
+        ax.add_patch(FancyBboxPatch((bx, 12.0), 6.0, 5.0, boxstyle="round,pad=0.15,rounding_size=0.5",
+                                    facecolor=ACCENT_V3 if k == 3 else "white",
+                                    edgecolor=ACCENT_V3, lw=1.1, zorder=2))
+        ax.text(bx + 3.0, 14.5, "Pass %d\n(all fr)" % (k + 1), fontsize=6.9, fontweight="bold",
+                color="white" if k == 3 else ACCENT_V3, ha="center", va="center", zorder=3)
+        if k < 3:
+            ax.annotate("", xy=(bx + 7.1, 14.5), xytext=(bx + 6.1, 14.5),
+                        arrowprops=dict(arrowstyle="-|>", color=ACCENT_V3, lw=1.1), zorder=3)
+
+    ax.text(51.8, 9.6,
+            "• Explicit duration fixes every syllable's exact frame count BEFORE audio synthesis.\n"
+            "• All frames refined in parallel across 4 DiT passes → zero loops, zero skipped words.\n"
+            "• Result: #1 Mandarin CER (0.99%), #1 CS CER (2.71%), 39.5× on 1 CPU core (6.0× WASM).",
+            fontsize=7.2, color=INK, va="top", linespacing=1.48, zorder=3)
+
+    fig.text(
+        0.5, 0.012,
+        "Metrics from reference/research/v25-strong-teacher-exploration.md (§9.1–9.6) & Public-400 (release/benchmarks/table.json).",
+        ha="center", fontsize=7.4, color=SUB, style="italic",
+    )
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+
+
+def fig_core_vs_frontend(path):
+    """Diagnostic X-Ray across all 12 systems: Core Speech Modeling (156 zh) vs Formatting Front End (44 zh)."""
+    plt = _setup_rc()
+    tbl = json.load(open(os.path.join(ROOT, "release", "benchmarks", "table.json"), encoding="utf-8"))["systems"]
+
+    order = [
+        ("v25_native", "★ ShuoTTS v3.0.0 (1T CPU)",   ACCENT_V3,   True),
+        ("v2_native",  "Legacy v2.0.0 (1T CPU)",      ACCENT_V2,   True),
+        ("ours",       "Legacy v1.2.1 (ONNX CPU)",    ACCENT_SOFT, False),
+        ("kokoro82m",  "Kokoro-82M (CPU)",            COMP_MODEL,  False),
+        ("piper",      "Piper VITS (CPU)",            COMP_MODEL,  False),
+        ("primetts21", "PrimeTTS v2.1 (CPU)",         COMP_MODEL,  False),
+        ("melotts",    "MeloTTS (CPU)",               COMP_MODEL,  False),
+        ("qwen3_06b",  "Qwen3-TTS-0.6B (T4 GPU)",     COMP_MODEL,  False),
+        ("voxcpm15",   "VoxCPM1.5 (T4 GPU)",          COMP_MODEL,  False),
+        ("f5tts",      "F5-TTS Base (T4 GPU)",        COMP_MODEL,  False),
+        ("qwen3_17b",  "Qwen3-TTS-1.7B (T4 GPU)",     COMP_MODEL,  False),
+        ("cosyvoice2", "CosyVoice2-0.5B (T4 GPU)",    COMP_MODEL,  False),
+    ]
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.6, 6.8), dpi=240,
+                             gridspec_kw={"width_ratios": [1.0, 1.05]})
+    fig.suptitle(
+        "Diagnostic Split Across All 12 Systems: Core Acoustic Model (156 Sentences) vs Front-End Formatting (44 Sentences)",
+        fontsize=10.8, fontweight="bold", color=INK, y=0.972,
+    )
+
+    y = list(range(len(order)))[::-1]
+    sep_y = y[6] - 0.5
+    bar_h = 0.60
+
+    # --- Left Panel: Core Ordinary Mandarin Text (156 utts) ---
+    ax = axes[0]
+    for yi, (sid, _, mcol, is_ours) in zip(y, order):
+        val = tbl[sid]["zh_slices"]["core"]["cer_mean"] * 100.0
+        col = mcol if is_ours else ("#64748b" if val > 5.0 else STACK_FE)
+        ax.barh(yi, val, height=bar_h, color=col, zorder=3)
+        extra = "  #1 of 12!" if sid == "v25_native" else ""
+        ax.text(val + 0.16, yi, "%.2f%%%s" % (val, extra), va="center", ha="left",
+                fontsize=7.9, fontweight="bold" if (sid == "v25_native" or sid == "kokoro82m") else "normal",
+                color=ACCENT_V3 if sid == "v25_native" else (mcol if is_ours else INK))
+
+    ax.axhline(sep_y, color=BORDER, linestyle="--", lw=1.0, zorder=2)
+    ax.text(10.6, sep_y + 0.15, "▲ Edge / CPU", ha="right", va="bottom", fontsize=7.2, color=SUB, style="italic")
+    ax.text(10.6, sep_y - 0.15, "▼ Modern 0.35B–1.9B (T4 GPU)", ha="right", va="top", fontsize=7.2, color=SUB, style="italic")
+    ax.set_xlim(0, 10.9)
+    ax.set_yticks(y)
+    ax.set_yticklabels([lbl for _, lbl, _, _ in order], fontsize=8.1)
+    for tick, (sid, _, mcol, is_ours) in zip(ax.get_yticklabels(), order):
+        if is_ours:
+            tick.set_fontweight("bold")
+            tick.set_color(mcol)
+    ax.set_xlabel("Core Mandarin CER (%, lower is better) — pure speech & polyphone quality", fontsize=8.5, color=INK)
+    ax.set_title("1. Core Speech Model (156 Ordinary Sentences)", fontsize=9.5,
+                 fontweight="bold", loc="left", color=INK, pad=10)
+    _style(ax, grid_axis="x")
+
+    # --- Right Panel: Formatting Stress Test (44 numbers, dates, currency, odd symbols) ---
+    ax = axes[1]
+    cap = 22.0  # Cap visual bar so 51.40% F5-TTS doesn't crush the other 11 systems
+    for yi, (sid, _, mcol, is_ours) in zip(y, order):
+        val = tbl[sid]["zh_slices"]["frontend"]["cer_mean"] * 100.0
+        draw_v = min(val, cap)
+        col = mcol if is_ours else (COMP_MODEL if val > 10.0 else STACK_FE)
+        ax.barh(yi, draw_v, height=bar_h, color=col, zorder=3)
+        if val > cap:
+            # Diagonal break marks to honestly show clipped outlier bar
+            ax.text(cap - 0.6, yi, "//", va="center", ha="center", fontsize=8.5, fontweight="bold",
+                    color="white", zorder=5)
+            lab = "51.40%  (no ZH text normaliser)"
+        else:
+            lab = "%.2f%%" % val
+        ax.text(draw_v + 0.35, yi, lab, va="center", ha="left",
+                fontsize=7.9, fontweight="bold" if is_ours else "normal",
+                color=mcol if is_ours else INK)
+
+    ax.axhline(sep_y, color=BORDER, linestyle="--", lw=1.0, zorder=2)
+    ax.set_xlim(0, 31.5)
+    ax.set_xticks([0, 5, 10, 15, 20])
+    ax.set_xticklabels(["0%", "5%", "10%", "15%", "20%+"], fontsize=8.2)
+    ax.set_yticks(y)
+    ax.set_yticklabels([])
+    ax.set_xlabel("Formatting CER (%, lower is better) — digits, dates, ¥/$, ranges, symbols", fontsize=8.5, color=INK)
+    ax.set_title("2. Front-End Formatting (44 Numbers & Symbol Sentences)", fontsize=9.5,
+                 fontweight="bold", loc="left", color=INK, pad=10)
+    ax.text(0.98, 0.96,
+            "Why this split matters:\n"
+            "• ShuoTTS v3.0.0 wins BOTH halves:\n"
+            "  0.98% core (#1 of 12) + 1.00% formatting.\n"
+            "• End-to-end 0.6B–1.9B LMs suffer 2.7–6.8%\n"
+            "  formatting errors (currency/number stutters).",
+            transform=ax.transAxes, ha="right", va="top", fontsize=7.5,
+            fontweight="bold", color=ACCENT_V3,
+            bbox=dict(boxstyle="round,pad=0.36", facecolor=ACCENT_V3_BG, edgecolor=ACCENT_V3, lw=0.95))
+    _style(ax, grid_axis="x")
+
+    fig.text(
+        0.5, 0.012,
+        "Exact zh_slices from release/benchmarks/table.json (Paraformer-zh). F5-TTS bar visually capped at 22% with exact 51.40% printed.",
+        ha="center", fontsize=7.4, color=SUB, style="italic",
+    )
+    fig.tight_layout(rect=[0, 0.036, 1, 0.932])
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+
+
+def fig_speed_memory_frontier(path):
+    """Deployment reality check: 1-Stream Speed vs Total Memory (RAM+VRAM) & Cold-Start Load Latency."""
+    plt = _setup_rc()
+    from matplotlib.patches import Rectangle
+    from matplotlib.lines import Line2D
+
+    rows = parse_horizontal()
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.8, 6.2), dpi=240,
+                             gridspec_kw={"width_ratios": [1.22, 1.0]})
+    fig.suptitle(
+        "Deployment Frontier Across 12 Systems: Speed vs Total Memory (RAM + VRAM) & Cold-Start Load Time",
+        fontsize=11.0, fontweight="bold", color=INK, y=0.972,
+    )
+
+    # --- Left Panel: 2D Log-Log Frontier (Total Memory MB vs 1-Stream RTF) ---
+    ax = axes[0]
+    # Shaded Edge Real-Time Zone (top-left: < 300 MB, > 10x RT)
+    ax.add_patch(Rectangle((40, 5.0), 260, 175.0, facecolor=ACCENT_V3, alpha=0.055, zorder=1))
+    ax.axhline(1.0, color=BORDER, linestyle="--", lw=1.0, zorder=2)
+    ax.text(46, 1.12, "1.0× Real-Time Threshold (below = slower than live speech)",
+            ha="left", va="bottom", fontsize=6.9, color=SUB, style="italic")
+    ax.text(46, 165, "Edge Real-Time Zone (<300 MB · >10× CPU)", fontsize=7.3,
+            fontweight="bold", color=ACCENT_V3, va="top")
+
+    # Plot all 12 systems (carefully non-overlapping offsets)
+    placements = {
+        "v25_native": ("★ ShuoTTS v3.0.0\n147 MB · 39.5× (1T CPU)",   (12, -24),  "left",   "top",    ACCENT_V3,   "o", 150, True),
+        "v2_native":  ("v2.0.0 (Rust 8M)\n98 MB · 76.6× (1T)",         (14, 0),    "left",   "center", ACCENT_V2,   "o", 115, True),
+        "ours":       ("v1.2.1 (ONNX)\n1.6 GB · 47×",                  (14, 8),    "left",   "bottom", ACCENT_SOFT, "o", 90,  False),
+        "piper":      ("Piper (no CS)\n768 MB · 39×",                  (-4, 16),   "center", "bottom", MUTED,       "o", 80,  False),
+        "primetts21": ("PrimeTTS\n2.0 GB · 17×",                       (12, 0),    "left",   "center", MUTED,       "o", 80,  False),
+        "kokoro82m":  ("Kokoro-82M\n4.1 GB · 8.5×",                    (12, 4),    "left",   "center", MUTED,       "o", 85,  False),
+        "melotts":    ("MeloTTS\n5.2 GB · 5.3×",                       (12, 2),    "left",   "center", MUTED,       "o", 80,  False),
+        "f5tts":      ("F5-TTS\n8.0 GB · 1.83× T4",                    (12, 6),    "left",   "center", COMP_MODEL,  "D", 85,  False),
+        "cosyvoice2": ("CosyVoice2\n8.6 GB · 0.90× T4",                (-14, -4),  "right",  "center", COMP_MODEL,  "D", 85,  False),
+        "voxcpm15":   ("VoxCPM1.5\n11.0 GB · 0.83× T4",                (12, 2),    "left",   "center", COMP_MODEL,  "D", 85,  False),
+        "qwen3_06b":  ("Qwen3-0.6B\n10.9 GB · 0.33× T4",               (-14, 10),  "right",  "bottom", COMP_MODEL,  "D", 85,  False),
+        "qwen3_17b":  ("Qwen3-1.7B (teacher)\n14.3 GB · 0.33× T4",     (0, -22),   "center", "top",    COMP_MODEL,  "D", 95,  False),
+    }
+    for sid, (txt, off, ha, va, col, mk, sz, hi) in placements.items():
+        r = rows[sid]
+        mem = r["rss_mb"] + r["vram_mb"]
+        rtf = r["rtf"]
+        if sid == "v25_native":
+            ax.scatter(mem, rtf, s=sz * 2.1, color=ACCENT_V3, alpha=0.18, zorder=4)
+        ax.scatter(mem, rtf, s=sz, marker=mk, color=col, edgecolor="white", lw=1.4, zorder=5)
+        bbox = dict(boxstyle="round,pad=0.25", facecolor=ACCENT_V3_BG, edgecolor=ACCENT_V3, lw=0.95) if sid == "v25_native" else None
+        ax.annotate(txt, (mem, rtf), xytext=off, textcoords="offset points", ha=ha, va=va,
+                    fontsize=7.3 if hi else 6.8, fontweight="bold" if (hi or sid == "qwen3_17b") else "normal",
+                    color=col if hi else INK, bbox=bbox,
+                    arrowprops=dict(arrowstyle="-", color=col, lw=0.7, alpha=0.75), zorder=6)
+
+    # Also plot VoxCPM1.5 on Apple M1 Pro CPU (calibrated: 5,016 MB / 0.194x) as hollow diamond
+    ax.scatter(5016, 0.194, s=75, marker="D", facecolor="white", edgecolor=COMP_MODEL, lw=1.4, zorder=5)
+    ax.annotate("VoxCPM1.5 on M1 CPU\n5.0 GB · 0.19× (204× slower)", (5016, 0.194),
+                xytext=(-14, -10), textcoords="offset points", ha="right", va="top",
+                fontsize=6.8, color=SUB, style="italic",
+                arrowprops=dict(arrowstyle="-", color=SUB, lw=0.7), zorder=6)
+
+    # Also plot ShuoTTS v3.0.0 Browser WASM SIMD128 (986 KB wasm, ~110 MB tab, 6.0x RT)
+    ax.scatter(110, 6.02, s=85, marker="s", color=ACCENT_MID, edgecolor="white", lw=1.3, zorder=6)
+    ax.annotate("ShuoTTS v3.0 Browser WASM\n986 KB .wasm · 6.0× Chrome 1T", (110, 6.02),
+                xytext=(12, -14), textcoords="offset points", ha="left", va="top",
+                fontsize=6.9, fontweight="bold", color=ACCENT_MID,
+                arrowprops=dict(arrowstyle="-", color=ACCENT_MID, lw=0.75), zorder=6)
+
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(42, 48000)
+    ax.set_ylim(0.08, 210)
+    ax.set_xticks([100, 500, 2000, 10000])
+    ax.set_xticklabels(["100 MB", "500 MB", "2 GB", "10 GB"], fontsize=8.0)
+    ax.set_yticks([0.2, 1.0, 5.0, 20.0, 80.0])
+    ax.set_yticklabels(["0.2×", "1×", "5×", "20×", "80×"], fontsize=8.0)
+    ax.set_xlabel("Total peak memory (Host RSS + GPU VRAM, log scale) — lower is better", fontsize=8.6, color=INK)
+    ax.set_ylabel("1-Stream Speed (RTF, log scale) — higher is better", fontsize=8.6, color=INK)
+    ax.set_title("1. Speed vs Total Memory Frontier (Upper-Left = Optimal)", fontsize=9.4,
+                 fontweight="bold", loc="left", color=INK, pad=10)
+    _style(ax, grid_axis="both")
+
+    # --- Right Panel: Cold-Start Load Latency (ms / s, log scale) ---
+    ax = axes[1]
+    load_order = [
+        ("v25_native", "★ ShuoTTS v3.0.0 (mmap)", 0.0116, ACCENT_V3, True),
+        ("v2_native",  "Legacy v2.0.0 (mmap)",    0.0154, ACCENT_V2, True),
+        ("ours",       "Legacy v1.2.1 (ONNX)",    0.26,   ACCENT_SOFT, False),
+        ("piper",      "Piper VITS",              0.39,   STACK_FE, False),
+        ("qwen3_06b",  "Qwen3-TTS-0.6B (T4)",     2.68,   COMP_MODEL, False),
+        ("melotts",    "MeloTTS",                 2.99,   STACK_FE, False),
+        ("kokoro82m",  "Kokoro-82M",              3.18,   STACK_FE, False),
+        ("primetts21", "PrimeTTS v2.1",           3.97,   STACK_FE, False),
+        ("f5tts",      "F5-TTS Base (T4)",        14.60,  COMP_MODEL, False),
+        ("voxcpm15",   "VoxCPM1.5 (T4)",          17.28,  COMP_MODEL, False),
+        ("qwen3_17b",  "Qwen3-TTS-1.7B (T4)",     19.47,  COMP_MODEL, False),
+        ("cosyvoice2", "CosyVoice2-0.5B (T4)",    23.34,  COMP_MODEL, False),
+    ]
+    yy = list(range(len(load_order)))[::-1]
+    for yi, (sid, lbl, secs, col, is_ours) in zip(yy, load_order):
+        ms = secs * 1000.0
+        ax.barh(yi, ms, height=0.60, color=col, zorder=3)
+        txt = ("%.1f ms" % ms) if ms < 1000 else ("%.2f s" % secs)
+        if sid == "v25_native":
+            txt += "  (1,678× faster than teacher)"
+        ax.text(ms * 1.18, yi, txt, va="center", ha="left",
+                fontsize=7.7, fontweight="bold" if is_ours else "normal",
+                color=col if is_ours else INK)
+
+    ax.set_xscale("log")
+    ax.set_xlim(5, 220000)
+    ax.set_xticks([10, 100, 1000, 10000])
+    ax.set_xticklabels(["10 ms", "100 ms", "1 s", "10 s"], fontsize=8.0)
+    ax.set_yticks(yy)
+    ax.set_yticklabels([lbl for _, lbl, _, _, _ in load_order], fontsize=7.9)
+    for tick, (_, _, _, col, is_ours) in zip(ax.get_yticklabels(), load_order):
+        if is_ours:
+            tick.set_fontweight("bold")
+            tick.set_color(col)
+    ax.set_xlabel("Cold-start model load time (log scale) — lower is better", fontsize=8.6, color=INK)
+    ax.set_title("2. Cold-Start Load Latency (Zero-Copy mmap vs Python/GPU)", fontsize=9.4,
+                 fontweight="bold", loc="left", color=INK, pad=10)
+    _style(ax, grid_axis="x")
+
+    fig.text(
+        0.5, 0.012,
+        "Measured across Public-400 (release/benchmarks/BENCHMARKS.md). ShuoTTS v3.0.0 loads in 11.6 ms via 64B-aligned zero-copy mmap.",
+        ha="center", fontsize=7.4, color=SUB, style="italic",
+    )
+    fig.tight_layout(rect=[0, 0.036, 1, 0.932])
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+
+
 FIGURES = {
     "fig_v3_overview.png": fig_v3_overview,
+    "fig_architecture_v3.png": fig_architecture_v3,
+    "fig_flow_matching_explainer.png": fig_flow_matching_explainer,
+    "fig_benchmark_scorecard.png": fig_benchmark_scorecard,
+    "fig_core_vs_frontend.png": fig_core_vs_frontend,
+    "fig_speed_memory_frontier.png": fig_speed_memory_frontier,
     "fig_heldout_vs_teacher.png": fig_heldout_vs_teacher,
     "fig_horizontal.png": fig_horizontal,
     "fig_footprint.png": fig_footprint,

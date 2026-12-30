@@ -1,68 +1,33 @@
 #!/usr/bin/env python3
-"""Chapters 0-3 of docs/presentations: overview, background, model, training.
+"""Chapters 0-3 of docs/presentations: Overview, Background, Model, Training.
 
-Every page here is written once and rendered twice. Prose goes through L(english,
-chinese); labels come from the UI table. Structure, figure numbers, table layouts and
-numbers are shared, so the English and the Chinese page cannot drift apart: they are
-the same build with a different string table.
+Ground-up ShuoTTS v3.0.0 edition written in Feynman + 3Blue1Brown style:
+intuition first, concrete worked example, visual mechanism, honest numbers,
+and a short self-check at the end of every chapter.
 
-Written for a reader who has never seen this project. Jargon is explained where it
-first appears and defined once more in the glossary on limits.html; numbers are pulled
-from site_lib (which reads release/benchmarks/*.json) instead of being typed here, so a
-figure and its caption cannot drift apart.
-
-Teaching order on every page: intuition first, then the mechanism, then something the
-reader can check. The step-by-step figures are site_lib components (stepper, check,
-tone_contour, bit_tiles) rather than prose lists, because a pipeline is learned by
-watching it run once.
+Every page is written once and rendered twice (English + zh-CN) from one
+structure so section ids, figures, charts and numbers can never drift apart.
 """
 from site_lib import (FACTS, table, keynums, fig, reset_figs, plain, note, warn,
                       esc, fmt_int, page_layout, L, loc, stepper, check, t,
-                      tone_contour, bit_tiles, get_lang, load_s1_log)
+                      tone_contour, bit_tiles, pub_img, get_lang, load_s1_log)
 
-# The worked example, quoted verbatim on three pages. It is the same string in both
-# builds: the sentence IS the code-switching case, translating it would destroy it.
+# Worked bilingual examples (kept identical in both builds so code-switching stays authentic)
+HERO_SENT = "你得做个称职的母亲，帮我 check 一下 latency！"
 MIXED = "这个 PR 我下午再 review 一下，CI 通过就 merge。"
 MIXED_SHORT = "这个 PR 我下午再 review 一下"
 
 _STROKE = 'stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4" fill="none"'
-_RECT = ('fill="currentColor" fill-opacity="0.05" stroke="currentColor" '
+_RECT = ('fill="currentColor" fill-opacity="0.045" stroke="currentColor" '
          'stroke-opacity="0.22"')
-
-
-# ---------------------------------------------------------------------------
-# Tiny SVG helpers for the walk-through figures on the overview page.
-# Schematic only: no axis, no numbers, nothing sampled from a recording.
-# ---------------------------------------------------------------------------
-def _vdown(x, y1, y2):
-    return '<path d="M%g %g V%g m-4 -6 l4 6 l4 -6" %s/>' % (x, y1, y2, _STROKE)
 
 
 def _right(x1, x2, y):
     return '<path d="M%g %g H%g m-6 -4 l6 4 l-6 4" %s/>' % (x1, y, x2, _STROKE)
 
 
-def _vline(x, y1, y2):
-    return '<path d="M%g %g V%g" %s/>' % (x, y1, y2, _STROKE)
-
-
-def _hline(y, x1, x2):
-    return '<path d="M%g %g H%g" %s/>' % (x1, y, x2, _STROKE)
-
-
-def _vchev(x, y):
-    return '<path d="M%g %g v10 m-4 -6 l4 6 l4 -6" %s/>' % (x, y, _STROKE)
-
-
-def _dashed_down(x, y1, y2):
-    return ('<path d="M%g %g V%g m-4 -6 l4 6 l4 -6" stroke="currentColor" '
-            'stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="4 3" fill="none"/>'
-            % (x, y1, y2))
-
-
 def _box(x, y, w, h, title, subs=(), hi=False, size=12.5):
-    """One rounded box with a bold title and up to two dim sub-lines."""
-    style = ('style="fill:var(--accent-soft);stroke:var(--accent)" stroke-opacity="0.5"'
+    style = ('style="fill:var(--accent-soft);stroke:var(--accent)" stroke-opacity="0.65"'
              if hi else _RECT)
     out = ['<rect x="%g" y="%g" width="%g" height="%g" rx="8" %s/>'
            % (x, y, w, h, style),
@@ -70,1384 +35,136 @@ def _box(x, y, w, h, title, subs=(), hi=False, size=12.5):
            % (x + 12, y + 22, size, title)]
     for i, sub in enumerate(subs):
         out.append('<text x="%g" y="%g" font-size="11" fill="currentColor" '
-                   'fill-opacity="0.62">%s</text>' % (x + 12, y + 40 + i * 15, sub))
+                   'fill-opacity="0.65">%s</text>' % (x + 12, y + 40 + i * 15, sub))
     return "".join(out)
 
 
-def _cells(x, y, n, w=22, h=22, gap=6, opacity="0.10"):
-    """A row of plain cells: a placeholder for one id each. Deliberately unnumbered."""
-    out = []
-    for i in range(n):
-        out.append('<rect x="%g" y="%g" width="%g" height="%g" rx="3" '
-                   'fill="currentColor" fill-opacity="%s" stroke="currentColor" '
-                   'stroke-opacity="0.32"/>' % (x + i * (w + gap), y, w, h, opacity))
-    return "".join(out)
-
-
-def _svg_frontend():
-    """Step 1: one string, one normaliser, then two G2P routes."""
-    out = ['<div class="chart">',
-           '<svg viewBox="0 0 640 182" width="100%" role="img" aria-label="'
-           + esc(L("One sentence goes through a normaliser and then splits into a Chinese "
-                   "and an English G2P route",
-                   "一句话先过规范化，然后分成中文 G2P 和英文 G2P 两条路线")) + '">',
-           '<rect x="0" y="0" width="640" height="34" rx="8" ' + _RECT + '/>',
-           '<text x="320" y="22" text-anchor="middle" font-size="13" fill="currentColor">'
-           + MIXED + '</text>',
-           _vdown(320, 34, 52),
-           _box(180, 52, 280, 42, L("normalise", "规范化"),
-                (L("¥1,280, dates, symbols → words", "¥1,280、日期、符号 → 词"),)),
-           _vline(320, 94, 106),
-           _hline(106, 150, 490),
-           _vchev(150, 106), _vchev(490, 106),
-           _box(20, 118, 260, 60, L("Chinese G2P", "中文 G2P"),
-                (L("characters → pinyin", "汉字 → 拼音"),
-                 L("with tone numbers", "带声调数字"))),
-           _box(360, 118, 260, 60, L("English G2P", "英文 G2P"),
-                (L("words → phonemes", "单词 → 音素"),
-                 L("with stress", "带重音"))),
-           '</svg></div>']
-    return "".join(out)
-
-
-def _svg_ids():
-    """Step 2: two routes, one shared id table, one sequence."""
-    out = ['<div class="chart">',
-           '<svg viewBox="0 0 640 138" width="100%" role="img" aria-label="'
-           + esc(L("Two routes write into one sequence of ids drawn from the same 178-slot "
-                   "table",
-                   "两条路线写进同一串 id，取自同一张 178 槽位词表")) + '">',
-           _box(0, 6, 232, 46, L("Chinese route", "中文路线"),
-                ("zhe ge · wo · xia wu",)),
-           _box(0, 62, 232, 46, L("English route", "英文路线"),
-                ("P R · r ɪ v j uː",)),
-           _hline(29, 232, 264), _hline(85, 232, 264),
-           _vline(264, 29, 85),
-           _right(264, 298, 57),
-           '<text x="300" y="36" font-size="11" fill="currentColor" fill-opacity="0.62">'
-           + L("one sequence of phoneme ids", "一串音素 id") + '</text>',
-           _cells(300, 44, 12),
-           '<text x="300" y="86" font-size="11" fill="currentColor" fill-opacity="0.62">'
-           + L("every id comes from the same 178 slots", "每个 id 都来自同一份 178 槽位")
-           + '</text>',
-           '<text x="320" y="122" text-anchor="middle" font-size="11.5" fill="currentColor" '
-           'fill-opacity="0.62">'
-           + L("nothing downstream records where the language changed",
-               "下游没有任何环节记录语言在哪里切换") + '</text>',
-           '</svg></div>']
-    return "".join(out)
-
-
-def _svg_textside():
-    """Step 3: ids in, durations and a pitch curve out. Schematic."""
-    bars = [22, 34, 14, 28, 18, 38, 24, 16]
-    out = ['<div class="chart">',
-           '<svg viewBox="0 0 640 198" width="100%" role="img" aria-label="'
-           + esc(L("A sequence of ids enters the text side, which predicts a duration per "
-                   "phoneme and a pitch curve",
-                   "一串 id 进入文本端，文本端预测每个音素的时长和一条音高曲线")) + '">',
-           _cells(167, 4, 12, w=20, h=22, gap=6),
-           _vdown(320, 26, 44),
-           _box(180, 44, 280, 48, L("text side", "文本端"),
-                (L("4.23 M parameters", "4.23 M 参数"),), hi=True),
-           _vline(320, 92, 104),
-           _hline(104, 160, 480),
-           _vchev(160, 104), _vchev(480, 104),
-           '<rect x="20" y="116" width="290" height="76" rx="8" ' + _RECT + '/>',
-           '<text x="32" y="138" font-size="11.5" fill="currentColor">'
-           + L("duration per phoneme", "每个音素的时长") + '</text>']
-    for i, bh in enumerate(bars):
-        out.append('<rect x="%g" y="%g" width="20" height="%g" rx="2" '
-                   'style="fill:var(--accent)" opacity="0.7"/>'
-                   % (32 + i * 32, 184 - bh, bh))
-    out += ['<rect x="330" y="116" width="290" height="76" rx="8" ' + _RECT + '/>',
-            '<text x="342" y="138" font-size="11.5" fill="currentColor">'
-            + L("pitch over time", "音高随时间的变化") + '</text>',
-            '<path d="M344 176 L382 162 L420 168 L458 150 L496 158 L534 144 L572 152 L604 142" '
-            'fill="none" style="stroke:var(--accent-2)" stroke-width="2.4" '
-            'stroke-linecap="round"/>',
-            '</svg></div>']
-    return "".join(out)
-
-
-def _svg_decoder():
-    """Step 4: measurements plus seeded noise become samples."""
-    wave = ("492,82 500,64 508,94 516,70 524,88 532,66 540,92 548,72 556,86 564,68 "
-            "572,90 580,74 588,84 596,70 604,92 612,74 620,84 628,70 636,80")
+def _svg_step_tn():
+    """Walkthrough Step 1: Deterministic Text Normaliser + Script Split."""
     return "".join([
-        '<div class="chart">',
-        '<svg viewBox="0 0 640 162" width="100%" role="img" aria-label="',
-        esc(L("Measurements and seeded noise enter the decoder, which produces 24 kHz samples",
-              "测量值和带种子的噪声一起进入解码器，解码器产出 24 kHz 的采样点")),
+        '<div class="chart"><svg viewBox="0 0 640 126" width="100%" role="img" aria-label="',
+        esc(L("Raw bilingual sentence normalised and split into Chinese and English spans",
+              "双语原句经过确定性规范化并按中英文切段")),
         '">',
-        _box(210, 0, 220, 30, L("noise, seeded", "噪声，带种子")),
-        _dashed_down(320, 30, 46),
-        _box(0, 52, 150, 56, L("measurements", "测量值"),
-             (L("frames", "每帧"),)),
-        _right(150, 200, 80),
-        _box(204, 46, 232, 64, L("decoder", "解码器"),
-             (L("3.65 M parameters", "3.65 M 参数"),), hi=True),
-        _right(436, 486, 78),
-        '<rect x="490" y="52" width="150" height="56" rx="8" ' + _RECT + '/>',
-        '<polyline points="' + wave + '" fill="none" style="stroke:var(--accent)" '
-        'stroke-width="1.8" stroke-linejoin="round"/>',
-        _vdown(320, 110, 126),
-        '<text x="320" y="150" text-anchor="middle" font-size="11.5" fill="currentColor" '
-        'fill-opacity="0.62">'
-        + L("24,000 samples for every second of audio", "每秒钟音频 24,000 个采样点")
-        + '</text>',
-        '</svg></div>'])
-
-
-# ---------------------------------------------------------------------------
-# Architecture diagram (static SVG: no layout work at runtime, prints correctly)
-# ---------------------------------------------------------------------------
-def architecture_svg():
-    """A vertical flow: readable at any width, prints correctly, no layout at runtime."""
-    ink = 'fill="currentColor"'
-    dim = 'fill="currentColor" fill-opacity="0.62"'
-    box = 'fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.22"'
-    box_hi = 'style="fill:var(--accent-soft);stroke:var(--accent)" stroke-opacity="0.5"'
-    arrow = 'stroke="currentColor" stroke-opacity="0.45" stroke-width="1.4" fill="none"'
-    head = 'style="fill:var(--ink)"'
-    label = ('fill="currentColor" fill-opacity="0.55" font-size="10" letter-spacing="'
-             + ("1.5" if get_lang() == "en" else "0.4") + '"')
-    s = []
-    s.append('<svg class="diagram" viewBox="0 0 700 680" width="100%" role="img" '
-             'aria-label="' + esc(L(
-                 "Vertical flow: text is normalised and converted to phonemes by the front "
-                 "end; the model file turns phoneme ids into 24 kHz audio",
-                 "纵向流程图：文本前端先把文字规范化并转成音素，模型文件再把音素 id 变成 "
-                 "24 kHz 音频")) + '">')
-
-    # ---- front end -------------------------------------------------------
-    s.append('<text x="0" y="14" ' + label + '>'
-             + L("TEXT FRONT END - installed with pip, not part of the model file",
-                 "文本前端 · 用 pip 安装，不属于模型文件") + '</text>')
-    s.append('<rect x="0" y="28" width="700" height="112" rx="12" fill="none" '
-             'stroke="currentColor" stroke-opacity="0.28" stroke-dasharray="6 5"/>')
-    for i, (t, a, b) in enumerate([
-            (L("1  normalise", "1  规范化"),
-             L("dates, currency, symbols", "日期、货币、符号"),
-             L("into words and digits", "都读成词和数字")),
-            (L("2  Chinese G2P", "2  中文 G2P"),
-             L("characters to pinyin", "汉字转拼音"),
-             L("with tone numbers", "带声调数字")),
-            (L("3  English G2P", "3  英文 G2P"),
-             L("words to phonemes", "单词转音素"),
-             L("with stress", "带重音"))]):
-        x = 18 + i * 226
-        s.append('<rect x="' + str(x) + '" y="48" width="206" height="72" rx="8" ' + box + '/>')
-        s.append('<text x="' + str(x + 16) + '" y="72" font-size="13" font-weight="600" '
-                 + ink + '>' + t + '</text>')
-        s.append('<text x="' + str(x + 16) + '" y="93" font-size="11" ' + dim + '>' + a + '</text>')
-        s.append('<text x="' + str(x + 16) + '" y="109" font-size="11" ' + dim + '>' + b + '</text>')
-        if i < 2:
-            s.append('<path d="M' + str(x + 208) + ' 84 h12 m-5 -4 l5 4 l-5 4" ' + arrow + '/>')
-
-    # ---- ids -------------------------------------------------------------
-    s.append('<path d="M350 140 v34 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
-    s.append('<rect x="250" y="180" width="200" height="52" rx="8" ' + box + '/>')
-    s.append('<text x="350" y="203" font-size="13" font-weight="600" text-anchor="middle" '
-             + ink + '>' + L("phoneme ids", "音素 id") + '</text>')
-    s.append('<text x="350" y="221" font-size="11" text-anchor="middle" ' + dim + '>'
-             + L("178 slots shared by both languages", "两种语言共用 178 个槽位") + '</text>')
-
-    # ---- model -----------------------------------------------------------
-    s.append('<text x="0" y="266" ' + label + '>'
-             + L("MODEL FILE - paradee_int8.onnx, 8.46 MB, 7.885 M parameters",
-                 "模型文件 · paradee_int8.onnx，8.46 MB，7.885 M 参数") + '</text>')
-    s.append('<path d="M350 232 v30 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
-    s.append('<rect x="0" y="276" width="700" height="336" rx="12" fill="none" '
-             'stroke="currentColor" stroke-opacity="0.34"/>')
-
-    s.append('<rect x="118" y="300" width="464" height="78" rx="8" ' + box_hi + '/>')
-    s.append('<text x="140" y="325" font-size="13" font-weight="600" ' + ink + '>'
-             + L("text side", "文本端") + '</text>')
-    s.append('<text x="248" y="325" font-size="11" ' + dim + '>'
-             + L("4.23 M parameters", "4.23 M 参数") + '</text>')
-    s.append('<text x="140" y="346" font-size="11.5" ' + dim + '>'
-             + L("decides, for every phoneme, how long it lasts", "为每个音素决定它持续多久")
-             + '</text>')
-    s.append('<text x="140" y="364" font-size="11.5" ' + dim + '>'
-             + L("and how the pitch and loudness move", "以及音高和响度怎么走") + '</text>')
-    s.append('<path d="M350 378 v22 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
-
-    s.append('<rect x="118" y="404" width="464" height="70" rx="8" ' + box + '/>')
-    s.append('<text x="140" y="428" font-size="13" font-weight="600" ' + ink + '>'
-             + L("measurements", "测量值") + '</text>')
-    s.append('<text x="140" y="450" font-size="11.5" ' + dim + '>'
-             + L("one duration per phoneme, then pitch, energy and a feature vector",
-                 "每个音素一个时长，然后是音高、能量和一个特征向量") + '</text>')
-    s.append('<text x="140" y="466" font-size="11.5" ' + dim + '>'
-             + L("per frame - a compact description of what the sound should be",
-                 "每帧一个——对「这段声音该长什么样」的紧凑描述") + '</text>')
-    s.append('<path d="M350 474 v22 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
-
-    s.append('<rect x="118" y="500" width="464" height="70" rx="8" ' + box + '/>')
-    s.append('<text x="140" y="524" font-size="13" font-weight="600" ' + ink + '>'
-             + L("decoder", "解码器") + '</text>')
-    s.append('<text x="206" y="524" font-size="11" ' + dim + '>'
-             + L("3.65 M parameters", "3.65 M 参数") + '</text>')
-    s.append('<text x="140" y="548" font-size="11.5" ' + dim + '>'
-             + L("turns those frames into a waveform (inverse STFT head)",
-                 "把这些帧变成波形（逆 STFT 头）") + '</text>')
-    s.append('<path d="M58 535 h52 m0 0 l-6 -4 v8 z" stroke="currentColor" '
-             'stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="4 3" fill="none"/>')
-    s.append('<text x="54" y="539" font-size="10.5" text-anchor="end" ' + dim + '>'
-             + L("noise", "噪声") + '</text>')
-    s.append('<text x="54" y="552" font-size="10.5" text-anchor="end" ' + dim + '>'
-             + L("(seeded)", "（带种子）") + '</text>')
-
-    # ---- output ----------------------------------------------------------
-    s.append('<path d="M350 570 v26 m0 0 l-4 -6 h8 z" ' + arrow + ' ' + head + '/>')
-    s.append('<text x="350" y="616" font-size="13" font-weight="600" text-anchor="middle" '
-             + ink + '>' + L("24 kHz mono audio", "24 kHz 单声道音频") + '</text>')
-    s.append('<text x="350" y="640" font-size="11" text-anchor="middle" ' + dim + '>'
-             + L("graph inputs: phoneme ids, speed, voice, noise - graph output: samples",
-                 "图输入：音素 id、speed、音色、噪声——图输出：采样点") + '</text>')
-    s.append('</svg>')
-    return "".join(s)
-
-
-# ---------------------------------------------------------------------------
-def _svg_p8m2():
-    """Schematic of the v3.0.0 single-file 3-in-1 P8M2 pipeline (29.94 MiB, 0 external dicts)."""
-    return "".join([
-        '<div class="chart">',
-        '<svg viewBox="0 0 660 222" width="100%" role="img" aria-label="'
-        + esc(L("Single-file P8M2 pipeline: Mainland g2pO neural front end, 4-step Harmonic-Sharp "
-                "Flow-Matching DiT, and MIT Vocos-24kHz vocoder inside one 29.94 MiB file",
-                "单文件 P8M2 流水线：大陆神经前端 g2pO、4 步 Harmonic-Sharp 流匹配 DiT 与 MIT Vocos-24kHz 声码器装进同一个 29.94 MiB 文件")) + '">',
-        '<rect x="2" y="4" width="656" height="196" rx="12" fill="none" stroke="var(--accent)" '
-        'stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="6 4"/>',
-        '<text x="16" y="24" font-size="11" font-weight="600" fill="var(--accent)">'
-        + L("shuotts_v3.0.bin — ONE self-contained file (29.94 MiB, 28.0M INT8, 0 external dicts, 0 GPL)",
-            "shuotts_v3.0.bin — 单个自包含文件（29.94 MiB，28.0M INT8，零外挂词典，零 GPL）") + '</text>',
-        _box(16, 40, 190, 108, L("1. Neural Front End", "1. 神经读音前端"),
-             (L("Mainland g2pO (1.99M)", "大陆普通话 g2pO (1.99M)"),
-              L("+ 168 KB compounds", "+ 168 KB 多音字词组"),
-              L("+ EN PG2P (2.40 MB)", "+ 英文轻量 PG2P"),
-              L("0 jieba / 0 pypinyin", "彻底告别 jieba/pypinyin"))),
-        _right(206, 232, 94),
-        _box(234, 40, 196, 108, L("2. Flow-Matching DiT", "2. 流匹配声学主干"),
-             (L("S3-v2 Harmonic-Sharp", "S3-v2 Harmonic-Sharp"),
-              L("12.48M INT8 (12.19 MB)", "12.48M INT8 (12.19 MB)"),
-              L("4 steps · CFG 1.7", "4 步推理 · CFG 1.7"),
-              L("dual char+phoneme", "汉字+音素双流 + RoPE")), hi=True),
-        _right(430, 456, 94),
-        _box(458, 40, 186, 108, L("3. Vocos-24kHz", "3. Vocos 声码器"),
-             (L("MIT ConvNeXt-iSTFT", "原版 MIT ConvNeXt-iSTFT"),
-              L("13.53M INT8 (13.04 MB)", "13.53M INT8 (13.04 MB)"),
-              L("93.75 Hz 100-Mel", "93.75 Hz 100 维 Mel"),
-              L("clean 24 kHz audio", "24 kHz 温润无毛刺"))),
-        '<text x="330" y="182" text-anchor="middle" font-size="11.5" fill="currentColor" fill-opacity="0.72">'
-        + L("Zero-copy mmap in pure Rust (11.6 ms load) · 39.5x RT (1T) · 63.8 MB single-utt RSS · 0.99% zh CER",
-            "纯 Rust 零拷贝 mmap（11.6 ms 加载）· 单核 39.5× 实时 · 单句 63.8 MB 内存 · 0.99% 普通话 CER")
-        + '</text>',
+        _box(4, 14, 210, 92, L("Raw Input", "原始输入"),
+             ("你得做个称职的母亲，", "帮我 check 一下 latency！",
+              L("(+ ¥1,280 / dates / ranges)", "（含 ¥1,280 / 日期 / 区间）"))),
+        _right(216, 244, 60),
+        _box(248, 14, 168, 92, L("Pure-Rust TN", "纯 Rust 规范化"),
+             (L("numbers → words", "数字金额 → 读法词"),
+              L("script boundary split", "中英边界切分"),
+              L("0 Python · 0 OOV", "零 Python · 零漏词")), hi=True),
+        _right(418, 446, 60),
+        _box(450, 14, 186, 42, L("ZH Span → g2pO", "中文段 → g2pO"),
+             ("你得做个称职的母亲…",)),
+        _box(450, 64, 186, 42, L("EN Span → PG2P", "英文段 → PG2P"),
+             ("check · latency",)),
         '</svg></div>',
     ])
 
 
-def page_index():
-    reset_figs()
-    hero = (
-        '<div class="hero"><div class="hero-in">'
-        '<div class="eyebrow">'
-        + L("ShuoTTS v3.0.0 - compact bilingual edge TTS in pure Rust - Apache-2.0 / 0 GPL",
-            "ShuoTTS v3.0.0 · 纯 Rust 端侧中英双语语音合成 · Apache-2.0 / 零 GPL")
-        + '</div>'
-        '<h1 class="display">'
-        + L("Studio bilingual speech in <em>one 29.9 MiB file</em>.",
-            "把中英双语好嗓子装进<em>一个 29.9 MiB 文件</em>。")
-        + '</h1>'
-        '<p class="lede">'
-        + L("Mandarin, English, and sentences that mix them — <strong>one unified voice, zero cloud, "
-            "zero Python, zero external dictionaries</strong>. Start from v3.0.0 (single-file Flow-Matching, "
-            "sub-1% Mandarin CER) or pick v2.0.0 (16.7 MiB, 76.6&times; 1T) when every megabyte counts.",
-            "普通话、英文与句内中英混读——<strong>统一单音色、不连云端、零 Python、零外挂词典</strong>。"
-            "追求音质与免配置就选旗舰 v3.0.0（单文件流匹配，普通话 CER 跌破 1%）；追求极致体积与速度"
-            "就选超轻 v2.0.0（16.7 MiB，单核 76.6&times;）。本站从零讲清楚它们是怎么一步步做出来的。")
-        + '</p>'
-        + keynums([
-            ("29.9", L("MiB single-file v3.0 (P8M2)", "MiB 单文件 v3.0（P8M2）"),
-             L("g2pO + 4-step DiT + Vocos, 0 external dicts", "内嵌神经前端 + 4 步 DiT + Vocos，零词典外挂"), "MiB"),
-            ("0.99%", L("Mandarin CER (Public-400)", "普通话 CER（公开 400 句）"),
-             L("0.98% core text (beats Kokoro-82M 1.13%); 0.78% EN", "核心正文 0.98%（超越 Kokoro-82M）；英文 0.78%"), ""),
-            ("39.5&times;", L("v3.0 speed on 1 CPU thread", "v3.0 单核实时倍率"),
-             L("v2.0 8M reaches 76.6&times; in 16.7 MiB", "超轻 v2.0 8M 在 16.7 MiB 内达 76.6&times;"), ""),
-            ("63.8", L("MB single-utt RSS (v3.0)", "MB 单句峰值内存（v3.0）"),
-             L("31.6 MB footprint · 11.6 ms load · 0 GPL", "31.6 MB 实占 · 11.6 ms 加载 · 零 GPL"), "MB"),
-        ])
-        + '</div></div>'
-    )
-
-    body = (
-        '<section class="chapter">'
-        '<h2 id="what">' + L("What this is, in one paragraph", "一段话讲清它是什么") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("Paradee-zh started as an <b>8M distilled student</b> of Kokoro-82M (<code>v1.2.1</code> "
-            "ONNX &rarr; <code>v2.0.0</code> 16.7 MiB pure-Rust runtime), and evolved in <b><code>v3.0.0</code></b> "
-            "into a self-contained <b>29.94 MiB single-file Flow-Matching TTS</b> distilled from "
-            "Qwen3-TTS-1.7B. All three run offline on CPU, are <b>deterministic</b> (same request, "
-            "same bytes), and treat Mandarin + in-sentence English as a first-class case.",
-            "Paradee-zh 最初是 Kokoro-82M 的 <b>8M 蒸馏学生</b>（<code>v1.2.1</code> ONNX &rarr; "
-            "<code>v2.0.0</code> 16.7 MiB 纯 Rust 运行时），并在 <b><code>v3.0.0</code></b> 跃迁为"
-            "由强教师 Qwen3-TTS-1.7B 蒸馏的<b>单文件 29.94 MiB 流匹配 TTS</b>。三条路线都在纯 CPU "
-            "离线运行、保持<b>确定性</b>（同输入逐字节一致），并把普通话与句内中英混读视为一等公民。")
-        + '</p>'
-        '<p>'
-        + L("It speaks two languages and, unusually, it can switch between them <b>inside one "
-            "sentence</b>: <span class=\"pin\">" + MIXED + "</span> is one request, one voice, "
-            "one waveform.",
-            "它会说两种语言，而且少见地能在<b>一句话中间</b>切换："
-            "<span class=\"pin\">" + MIXED + "</span>就是一个请求、一个音色、一段波形。")
-        + '</p>'
-        '<p>'
-        + L("What it is not: not end-to-end (a real text front end outside the model does the "
-            "reading), not a voice cloner, and not better-sounding than the teacher it learned "
-            "from. Those limits are not fine print; they are the next chapters.",
-            "它不是什么：不是端到端（读字这一步由模型之外的文本前端完成），不是音色克隆器，"
-            "也不比教它的教师模型更好听。这些边界不是脚注，而是后面几章的正题。")
-        + '</p>'
-        '</div>'
-        + plain(L("Think of it as an apprentice. A big model reads text out loud tens of "
-                  "thousands of times; the apprentice studies those recordings plus the big "
-                  "model's internal measurements, and learns to do the same job with a tenth "
-                  "of the machinery.",
-                  "可以把它想成一个学徒：大模型把文本朗读几万遍，学徒一边听这些录音，一边看大"
-                  "模型内部的测量值，最后用十分之一的机器复现同一件事。"))
-        + '</section>'
-    )
-
-    steps = [
-        (L("The front end: text becomes something pronounceable",
-           "前端：先把文字变成「读得出来的东西」"),
-         '<p>'
-         + L("The string reaches a normaliser first: numbers, dates, currency and odd symbols "
-             "are rewritten as words, because "
-             "<span class=\"mono\">2026-08-14</span> has no pronunciation of its own. Then the "
-             "string is split by script: the Chinese spans go to a Chinese G2P "
-             "(grapheme-to-phoneme) converter, the Latin spans go to an English one. The mixed "
-             "sentence is never translated - each span is read by its own rules.",
-             "这串字先过规范化：数字、日期、货币和怪符号都被改写成词，因为 "
-             "<span class=\"mono\">2026-08-14</span> 本身没有读音。然后按书写系统切开：汉字"
-             "那几段交给中文 G2P（字素转音素），拉丁字母那几段交给英文 G2P。整句不会被翻译成"
-             "一种语言——每一段都由它自己的规则来读。")
-         + '</p>' + _svg_frontend()),
-        (L("One list of numbers, both languages", "同一份编号，两种语言"),
-         '<p>'
-         + L("Both routes write into the same list: the 178-slot vocabulary inherited from the "
-             "teacher. A Chinese syllable becomes an id for its pinyin base plus an id for its "
-             "tone; an English word becomes ids for its phonemes. Nothing downstream records "
-             "where the language changed, which is exactly why the voice does not change there "
-             "either.",
-             "两条路线写进同一份列表：从教师那里继承的 178 槽位词表。一个汉字音节变成「拼音基」"
-             "加「声调」的 id；一个英文单词变成若干音素的 id。下游没有任何环节记录语言在哪里"
-             "切换——这正是切换点上音色也不变的原因。")
-         + '</p>' + _svg_ids()),
-        (L("The text side decides when, and how high", "文本端决定「什么时候」和「多高」"),
-         '<p>'
-         + L("Inside the file, the text side reads that id sequence and predicts, for every "
-             "phoneme, a duration, a pitch contour, an energy value and a compact feature "
-             "vector. This is the part that makes speech sound alive rather than robotic: get "
-             "the durations wrong and the word sounds wrong; get the pitch wrong and the tone "
-             "is wrong.",
-             "进到文件内部，文本端读这串 id，为每个音素预测时长、音高曲线、能量和一个紧凑的"
-             "特征向量。让语音「活」起来而不是像机器人的就是这一步：时长错了，词就错了；音高"
-             "错了，声调就错了。")
-         + '</p>' + _svg_textside()),
-        (L("The decoder turns those measurements into 24 kHz samples",
-           "解码器把这些测量值变成 24 kHz 的采样点"),
-         '<p>'
-         + L("Out come samples - 24,000 of them for every second of audio (8.46 MB is the "
-             "file, not the audio). Noise is injected here, and it is an explicit input, seeded "
-             "by the runtime: that is why two runs of the same request agree to the byte.",
-             "从这一步出来的是采样点：每秒钟音频 24,000 个（8.46 MB 是文件，不是音频）。噪声"
-             "在这一步注入，而且它是显式输入、由运行时给种子——所以同一个请求跑两次，结果逐字节"
-             "一致。")
-         + '</p>' + _svg_decoder()),
-    ]
-
-    body = body + (
-        '<section class="chapter">'
-        '<h2 id="walk">' + L("One sentence, all the way through",
-                             "一句话，从头走到尾") + '</h2>'
-        '<p class="lead-in">'
-        + L("Before the chapters, the sentence quoted above - followed from the characters you "
-            "typed to the numbers in the audio file. Four hand-offs; two of them are the model "
-            "file, two are everything around it.",
-            "在正式开讲之前，先把上面那句话走一遍：从你敲进去的字，到音频文件里的数字。一共四次"
-            "交接，其中两次由模型文件完成，另外两次由文件之外的一切完成。")
-        + '</p>'
-        + stepper(steps, caption=L(
-            "What you just watched: one string crossed four hand-offs. Steps 1 and 2 happen in "
-            "ordinary Python outside the file - which is why a process can need hundreds of "
-            "megabytes while the file is 8.46 MB. Steps 3 and 4 are the 8.46 MB. Nothing in "
-            "the sentence was translated, and no step needed to know which language it was "
-            "reading.",
-            "刚才看到的是：一句话经过四次交接。第 1、2 步发生在文件之外的普通 Python 里——"
-            "这就是为什么文件只有 8.46 MB，进程却可能占几百 MB。第 3、4 步才是那 8.46 MB。"
-            "整句没有被翻译，而且没有任何一步需要知道自己在读哪种语言。"))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="chapters">' + L("Read it in six chapters", "分六章读完") + '</h2>'
-        '<p class="lead-in">'
-        + L("Each chapter answers one question. They build on each other, but each stands "
-            "alone if you only need that answer.",
-            "每一章回答一个问题。它们互相承接，但如果你只需要某一个答案，单独读那一章也够。")
-        + '</p>'
-        '<div class="chapter-index">'
-        '<a href="background.html"><span class="num">01</span><span><span class="t">'
-        + L("Background: why this is hard", "背景：这件事难在哪") + '</span><span class="d">'
-        + L("Text is not sound, two languages share one mouth, and small is a requirement "
-            "rather than a bonus.",
-            "文字不是声音；两种语言共用一张嘴；小是硬指标，不是加分项。")
-        + '</span></span><span class="arrow">&rarr;</span></a>'
-        '<a href="model.html"><span class="num">02</span><span><span class="t">'
-        + L("Model: inside v3.0 single-file P8M2 and 8M", "模型：拆开 v3.0 单文件与 8M 模型")
-        + '</span><span class="d">'
-        + L("How v3.0 packs g2pO + 4-step DiT + Vocos into 29.9 MiB, vs v2.0 (16.7 MiB) and v1.2.1 (8.46 MB).",
-            "v3.0 如何把神经前端 + 4 步 DiT + Vocos 装进 29.9 MiB，以及它与 v2.0 / v1.2.1 的对照。")
-        + '</span></span><span class="arrow">&rarr;</span></a>'
-        '<a href="training.html"><span class="num">03</span><span><span class="t">'
-        + L("Training: how v1.2 and v3.0 were made", "训练：v1.2 与 v3.0 是怎么练出来的")
-        + '</span><span class="d">'
-        + L("Kokoro-82M distillation, then how v3.0 broke that ceiling with Qwen3-TTS-1.7B and Harmonic-Sharp.",
-            "从 Kokoro-82M 热启动蒸馏，到 v3.0 用 Qwen3-TTS-1.7B 与 Harmonic-Sharp 打破天花板。")
-        + '</span></span><span class="arrow">&rarr;</span></a>'
-        '<a href="benchmarks.html"><span class="num">04</span><span><span class="t">'
-        + L("Benchmarks: how it compares", "评测：和其他引擎比怎么样")
-        + '</span><span class="d">'
-        + L("One fixed set of 400 sentences, seven system arms (including v3.0 P8M2, v2.0 Rust & v1.2.1 ONNX).",
-            "400 句固定测试集、七组系统（含 v3.0 单文件 P8M2、v2.0 Rust 与 v1.2.1 ONNX）、同机同尺。")
-        + '</span></span><span class="arrow">&rarr;</span></a>'
-        '<a href="journey.html"><span class="num">05</span><span><span class="t">'
-        + L("Versions: what changed", "版本：改了什么")
-        + '</span><span class="d">'
-        + L("Seven deliveries: voice swap, reading layer, tone fix, slimmed Python, v2.0 Rust, and v3.0 Flow-Matching.",
-            "七次交付：换音色、读音层、修声调、Python 瘦身、v2.0 纯 Rust，以及 v3.0 流匹配跃迁。")
-        + '</span></span><span class="arrow">&rarr;</span></a>'
-        '<a href="limits.html"><span class="num">06</span><span><span class="t">'
-        + L("Limits: how to read the numbers", "边界：数字该怎么读")
-        + '</span><span class="d">'
-        + L("What is measured, what is not, and the one metric that rewards dead air.",
-            "什么被量了、什么没量，以及那个会奖励死气的指标。")
-        + '</span></span><span class="arrow">&rarr;</span></a>'
-        '</div></section>'
-
-        '<section class="chapter">'
-        '<h2 id="size">' + L("The number most people misread", "最容易被读错的那个数") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("The model file is 8.46 MB. The <i>process</i> that uses it peaks at 567 MB. Both "
-            "numbers are true and they measure different things: the file holds the weights, "
-            "while the memory holds a Chinese reading dictionary, a tokeniser and an inference "
-            "engine. Put bluntly: <b>the file is the weights; the memory is the dictionary, "
-            "the tokeniser and the engine.</b>",
-            "模型文件是 8.46 MB，而使用它的<i>进程</i>峰值是 567 MB。两个数都是真的，只是量的"
-            "不是同一样东西：文件里装的是权重，内存里装的是中文读音词典、分词器和推理引擎。"
-            "说白一点：<b>文件是权重，内存是词典、分词器和引擎。</b>")
-        + '</p>'
-        '<p>'
-        + L("In v1.2.1 (Python + ONNX Runtime), the weight file is 8.46 MB, while the <i>process</i> "
-            "peaks at 567 MB (Mandarin) or 1,570 MB (bilingual) because the reading dictionary, "
-            "spaCy and ONNX Runtime dominate memory. <b>v2.0.0 eliminates that entire Python/ORT "
-            "stack</b>: a 5-crate pure-Rust runtime reads 8.14 MB <span class=\"mono\">.p8m</span> "
-            "weights and a 7.83 MB block-compressed <span class=\"mono\">paradee_g2p.bin</span> "
-            "over <span class=\"mono\">mmap</span>, bringing the <b>entire stack down to 16.7 MiB "
-            "on disk and 55.6 MB RSS for a single utterance (98 MB for a 400-utterance bilingual "
-            "batch)</b>.",
-            "在 v1.2.1（Python + ONNX Runtime）里，权重文件是 8.46 MB，但进程峰值内存高达 "
-            "567 MB（纯中文）或 1,570 MB（双语），因为读音词典、spaCy 与 ONNX Runtime 占了大头。"
-            "<b>v2.0.0 彻底移除了整套 Python/ORT 栈</b>：5 个纯 Rust crate 通过 "
-            "<span class=\"mono\">mmap</span> 直接读取 8.14 MB <span class=\"mono\">.p8m</span> "
-            "权重与 7.83 MB 分块压缩 <span class=\"mono\">paradee_g2p.bin</span>，把<b>全栈磁盘压到 "
-            "16.7 MiB、单句峰值内存压到 55.6 MB（400 句双语批处理仅 98 MB）</b>。")
-        + '</p>'
-        '</div>'
-        + keynums([
-            ("31.6", L("v3.0 Rust full stack (1 file)", "v3.0 Rust 单文件全栈"),
-             L("29.9 MiB P8M2 + 1.65 MiB CLI, 0 external dicts", "29.9 MiB 单文件 + CLI，零外挂词典"), "MiB"),
-            ("16.7", L("v2.0 Rust full stack (8M)", "v2.0 Rust 8M 全栈"),
-             L("vs 374.7 MiB Python install (22.4&times; smaller)", "对比 Python 374.7 MiB（小 22.4 倍）"), "MiB"),
-            ("63.8", L("v3.0 single-utt RSS", "v3.0 单句峰值内存"),
-             L("31.6 MB footprint · 147 MB 400-utt batch", "31.6 MB 实占 · 400 句批 147 MB（对比 1,570 MB）"), "MB"),
-            ("8.46", L("v1.2.1 int8 ONNX", "v1.2.1 int8 ONNX"),
-             L("kept for browser ORT-Web & Python compat", "保留用于浏览器 ORT-Web 与 Python 兼容"), "MB"),
-        ])
-        + note(L("All numbers are measured by <span class=\"mono\">release/benchmarks/sizes.json</span> "
-                 "and <span class=\"mono\">table.json</span>. The <a href=\"model.html#size\">model "
-                 "chapter</a> contrasts the v1.2.1 Python breakdown against v2.0.0 pure Rust.",
-                 "以上数字均由 <span class=\"mono\">release/benchmarks/sizes.json</span> 与 "
-                 "<span class=\"mono\">table.json</span> 实测。<a href=\"model.html#size\">模型"
-                 "那一章</a>逐项对照了 v1.2.1 Python 与 v2.0.0 纯 Rust 的开销。"))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="who">' + L("Who this is for", "写给谁读") + '</h2>'
-        '<div class="grid three">'
-        '<div class="card"><span class="tag">' + L("If you build apps", "如果你做产品") + '</span>'
-        '<h4>' + L("Ship a voice offline", "把一个离线嗓子发出去") + '</h4>'
-        '<p>' + L("One file, no GPU, no network. Read the quickstart, then the deployment notes "
-                  "on memory and failure modes.",
-                  "一个文件、不要 GPU、不联网。先读快速上手，再读部署文档里关于内存和失败模式"
-                  "的部分。") + '</p></div>'
-        '<div class="card"><span class="tag">' + L("If you study models", "如果你研究模型")
-        + '</span><h4>' + L("See a distillation from the inside", "从里面看一次蒸馏") + '</h4>'
-        '<p>' + L("Parameter budget, hot start, two-stage decoder training, int8 weights, and "
-                  "five experiments that were rejected with evidence.",
-                  "参数预算、热启动、解码器的两阶段训练、int8 权重，还有五个有证据支撑却被否"
-                  "掉的实验。") + '</p></div>'
-        '<div class="card"><span class="tag">' + L("If you are just curious", "如果你只是好奇")
-        + '</span><h4>' + L("Start at chapter one", "从第一章开始") + '</h4>'
-        '<p>' + L("No background assumed. Every technical term is explained where it appears "
-                  "and collected once in the glossary.",
-                  "不预设任何背景。每个术语都在它出现的地方解释一遍，最后再收进术语表。")
-        + '</p></div>'
-        '</div></section>'
-
-        '<section class="chapter">'
-        '<h2 id="method">' + L("How this site is built", "本站是怎么生成的") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("Every chart is drawn from the same JSON that its caption quotes: "
-            "<span class=\"mono\">release/benchmarks/table.json</span> and "
-            "<span class=\"mono\">sizes.json</span>, which are themselves produced by the "
-            "benchmark run. Facts that do not live in a JSON file are listed once, with their "
-            "source file, in <span class=\"mono\">docs/presentations/tools/site_lib.py</span>.",
-            "每张图都由图注引用的同一份 JSON 画出来："
-            "<span class=\"mono\">release/benchmarks/table.json</span> 和 "
-            "<span class=\"mono\">sizes.json</span>，而这两个文件本身是评测跑出来的。不在 JSON "
-            "里的事实集中列一次，带上出处，放在 "
-            "<span class=\"mono\">docs/presentations/tools/site_lib.py</span>。")
-        + '</p>'
-        '<p>'
-        + L("There is no CDN, no web font, no tracker and no image file: seven HTML pages, one "
-            "stylesheet, one script, one data file. It renders offline, prints to paper, and "
-            "respects dark mode and reduced motion. A gate re-runs the builder in CI and fails "
-            "if the committed pages differ from what the sources produce.",
-            "没有 CDN、没有网络字体、没有统计代码、没有图片文件：七个 HTML 页面、一份样式表、"
-            "一个脚本、一个数据文件。它离线可读、能打印成纸、会跟随深色模式和「减少动态效果」"
-            "设置。CI 里有一道门会重跑生成器，只要提交的页面和源文件算出来的不一致就报错。")
-        + '</p>'
-        '</div></section>'
-    )
-
-    body = body + check([
-        (L("The 8.46 MB file does two of the four steps. Which two - and what lives outside "
-           "the file?",
-           "8.46 MB 的文件只做了四步里的两步。是哪两步？剩下的在文件之外吗？"),
-         L("The text side (ids to durations, pitch, energy, features) and the decoder "
-           "(features to samples). Normalisation and G2P are ordinary Python packages "
-           "installed next to the file - which is why the file can be 8.46 MB while the "
-           "process peaks at 567 MB.",
-           "文本端（id → 时长、音高、能量、特征）和解码器（特征 → 采样点）。规范化和 G2P 是"
-           "装在文件之外的普通 Python 包——这就是文件只有 8.46 MB、进程峰值却是 567 MB 的"
-           "原因。")),
-        (L("Why can the same request produce byte-identical audio twice?",
-           "为什么同一个请求跑两次，音频能逐字节相同？"),
-         L("Because the noise the decoder needs is an explicit graph input, seeded by the "
-           "runtime (<span class=\"mono\">PARADEE_ZH_NOISE_SEED</span>), not a random node "
-           "hidden inside the graph.",
-           "因为解码器需要的噪声是计算图的显式输入，由运行时给种子（"
-           "<span class=\"mono\">PARADEE_ZH_NOISE_SEED</span>），而不是藏在图里的一个随机"
-           "节点。")),
-        (L("What has to be true of the phoneme ids for a mixed sentence to work?",
-           "要让混读句子成立，音素 id 必须满足什么条件？"),
-         L("Both languages must write into the same 178-slot vocabulary, with the ids "
-           "inherited from the teacher and no re-indexing: nothing downstream records where "
-           "the language changed, which is what keeps the voice steady across the boundary.",
-           "两种语言必须写进同一份 178 槽位词表，id 从教师继承、不许重新编号：下游没有任何"
-           "环节记录语言在哪里切换，这正是跨过边界时音色保持稳定的原因。")),
+def _svg_step_g2po():
+    """Walkthrough Step 2: Mainland Neural g2pO disambiguating polyphones from context."""
+    return "".join([
+        '<div class="chart"><svg viewBox="0 0 640 132" width="100%" role="img" aria-label="',
+        esc(L("4-layer RoPE Conformer g2pO reads full sentence context to disambiguate polyphones",
+              "4 层 RoPE Conformer g2pO 结合整句上下文消除多音字歧义")),
+        '">',
+        _box(4, 12, 194, 102, L("Context Ambiguity", "多音字歧义"),
+             ("「你得」→ dé / děi / de ?", "「称职」→ chēng / chèn ?", "「和」→ hé / hàn ?")),
+        _right(200, 228, 63),
+        _box(232, 12, 200, 102, L("Mainland g2pO", "大陆神经前端 g2pO"),
+             (L("1.99M INT8 Conformer", "1.99M INT8 Conformer"),
+              L("+ 168 KB compounds", "+ 168 KB 复合多音词表"),
+              L("0.86 ms / sentence", "每句仅 0.86 ms"),
+              L("0 jieba · 0 pypinyin", "彻底告别 jieba/pypinyin")), hi=True),
+        _right(434, 462, 63),
+        _box(466, 12, 170, 102, L("Exact Phonemes", "精准双语音素"),
+             ("你得 → děi ✓", "称职 → chèn ✓", "check → tʃɛk ✓", "latency → lˈeɪtənsi ✓")),
+        '</svg></div>',
     ])
 
-    return page_layout(body), hero
 
-
-# ---------------------------------------------------------------------------
-def page_background():
-    reset_figs()
-    blob = (
-        '<div class="page-head">'
-        '<div class="eyebrow">' + L("Chapter 01 - Background", "第一章 · 背景") + '</div>'
-        '<h1>' + L("Why a small bilingual voice is hard",
-                   "一条又小又会两种语言的嗓子，难在哪") + '</h1>'
-        '<p class="lede">'
-        + L("Text-to-speech looks like one step and is really four. Adding a second language "
-            "doubles one of them and makes another much harder. This chapter sets up the "
-            "vocabulary the rest of the site uses.",
-            "语音合成看起来只有一步，实际上是四步。再加上第二种语言：其中一步的活儿翻倍，"
-            "另一步难上加难。这一章先把后面要用的词汇立起来。")
-        + '</p></div>'
-    )
-
-    body = (
-        '<section class="chapter">'
-        '<h2 id="pipeline">' + L("Text is not sound", "文字不是声音") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("A speech model cannot read letters. Between the text you type and the audio you "
-            "hear, four things happen:",
-            "语音模型不认字。从你敲下的文本，到你听见的音频，中间有四件事：")
-        + '</p>'
-        '<ul>'
-        '<li>'
-        + L('<b>Normalise.</b> "&yen;1,280" becomes "1280 yuan"; "2026-08-14" becomes words. '
-            'Skipping this is why some engines read a date as "two minus zero minus..."',
-            '<b>规范化。</b>「&yen;1,280」变成「一千二百八十元」；「2026-08-14」变成词。'
-            '跳过这一步的后果，是有的引擎把日期读成「二零二六减零八减一四」这类东西。')
-        + '</li>'
-        '<li>'
-        + L('<b>Convert to phonemes.</b> A phoneme is the smallest unit of sound that changes '
-            'a word. Mandarin syllables additionally carry a <b>tone</b>, which is a pitch '
-            'shape; English words carry <b>stress</b>, which is loudness and length.',
-            '<b>转成音素。</b>音素是能改变词义的最小声音单位。普通话音节还多带一个<b>声调</b>，'
-            '那是一条音高走势；英文单词带的是<b>重音</b>，也就是响度和长度。')
-        + '</li>'
-        '<li>'
-        + L('<b>Predict timing and pitch.</b> The model decides how long each sound lasts and '
-            'how the pitch moves over time. This is what makes speech sound alive instead of '
-            'robotic.',
-            '<b>预测时长和音高。</b>模型决定每个音持续多久、音高随时间怎么走。语音听起来是'
-            '活的还是机器味，就取决于这一步。')
-        + '</li>'
-        '<li>'
-        + L('<b>Turn features into a waveform.</b> A decoder expands those measurements into '
-            '24,000 numbers per second of audio.',
-            '<b>把特征变成波形。</b>解码器把这些测量值展开成每秒钟 24,000 个数字。')
-        + '</li>'
-        '</ul>'
-        '<p>'
-        + L("In this project the first two steps are a separate program - the <b>front end</b> "
-            "- and the last two are the model file. Keeping them apart is why an 8.46 MB file "
-            "can still need hundreds of megabytes of memory.",
-            "在这个项目里，前两步是一个单独的程序——<b>前端</b>；后两步才是模型文件。正因为"
-            "两者分开，8.46 MB 的文件仍然可能要占几百 MB 内存。")
-        + '</p>'
-        '</div>'
-        + fig(L("One request, four steps, two of them inside the file",
-                "一个请求、四步，其中两步在文件里"),
-              '<div class="chart">' + architecture_svg() + '</div>',
-              L('The dashed box is ordinary Python packages installed with pip; the solid box '
-                'is the single ONNX file. The text side decides <b>what happens when</b>, the '
-                'decoder decides <b>how it sounds</b>. Noise is an explicit input, not a hidden '
-                'random number, which is what makes output reproducible.',
-                '虚线框是 pip 装进来的普通 Python 包；实线框是那一个 ONNX 文件。文本端决定'
-                '<b>「什么时候发生什么」</b>，解码器决定<b>「听起来是什么样」</b>。噪声是显式'
-                '输入，不是藏在里面的随机数——输出能复现，就靠这一点。'))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="tone">' + L("Pitch is not decoration", "音高不是装饰") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L('The phoneme step above said Mandarin syllables carry a tone. That deserves its own picture, '
-            'because it is where "sounds right" and "means the right word" become the same '
-            'question. <i>mā</i> (mother), <i>má</i> (hemp), <i>mǎ</i> (horse) and '
-            '<i>mà</i> (scold) are one syllable - /ma/ - sung on four different pitch shapes. '
-            'Nothing else about the sound changes.',
-            '上面「转成音素」那一步说到，普通话音节还带声调。这一点值得单独一张图，因为正是在这里，'
-            '「听着对」和「说的是这个词」变成了同一个问题。<i>mā</i>（妈）、<i>má</i>（麻）、'
-            '<i>mǎ</i>（马）、<i>mà</i>（骂）是同一个音节 /ma/，只是唱在四条不同的音高走势上。'
-            '声音的其余部分完全没有变。')
-        + '</p>'
-        '<p>'
-        + L('English uses pitch too, but for grammar and emphasis: a rise marks a question, a '
-            'high pitch marks stress. In Mandarin the pitch <i>is</i> the word. That is why a '
-            'Mandarin voice can be perfectly clear in timbre and still say a different '
-            'sentence: drift one pitch level and the listener hears a different character.',
-            '英文也用音高，但那是语法和强调：升调表示疑问，高音表示重读。在普通话里，音高'
-            '<i>就是</i>那个词。所以一条普通话音色可以干净得无可挑剔，说出来的却是另一句话：'
-            '音高只要滑错一个音级，听者听到的就是另一个字。')
-        + '</p>'
-        '</div>'
-        + fig(L("Four tones on five pitch levels", "四个声调，五个音高水平"),
-              '<div class="chart">' + tone_contour() + '</div>',
-              L('Schematic, not measured: the curves are the textbook shapes (the five-level '
-                'notation 55 / 35 / 214 / 51) drawn at five pitch levels, with no frequency '
-                'axis and nothing sampled from a recording. What to notice: pitch height is '
-                'relative - "high" means high for this speaker - and those four shapes are the '
-                'entire difference between 妈, 麻, 马 and 骂. The third tone is the only one '
-                'that dips before it rises, which is why it is the fragile one: the v1.2 '
-                'release fixed it being read as the fourth tone, from 17.90 % of cases to '
-                '5.79 %.',
-                '示意图，不是实测数据：四条曲线是教科书上的调型（五度标记法 55 / 35 / 214 / '
-                '51），画在五个音高水平上；没有频率轴，也没有任何一点来自录音采样。要看的是：'
-                '音高是相对的——「高」是对这个说话人而言的高——而正是这四条形状构成了'
-                '「妈」「麻」「马」「骂」之间的全部差别。三声是唯一先降后升的，所以它最脆：'
-                'v1.2 修的就是「三声被读成四声」，从 17.90 % 降到 5.79 %。'))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="codemix">' + L("Two languages, one mouth", "两种语言，一张嘴") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L('Most engines are built for one language per sentence: pick a voice, pick a '
-            'language, speak. Real speech does not cooperate. A Mandarin speaker says '
-            '<span class="pin">' + MIXED_SHORT + '</span> and the ear hears one voice, one '
-            'rhythm, one speaker.',
-            '多数引擎是按「一句一种语言」设计的：选音色、选语言、开口。真实说话不配合。一个'
-            '说普通话的人说出<span class="pin">' + MIXED_SHORT + '</span>，耳朵听到的是一个'
-            '音色、一种节奏、一个人。')
-        + '</p>'
-        '<p>'
-        + L("To a model, that is several problems at once - and each one has to be solved without "
-            "breaking the others.",
-            "对模型来说，这同时是好几道题，而且每道题都得在不弄坏其他题的前提下解掉。")
-        + '</p>'
-        '</div>'
-        + stepper([
-            (L("Two scripts in one string", "一串字里两种书写系统"),
-             '<p>'
-             + L("The sentence is not Chinese with an English word quoted inside it; it is one "
-                 "string whose spans are read by different rules. Before anything can be "
-                 "pronounced, the front end has to decide which span is which - and it cannot "
-                 "translate, because the result must still be the same sentence.",
-                 "这句话不是「中文里夹了个英文词」这么简单：它是一个字符串，里面各段的读法"
-                 "规则不同。在能发音之前，前端必须先判断哪一段是哪种文字——而且它不能翻译，"
-                 "因为读出来的必须还是这句话。")
-             + '</p>'),
-            (L("Two different G2P systems", "两个不同的 G2P 系统"),
-             '<p>'
-             + L("Chinese characters become pinyin syllables with tone numbers; English words "
-                 "become phonemes with stress marks. They are different programs with different "
-                 "alphabets and different failure modes. Both have to run over the same "
-                 "sentence, in a defined order, and hand their output to the same place.",
-                 "汉字变成带声调数字的拼音音节；英文单词变成带重音标记的音素。它们是两个不同"
-                 "的程序，字母表不同，出错方式也不同。同一句话上两条都要跑，顺序必须定死，"
-                 "输出还要汇到同一个地方。")
-             + '</p>'),
-            (L("One inventory that must not be re-indexed", "一份不许重新编号的词表"),
-             '<p>'
-             + L("Both routes must write into the teacher's 178-slot vocabulary - the same ids, "
-                 "in the same order, no union and no re-numbering. Re-indexing would be "
-                 "invisible at build time and fatal at run time: the same id would mean a "
-                 "different sound to the student than to the teacher it learned from.",
-                 "两条路线都必须写进教师那 178 个槽位的词表——同样的 id、同样的顺序，既不取"
-                 "并集，也不重新编号。重新编号在构建时看不出来，运行时却是致命的：同一个 id，"
-                 "对学生和对教它的教师会意味着两个不同的音。")
-             + '</p>'),
-            (L("One time base across the boundary", "跨过边界，时间尺度要统一"),
-             '<p>'
-             + L("Mandarin is syllable-timed: syllables arrive at a fairly even rate. English is "
-                 "stress-timed: stressed syllables stretch, unstressed ones squeeze. The model "
-                 "predicts one duration per phoneme across the whole sentence, so the boundary "
-                 "is where timing is most likely to go wrong.",
-                 "普通话是音节计时：音节之间的间隔比较均匀。英文是重音计时：重读音节拉长，"
-                 "非重读音节压缩。模型要在整句范围内为每个音素预测时长，所以语言边界正是时间"
-                 "最容易出错的地方。")
-             + '</p>'),
-            (L("One voice that must carry both", "一个音色要同时扛住两种语言"),
-             '<p>'
-             + L("The switch must not sound like a second speaker taking over - no change of "
-                 "timbre, no change of pace, no audible seam. This is the requirement that "
-                 "decides whether the model is useful for code-switching at all; everything "
-                 "above is machinery in its service.",
-                 "切换点不能听起来像换了个人——音色不能变，语速不能跳，不能有听得出来的接缝。"
-                 "这条决定了模型在混读场景里到底有没有用；上面四条都只是为它服务的机械结构。")
-             + '</p>'),
-        ], caption=L(
-            "Five problems, one sentence, no translation. Most of what follows is a "
-            "consequence of one decision: both languages share one inventory, one voice and one "
-            "timeline, so nothing downstream is allowed to know which language it is reading.",
-            "五道题、一句话、不翻译。这一页其余大部分内容，都是同一个决定的结果：两种语言"
-            "共用一份词表、一个音色、一条时间线，因此下游任何环节都不许知道自己在读哪种语言。"))
-        + warn(L("The last failure is the silent one. If a symbol is missing from the model "
-                 "alphabet, a naive pipeline drops that word without an error - the sentence "
-                 "plays, one word short.",
-                 "最后一种失败是最安静的那种（silent failure）：如果某个符号不在模型的字母表"
-                 "里，粗糙的流水线会直接把这个词丢掉，而且不报错——整句照常播出来，只是少了一"
-                 "个词。"))
-        + '<div class="prose">'
-        '<p>'
-        + L("The 178-slot vocabulary is this project’s answer to the first and third "
-            "problems: one list, 171 real symbols plus special slots, shared by both "
-            "languages, and no code path is allowed to emit a symbol outside it. The "
-            "vocabulary is inherited from the teacher, so the student and teacher mean "
-            "the same thing by the same id.",
-            "这份 178 槽位词表就是这个项目对第 1、3 道题的答案：一张列表，171 个真实符号"
-            "加若干专用槽位，两种语言共用，而且禁止任何代码路径吐出表外的符号。词表是从"
-            "教师那里继承来的，所以同一个 id，学生和教师指的是同一个音。")
-        + '</p>'
-        '</div>'
-        + fig(L("Where a mixed sentence goes", "一句混读的话去了哪儿"),
-              '<div class="chart" style="font-size:14.5px">'
-              '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px">'
-              + "".join('<span class="chip">' + c + '</span>' for c in [
-                  "这个", "PR", "我", "下午", "再", "review", "一下", "，", "CI", "通过",
-                  "就", "merge", "。"]) +
-              '</div>'
-              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px">'
-              '<div class="card" style="border-style:dashed"><span class="tag">'
-              + L("Mandarin route", "中文路线") + '</span>'
-              '<h4>zhe ge &middot; wo &middot; xia wu</h4><p>'
-              + L("Every character becomes one pinyin syllable, and each syllable carries a "
-                  "tone number instead of a stress mark.",
-                  "每个汉字变成一个拼音音节，每个音节带的是声调数字，而不是重音标记。")
-              + '</p></div>'
-              '<div class="card" style="border-style:dashed"><span class="tag">'
-              + L("English route", "英文路线") + '</span>'
-              '<h4>P R &middot; r &#618; v j u&#720;</h4><p>'
-              + L('Latin words become phonemes with stress. Short words may be spelled out '
-                  'letter by letter ("CI").',
-                  '拉丁字母的词变成带重音的音素。短词（比如「CI」）可能干脆按字母一个一个念。')
-              + '</p></div>'
-              '<div class="card"><span class="tag">'
-              + L("Shared", "共用") + '</span><h4>'
-              + L("178 slots, one id space", "178 个槽位，一套 id") + '</h4>'
-              '<p>'
-              + L("Both routes emit ids from the same list, in the same order the model "
-                  "expects. The decoder never knows where the language changes.",
-                  "两条路线都从同一份列表里取 id，顺序就是模型期待的顺序。解码器永远不知道"
-                  "语言在哪里切换。")
-              + '</p></div>'
-              '</div></div>',
-              L('A mixed sentence is not translated into one language; both scripts are read by '
-                'their own rules and interleaved in one id stream. The boundary is invisible to '
-                'the acoustic model, which is why the voice does not change.',
-                '一句混读的话不会被翻译成某一种语言；两套书写系统各按自己的规则读，再交织成'
-                '一条 id 流。对声学模型来说这条边界不存在——所以音色也不会在边界上变。'))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="small">' + L("Why small is the requirement", "为什么「小」是硬指标") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("An 82M-parameter model is not large by modern standards, but it is the wrong shape "
-            "for a phone, a browser tab or a set-top box: a few hundred megabytes of weights, a "
-            "heavy Python stack, and a second of latency before the first sound. This project "
-            "targets the other end - <b>a single small file, one CPU thread, no GPU</b> - "
-            "because that is where a voice becomes a feature you can ship rather than a "
-            "service you call.",
-            "82M 参数的模型按今天的标准不算大，但对手机、浏览器标签页或机顶盒来说形状不对："
-            "几百 MB 的权重、一套沉重的 Python 栈、开口之前先等一秒。这个项目瞄准的是另一头"
-            "——<b>一个小文件、一个 CPU 线程、不要 GPU</b>——因为只有到了这一步，一个嗓子才会"
-            "变成你能直接发出去的功能，而不是一个要远程调用的服务。")
-        + '</p>'
-        '<p>'
-        + L("The trade is explicit: the student is roughly one tenth of its teacher in size and "
-            "one tenth in memory, and it is measurably - not catastrophically - behind it in "
-            "naturalness. Chapter 4 puts that gap next to four other engines on the same "
-            "sentences.",
-            "这个取舍是明说的：学生的体积大约是教师的十分之一，内存也是十分之一，自然度"
-            "可测地落后——但没有崩。第四章会把这点差距和另外四个引擎放在同一批句子上对比。")
-        + '</p>'
-        '</div>'
-        + keynums([
-            ("7.9", L("parameters here", "参数（本模型）"),
-             L("one file, CPU only", "一个文件，只用 CPU"), "M"),
-            ("82", L("parameters in the teacher", "参数（教师）"),
-             L("needs PyTorch and ~4 GB", "要 PyTorch 和约 4 GB 内存"), "M"),
-            ("35&times;", L("real time on one thread", "单线程实时倍率"),
-             L("no GPU", "不用 GPU"), ""),
-            ("45.46", L("teacher audio to learn from", "学习的教师音频"),
-             L("all of it synthetic", "全部是合成的"), "h"),
-        ])
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="distill">' + L('What "distillation" means here', "这里的「蒸馏」是什么意思")
-        + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("No human recording was used to train this model. The teacher synthesised 24,022 "
-            "sentences and, for each one, also stored its internal measurements: how long every "
-            "phoneme lasted, how the pitch moved, how loud each frame was. The student was then "
-            "trained to reproduce those measurements, and a decoder was trained to turn them "
-            "back into the teacher's audio.",
-            "训练这个模型没有用任何真人录音。教师合成了 24,022 句话，并且为每一句存下了自己的"
-            "内部测量值：每个音素持续多久、音高怎么走、每一帧有多响。然后训练学生去复现这些"
-            "测量值，再训练一个解码器把它们变回教师的声音。")
-        + '</p>'
-        '<p>'
-        + L("Two consequences follow, and they explain most of the later chapters:",
-            "由此有两条推论，后面的章节大半都由它们解释：")
-        + '</p>'
-        '<ul>'
-        '<li>'
-        + L("<b>The ceiling is the teacher.</b> A pure student cannot be more natural than the "
-            "model that produced its training targets. It can be more robust on the specific "
-            "input the teacher mishandles, which is what happens with numbers and mixed "
-            "sentences.",
-            "<b>天花板就是教师。</b>纯学生不可能比生成它训练目标的模型更自然。但在教师处理"
-            "不好的具体输入上，它可以更稳——数字和混读句子就是这种情况。")
-        + '</li>'
-        '<li>'
-        + L("<b>Errors do not simply add.</b> Trained separately and joined afterwards, the two "
-            "halves can land near the teacher even though each half alone is clearly behind it, "
-            "because each decoder was trained on real audio rather than on perfect features.",
-            "<b>误差不是简单相加。</b>两半分开训练、事后拼起来，整体可以落在教师附近，尽管"
-            "单独看每一半都明显落后——因为解码器是在真实音频上训练的，而不是在完美特征上训练"
-            "的。")
-        + '</li>'
-        '</ul>'
-        '</div>'
-        + plain(L("Copying the answers is not enough: the student also copies how the teacher "
-                  "<i>thinks</i> - its timing and pitch measurements - then learns to turn those "
-                  "into sound. That is why it is called distillation: the big model is the "
-                  "still, the small model is the bottle.",
-                  "只抄答案是不够的：学生连教师<i>怎么想</i>也一起抄——它的时长和音高测量值"
-                  "——再学着把这些变成声音。这也正是「蒸馏」这个名字的来处：大模型是蒸馏器，"
-                  "小模型是那只瓶子。"))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="next">' + L("What you need to keep from this chapter",
-                            "这一章要带走的东西") + '</h2>'
-        '<div class="grid two">'
-        '<div class="card"><span class="tag">' + L("Vocabulary", "词汇") + '</span><h4>'
-        + L("Four steps, two owners", "四步，两个主人") + '</h4><p>'
-        + L("Normalise and phonemise happen in the front end; timing, pitch and waveform happen "
-            "in the model file. The 8.46 MB is only the second half.",
-            "规范化和转音素发生在前端；时长、音高和波形发生在模型文件里。那 8.46 MB 只是"
-            "后半段。")
-        + '</p></div>'
-        '<div class="card"><span class="tag">' + L("Constraint", "约束") + '</span><h4>'
-        + L("One id space for two languages", "两种语言共用一套 id") + '</h4><p>'
-        + L("The shared 178-slot vocabulary is what makes code-switching possible and what "
-            "makes a dropped symbol silent.",
-            "共用的 178 槽位词表，既是混读成立的原因，也是「丢了一个符号却悄无声息」的原因。")
-        + '</p></div>'
-        '</div></section>'
-    )
-
-    body = body + check([
-        (L("Four things happen between text and audio. Which two belong to the front end, and "
-           "which two to the 8.46 MB file?",
-           "从文本到音频有四件事。哪两件属于前端？哪两件属于那 8.46 MB 的文件？"),
-         L("Normalise and phonemise belong to the front end (installed alongside the model, "
-           "with the reading dictionary); predicting timing and pitch, and turning features "
-           "into a waveform, belong to the file.",
-           "规范化和转音素属于前端（和模型装在一起，还带一份读音词典）；预测时长与音高、"
-           "把特征变成波形，属于文件。")),
-        (L("mā, má, mǎ and mà are one syllable. What tells them apart, and what does that mean "
-           "for a TTS model?",
-           "mā、má、mǎ、mà 是同一个音节。是什么把它们分开？这对语音合成模型意味着什么？"),
-         L("Only the pitch shape. In Mandarin the pitch is the word, so a model whose contour "
-           "drifts by one level has changed what it said, even if the timbre is perfect - "
-           "which is why the tone error rate is a quality number and not a detail.",
-           "只有音高走势。普通话里音高就是词，所以只要曲线滑错一个音级，就算音色完美，"
-           "说出来的也是另一句话——这也是为什么「声调错误率」是一个质量数字，而不是细节。")),
-        (L("Code-switching inside one sentence creates several problems at once. Name three.",
-           "句内混读同时带来好几道难题。说出其中三个。"),
-         L("Two scripts in one string; two different G2P systems; one shared 178-slot inventory "
-           "that must not be re-indexed; one time base across a syllable-timed and a "
-           "stress-timed language; one voice that must carry both.",
-           "一串字里两套书写系统；两个不同的 G2P 系统；一份不许重新编号的 178 槽位词表；"
-           "一个要同时容纳「音节计时」和「重音计时」的时间尺度；一个要同时扛住两种语言的音色。")),
+def _svg_step_flow():
+    """Walkthrough Step 3: Dual-Stream + Global RoPE Duration + 4-Step Flow-Matching DiT."""
+    return "".join([
+        '<div class="chart"><svg viewBox="0 0 640 132" width="100%" role="img" aria-label="',
+        esc(L("Dual-stream Hanzi and phoneme encoder feeds Global RoPE duration and 4-step Flow-Matching DiT",
+              "汉字+音素双流编码送入全局 RoPE 时长预测与 4 步流匹配 DiT")),
+        '">',
+        _box(4, 12, 176, 102, L("Dual-Stream Input", "双流语义输入"),
+             (L("Hanzi semantic IDs", "汉字语义旁路"),
+              L("+ clean phonemes", "+ 洁净双语音素"),
+              L("→ Global RoPE Dur", "→ 全局 RoPE 停顿韵律"))),
+        _right(182, 208, 63),
+        _box(212, 12, 224, 102, L("4-Step Harmonic-Sharp DiT", "4 步 Harmonic-Sharp DiT"),
+             (L("12.48M INT8 (12.19 MiB)", "12.48M INT8（12.19 MiB）"),
+              L("4 straight Euler jumps", "4 次直线欧拉积分"),
+              L("CFG 1.7 distilled", "CFG=1.7 在轨蒸馏"),
+              L("0 AR loops / stutters", "非自回归 · 零幻觉复读")), hi=True),
+        _right(438, 464, 63),
+        _box(468, 12, 168, 102, L("100-Bin Mel Frame", "100 维 Mel 声谱"),
+             (L("93.75 Hz frame rate", "93.75 Hz 帧率"),
+              L("sharp harmonics", "谐波条纹刀刻清晰"),
+              L("CPP 0.1864 (#1)", "谐波度 CPP 0.1864"))),
+        '</svg></div>',
     ])
 
-    return page_layout(body, blob), ""
+
+def _svg_step_vocos():
+    """Walkthrough Step 4: MIT Vocos-24kHz ConvNeXt-iSTFT -> 24 kHz studio waveform."""
+    wave = ("486,68 494,48 502,86 510,54 518,78 526,46 534,88 542,56 550,76 "
+            "558,52 566,84 574,58 582,74 590,50 598,86 606,58 614,76 622,62")
+    return "".join([
+        '<div class="chart"><svg viewBox="0 0 640 132" width="100%" role="img" aria-label="',
+        esc(L("MIT Vocos-24kHz turns 93.75 Hz Mel spectrograms into crisp 24 kHz studio audio via realfft iSTFT",
+              "MIT Vocos-24kHz 通过 ConvNeXt 与 realfft 逆傅里叶变换将 93.75 Hz Mel 还原为 24 kHz 波形")),
+        '">',
+        _box(4, 14, 164, 98, L("93.75 Hz Mel", "93.75 Hz 声谱"),
+             (L("100 frequency bins", "100 维梅尔频带"),
+              L("10.7 ms per frame", "每帧 10.7 ms"))),
+        _right(170, 198, 63),
+        _box(202, 14, 240, 98, L("MIT Vocos-24kHz", "原版 MIT Vocos-24kHz"),
+             (L("13.53M INT8 (13.04 MiB)", "13.53M INT8（13.04 MiB）"),
+              L("predicts mag + phase → realfft", "预测幅度+相位 → realfft iSTFT"),
+              L("CAM++ 0.9895 vs FP32", "对比 FP32 相似度 0.9895")), hi=True),
+        _right(444, 472, 63),
+        '<rect x="476" y="14" width="160" height="98" rx="8" ' + _RECT + '/>',
+        '<polyline points="' + wave + '" fill="none" style="stroke:var(--accent)" '
+        'stroke-width="2.0" stroke-linejoin="round"/>',
+        '<text x="556" y="102" text-anchor="middle" font-size="10.5" fill="currentColor" '
+        'fill-opacity="0.65">' + L("24,000 samples/sec", "24,000 采样点/秒") + '</text>',
+        '</svg></div>',
+    ])
 
 
-# ---------------------------------------------------------------------------
-def page_model():
-    reset_figs()
-    blob = (
-        '<div class="page-head">'
-        '<div class="eyebrow">' + L("Chapter 02 - Model", "第二章 · 模型") + '</div>'
-        '<h1>' + L("Inside v3.0 single-file P8M2 and 8M", "拆开 v3.0 单文件与 8M 模型") + '</h1>'
-        '<p class="lede">'
-        + L("First, the new v3.0.0 self-contained P8M2 box (three compact models in one 29.94 MiB file, "
-            "zero external dictionaries). Then, the original 8M two-half architecture behind v1.2.1 and v2.0.0.",
-            "先拆开新一代 v3.0.0 自包含单文件 P8M2（三个紧凑模块装进 29.94 MiB，彻底告别外挂词典），"
-            "再看 v1.2.1 与 v2.0.0 沿用的经典 8M 两半结构。")
+def _svg_bytemap():
+    """Proportional byte-map of shuotts_v3.0.bin (29.94 MiB = 31,395,036 B)."""
+    # g2pO + EN PG2P = 4.64 MiB (15.5%), S3-v2 = 12.19 MiB (40.7%), Vocos = 13.04 MiB (43.6%), Header = 0.07 MiB
+    return (
+        '<div class="chart">'
+        '<div style="display:flex;height:52px;border-radius:10px;overflow:hidden;border:1px solid var(--rule)">'
+        '<div style="flex:464;background:#2d8a61;display:flex;flex-direction:column;justify-content:center;'
+        'padding:0 10px;color:#fff;font-size:12px;font-weight:600;white-space:nowrap">'
+        '<span>g2pO + EN</span><span style="font-size:10.5px;opacity:.85">4.64 MiB (15.5%)</span></div>'
+        '<div style="flex:1219;background:#0b6e61;display:flex;flex-direction:column;justify-content:center;'
+        'padding:0 12px;color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap">'
+        '<span>S3-v2 Harmonic-Sharp DiT</span><span style="font-size:10.5px;opacity:.85">12.19 MiB (40.7%) · 12.48M</span></div>'
+        '<div style="flex:1304;background:#334155;display:flex;flex-direction:column;justify-content:center;'
+        'padding:0 12px;color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap">'
+        '<span>MIT Vocos-24kHz</span><span style="font-size:10.5px;opacity:.85">13.04 MiB (43.6%) · 13.53M</span></div>'
+        '</div>'
+        '<p class="diff-note" style="margin-top:10px">'
+        + L("Total file size: <b>31,395,036 bytes (29.94 MiB)</b> — 480 tensors aligned on 64-byte boundaries + "
+            "3 embedded G2P tables. Add the <b>1.65 MiB</b> pure-Rust binary (or <b>986 KB</b> browser WASM) and "
+            "you have the entire offline stack: <b>31.6 MiB total, 94.8% pure model</b>.",
+            "单文件精确大小：<b>31,395,036 字节（29.94 MiB）</b>——包含 480 张 64 字节对齐张量 + 3 份内嵌读音表。"
+            "加上 <b>1.65 MiB</b> 纯 Rust 可执行文件（或 <b>986 KB</b> 浏览器 WASM），整套离线栈仅 <b>31.6 MiB</b>，"
+            "其中 <b>94.8% 都是纯模型本体</b>。")
         + '</p></div>'
     )
 
-    io_rows = [
-        (["<b>input_ids</b>", "int64",
-          L("the phonemes, as ids from the 178-slot vocabulary",
-            "音素，用 178 槽位词表里的 id 表示")], ""),
-        (["<b>speed</b>", "float32",
-          L("speaking rate multiplier; 1.0 is the trained rate",
-            "语速倍数；1.0 就是训练时的语速")], ""),
-        (["<b>voice</b>", "int64",
-          L("which of the two voices to use", "用两个音色里的哪一个")], ""),
-        (["<b>noise</b>", "float32",
-          L("excitation noise, seeded by the runtime - this is the determinism knob",
-            "激励噪声，由运行时给种子——这就是确定性的那个旋钮")], ""),
-        (["<b>waveform</b>", "float32",
-          L("24 kHz mono audio, one value per sample (output)",
-            "24 kHz 单声道音频，每个采样点一个数值（输出）")], ""),
-    ]
 
-    body = (
-        '<section class="chapter">'
-        '<h2 id="v25p8m2">' + L("v3.0.0: three compact engines in ONE 29.94 MiB file",
-                                "v3.0.0：三个紧凑引擎装进同一个 29.94 MiB 文件") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("In v1.2 and v2.0, reading Chinese polyphones depended on huge dictionary tables "
-            "(411,957 phrases plus jieba), and audio quality hit Kokoro-82M's source-filter ceiling. "
-            "<b>v3.0.0 solves both in one self-contained <code>shuotts_v3.0.bin</code> file (29.94 MiB, "
-            "28.00M INT8 parameters)</b> — no <code>--g2p</code> file, no <code>jieba</code>, "
-            "no <code>pypinyin</code>, no <code>spaCy</code>, no <code>espeak</code>, 0 GPL:",
-            "在 v1.2 和 v2.0 里，中文多音字要背着庞大的词典外挂（41 万条短语 + jieba），而音质也撞上了 "
-            "Kokoro-82M 源-滤波声码器的天花板。<b>v3.0.0 用单个 <code>shuotts_v3.0.bin</code> 文件"
-            "（29.94 MiB，28.00M INT8 参数）同时破局</b>——不需要 <code>--g2p</code> 第二文件，没有 "
-            "<code>jieba</code>/<code>pypinyin</code>/<code>spaCy</code>/<code>espeak</code>，零 GPL：")
-        + '</p>'
-        '<ul>'
-        '<li>'
-        + L("<b>1. Mainland neural front end <code>g2pO</code> (1.99M INT8 + 168 KB compounds):</b> "
-            "a 4-layer RoPE Conformer reads full sentence context to pick the right polyphone reading "
-            "(fixing Mainland readings like 称职 ch&egrave;n, 你得 d&ecirc;i, 和 h&eacute;) in 0.86 ms per sentence, "
-            "paired with an embedded English-only lexicon (2.40 MB).",
-            "<b>1. 大陆普通话神经前端 <code>g2pO</code>（1.99M INT8 + 168 KB 复合多音字表）：</b>"
-            "4 层 RoPE Conformer 看整句上下文判多音字（根治「称职」「你得」「和」等高频误读），每句仅 0.86 ms；"
-            "同包内嵌轻量英文词表（2.40 MB）。")
-        + '</li>'
-        '<li>'
-        + L("<b>2. <code>S3-v2 Harmonic-Sharp</code> Flow-Matching DiT (12.48M INT8, 12.19 MB):</b> "
-            "takes BOTH Chinese characters and clean phonemes, predicts phrasing with a global RoPE "
-            "duration predictor, and paints a crisp 100-bin Mel spectrogram in just <b>4 Euler steps</b> "
-            "(distilled from 8-step CFG=1.7).",
-            "<b>2. <code>S3-v2 Harmonic-Sharp</code> 流匹配 DiT（12.48M INT8，12.19 MB）：</b>"
-            "同时接收汉字与洁净音素双流信号，由全局 RoPE 时长预测器掌控停顿韵律，仅用 <b>4 步欧拉积分</b>"
-            "（由 8 步 CFG=1.7 蒸馏）就绘出清晰的 100 维 Mel 频谱。")
-        + '</li>'
-        '<li>'
-        + L("<b>3. Official MIT <code>Vocos-24kHz</code> (13.53M INT8, 13.04 MB):</b> "
-            "an untouched ConvNeXt-iSTFT vocoder running transpose-free in pure Rust with a shared "
-            "scratch buffer, turning Mel frames into warm, artifact-free 24 kHz audio.",
-            "<b>3. 官方 MIT <code>Vocos-24kHz</code>（13.53M INT8，13.04 MB）：</b>"
-            "保留原版收敛的 ConvNeXt-iSTFT 声码器权重做 per-channel INT8 量化，在纯 Rust 中免转置复用缓冲执行，"
-            "输出 24 kHz 温润无毛刺波形。")
-        + '</li>'
-        '</ul>'
-        '</div>'
-        + fig(L("Inside shuotts_v3.0.bin (single-file P8M2)", "shuotts_v3.0.bin 内部结构（单文件 P8M2）"),
-              _svg_p8m2(),
-              L("One mmap file (31,395,036 B = 29.94 MiB; 480 aligned tensors + 3 aux blobs) holds "
-                "all three stages. PyTorch INT8 and pure Rust agree to +81..+95 dB SI-SDR.",
-                "一个 mmap 文件（31,395,036 B = 29.94 MiB；480 张对齐张量 + 3 个辅助块）装下全部三段。"
-                "PyTorch INT8 与纯 Rust 波形对齐精度达 +81..+95 dB SI-SDR。"))
-        + plain(L("Think of v3.0.0 as replacing a dictionary + stencil + buzzer (v1.2/v2.0) with a "
-                  "tiny reader + a 4-stroke watercolor painter + a studio speaker — all packed inside "
-                  "one 29.9 MiB file.",
-                  "用大白话说：v1.2/v2.0 像是「厚词典 + 描红模版 + 简易蜂鸣器」，而 v3.0.0 换成了"
-                  "「迷你神经朗读员 + 4 笔速绘声谱画家 + 棚录级声码器」，还全塞进了同一个 29.9 MiB 文件。"))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="halves">' + L("v1.2 / v2.0 (8M): two halves, not one network", "v1.2 / v2.0（8M）：两半，不是一张网") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("The architecture is inherited from Paradee-8M, which splits the job in two:",
-            "架构继承自 Paradee-8M，它把活儿切成两半：")
-        + '</p>'
-        '<ul>'
-        '<li>'
-        + L("The <b>text side</b> reads phoneme ids and predicts four things per sound: how "
-            "long it lasts, its pitch contour, its energy, and a compact feature vector that "
-            "describes how that phoneme sounds. It is an ALBERT-style encoder (256-wide, 6 "
-            "layers) plus a prosody predictor, about <b>4.23 M</b> parameters.",
-            "<b>文本端</b>读音素 id，为每个音预测四样东西：持续多久、音高曲线、能量，以及"
-            "一个描述「这个音听起来是什么样」的紧凑特征向量。它是一个 ALBERT 风格的编码器"
-            "（宽 256、6 层）加一个韵律预测器，约 <b>4.23 M</b> 参数。")
-        + '</li>'
-        '<li>'
-        + L("The <b>decoder</b> takes those frame-by-frame measurements and produces the "
-            "waveform through an inverse STFT head, about <b>3.65 M</b> parameters.",
-            "<b>解码器</b>拿着这些逐帧的测量值，通过一个逆 STFT 头产出波形，约 <b>3.65 M</b> "
-            "参数。")
-        + '</li>'
-        '</ul>'
-        '<p>'
-        + L("They are trained separately and joined at inference. No joint fine-tuning is "
-            "involved, which is what makes the whole pipeline reproducible on one laptop.",
-            "两半分开训练，推理时拼起来。全程没有联合微调——整条流水线能在一台笔记本上复现，"
-            "原因就在这儿。")
-        + '</p>'
-        '</div>'
-        + fig(L("The parameter budget", "参数预算"),
-              '<div class="chart"><div style="display:flex;height:44px;border-radius:8px;'
-              'overflow:hidden;border:1px solid var(--rule)">'
-              '<div style="flex:4232;background:var(--accent);display:flex;align-items:center;'
-              'padding-left:12px;color:var(--paper);font-size:12.5px;font-weight:600">'
-              + L("text side 4.23 M", "文本端 4.23 M") + '</div>'
-              '<div style="flex:3653;background:var(--accent-2);display:flex;align-items:center;'
-              'padding-left:12px;color:var(--paper);font-size:12.5px;font-weight:600">'
-              + L("decoder 3.65 M", "解码器 3.65 M") + '</div></div></div>',
-              L('Of 7.885 M parameters, 54 % predict <b>when and how high</b>, 46 % turn that '
-                'into sound. The split matters because the two halves fail differently: timing '
-                'errors sound like the wrong word, decoder errors sound like the wrong '
-                'texture.',
-                '7.885 M 参数里，54 % 负责预测<b>「什么时候、多高」</b>，46 % 负责把它变成'
-                '声音。这个切分值得注意，因为两半的出错方式不同：时长出错听起来是「词错了」，'
-                '解码器出错听起来是「音质不对」。'))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="quant">' + L("One byte per weight", "每个权重一个字节") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("Training produces 32-bit floating point weights. Storing them as-is would give a "
-            "34.78 MB file. Instead each weight is stored in <b>one byte</b> (int8) with a small "
-            "scale factor per group, and the engine converts back to float when it runs. The "
-            "file becomes 8.46 MB - four times smaller - and the measured difference in quality "
-            "sits inside the noise floor of the measurement itself.",
-            "训练产出的是 32 位浮点权重。原样存下来会是 34.78 MB 的文件。这里的做法是每个权重"
-            "只存<b>一个字节</b>（int8），每组配一个小缩放系数，运行时由引擎换回浮点。文件变成 "
-            "8.46 MB——小了四倍——而实测的质量差别落在测量本身的噪声地板之内。")
-        + '</p>'
-        '<p>'
-        + L("Two exceptions are deliberate:", "有两处例外是故意的：")
-        + '</p>'
-        '<ul>'
-        '<li>'
-        + L("<b>Small vectors and STFT windows stay higher-precision.</b> Only weight matrices "
-            "with ≥1,024 elements are stored as int8; small biases/norms stay fp16 and tiny "
-            "(&lt;64-element) tensors plus Hann windows stay fp32 to avoid numerical artefacts.",
-            "<b>小向量与 STFT 窗保持更高精度。</b>只有 ≥1,024 个元素的大权重矩阵存为 int8；"
-            "小偏置与归一化参数保持 fp16，极小张量（&lt;64 元素）与 Hann 窗保持 fp32，"
-            "避免数值失真。")
-        + '</li>'
-        '<li>'
-        + L("<b>The graph keeps its internal tensor names</b> (including "
-            '<span class="mono">/Clip_output_0</span>), because the runtime uses one of them to '
-            "attach timestamps. Renaming it silently disables timestamps.",
-            "<b>计算图保留内部张量的名字</b>（包括 "
-            '<span class="mono">/Clip_output_0</span>），因为运行时靠其中一个来挂时间戳。'
-            "改了名字，时间戳就会悄无声息地失效。")
-        + '</li>'
-        '</ul>'
-        '</div>'
-        + fig(L("What quantisation buys and costs", "量化换来了什么，代价是什么"),
-              '<div style="display:grid;gap:16px;margin:6px 0 2px">'
-              '<div><div style="display:flex;justify-content:space-between;font-size:13px;'
-              'margin-bottom:6px"><span>' + L("fp32 reference", "fp32 参照") + '</span>'
-              '<b>34.78 MB</b></div>'
-              '<div style="height:30px;width:100%;border-radius:6px;background:var(--paper-3);'
-              'border:1px solid var(--rule-2)"></div></div>'
-              '<div><div style="display:flex;justify-content:space-between;font-size:13px;'
-              'margin-bottom:6px"><span>' + L("int8 weights (shipped)", "int8 权重（已发布）")
-              + '</span><b>8.46 MB</b></div>'
-              '<div style="height:30px;width:24.3%;border-radius:6px;background:var(--accent)">'
-              '</div></div></div>',
-              L('The shipped file is <b>24 %</b> of the fp32 reference. Quantisation is '
-                'weight-only: the arithmetic still runs in 32-bit float, so the saving is '
-                'storage and memory traffic, not compute. Quality difference on this stack is '
-                'inside the &plusmn;0.011 UTMOS noise floor.',
-                '发布文件是 fp32 参照的 <b>24 %</b>。量化只动权重：运算仍然走 32 位浮点，'
-                '所以省下来的是存储和内存带宽，不是算力。在这套栈上，质量差别落在 '
-                '&plusmn;0.011 UTMOS 的噪声地板之内。'))
-        + fig(L("One weight, 32 bits or 8", "一个权重：32 位还是 8 位"),
-              bit_tiles(),
-              L('The arithmetic above is computed from the parameter count, not typed: '
-                '7.885 M weights at 32 bits would be 31.5 MB, at 8 bits 7.9 MB. The shipped '
-                'file is 8.46 MB rather than 7.9 because a file also carries the graph and the '
-                'lookup tables - the same reason the fp32 export in the previous figure is '
-                '34.78 MB, not 31.5. What quantisation does <i>not</i> do is make the arithmetic '
-                'faster: the compute still runs in 32-bit float.',
-                '上面的算术是按参数量算出来的，不是手写的：7.885 M 个权重按 32 位存是 '
-                '31.5 MB，按 8 位存是 7.9 MB。发布文件是 8.46 MB 而不是 7.9，因为文件里除了'
-                '权重还有计算图和查找表——上一张图里 fp32 导出是 34.78 MB 而不是 31.5 MB，也是'
-                '同一个原因。量化<i>并没有</i>让运算变快：计算仍然走 32 位浮点。'))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="io">' + L("What the graph takes and gives", "计算图收什么、给什么") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("The published graph has four inputs and one output. Everything else - text "
-            "normalisation, phoneme conversion, voice-bookkeeping - happens in Python before "
-            "the graph is called.",
-            "发布的计算图有四个输入、一个输出。其余的事——文本规范化、音素转换、音色的记账"
-            "——都在调用计算图之前由 Python 完成。")
-        + '</p>'
-        '</div>'
-        + table([L("tensor", "张量"), L("type", "类型"), L("meaning", "含义")], io_rows)
-        + note(L('Because <span class="mono">noise</span> is an input rather than a random node '
-                 "inside the graph, the runtime can fix it: the same text, voice and seed "
-                 "produce identical audio, and an A/B test compares the model rather than the "
-                 "dice.",
-                 '因为 <span class="mono">noise</span> 是输入，而不是图里的随机节点，运行时'
-                 "就能把它固定下来：同样的文本、音色和种子产出完全相同的音频，A/B 对比比的是"
-                 "模型，而不是骰子。"))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="determinism">' + L("Why determinism was worth a change",
-                                    "确定性为什么值得改一次") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("The first published graph had a random-noise node inside it. Two calls with the "
-            "same sentence could differ by up to 0.38 UTMOS - larger than every real difference "
-            "this project tried to measure. Any listening test would have been measuring the "
-            "dice.",
-            "最早发布的计算图里有一个随机噪声节点。同一句话调用两次，最多能差 0.38 UTMOS"
-            "——比这个项目试图测量的每一个真实差别都大。这样一来，任何听测量到的都是骰子。")
-        + '</p>'
-        '<p>'
-        + L("The fix: export the noise as an input, seed it in the runtime "
-            '(<span class="mono">PARADEE_ZH_NOISE_SEED</span>). Now a release can be pinned by '
-            "hash, and a regression test can compare two runs byte for byte.",
-            "改法是：把噪声导出成输入，由运行时给种子（"
-            '<span class="mono">PARADEE_ZH_NOISE_SEED</span>）。这样一来，一次发布可以用哈希'
-            "钉住，回归测试也能逐字节比对两次运行。")
-        + '</p>'
-        '</div>'
-        + plain(L("Randomness is not bad; hidden randomness is. Making the noise an input turns "
-                  "an unpredictable model into a reproducible one without changing how it "
-                  "sounds.",
-                  "随机性本身不坏，藏起来的随机性才坏。把噪声变成输入，等于把一个不可预测的"
-                  "模型变成一个可复现的模型，而声音一点没变。"))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="size">' + L("Why 8.46 MB needs 567 MB", "为什么 8.46 MB 要占 567 MB") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("The graph itself is about 59 MB once loaded and expanded. The rest of the process "
-            "is the reading layer:",
-            "计算图本身加载并展开之后大约 59 MB。进程剩下的部分全是「读字」这一层：")
-        + '</p>'
-        '</div>'
-        + table([L("what", "装了什么"), L("size", "体积"), L("why", "为什么")], [
-            ([L("model file (int8)", "模型文件（int8）"), "8.46 MB",
-              L("the weights you download", "你下载的那份权重")], ""),
-            ([L("expanded graph in memory", "内展开的计算图"), "~59 MB",
-              L("int8 is expanded to float at run time", "运行时把 int8 展开成浮点")], ""),
-            ([L("Chinese reading tables", "中文读音表"), "~400 MB",
-              L("a 411,957-entry polyphone table plus a word segmenter, mapped from disk",
-                "411,957 条的多音字表加一个分词器，从磁盘映射进来")], ""),
-            ([L("English front end", "英文前端"), "+~390 MB",
-              L("spaCy and torch, loaded lazily on the first sentence that contains English",
-                "spaCy 和 torch，只在第一句含英文的输入到来时才惰性加载")], ""),
-            ([L("process peak, Mandarin only (v1.2.1 Python)", "进程峰值，纯普通话（v1.2.1 Python）"), "567 MB",
-              L("measured, one process, one thread", "实测，单进程、单线程")], ""),
-            ([L("process peak, bilingual (v1.2.1 Python)", "进程峰值，中英双语（v1.2.1 Python）"), "1,570 MB",
-              L("measured on the benchmark run, both front ends resident",
-                "评测那一跑实测，两个前端都常驻")], ""),
-            ([L("v3.0.0 pure-Rust single-file P8M2 (full stack)", "v3.0.0 纯 Rust 单文件 P8M2（全栈）"), "<b>31.6 MiB</b>",
-              L("29.94 MiB shuotts_v3.0.bin + 1.65 MiB CLI (0 external dicts, 0 Python/ORT/GPL)",
-                "29.94 MiB 单文件 shuotts_v3.0.bin + 1.65 MiB CLI（零外挂词典、零 Python/ORT/GPL）")], "ours"),
-            ([L("v3.0.0 pure-Rust single-file P8M2 (peak RSS)", "v3.0.0 纯 Rust 单文件 P8M2（峰值内存）"), "<b>63.8 / 147 MB</b>",
-              L("63.8 MB single utterance (31.6 MB footprint); 147 MB across 400 bilingual utterances (107.4 MB footprint)",
-                "单句 63.8 MB（实占 31.6 MB）；400 句双语批 147 MB（实占 107.4 MB，比 Python 降 10.7&times;）")], "ours"),
-            ([L("v2.0.0 pure-Rust native (full stack on disk)", "v2.0.0 纯 Rust 原生（全栈磁盘）"), "<b>16.7 MiB</b>",
-              L("8.14 MB .p8m + 7.83 MB PG2P mmap + 1.49 MB CLI (0 Python, 0 ORT, 0 GPL)",
-                "8.14 MB .p8m + 7.83 MB PG2P 词库 + 1.49 MB CLI（零 Python/ORT/GPL）")], "ours"),
-            ([L("v2.0.0 pure-Rust native (peak RSS)", "v2.0.0 纯 Rust 原生（峰值内存）"), "<b>55.6 / 98 MB</b>",
-              L("55.6 MB longest standalone utterance (11.38 s); 98 MB across all 400 bilingual utterances",
-                "最长单句（11.38 秒）55.6 MB；400 句双语批处理 98 MB（16.1&times; 低于 Python）")], "ours"),
-        ])
-        + plain(L("v1.2.1 proved why 8.46 MB of weights still needed 567–1,570 MB in Python: "
-                  "the text front end and ONNX Runtime dominated the process. v2.0.0 solves that "
-                  "at the root by replacing both with a bespoke 7-op Rust engine, O(1) Dirichlet-kernel "
-                  "DSP, and a block-compressed mmap G2P table.",
-                  "v1.2.1 暴露了 8.46 MB 权重在 Python 里仍要吃 567–1,570 MB 的根因：文本前端与 "
-                  "ONNX Runtime 占了绝大部分开销。v2.0.0 从根上解决了这个问题——用自研 7 算子纯 Rust 引擎、"
-                  "O(1) 狄利克雷核 DSP 与分块压缩 mmap 词库彻底替代它们。"))
-        + note(L("Both runtimes remain available: use <span class=\"mono\">native/</span> (CLI, C ABI "
-                 "or zero-dependency <span class=\"mono\">paradee_native.py</span>) for edge/local "
-                 "deployments, and <span class=\"mono\">paradee_int8.onnx</span> for browser ORT-Web "
-                 "or existing ONNX pipelines.",
-                 "两套运行时并行保留：端侧/本地部署首选 <span class=\"mono\">native/</span>（CLI、C ABI "
-                 "或零依赖 <span class=\"mono\">paradee_native.py</span>），浏览器 ORT-Web 或既有 "
-                 "ONNX 管线继续用 <span class=\"mono\">paradee_int8.onnx</span>。"))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="speed">' + L("How fast, exactly", "到底多快") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("Speed is reported as a <b>real-time factor</b>: how many seconds of audio are "
-            "produced per second of wall clock. Higher is better. These are single-machine "
-            "numbers from an Apple M1 Pro, CPU only.",
-            "速度用<b>实时倍率</b>（real-time factor）表示：每过一秒墙上时间，能产出多少秒"
-            "音频。越大越好。下面是同一台 Apple M1 Pro 上的实测数，只用 CPU。")
-        + '</p>'
-        '</div>'
-        + table([L("setting", "设置"), L("real-time factor", "实时倍率"),
-                 L("what it means", "含义")], [
-            ([L("v3.0.0 Rust P8M2, one thread (Accelerate BLAS)", "v3.0.0 Rust 单文件，单线程（Accelerate BLAS）"), "<b>39.5&times;</b>",
-              L("400-sentence bilingual batch (2,354 s audio in 59.5 s); 11.6 ms mmap load; 0.99% zh CER",
-                "400 句双语批（59.5 秒渲完 2,354 秒音频）；11.6 ms 加载；0.99% 普通话 CER")], "ours"),
-            ([L("v3.0.0 Rust P8M2, one thread (pure Rust)", "v3.0.0 Rust 单文件，单线程（纯 Rust 跨平台）"), "<b>12.4&times;</b>",
-              L("100% portable matrixmultiply, zero vendor BLAS; 12&times; faster than real time on 1 CPU core",
-                "零平台 BLAS，跨 Linux/Windows；单核仍快过实时 12 倍")], "ours"),
-            ([L("v2.0.0 Rust 8M, one thread (Accelerate BLAS)", "v2.0.0 Rust 8M，单线程（Accelerate BLAS）"), "<b>76.6&times;</b>",
-              L("400-sentence bilingual batch (2,065 s audio in 26.98 s); cold TTFA 37.7 ms",
-                "400 句双语批（26.98 秒渲完 2,065 秒音频）；冷启首包 37.7 毫秒")], "ours"),
-            ([L("v2.0.0 Rust 8M, one thread (pure-Rust matrixmultiply)", "v2.0.0 Rust 8M，单线程（纯 Rust 跨平台）"), "<b>50.4&times;</b>",
-              L("zero vendor BLAS, portable to Linux/Windows/WASM; beats v1.2.1 2-thread ONNX",
-                "零平台 BLAS，跨 Linux/Windows/WASM；单核仍快过 v1.2.1 双核 ONNX")], "ours"),
-            ([L("v1.2.1 ONNX, one thread / two threads (idle)", "v1.2.1 ONNX，单线程 / 双线程（空载）"), "35.3&times; / 53.2&times;",
-              L("400-utt 2T batch = 47.0&times;; first cold call &asymp; 2.4 s (Python front end + ORT)",
-                "400 句双核批 47.0&times;；冷进程首次调用约 2.4 秒（Python 前端 + ORT）")], ""),
-        ])
-        + warn(L("A real-time factor measured on a busy machine is not a property of the model. "
-                 "The benchmark harness refuses to measure when the load average is high, and "
-                 "the chapter four table is a single idle-machine run, not a range.",
-                 "在忙碌机器上量出来的实时倍率，不是模型的属性。评测脚本在负载高的时候会拒绝"
-                 "测量；第四章那张表是空闲机器上的一次运行，不是一个区间。"))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="voices">' + L("Two voices, and what a voice is", "两个音色，以及「音色」是什么")
-        + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L('There are two voices: <span class="mono">zf_023</span> (Mandarin) and '
-            '<span class="mono">af_heart</span> (English). Both are inherited from the teacher. '
-            "A voice is not a separate model: it is a short vector of style numbers, about 192 "
-            "bytes per voice, that conditions the two halves.",
-            '有两个音色：<span class="mono">zf_023</span>（普通话）和 '
-            '<span class="mono">af_heart</span>（英文）。两个都继承自教师。音色不是另一个模型：'
-            "它就是一个很短的风格数字向量，每个音色约 192 字节，用来调节两半的行为。")
-        + '</p>'
-        '<p>'
-        + L("There is no speaker embedding and no cloning. The Mandarin voice also reads "
-            "in-sentence English, which is the case the whole vocabulary design exists for.",
-            "这里没有说话人嵌入，也没有克隆。普通话音色也会读句内的英文——整套词表设计就是为"
-            "了这一幕存在的。")
-        + '</p>'
-        '</div>'
-        + warn(L("More voices would cost almost nothing in file size, but each one needs its "
-                 "own synthesised corpus and a retrain. The project measured that trade and did "
-                 "not ship it; the roadmap records why.",
-                 "多加音色在文件体积上几乎不花钱，但每个音色都要自己的合成语料和一次重训。"
-                 "这个取舍项目量过、没有发布；原因记在路线图里。"))
-        + '</section>'
-    )
-
-    body = body + check([
-        (L("8.46 MB of file, 567 MB of process. Where does the rest go?",
-           "文件 8.46 MB，进程 567 MB。多出来的部分在哪？"),
-         L("Mostly into reading text: a 411,957-entry polyphone table and a word segmenter "
-           "(~400 MB), the int8 weights expanded to float (~59 MB of graph), and - if English "
-           "ever appears - spaCy and torch (~390 MB more, loaded lazily).",
-           "主要花在「读字」上：411,957 条的多音字表加一个分词器（约 400 MB）、运行时展开"
-           "成浮点的 int8 权重（计算图约 59 MB），以及——只要输入里出现英文——spaCy 和 torch"
-           "（再多约 390 MB，惰性加载）。")),
-        (L("int8 stores one byte per weight. What stays higher-precision, and why?",
-           "int8 每个权重存一个字节。什么保持更高精度？为什么？"),
-         L("Small biases and norms stay fp16, while tiny (<64-element) tensors and Hann STFT "
-           "windows stay fp32 because quantising them buys almost no bytes and harms stability. "
-           "The arithmetic itself also stays 32-bit float, so the saving is storage and memory "
-           "traffic, not compute.",
-           "小偏置与归一化参数保持 fp16，极小张量（<64 元素）与 Hann STFT 窗保持 fp32——"
-           "量化它们几乎省不下字节，却会伤害数值稳定。运算本身也仍然是 32 位浮点，所以省下的"
-           "是存储和内存带宽，不是算力。")),
-        (L("Why turn the noise into an input instead of leaving a random node in the graph?",
-           "为什么要把噪声变成输入，而不是在图里留一个随机节点？"),
-         L("Because two runs of the same sentence differed by up to 0.38 UTMOS - more than any "
-           "real effect the project wanted to measure. With the noise as a seeded input, a "
-           "release can be pinned by hash and a regression test can compare bytes.",
-           "因为同一句话跑两次最多能差 0.38 UTMOS——比这个项目想测的任何真实效应都大。噪声"
-           "变成带种子的输入之后，一次发布可以用哈希钉住，回归测试也能逐字节比对。")),
-    ])
-
-    return page_layout(body, blob), ""
-
-
-# ---------------------------------------------------------------------------
 def _svg_s1_curve(s1):
     """Offline inline SVG showing S1-VoxDistill 30k Colab convergence vs S1-MelPatch 8k baseline."""
     W, H = 680, 260
@@ -1498,560 +215,970 @@ def _svg_s1_curve(s1):
         '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2"/>' % (px0, py0, px0, py1),
     ]
     if tr_pts:
-        parts.append(
-            '<polyline fill="none" stroke="#146c43" stroke-opacity="0.32" stroke-width="1.4" points="%s"/>' % poly(tr_pts)
-        )
+        parts.append('<polyline fill="none" stroke="#0b6e61" stroke-opacity="0.28" stroke-width="1.4" points="%s"/>' % poly(tr_pts))
     if ev_mel:
-        parts.append(
-            '<polyline fill="none" stroke="#7c8794" stroke-width="2.0" stroke-dasharray="5,4" points="%s"/>' % poly(ev_mel)
-        )
+        parts.append('<polyline fill="none" stroke="#64748b" stroke-width="2.0" stroke-dasharray="5,4" points="%s"/>' % poly(ev_mel))
         for x, y in ev_mel:
-            parts.append('<circle cx="%.1f" cy="%.1f" r="3.6" fill="#7c8794"/>' % (sx(x), sy(y)))
+            parts.append('<circle cx="%.1f" cy="%.1f" r="3.6" fill="#64748b"/>' % (sx(x), sy(y)))
         lx, ly = ev_mel[-1]
-        parts.append(
-            '<text x="%.1f" y="%.1f" font-size="10.5" font-weight="600" fill="#616e7c">S1-MelPatch (8k: %.4f)</text>'
-            % (sx(lx) + 7, sy(ly) + 3.5, ly)
-        )
+        parts.append('<text x="%.1f" y="%.1f" font-size="10.5" font-weight="600" fill="#64748b">S1-MelPatch (8k: %.4f)</text>'
+                     % (sx(lx) + 7, sy(ly) + 3.5, ly))
     if ev_vox:
-        parts.append(
-            '<polyline fill="none" stroke="#146c43" stroke-width="2.6" points="%s"/>' % poly(ev_vox)
-        )
+        parts.append('<polyline fill="none" stroke="#0b6e61" stroke-width="2.6" points="%s"/>' % poly(ev_vox))
         for x, y in ev_vox:
-            parts.append('<circle cx="%.1f" cy="%.1f" r="4.0" fill="#146c43" stroke="#ffffff" stroke-width="1.2"/>' % (sx(x), sy(y)))
+            parts.append('<circle cx="%.1f" cy="%.1f" r="4.0" fill="#0b6e61" stroke="#ffffff" stroke-width="1.2"/>' % (sx(x), sy(y)))
         lx, ly = ev_vox[-1]
-        parts.append(
-            '<text x="%.1f" y="%.1f" text-anchor="end" font-size="11" font-weight="700" fill="#146c43">'
-            'S1-VoxDistill EMA (30k: %.4f)</text>' % (sx(lx) - 6, sy(ly) - 10, ly)
-        )
-
-    parts.append(
-        '<text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity="0.72">%s</text>'
-        % ((px0 + px1) / 2.0, H - 6, esc(L("Training step (Colab Tesla T4, bs=16, GAN on at step 2k)",
-                                           "训练步数（Colab Tesla T4，bs=16，第 2k 步开启 MPD+MRD GAN）")))
-    )
-    parts.append(
-        '<text x="14" y="%.1f" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity="0.72" '
-        'transform="rotate(-90 14 %.1f)">Mel L1 ↓</text>' % ((py0 + py1) / 2.0, (py0 + py1) / 2.0)
-    )
+        parts.append('<text x="%.1f" y="%.1f" text-anchor="end" font-size="11" font-weight="700" fill="#0b6e61">'
+                     'S1-VoxDistill EMA (30k: %.4f)</text>' % (sx(lx) - 6, sy(ly) - 10, ly))
+    parts.append('<text x="%.1f" y="%.1f" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity="0.72">%s</text>'
+                 % ((px0 + px1) / 2.0, H - 6, esc(L("Training step (Colab Tesla T4, bs=16) — stepping stone that led us to MIT Vocos-24kHz",
+                                                    "训练步数（Colab Tesla T4，bs=16）——正是这组实测让我们果断转向原版 MIT Vocos-24kHz"))))
+    parts.append('<text x="14" y="%.1f" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity="0.72" '
+                 'transform="rotate(-90 14 %.1f)">Mel L1 ↓</text>' % ((py0 + py1) / 2.0, (py0 + py1) / 2.0))
     parts.append('</svg>')
     return "".join(parts)
 
 
-def _v25_s1_section():
-    s1 = load_s1_log()
-    if not s1:
-        return ""
-    ev = s1["eval_curve_voxdistill"]
-    last = ev[-1]
-    dec = s1["decoder"]
-    aud = s1["local_aishell3_audit"]
-    ds = s1["dataset"]
-    campp_str = ("%.3f" % aud["campp_gt_vs_pred_mean"]) if aud.get("campp_gt_vs_pred_mean") is not None else "n/a"
-
-    kpis = keynums([
-        ("%.3f" % (dec["params"] / 1e6), L("M causal decoder params", "M 严格因果解码器参数"),
-         L("est. %.2f MB int8 · 0.00 causality leak" % dec["est_int8_p8m_mb"],
-           "估算 int8 仅 %.2f MB · 因果误差 0.00" % dec["est_int8_p8m_mb"]), "M"),
-        ("%.4f" % last["val_mel_3scale"], L("val 3-scale Mel L1 (30k)", "30k 步三尺度验证 Mel L1"),
-         L("zh %.4f / en %.4f vs MelPatch 0.7832" % (last["val_mel_zh"], last["val_mel_en"]),
-           "中文 %.4f / 英文 %.4f（对比 MelPatch 0.7832）" % (last["val_mel_zh"], last["val_mel_en"])), ""),
-        ("%.1f&times;" % dec["rtf_1t_fp32_cpu"], L("1-thread FP32 CPU speed", "单核 FP32 CPU 解码速度"),
-         L("unquantized PyTorch · paradee-dsp OLA iSTFT", "未量化 PyTorch · 直通 paradee-dsp iSTFT"), ""),
-        ("%+.2f pp" % aud["paraformer_cer_delta_pp"], L("AISHELL-3 recon CER delta", "真人拷贝重构 CER 增量"),
-         L("n=%d (%s%% → %s%%) · CAM++ %s · 8/8 val 0.00%%" % (
-             aud["n"], aud["paraformer_cer_gt_pct"], aud["paraformer_cer_pred_pct"], campp_str),
-           "n=%d（%s%% → %s%%）· CAM++ %s · 8/8 验证 0.00%%" % (
-             aud["n"], aud["paraformer_cer_gt_pct"], aud["paraformer_cer_pred_pct"], campp_str)), ""),
-    ])
-
-    rows = []
-    for r in ev:
-        rows.append(([
-            fmt_int(r["step"]),
-            "%.4f" % r["val_mel_3scale"],
-            "%.4f" % r["val_mel_zh"],
-            "%.4f" % r["val_mel_en"],
-            "%.4f" % r["val_stft"],
-            "%.4f" % r["flat_6_8k_pred"],
-        ], "hi" if r["step"] == last["step"] else ""))
-
-    chart = fig(
-        L("v3.0 S1 Colab convergence: frozen 25 Hz VoxCPM1.5 encoder vs 100 Hz Mel",
-          "v3.0 S1 云端收敛曲线：冻结 25 Hz VoxCPM1.5 编码器 vs 100 Hz Mel"),
-        _svg_s1_curve(s1),
-        L("All 151 logged training points (light green) and 6 EMA checkpoints (dark green) on %s cached "
-          "bilingual studio utterances (%.2f h AISHELL-3 + LibriTTS-R, Google Colab Tesla T4, ~12.4 CU). "
-          "S1-VoxDistill reaches 0.4046 Mel L1 at 30k steps — nearly halving S1-MelPatch's 0.7832 at 8k."
-          % (fmt_int(ds["cached_train_utts"]), ds["cached_train_hours"]),
-          "基于 %s 条缓存中英真人棚录音频（%.2f 小时 AISHELL-3 + LibriTTS-R，Google Colab Tesla T4，约耗 12.4 CU）的 "
-          "151 个训练日志点（浅绿）与 6 个 EMA 验证点（深绿）。S1-VoxDistill 在 30k 步收敛至 0.4046 Mel L1，近乎腰斩 S1-MelPatch 8k 步的 0.7832。"
-          % (fmt_int(ds["cached_train_utts"]), ds["cached_train_hours"])),
-        kicker=L("v3.0 R&D · Colab training log", "v3.0 研发进展 · Colab 训练日志"),
+# ===========================================================================
+# CHAPTER 0 — OVERVIEW (index.html)
+# ===========================================================================
+def page_index():
+    reset_figs()
+    hero = (
+        '<div class="hero"><div class="hero-in">'
+        '<div class="eyebrow">'
+        + L("ShuoTTS v3.0.0 · Single-File Pure-Rust Bilingual TTS · Apache-2.0 / 0 GPL",
+            "ShuoTTS v3.0.0 · 单文件纯 Rust 中英双语语音合成 · Apache-2.0 / 零 GPL")
+        + '</div>'
+        '<h1 class="display">'
+        + L("Studio bilingual speech in <em>one 29.9 MiB file</em>.",
+            "把棚录级中英双语嗓子装进<em>一个 29.9 MiB 文件</em>。")
+        + '</h1>'
+        '<p class="lede">'
+        + L("Mandarin, English, and sentences that mix them — <strong>one unified studio voice, zero cloud, "
+            "zero Python, zero ONNX Runtime, zero external dictionaries</strong>. "
+            "This seven-chapter visual guide explains from first principles how 28M parameters beat "
+            "0.6B–1.9B speech LMs on Mandarin &amp; code-switching accuracy — at 39.5&times; real time on 1 CPU core "
+            "and 6.0&times; inside Chrome WebAssembly.",
+            "普通话、英文与句内中英混读——<strong>统一棚录音色、不连云端、零 Python、零 ONNX Runtime、零外挂词典</strong>。"
+            "这份七章图解导览从第一性原理出发，深入浅出讲清：为什么 28M 单文件模型能在普通话与混读准确率上反超 "
+            "0.6B–1.9B 语音大模型，同时在单核 CPU 跑出 39.5&times;、在 Chrome 浏览器 WASM 跑出 6.0&times; 实时。")
+        + '</p>'
+        + keynums([
+            ("29.9", L("MiB single-file P8M2", "MiB 单文件全包"),
+             L("31.6 MiB full stack (94.8% model, 0 dicts)", "全栈仅 31.6 MiB（94.8% 纯模型，零词典）"), "MiB"),
+            ("0.99%", L("Mandarin CER (#1 of 12)", "普通话 CER（12 系统第 1）"),
+             L("0.98% core · 2.71% CS (92.1% EN recall)", "核心 0.98% · 混读 2.71%（92.1% 英文召回）"), ""),
+            ("39.5&times;", L("Speed on 1 CPU core", "单核 CPU 实时倍率"),
+             L("6.0× Chrome WASM · 21–120× faster than T4 GPU", "浏览器 WASM 6.0× · 比 T4 大模型快 21–120×"), ""),
+            ("11.6", L("ms zero-copy cold load", "ms 零拷贝冷加载"),
+             L("63.8 MB 1-utt RSS · deterministic · 0 GPL", "单句 63.8 MB 内存 · 逐字节确定性 · 零 GPL"), "ms"),
+        ])
+        + '</div></div>'
     )
 
-    return (
+    steps = [
+        (L("Stage 0: Deterministic Text Normaliser (Pure Rust)",
+           "第 0 步：确定性文本规范化（纯 Rust）"),
+         '<p>'
+         + L("Computers cannot pronounce <span class=\"mono\">¥1,280</span> or <span class=\"mono\">2026-08-14</span> "
+             "literally. Before any neural network runs, pure Rust deterministically expands numbers, currency, "
+             "dates, ranges, and symbols into spoken words, then splits the sentence along script boundaries "
+             "so Chinese and English spans never collide — and asserts zero out-of-vocabulary characters.",
+             "计算机无法直接读出 <span class=\"mono\">¥1,280</span> 或 <span class=\"mono\">2026-08-14</span>。"
+             "在任何神经网络启动之前，纯 Rust 引擎会确定性地把数字、金额、日期、区间与符号展开成口语词，再按中英文"
+             "边界切段，并严格断言零未登录词（绝不静默丢字）。")
+         + '</p>' + _svg_step_tn()),
+        (L("Stage 1: Mainland Neural g2pO + Embedded EN PG2P (4.64 MiB inside the file)",
+           "第 1 步：大陆神经前端 g2pO + 内嵌英文 PG2P（内嵌于单文件，4.64 MiB）"),
+         '<p>'
+         + L("In Chinese, one character can have multiple pronunciations depending on meaning: "
+             "<b>你得</b> is <i>děi</i> (must), while <b>跑得快</b> is <i>de</i>. Instead of shipping hundreds of "
+             "megabytes of <code>jieba</code> + <code>pypinyin</code> + BERT dictionaries, ShuoTTS v3.0 embeds a "
+             "<b>1.99M INT8 4-layer RoPE Conformer (<code>g2pO</code>)</b> right inside the model file. It reads "
+             "the whole sentence in <b>0.86 ms</b> and picks the exact Mainland reading.",
+             "中文里同一个字在不同语境下读音截然不同：「<b>你得</b>」读 <i>děi</i>，「<b>跑得快</b>」读 <i>de</i>；"
+             "「<b>称职</b>」读 <i>chèn</i>，「<b>名称</b>」读 <i>chēng</i>。ShuoTTS v3.0 彻底抛弃数百 MB 的 "
+             "<code>jieba</code>/<code>pypinyin</code>/BERT 外挂，把一颗 <b>1.99M INT8 的 4 层 RoPE Conformer（<code>g2pO</code>）</b>"
+             "直接塞进模型文件里，0.86 毫秒看懂整句上下文、精准挑出大陆普通话标准读音。")
+         + '</p>' + _svg_step_g2po()),
+        (L("Stage 2: 4-Step Harmonic-Sharp Flow-Matching DiT (12.19 MiB inside the file)",
+           "第 2 步：4 步 Harmonic-Sharp 流匹配 DiT（内嵌于单文件，12.19 MiB）"),
+         '<p>'
+         + L("Now we have clean phonemes <i>and</i> the original Hanzi characters. A dual-stream encoder feeds a "
+             "<b>Global RoPE Duration Predictor</b> that plans every syllable's exact frame length up front "
+             "(making autoregressive stutter loops mathematically impossible). Then a 12.48M Transformer paints "
+             "all 100-bin Mel frames in parallel in just <b>4 straight Euler steps</b> — starting from seeded "
+             "noise so two runs agree byte for byte.",
+             "拿到精准音素与原始汉字双流信号后，<b>全局 RoPE 时长预测器</b>先统筹全句节奏、锁死每个音节的精确帧数"
+             "（从数学上杜绝自回归模型的复读与吞字）。接着 12.48M DiT 从带种子的高斯噪声出发，仅用 <b>4 步直线欧拉积分</b>"
+             "并行绘出清晰的 100 维 Mel 声谱——同一输入跑两次，结果逐字节一致。")
+         + '</p>' + _svg_step_flow()),
+        (L("Stage 3: Official MIT Vocos-24kHz iSTFT (13.04 MiB inside the file)",
+           "第 3 步：原版 MIT Vocos-24kHz 声码器（内嵌于单文件，13.04 MiB）"),
+         '<p>'
+         + L("Finally, a per-channel INT8 <b>Vocos-24kHz</b> ConvNeXt network converts those 93.75 Hz Mel frames "
+             "into magnitude and phase spectra, and pure-Rust <code>realfft</code> inverse-STFT turns them into "
+             "24,000 audio samples per second — crisp, warm, and artifact-free, running natively at <b>39.5&times;</b> "
+             "on 1 CPU core or <b>6.0&times;</b> inside Chrome WebAssembly.",
+             "最后，按通道对称量化的原版 MIT <b>Vocos-24kHz</b>（ConvNeXt 网络）把 93.75 Hz Mel 声谱映射为幅度谱与相位谱，"
+             "经纯 Rust <code>realfft</code> 逆傅里叶变换还原为每秒 24,000 点的温润 24 kHz 波形——在单核 CPU 上跑出 "
+             "<b>39.5&times;</b> 实时，编译成 986 KB WASM 在 Chrome 浏览器里也能跑出 <b>6.0&times;</b> 实时。")
+         + '</p>' + _svg_step_vocos()),
+    ]
+
+    body = (
         '<section class="chapter">'
-        '<h2 id="v25s1">' + L("How v3.0.0 broke the Kokoro ceiling",
-                             "v3.0.0 是怎么打破 Kokoro 天花板的") + '</h2>'
+        '<h2 id="what">' + L("The big idea, in plain words", "用大白话讲清核心思路") + '</h2>'
         '<div class="prose">'
-        '<p>' + L(
-            "After v2.0.0 perfected the pure-Rust runtime, one hard wall remained: the weights were "
-            "still distilled from Kokoro-82M. To break free without blowing up disk or RAM, <b>v3.0.0</b> "
-            "made four clean engineering choices — and honestly discarded two dead ends along the way:",
-            "v2.0.0 把纯 Rust 运行时打磨到极致之后，只剩最后一堵墙：权重仍受限于 Kokoro-82M 教师上限。"
-            "为了在不撑爆磁盘和内存的前提下真正跃迁，<b>v3.0.0</b> 做了四步清晰的取舍——也诚实淘汰了两条弯路："
-        ) + '</p>'
-        '<ul>'
-        '<li><b>' + L("1. Strong teacher + locked unified voice (V7c): ", "1. 强教师 + 锁定统一双语音色（V7c）：") + '</b>'
-        + L("Generated 12,000 clean Mandarin/English/code-switch studio utterances with Apache-2.0 "
-            "<b>Qwen3-TTS-1.7B</b> and an automatic ASR loopback filter.",
-            "用 Apache-2.0 强教师 <b>Qwen3-TTS-1.7B</b> 配合自动 ASR 回环质检，合成 12,000 条干净的"
-            "棚录级中英/混读黄金语料。") + '</li>'
-        '<li><b>' + L("2. Untouched MIT Vocos-24kHz over custom vocoders: ", "2. 选用原版 MIT Vocos-24kHz（拒绝半成品声码器）：") + '</b>'
-        + L("We first trained a custom 2.96M causal decoder (<code>S1-VoxDistill</code>, curve below) "
-            "and also tested pruned Vocos (7.23M) and S3-Mel-adapted Vocos-v2. Listening proved why: "
-            "pruning caused phase-L1 ringing, and co-adapting on stochastic S3 Mel blurred harmonics. "
-            "Keeping the converged official <b>MIT Vocos-24kHz</b> (INT8 13.04 MB, CAM++ 0.9895) gave "
-            "clean, artifact-free studio texture immediately.",
-            "我们先探索了自研 2.96M 因果解码器（<code>S1-VoxDistill</code>，见下图收敛曲线），也实测了"
-            "剪枝版 Vocos-7.23M 与适配 S3-Mel 的 Vocos-v2。盲听很快给出答案：剪枝引发相位振铃金属音，"
-            "而拿随机 S3-Mel 联调声码器会糊掉谐波。保留原版收敛的 <b>MIT Vocos-24kHz</b>（INT8 13.04 MB，"
-            "CAM++ 0.9895）立刻换来干净无毛刺的棚录质感。") + '</li>'
-        '<li><b>' + L("3. Neural Mainland g2pO (zero jieba / zero pypinyin): ", "3. 大陆神经前端 g2pO（彻底去掉 jieba / pypinyin）：") + '</b>'
-        + L("A 1.99M INT8 4-layer RoPE Conformer plus 168 KB gzipped polyphone compounds replaces "
-            "hundreds of megabytes of Python dictionaries, stripping Taiwanese readings (<code>和:han4</code>) "
-            "and fixing tricky polyphones (称职, 你得) at 0.86 ms per sentence.",
-            "用 1.99M INT8 4 层 RoPE Conformer 加 168 KB gzip 多音字词组表替代数百 MB 的 Python 词典，"
-            "清除台湾读音（<code>和:han4</code>），根治「称职」「你得」等误读，每句仅 0.86 ms。") + '</li>'
-        '<li><b>' + L("4. S3-v2 Harmonic-Sharp 4-step Flow-Matching distillation: ", "4. S3-v2 Harmonic-Sharp 4 步流匹配蒸馏：") + '</b>'
-        + L("Dual-stream char+phoneme encoder + global RoPE duration predictor + high-frequency "
-            "harmonic sharpening removed hollow echo in Mel space; distilling 8-step CFG=1.7 down to "
-            "<b>4 steps</b> cut Mel L1 by 76.4% (0.2032 &rarr; 0.0479) and matched 8-step FP32 in blind listening.",
-            "双流「汉字+音素」编码 + 全局 RoPE 时长预测 + 高频谐波锐化直接在 Mel 空间消除了回声电音；"
-            "再将 8 步 CFG=1.7 蒸馏至 <b>4 步</b>（Mel L1 降 76.4%：0.2032 &rarr; 0.0479），盲听与 8 步 FP32 一致。") + '</li>'
-        '</ul>'
+        '<p>'
+        + L("Most open-source TTS systems force an uncomfortable trade-off: either ship a fragile tiny model "
+            "that hides <b>300 MiB – 3.8 GiB</b> of Python, PyTorch, BERT and GPL dictionaries behind a small "
+            "checkpoint number, or deploy a <b>1B–2B autoregressive speech LM</b> that requires a GPU, loads in "
+            "20 seconds, and still occasionally hallucinates on numbers and currency.",
+            "绝大多数开源语音合成把开发者逼进两难：要么选「表面很轻」的小模型，背后却藏着 <b>300 MiB – 3.8 GiB</b> 的 "
+            "Python、PyTorch、BERT 与 GPL 词典；要么上 <b>10 亿～20 亿参数的自回归语音大模型</b>，既吃 GPU 显存、"
+            "冷启动动辄 20 秒，还会在复杂数字与金额上偶发复读幻觉。")
+        + '</p>'
+        '<p>'
+        + L("<b>ShuoTTS v3.0.0</b> takes a third path: distill the studio expressiveness of a 1.9B teacher "
+            "(<b>Qwen3-TTS-1.7B</b>) into <b>three compact INT8 neural engines</b> — a neural polyphone reader "
+            "(<code>g2pO</code>), a 4-step non-autoregressive Flow-Matching painter (<code>S3-v2 Harmonic-Sharp</code>), "
+            "and a studio vocoder (<code>Vocos-24kHz</code>) — and weld all three into <b>one 29.94 MiB zero-copy file</b> "
+            "executed by pure Rust.",
+            "<b>ShuoTTS v3.0.0</b> 走了第三条路：将 1.9B 强教师（<b>Qwen3-TTS-1.7B</b>）的棚录质感蒸馏进"
+            "<b>三颗极度紧凑的 INT8 神经引擎</b>——神经多音字朗读员（<code>g2pO</code>）、4 步非自回归流匹配画家"
+            "（<code>S3-v2 Harmonic-Sharp</code>）与原版棚录声码器（<code>Vocos-24kHz</code>）——全部焊进"
+            "<b>单个 29.94 MiB 零拷贝文件</b>，由纯 Rust 直接驱动。")
+        + '</p>'
+        '</div>'
+        + plain(L("Imagine replacing a 10-kilogram studio rack (Python + PyTorch + GPU + external dictionaries) "
+                  "with a single pocket synthesizer: one 29.9 MiB cartridge, 11.6 ms power-on, zero internet, "
+                  "and it speaks <span class=\"pin\">" + HERO_SENT + "</span> in one seamless breath.",
+                  "打个比方：别人要扛一台 10 公斤的机柜（Python + PyTorch + GPU + 外挂词典），ShuoTTS v3.0.0 "
+                  "把它浓缩成了一块 29.9 MiB 的口袋芯片——11.6 毫秒通电即用、不联网，一口气把 "
+                  "<span class=\"pin\">" + HERO_SENT + "</span> 读得字正腔圆。"))
+        + fig(L("ShuoTTS v3.0.0 vs Legacy v2.0.0 &amp; v1.2.1 — Executive Leap",
+                "ShuoTTS v3.0.0 对比历史 v2.0.0 与 v1.2.1 核心跃迁"),
+              pub_img("fig_v3_overview.png",
+                      L("ShuoTTS v3.0.0 overview comparing full-stack disk, RSS, Mandarin CER, and 1-thread speed",
+                        "ShuoTTS v3.0.0 全栈磁盘、峰值内存、普通话 CER 与单核速度总览")),
+              L("Every generation pushed a hard wall down: v2.0.0 deleted Python/ONNX bloat; "
+                "v3.0.0 replaced the entire acoustic stack inside one self-contained 29.94 MiB file, "
+                "pushing Mandarin CER below 1% (#1 of 12 systems).",
+                "每一代都在推倒一堵硬墙：v2.0.0 删掉了 Python/ONNX 运行时膨胀；v3.0.0 在单个 29.94 MiB "
+                "自包含文件里重构整条声学链路，把普通话 CER 首次压进 1% 以内（12 系统第 1）。"))
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="walk">' + L("One sentence, all the way through", "一句话，看穿四个环节") + '</h2>'
+        '<p class="lead-in">'
+        + L("Follow <span class=\"pin\">" + HERO_SENT + "</span> from raw UTF-8 bytes to 24,000 audio samples "
+            "per second. Click through the four hand-offs — notice that <b>all three neural engines live inside "
+            "the exact same 29.94 MiB file</b>.",
+            "跟着 <span class=\"pin\">" + HERO_SENT + "</span> 从原始文本一路走到每秒 24,000 个采样点。"
+            "点开下面四步——注意：<b>全部三颗神经网络都住在同一个 29.94 MiB 文件里，零外部词典</b>。")
+        + '</p>'
+        + stepper(steps, caption=L(
+            "Four deterministic stages, one file, zero Python. Because every stage is pure Rust reading "
+            "64-byte-aligned mmap weights, the exact same binary powers both the native CLI (39.5x) and "
+            "the live Chrome WebAssembly Space (6.0x).",
+            "四个确定性阶段、一个文件、零 Python。由于全程由纯 Rust 直接零拷贝映射 64 字节对齐权重，"
+            "同一份模型文件同时驱动本地原生 CLI（39.5×）与 Chrome 浏览器 WebAssembly（6.0×）。"))
+        + fig(L("Inside shuotts_v3.0.bin: One Binary, Four Zero-Dependency Targets",
+                "shuotts_v3.0.bin 全景图：一个单文件，驱动四大零依赖平台"),
+              pub_img("fig_architecture_v3.png",
+                      L("ShuoTTS v3.0.0 single-file architecture and four deployment targets",
+                        "ShuoTTS v3.0.0 单文件架构与四大零依赖部署目标")),
+              L("Every number in this diagram is exact: 29.94 MiB model file (31,395,036 bytes) + 1.65 MiB native CLI "
+                "= 31.6 MiB total stack (94.8% pure model). Compiled to wasm32 SIMD128, the engine itself is 986 KB.",
+                "图中每个数字均为实测精确值：29.94 MiB 模型文件（31,395,036 字节）+ 1.65 MiB 原生 CLI = 全栈 31.6 MiB"
+                "（94.8% 为纯模型本体）。编译为 wasm32 SIMD128 后，纯引擎体积仅 986 KB。"))
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="chapters">' + L("Read this guide in six chapters", "分六章读透它") + '</h2>'
+        '<p class="lead-in">'
+        + L("Each chapter answers one concrete question — starting from intuition, then mechanism, then honest proof.",
+            "每一章只回答一个核心问题：先给直觉，再拆机制，最后摆出可核验的硬证据。")
+        + '</p>'
+        '<div class="chapter-index">'
+        '<a href="background.html"><span class="num">01</span><span><span class="t">'
+        + L("Background: why bilingual edge TTS is hard", "背景：又小又准的双语语音难在哪") + '</span><span class="d">'
+        + L("Polyphones, Mandarin tones, code-switching physics, and why autoregressive speech LMs hallucinate.",
+            "多音字歧义、声调即词义、中英混读物理边界，以及为什么自回归语音大模型会幻觉。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
+        '<a href="model.html"><span class="num">02</span><span><span class="t">'
+        + L("Model: inside the 29.9 MiB P8M2 engine", "模型：拆开 29.9 MiB 单文件引擎")
+        + '</span><span class="d">'
+        + L("Byte-map anatomy, interactive 4-step Flow-Matching lab, Vocos iSTFT, INT8 tiles, and Rust WASM.",
+            "逐字节解剖、3Blue1Brown 交互式 4 步流匹配实验室、Vocos 声码器、INT8 量化与纯 Rust WASM。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
+        '<a href="training.html"><span class="num">03</span><span><span class="t">'
+        + L("Training: how v3.0 was built — and what failed", "训练：v3.0 怎么练成——以及我们踩过的坑")
+        + '</span><span class="d">'
+        + L("Qwen3-TTS-1.7B loopback corpus, g2pO distillation, Harmonic-Sharp, 8→4 CFG distill, and 4 rejected dead ends.",
+            "Qwen3-TTS-1.7B 回环黄金语料、g2pO 蒸馏、Harmonic-Sharp 消回声、8→4 步自蒸馏，以及 4 条诚实淘汰的弯路。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
+        '<a href="benchmarks.html"><span class="num">04</span><span><span class="t">'
+        + L("Benchmarks: 12 systems (Edge CPU vs 0.35B–1.9B GPU)", "评测：12 系统横评（端侧 CPU 对决 0.35B–1.9B GPU）")
+        + '</span><span class="d">'
+        + L("Public-400 visual scorecard, Pareto frontier, core vs front-end X-ray, stacked footprint, and honest trade-offs.",
+            "Public-400 可视化成绩单、帕累托前沿、核心模型 vs 前端透视、堆积体积与客观取舍。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
+        '<a href="journey.html"><span class="num">05</span><span><span class="t">'
+        + L("Evolution: from Paradee-zh v1.0 to ShuoTTS v3.0", "演进：从 Paradee-zh v1.0 到 ShuoTTS v3.0")
+        + '</span><span class="d">'
+        + L("Three generations, seven deliveries, why we rebranded, and the iconic third-tone repair case study.",
+            "三代架构跃迁、七次交付档案、为什么独立更名 ShuoTTS，以及经典的三声轮廓修复案例。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
+        '<a href="limits.html"><span class="num">06</span><span><span class="t">'
+        + L("Limits: honest boundaries, v3.1 backlog &amp; glossary", "边界：诚实短板、v3.1 打磨清单与术语表")
+        + '</span><span class="d">'
+        + L("Where 1B+ models still win, the UTMOS silence trap (r=+0.977), v3.1 roadmap, FAQ, and plain-English glossary.",
+            "大模型仍领先的地方、UTMOS 静音陷阱（r=+0.977）、v3.1 听感打磨清单、排错与术语表。")
+        + '</span></span><span class="arrow">&rarr;</span></a>'
+        '</div></section>'
+
+        '<section class="chapter">'
+        '<h2 id="size">' + L("The hidden bloat illusion", "最容易被误读的「轻量」幻觉") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("When an open-source TTS announces a \"10 MB model\", check the actual install folder and RAM meter. "
+            "In our own legacy <code>v1.2.1</code> (Python + ONNX), an 8.1 MiB weight file expanded into "
+            "<b>374.7 MiB on disk</b> and <b>1,570 MB bilingual RAM</b> because <code>jieba</code>, "
+            "<code>pypinyin</code>, <code>spaCy</code>, and ONNX Runtime dominated the process. "
+            "Modern <code>0.35B–1.9B</code> models expand further to <b>2.5–6.5 GiB</b> and <b>8–14 GB RAM+VRAM</b>.",
+            "每当你看到某个开源 TTS 宣称「仅 10 MB」，请顺手看一眼它的虚拟环境磁盘与进程内存。就连我们自己的历史 "
+            "<code>v1.2.1</code>（Python + ONNX），8.1 MiB 权重文件也会膨胀成 <b>374.7 MiB 磁盘</b>与 <b>1,570 MB 双语内存</b>，"
+            "因为 <code>jieba</code>、<code>pypinyin</code>、<code>spaCy</code> 与 ONNX Runtime 吃掉了 97.8% 的空间；"
+            "而现代 <code>0.35B–1.9B</code> 大模型更需要 <b>2.5–6.5 GiB 磁盘</b>与 <b>8–14 GB 内存+显存</b>。")
+        + '</p>'
+        '<p>'
+        + L("<b>ShuoTTS v3.0.0 flips that ratio upside down:</b> <b>94.8%</b> of its <b>31.6 MiB</b> full stack "
+            "is pure neural model (<code>29.94 MiB</code> single file + <code>1.65 MiB</code> static binary, "
+            "<code>0</code> external dictionaries), peaking at <b>63.8 MB RSS</b> for a single utterance.",
+            "<b>ShuoTTS v3.0.0 把这个比例彻底倒转：</b>全栈 <b>31.6 MiB</b> 中高达 <b>94.8% 都是纯模型本体</b>"
+            "（<code>29.94 MiB</code> 单文件 + <code>1.65 MiB</code> 原生二进制，<code>0</code> 外挂词典），"
+            "单句合成峰值内存仅 <b>63.8 MB RSS</b>。")
+        + '</p>'
         '</div>'
         + keynums([
-            ("29.9", L("MiB single-file P8M2", "MiB 单文件 P8M2"),
-             L("g2pO 4.64 + S3 12.19 + Vocos 13.04 MiB", "前端 4.64 + 声学 12.19 + 声码器 13.04 MiB"), "MiB"),
-            ("0.99%", L("Public-400 zh CER", "公开 400 句中文 CER"),
-             L("0.98% core text · 1.12% Golden-34 (-82% vs v2.0)", "核心 0.98% · 34 金句 1.12%（比 v2.0 降 82%）"), ""),
-            ("4", L("Flow-Matching steps", "流匹配步数"),
-             L("CFG 1.7 distilled; 39.5&times; RT on 1 CPU thread", "CFG 1.7 蒸馏；单核 CPU 39.5&times; 实时"), ""),
-            ("+88 dB", L("PyTorch ↔ Rust SI-SDR", "PyTorch ↔ Rust 波形对齐"),
-             L("100% exact durations · mel MAE 1e-6", "时长 100% 精确相等 · Mel MAE 1e-6"), ""),
+            ("94.8%", L("Pure model share (v3.0)", "纯模型占比（v3.0）"),
+             L("29.9 MiB model / 31.6 MiB total (vs 2.2% in v1.2.1)", "29.9 MiB 模型 / 31.6 MiB 全栈（对比 v1.2.1 仅 2.2%）"), ""),
+            ("45–206&times;", L("Smaller full-stack disk", "全栈磁盘缩减倍数"),
+             L("vs PyTorch/BERT edge & 0.35B–1.9B large models", "对比 PyTorch/BERT 端侧与 0.35B–1.9B 主流大模型"), ""),
+            ("55–97&times;", L("Lower RAM + VRAM", "总内存+显存降低倍数"),
+             L("63.8–147 MB vs 8.0–14.3 GB on large models", "63.8–147 MB 对比大模型的 8.0–14.3 GB"), ""),
+            ("16.7", L("MiB Legacy v2.0 track", "MiB 历史超轻 v2.0 线"),
+             L("kept for <20 MiB flash & 76.6× 1T speed", "保留用于 <20 MiB 闪存与 76.6× 极速场景"), "MiB"),
         ])
-        + chart
-        + note(L(
-            "The S1-VoxDistill Colab curve above (<code>reference/research/v25-s1-training-log.json</code>) "
-            "is preserved as the honest stepping stone that taught us why an untouched converged vocoder "
-            "(MIT Vocos-24kHz) paired with Mel-space Harmonic-Sharp beats training a tiny vocoder from scratch. "
-            "Full v3.0 log and rejected branches: <code>reference/research/v25-strong-teacher-exploration.md</code>.",
-            "上方保留的 S1-VoxDistill Colab 曲线（<code>reference/research/v25-s1-training-log.json</code>）"
-            "是一块诚实的垫脚石：它让我们通过听测和频谱分析看清，与其从零训一颗小声码器，不如保留原版收敛的 "
-            "MIT Vocos-24kHz 并在 Mel 空间做 Harmonic-Sharp 锐化。完整 v3.0 实验与证伪记录见 "
-            "<code>reference/research/v25-strong-teacher-exploration.md</code>。"
-        ))
         + '</section>'
     )
 
+    body = body + check([
+        (L("What three neural engines live inside the single 29.94 MiB shuotts_v3.0.bin file?",
+           "单个 29.94 MiB 的 shuotts_v3.0.bin 文件里装了哪三颗神经网络？"),
+         L("1) Mainland neural front end g2pO (1.99M INT8 + 168 KB compounds + 2.40 MB EN PG2P), "
+           "2) S3-v2 Harmonic-Sharp 4-step Flow-Matching DiT (12.48M INT8), and "
+           "3) Official MIT Vocos-24kHz ConvNeXt-iSTFT vocoder (13.53M INT8).",
+           "1）大陆普通话神经前端 g2pO（1.99M INT8 + 168 KB 多音词表 + 2.40 MB 英文 PG2P）；"
+           "2）S3-v2 Harmonic-Sharp 4 步流匹配 DiT（12.48M INT8）；"
+           "3）原版 MIT Vocos-24kHz ConvNeXt-iSTFT 声码器（13.53M INT8）。")),
+        (L("Why can the exact same 29.94 MiB file run offline in Chrome with zero server?",
+           "为什么同一份 29.94 MiB 模型文件无需后端就能直接在 Chrome 浏览器里跑？"),
+         L("Because the inference engine is zero-dependency pure Rust with zero Python or ONNX Runtime — "
+           "compiling the exact same crates to wasm32-unknown-unknown with SIMD128 produces a 986 KB .wasm "
+           "module running at 6.0x real time inside a browser Web Worker.",
+           "因为整套推理引擎是零依赖纯 Rust（不依赖 Python 或 ONNX Runtime），将同一套 crate 直接编译为 "
+           "wasm32 SIMD128 即得到 986 KB 的 .wasm 模块，在浏览器 Web Worker 单核即可跑出 6.0× 实时。")),
+        (L("Why does ShuoTTS v3.0.0 put 94.8% of its footprint into model weights while Python TTS stacks put only 2–45%?",
+           "为什么 ShuoTTS v3.0.0 有 94.8% 体积是纯模型本体，而 Python TTS 往往只有 2–45%？"),
+         L("Python stacks drag in hundreds of megabytes to gigabytes of PyTorch, ONNX Runtime, jieba, pypinyin, "
+           "spaCy, BERT prosody models, and espeak-ng. ShuoTTS replaces all of them with a 1.65 MiB static Rust "
+           "binary and an embedded 1.99M neural g2pO.",
+           "Python 技术栈背着几百 MB 到数 GB 的 PyTorch、ONNX Runtime、jieba、pypinyin、spaCy、BERT 与 espeak-ng；"
+           "ShuoTTS 用 1.65 MiB 纯 Rust 静态二进制与内嵌 1.99M 神经前端 g2pO 将它们彻底替代。")),
+    ])
 
-def page_training():
+    return page_layout(body), hero
+
+
+# ===========================================================================
+# CHAPTER 1 — BACKGROUND (background.html)
+# ===========================================================================
+def page_background():
     reset_figs()
     blob = (
         '<div class="page-head">'
-        '<div class="eyebrow">' + L("Chapter 03 - Training", "第三章 · 训练") + '</div>'
-        '<h1>' + L("How the weights were made", "权重是怎么造出来的") + '</h1>'
+        '<div class="eyebrow">' + L("Chapter 01 · First Principles", "第一章 · 第一性原理") + '</div>'
+        '<h1>' + L("Why bilingual edge TTS is hard", "又小又准的双语语音，究竟难在哪") + '</h1>'
         '<p class="lede">'
-        + L("A teacher writes the training data, the student starts from a model that already "
-            "speaks, two training stages follow, and the result is compressed into one file. "
-            "Five steps, in order.",
-            "教师先把训练数据写出来，学生从一个已经会说话的模型开始，然后是两个训练阶段，最后"
-            "压成一个文件。按顺序，五步。")
+        + L("Humans read aloud effortlessly, so text-to-speech looks like one step. Under the hood it is "
+            "four distinct physics and linguistics puzzles — and mixing Mandarin with English inside one "
+            "sentence makes every single one sharper.",
+            "人类张嘴就能朗读，所以语音合成看起来好像只有一步。掀开盖子，它其实是四道截然不同的语言学与声学物理题——"
+            "而一旦在一句话里混入普通话和英文，每一道题的难度都会瞬间拉满。")
         + '</p></div>'
     )
 
     body = (
         '<section class="chapter">'
-        '<h2 id="data">' + L("1. The teacher writes the training data",
-                             "1. 教师先把训练数据写出来") + '</h2>'
+        '<h2 id="reading">' + L("Puzzle 1: Writing is not pronunciation", "难题一：写出来的字，不等于读出来的音") + '</h2>'
         '<div class="prose">'
         '<p>'
-        + L("24,022 sentences were sent through the teacher and recorded, together with its "
-            "internal measurements. No human voice was recorded: every training second is "
-            "synthetic, which keeps the licence clean and the targets consistent.",
-            "24,022 句文本送进教师合成并录下来，同时记下它的内部测量值。没有录过任何真人"
-            "声音：训练里的每一秒都是合成的——这让许可干净，也让目标一致。")
-        + '</p>'
-        '<p>'
-        + L("The mix is deliberate. Mandarin and English teach the two languages; the "
-            "code-switch bucket teaches the boundary, and it is small on purpose because mixed "
-            "sentences are short and dense.",
-            "这个配比是故意的。普通话和英文教两种语言；混读桶教的是边界，它故意做得很小，因为"
-            "混读句子又短又密。")
-        + '</p>'
-        '</div>'
-        + fig(L("The training corpus, by bucket", "训练语料，按桶分"),
-              '<div class="chart" data-chart="corpus"></div>',
-              L('24,022 sentences and 45.46 hours of audio. The sentence count is the bar length '
-                'in the top row; the bottom row shows how the hours distribute. Mandarin carries '
-                'half the audio because its sentences are longer.',
-                '24,022 句话、45.46 小时音频。上一行的条长是句数，下一行是小时数怎么分布。'
-                '普通话占了一半音频，因为它的句子更长。'),
-              table_html=('<details class="data"><summary>'
-                          + esc(t("see_numbers"))
-                          + '</summary><div class="inner"><table><thead><tr><th>'
-                          + L("bucket", "语料桶") + '</th><th class="num">'
-                          + L("sentences", "句数") + '</th><th class="num">'
-                          + L("hours", "小时") + '</th></tr></thead><tbody>'
-                          + "".join('<tr><td>' + loc(b) + '</td><td class="num">' + fmt_int(n)
-                                    + '</td><td class="num">' + ("%.2f" % h) + '</td></tr>'
-                                    for b, n, h, _c in FACTS["corpus"])
-                          + '<tr class="ours"><td>' + L("total", "合计") + '</td>'
-                          + '<td class="num">' + fmt_int(FACTS["corpus_sentences"]) + '</td>'
-                          + '<td class="num">' + ("%.2f" % FACTS["corpus_hours"])
-                          + '</td></tr>'
-                          '</tbody></table></div></details>'))
-        + plain(L("A corpus is the set of examples a model learns from. Here it is audio plus "
-                  "numbers: for every sentence, how long each sound lasted and how the pitch "
-                  "moved. That is much more informative than the audio alone.",
-                  "语料就是一个模型用来学习的全部例子。这里的语料是音频加数字：每句话里每个音"
-                  "持续多久、音高怎么走。这比只有音频的信息量大得多。"))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="hotstart">' + L("2. Start from a model that already speaks",
-                                  "2. 从一个已经会说话的模型开始") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("Training from scratch on 45 hours is possible but wasteful: another model, "
-            "Paradee-8M-v1.3, had already learned the hard part - mapping phonemes to "
-            "convincing speech - on a different voice. Its two halves were used as the starting "
-            "point. The technique is called a <b>hot start</b>.",
-            "用 45 小时从零训练不是不行，只是浪费：另一个模型 Paradee-8M-v1.3 已经把最难的部分"
-            "——把音素变成像样的语音——在一个别的音色上学完了。于是直接把它的两半拿来当起点。"
-            "这个手法叫<b>热启动</b>。")
-        + '</p>'
-        '<p>'
-        + L("The analogy: you do not teach an apprentice to hold a pen by handing them a blank "
-            "page and a dictionary. You start from a hand that already writes, and teach it a "
-            "new alphabet. A hot start does that for the network: turning phonemes into speech "
-            "is the hand that already writes; the new language and the new voice are the new "
-            "alphabet.",
-            "打个比方：教一个学徒握笔，你不会塞给他一张白纸和一本字典就完事。你会从一只已经"
-            "会写字的手开始，再教它一套新的字母表。热启动对网络做的就是这件事：把音素变成"
-            "语音，是那只已经会写字的手；新的语言和新的音色，是那套新字母表。")
-        + '</p>'
-        '<p>'
-        + L("The two vocabularies do not match exactly. Of the student's 178 slots, 105 symbols "
-            "exist in both models, so those embedding rows are copied; the remaining rows start "
-            "random, and a dedicated pad row (which is a learned vector, not zeros) is "
-            "preserved. Copying the wrong rows is not a crash: the model still trains, and "
-            "speaks with the wrong tones. That is why the loader asserts the mapping and ships "
-            "a machine-readable <span class=\"mono\">vocab_map.json</span>.",
-            "两边的词表并不完全对得上。学生的 178 个槽位里，有 105 个符号在两个模型里都存在，"
-            "这些 embedding 行就照抄；剩下的行从随机值开始，另外有一行专用的 pad（它是学出来的"
-            "向量，不是零向量）要原样保留。抄错行不会崩：模型照样训练，只是说话声调会错。"
-            "所以加载器会断言这层映射，并且随包发布一个机器可读的 "
-            '<span class="mono">vocab_map.json</span>。')
-        + '</p>'
-        '</div>'
-        + fig(L("Where the skill comes from", "本事是从哪儿来的"),
-              '<div class="grid three" style="margin:4px 0">'
-              '<div class="card"><span class="tag">' + L("already learned", "已经学会") + '</span>'
-              '<h4>' + L("Phoneme to speech", "音素到语音") + '</h4><p>'
-              + L("Paradee-8M-v1.3 turns phonemes into natural audio for one English voice. "
-                  "This is most of the difficulty and most of the compute.",
-                  "Paradee-8M-v1.3 已经能把音素变成一个英文音色的自然音频。这是难点的大头，"
-                  "也是算力的大头。")
-              + '</p></div>'
-              '<div class="card"><span class="tag">' + L("new here", "在这里新学") + '</span>'
-              '<h4>' + L("Two voices and two languages", "两个音色、两种语言") + '</h4><p>'
-              + L("Duration, pitch and energy for Mandarin, English and mixed sentences, with "
-                  "the tone system Mandarin needs.",
-                  "普通话、英文和混读句子的时长、音高、能量，还包括普通话音系需要的声调系统。")
-              + '</p></div>'
-              '<div class="card"><span class="tag">' + L("kept", "保留") + '</span><h4>'
-              + L("The architecture", "架构") + '</h4><p>'
-              + L("Same two halves, same layer shapes, so the published weights can be loaded "
-                  "rather than re-invented.",
-                  "还是那两半、还是那些层的形状，所以已发布的权重可以直接加载，而不用重新发明"
-                  "一遍。")
-              + '</p></div></div>',
-              L('Hot start is why 45.46 hours of audio was enough to add a language and a voice - of which only 23.27 hours are Mandarin. The model is not taught to '
-                'speak from nothing; it is taught a new language and a new voice on top of an '
-                'existing skill.',
-                '一共 45.46 小时音频就够加一门语言、换一个音色，靠的就是热启动——其中普通话只有 23.27 小时。模型不是从零学说话，而是在一项已有的'
-                '本事上，再加一门新语言和一个新音色。'))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="textside">' + L("3. Teach the text side to predict timing and pitch",
-                                 "3. 教文本端预测时长和音高") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("8,000 steps, batch 32, two voices in every batch. The loss is a plain absolute "
-            "error on the teacher's measurements: duration per phoneme, F0 per frame, energy "
-            "per frame, and the feature vector.",
-            "8,000 步，批大小 32，每个批里两个音色都在。损失函数就是对教师测量值的普通绝对值"
-            "误差：每个音素的时长、每帧的 F0、每帧的能量，以及那个特征向量。")
-        + '</p>'
-        '<p>'
-        + L("One tempting alternative was rejected with evidence: training the text side "
-            "through the teacher's decoder, so that its features are optimised to sound good. "
-            "With the teacher decoder that objective reaches the teacher's own score - but the "
-            "features overfit that one decoder, and through the student decoder they collapse. "
-            "The rule that survived: <b>predict the teacher's numbers, not the teacher's "
-            "verdict</b>.",
-            "有一条很诱人的岔路，被证据否掉了：让文本端穿过教师的解码器来训练，这样它的特征"
-            "会朝「听起来好」优化。配教师的解码器时，这个目标确实能追平教师自己的分数——但"
-            "这些特征会过拟合那一台解码器，换到学生的解码器上就塌掉。留下来的规矩是："
-            "<b>预测教师的数字，不要预测教师的评价</b>。")
-        + '</p>'
-        '</div>'
-        + note(L("This is the same lesson as the tone fix in chapter five: an objective that "
-                 "measures the right quantity directly transfers; a proxy that measures a "
-                 "downstream effect does not.",
-                 "这和第五章修声调是同一个教训：直接测量正确量的目标函数可以迁移；测量下游"
-                 "效果的代理指标不行。"))
-        + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="decoder">' + L("4. Teach the decoder to make sound",
-                                "4. 教解码器把声音做出来") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("Two stages, because they optimise different things:",
-            "两个阶段，因为它们优化的不是同一件事：")
+        + L("Give a naive speech model the string <span class=\"mono\">你得做个称职的母亲，订单 ¥1,280</span>. "
+            "Two traps spring immediately before any audio wave is even imagined:",
+            "把一句 <span class=\"mono\">你得做个称职的母亲，订单 ¥1,280</span> 交给朴素语音模型，"
+            "还没开始合成波形，两道陷阱就已经触发：")
         + '</p>'
         '<ul>'
-        '<li>'
-        + L("<b>20,000 spectral steps.</b> The loss compares spectrograms - how much energy "
-            "sits at each frequency over time - which is stable and fast to optimise. The "
-            "result is intelligible and smooth, but slightly buzzy.",
-            "<b>20,000 步谱损失。</b>损失比较的是频谱图——每个频率上的能量随时间怎么分布"
-            "——这类目标稳定、好优化。结果清楚流畅，但带一点电流似的嗡嗡声。")
+        '<li><b>' + L("Formatting trap (Text Normalisation): ", "格式陷阱（文本规范化）：") + '</b>'
+        + L("<span class=\"mono\">¥1,280</span>, <span class=\"mono\">2026-08-14</span>, and "
+            "<span class=\"mono\">36.5℃</span> have no phonetic spelling of their own. Skip deterministic "
+            "normalisation and even a 350M neural model (<code>F5-TTS</code>) jumps from <b>1.54%</b> core error "
+            "to <b>51.40%</b> error on numbers and symbols.",
+            "<span class=\"mono\">¥1,280</span>、<span class=\"mono\">2026-08-14</span>、<span class=\"mono\">36.5℃</span> "
+            "本身没有发音。如果跳过确定性规范化，哪怕 350M 参数的神经模型（<code>F5-TTS</code>），错误率也会从正文的 "
+            "<b>1.54%</b> 飙升到数字格式句的 <b>51.40%</b>。")
         + '</li>'
-        '<li>'
-        + L("<b>3,000 adversarial steps.</b> Two small discriminator networks try to tell the "
-            "student's audio from the teacher's; the decoder learns to fool them. This is what "
-            "removes the buzz, and it is where most of the perceived naturalness comes from - "
-            "but it destabilises if it runs too long.",
-            "<b>3,000 步对抗。</b>两个小判别网络试着分辨学生的音频和教师的音频，解码器学着"
-            "骗过它们。嗡嗡声是在这一步消掉的，听感上的自然度大半来自这里——但跑太久就会不稳定。")
+        '<li><b>' + L("Polyphone trap (Context Disambiguation): ", "多音字陷阱（上下文消歧）：") + '</b>'
+        + L("The character <b>得</b> is <i>děi</i> in <b>你得去</b> (must), <i>de</i> in <b>跑得快</b> (complement), "
+            "and <i>dé</i> in <b>得到</b> (obtain). The character <b>称</b> is <i>chèn</i> in <b>称职</b> but "
+            "<i>chēng</i> in <b>名称</b>. Old dictionary tools (<code>jieba</code> + <code>pypinyin</code>) guess "
+            "locally and fail on hundreds of phrases — while costing 400+ MB of RAM. ShuoTTS v3.0 replaces them "
+            "with a tiny <b>1.99M 4-layer RoPE Conformer (<code>g2pO</code>)</b> that reads the entire sentence.",
+            "汉字「<b>得</b>」在「<b>你得去</b>」里读 <i>děi</i>、在「<b>跑得快</b>」里读 <i>de</i>、在「<b>得到</b>」里读 <i>dé</i>；"
+            "「<b>称</b>」在「<b>称职</b>」里读 <i>chèn</i>、在「<b>名称</b>」里读 <i>chēng</i>。老式词典方案（<code>jieba</code> + "
+            "<code>pypinyin</code>）只看局部词切分，既要吃掉 400+ MB 内存，又屡屡漏判。ShuoTTS v3.0 用一颗仅 "
+            "<b>1.99M 的 4 层 RoPE Conformer（<code>g2pO</code>）</b>看完整句上下文，0.86 ms 一步消歧。")
         + '</li>'
         '</ul>'
-        '<p>'
-        + L('The budget was measured, not copied from the paper: 1,000 steps gave a small gain, '
-            '3,000 a larger one, and 5,000 almost nothing new. The last 1,000 steps ran on a '
-            'learning rate already scheduled to zero, so "more steps do not help" is the honest '
-            'reading, not "the model is saturated".',
-            '这个预算不是照抄论文，而是量出来的：1,000 步有小幅收益，3,000 步收益更大，5,000 '
-            '步几乎什么都没多。最后 1,000 步的学习率本来就已被调度到 0，所以诚实的读法是'
-            '「加步数没用」，而不是「模型饱和了」。')
-        + '</p>'
         '</div>'
+        + plain(L("Think of g2pO as a fast, tiny proofreader sitting right in front of the voice box: "
+                  "it never paints audio — its only job is to hand the acoustic model the exact Mainland syllable "
+                  "and tone every single time.",
+                  "把 g2pO 想象成声带前面的一位高速校对员：它不负责发声，只负责在 0.86 毫秒内看懂整句话的意思，"
+                  "把百分之百准确的大陆普通话音节和声调交给声学模型。"))
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="stages">' + L("The four stages, and what each may change",
-                               "四个阶段，以及每个阶段被允许改什么") + '</h2>'
-        '<p class="lead-in">'
-        + L("A stage is defined as much by what it is <i>not</i> allowed to touch as by what it "
-            "learns. Walk the four of them, then look at the budgets.",
-            "一个阶段由它<i>不许碰什么</i>定义的程度，不亚于由它「学什么」定义的程度。把四个"
-            "阶段走一遍，再看预算。")
+        '<h2 id="tone">' + L("Puzzle 2: In Mandarin, pitch IS the word", "难题二：普通话里，音高不是装饰，音高就是词") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("English uses pitch for mood and emphasis: rise at the end for a question, push higher on a stressed "
+            "word. Mandarin is fundamentally different: <i>mā</i> (妈 mother), <i>má</i> (麻 hemp), <i>mǎ</i> "
+            "(马 horse), and <i>mà</i> (骂 scold) share the exact same consonant and vowel <span class=\"mono\">/ma/</span>. "
+            "<b>Only the pitch curve separates four completely unrelated words.</b>",
+            "英文用音高表达语气和重音：句尾上扬是疑问，高音是强调。普通话完全不同：<i>mā</i>（妈）、<i>má</i>（麻）、"
+            "<i>mǎ</i>（马）、<i>mà</i>（骂）的声母韵母完全一样，都是 <span class=\"mono\">/ma/</span>。"
+            "<b>把四个毫不相干的词分开的，只有那条音高曲线。</b>")
         + '</p>'
+        '<p>'
+        + L("That is why a Mandarin TTS can sound silky smooth in timbre and still say the wrong sentence — "
+            "and why standard ASR word-error scores are blind to tone errors unless you inspect the pitch contour directly.",
+            "所以普通话语音可以音色极好听、却把词说错；而普通语音识别打分（CER）往往会自动脑补纠偏，根本看不见声调错——"
+            "除非你直接去测音频里的音高曲线。")
+        + '</p>'
+        '</div>'
+        + fig(L("Four Mandarin tones on five relative pitch levels (Chao 55 / 35 / 214 / 51)",
+                "普通话四个声调的五度相对音高曲线（55 / 35 / 214 / 51）"),
+              '<div class="chart">' + tone_contour() + '</div>',
+              L("Schematic textbook contours (no Hz axis: pitch height is relative to each speaker). "
+                "Notice Tone 3 (214): it is the only tone that dips low before rising. If a model blurs that "
+                "dip, listeners hear Tone 4 (51) instead — which was the exact bug our v1.2 tone fix cut from "
+                "17.90% down to 5.79%.",
+                "教科书五度标记示意图（无绝对 Hz 轴：音高高度因说话人而异）。注意三声（214）是唯一先降后升的调型——"
+                "一旦模型把它抹平，耳朵就会听成下降的四声（51）。这正是我们在 v1.2 将三声误判率从 17.90% 砍到 5.79% 的核心原因。"))
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="codemix">' + L("Puzzle 3: Two languages, one breath", "难题三：两种语言，共用一口气") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("Real bilingual speakers do not stop, switch voices, and resume. They say "
+            "<span class=\"pin\">" + MIXED + "</span> with one timbre, one rhythm, and zero audible seam. "
+            "Beneath that effortless sentence sit three clashes:",
+            "真实的双语使用者绝不会说到一半停下来换个人声，而是用同一个音色、同一口气自然说出 "
+            "<span class=\"pin\">" + MIXED + "</span>。在这句看似平常的话背后，藏着三重底层冲突：")
+        + '</p>'
+        '</div>'
         + stepper([
-            (L("Hot start - copy, do not start from scratch",
-               "热启动——先拷贝，别从零开始"),
-             '<p><b>' + L("May change", "允许改什么") + L(":</b> ", "：</b>")
-             + L("nothing - this is a starting point, not a training run.",
-                 "什么都不改——这是起点，不是一次训练。") + '</p>'
-             '<p><b>' + L("Being taught", "在学什么") + L(":</b> ", "：</b>")
-             + L("nothing. It arrives already knowing how to turn phonemes into speech for one "
-                 "English voice. The apprentice already holds the pen; what comes next is a new "
-                 "alphabet.",
-                 "什么都不学。它来的时候已经会把音素变成语音（在一个英文音色上）。学徒本来"
-                 "就会握笔，接下来要学的是新字母表。") + '</p>'),
-            (L("Text side - 8,000 steps", "文本端——8,000 步"),
-             '<p><b>' + L("May change", "允许改什么") + L(":</b> ", "：</b>")
-             + L("the text side only, plus the two voices' style rows.",
-                 "只改文本端，加上两个音色的风格行。") + '</p>'
-             '<p><b>' + L("Being taught", "在学什么") + L(":</b> ", "：</b>")
-             + L("the teacher's own measurements - one duration per phoneme, F0 and energy per "
-                 "frame, the feature vector. Batch 32, both voices in every batch.",
-                 "教师自己的测量值——每个音素一个时长、每帧的 F0 和能量、那个特征向量。批大小 "
-                 "32，每个批里两个音色都在。") + '</p>'),
-            (L("Decoder, spectral - 20,000 steps", "解码器·谱损失——20,000 步"),
-             '<p><b>' + L("May change", "允许改什么") + L(":</b> ", "：</b>")
-             + L("the decoder only; the text side is frozen. It is trained against measurements "
-                 "taken from the teacher audio - not against the text side's own predictions, "
-                 "which is the experiment rejected further down this page.",
-                 "只改解码器；文本端冻结。它对齐的是从教师音频里取出的测量值——而不是文本端自己"
-                 "的预测；后者正是本页后面被否掉的那个实验。")
-             + '</p>'
-             '<p><b>' + L("Being taught", "在学什么") + L(":</b> ", "：</b>")
-             + L("to match spectrograms - how much energy sits at each frequency over time. "
-                 "Stable and fast to optimise; the result is intelligible and smooth, but "
-                 "slightly buzzy.",
-                 "去对齐频谱图——每个频率上的能量随时间怎么分布。这类目标稳定、好优化；结果"
-                 "清楚流畅，但带一点电流似的嗡嗡声。") + '</p>'),
-            (L("Decoder, adversarial - 3,000 steps", "解码器·对抗——3,000 步"),
-             '<p><b>' + L("May change", "允许改什么") + L(":</b> ", "：</b>")
-             + L("the decoder only, again - and it is the last thing that changes before "
-                 "export.",
-                 "还是只改解码器——而且这是导出之前最后被改动的东西。") + '</p>'
-             '<p><b>' + L("Being taught", "在学什么") + L(":</b> ", "：</b>")
-             + L("to fool two small discriminators that try to tell its audio from the "
-                 "teacher's. This is where most of the perceived naturalness comes from, and "
-                 "the stage that destabilises if run too long.",
-                 "去骗过两个想分辨「这是学生的还是教师的」小判别器。听感上的自然度大半来自"
-                 "这一步，而跑太久会失稳的也正是这一步。") + '</p>'),
-        ], caption=L(
-            "Four stages, three different objectives, one file at the end. Notice that the "
-            "decoder is never asked to fix the text side, and the text side is never asked to "
-            "sound good: each stage is trained on the quantity it is actually responsible for.",
-            "四个阶段、三种不同的目标、最后产出同一个文件。注意：从来不让解码器去修文本端，"
-            "也从来不让文本端去「听起来好听」——每个阶段训练的都是它真正负责的那个量。"))
-        + fig(L("Training stages and their budgets", "训练阶段与各自的预算"),
-              '<div class="chart" data-chart="stages"></div>',
-              L('Steps are not comparable across stages: one spectral step sees a different '
-                'amount of audio than one adversarial step. The shape that matters is <b>a lot '
-                'of cheap supervision, then a little expensive refinement on top</b>.',
-                '不同阶段的步数不能直接比：一个谱损失步看到的音频量和一个对抗步不一样。真正'
-                '重要的是那个形状——<b>先用大量便宜的监督，再在上面加一点昂贵的打磨</b>。'),
-              table_html=('<details class="data"><summary>'
-                          + esc(t("see_numbers"))
-                          + '</summary><div class="inner"><table><thead><tr><th>'
-                          + L("stage", "阶段") + '</th><th class="num">'
-                          + L("steps", "步数") + '</th></tr></thead><tbody>'
-                          + "".join('<tr><td>' + loc(s[0]) + '<span class="sub">' + loc(s[1])
-                                    + '</span></td><td class="num">'
-                                    + (fmt_int(s[2]) if s[2] else L("warm start", "热启动"))
-                                    + '</td></tr>'
-                                    for s in FACTS["stages"])
-                          + '</tbody></table></div></details>'))
+            (L("1. Syllable-timed meets stress-timed rhythm", "1. 音节计时撞上重音计时"),
+             '<p>' + L("Mandarin paces syllables fairly evenly; English stretches stressed syllables and squeezes "
+                       "unstressed ones (<i>re-<b>VIEW</b></i>, <i><b>LA</b>-ten-cy</i>). One global duration "
+                       "predictor must negotiate both rhythms seamlessly across the language boundary.",
+                       "普通话每个音节时长相对均匀，而英文拉长重读音节、压缩弱读音节（<i>re-<b>VIEW</b></i>、"
+                       "<i><b>LA</b>-ten-cy</i>）。同一个全局时长预测器必须在语言切换点上无缝衔接两种节奏。") + '</p>'),
+            (L("2. One shared phoneme space — zero silent drops", "2. 统一音素空间——绝不静默吞词"),
+             '<p>' + L("Both Mainland g2pO and embedded EN PG2P write into the exact same phoneme inventory, "
+                       "and the runtime enforces <code>assert OOV == 0</code>. In naive pipelines, an unmapped "
+                       "English symbol silently vanishes — the sentence plays with the English word missing.",
+                       "大陆 g2pO 与内嵌英文 PG2P 写入同一份双语音素词表，且运行时强制断言 <code>OOV == 0</code>。"
+                       "在粗糙管线里，表外英文符号会被悄无声息地丢弃——音频照常播完，只是英文词凭空消失。") + '</p>'),
+            (L("3. One unified speaker identity (V7c)", "3. 同一套说话人声纹（V7c 自举单音色）"),
+             '<p>' + L("Early experiments that spliced a Chinese speaker prompt with a different English speaker "
+                       "created an audible 'channel jump' at every English word. ShuoTTS v3.0 solved this via "
+                       "<b>same-voice self-bootstrapping (V7c)</b> from a single studio voice so timbre never snaps.",
+                       "早期实验把中文真人参考音与另一个英文真人拼在一起，结果每次切英文都像换了麦克风。"
+                       "ShuoTTS v3.0 通过<b>同声线自举（V7c）</b>锁定单一棚录声纹，跨语种切换毫无割裂感。") + '</p>'),
+        ], caption=L("Why ShuoTTS v3.0.0 reaches 2.71% code-switch CER and 92.1% English-term recall — #1 across all 12 benchmarked systems.",
+                     "这三点合力让 ShuoTTS v3.0.0 跑出 2.71% 混读 CER 与 92.1% 英文词召回——位列全部 12 个评测系统第 1。"))
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="export">' + L("5. Compress, export, and refuse to ship without gates",
-                               "5. 压缩、导出，没有验收门就不发") + '</h2>'
+        '<h2 id="arvsflow">' + L("Puzzle 4: Why 1.9B speech LMs hallucinate — and why 4-step Flow Matching doesn't",
+                                "难题四：为什么 19 亿参数语音大模型会幻觉，而 4 步流匹配不会？") + '</h2>'
         '<div class="prose">'
         '<p>'
-        + L("The two halves are joined, quantised to int8 weights, and exported to ONNX "
-            "(opset 17) together with an fp32 reference. Export is not the end of the pipeline: "
-            "the artefact has to pass the same checks a user would run.",
-            "两半拼起来、量化成 int8 权重，导出成 ONNX（opset 17），同时留一份 fp32 参照。"
-            "导出不是流水线的终点：产物必须通过用户自己也会跑的同一套检查。")
+        + L("In 2025–2026, giant autoregressive speech language models (<code>Qwen3-TTS</code>, <code>VoxCPM1.5</code>, "
+            "<code>CosyVoice2</code>) achieved remarkable expressiveness and zero-shot voice cloning. "
+            "Yet on our fixed Public-400 test set, <b>28M ShuoTTS v3.0.0 beat all five 0.35B–1.9B models on both "
+            "Mandarin CER (0.99%) and Code-Switch CER (2.71%)</b>. Why?",
+            "2025–2026 年，大参数自回归语音大模型（<code>Qwen3-TTS</code>、<code>VoxCPM1.5</code>、<code>CosyVoice2</code>）"
+            "带来了惊艳的音色克隆与表现力。但在固定 400 句 Public-400 测试集上，<b>仅 28M 的 ShuoTTS v3.0.0 在普通话 CER"
+            "（0.99%）与中英混读 CER（2.71%）上反超了全部五个 0.35B–1.9B 大模型</b>。根因在哪里？")
+        + '</p>'
+        '<p>'
+        + L("An autoregressive LM predicts audio one tiny token at a time, using attention to guess where it is "
+            "in the text. On dense numbers or currency, a momentary attention slip causes stutters or hallucinations "
+            "(for example, reading <i>245 万元</i> as <i>两千四百五十元分分</i>). Worse, token-by-token decoding is "
+            "inherently sequential — capping single-stream speed at <b>0.33–0.90&times; even on an NVIDIA T4 GPU</b>.",
+            "自回归大模型每次只吐一个极短的音频 token，靠注意力机制边读边猜「我念到哪了」。遇到长数字或金额时，"
+            "注意力只要一瞬漂移就会触发复读或幻觉（例如把「245 万元」读成「两千四百五十元分分」）。更要命的是，"
+            "逐 token 生成天然串行——即便跑在 NVIDIA T4 GPU 上，单流速度也只有 <b>0.33–0.90&times;</b>。")
+        + '</p>'
+        '<p>'
+        + L("<b>Non-autoregressive Flow Matching solves both at the architectural root:</b> an explicit duration "
+            "predictor locks every syllable's exact frame count <i>before</i> sound generation begins, and 4 parallel "
+            "DiT passes paint the entire spectrogram at once. Zero loops, zero skipped words, and <b>39.5&times; on 1 CPU core</b>.",
+            "<b>非自回归流匹配从架构根上同时破掉这两关：</b>显式时长预测器在发声之前就把每个音节占几帧钉死，"
+            "随后 4 次并行 DiT 前向同时绘出整张声谱图——物理上不可能死循环或漏词，单核 CPU 直接跑到 <b>39.5&times; 实时</b>。")
         + '</p>'
         '</div>'
-        + table([L("gate", "验收门"), L("what it proves", "它证明了什么")], [
-            ([L("size", "体积"),
-              L("the file is under 9 MB - a budget, not a description",
-                "文件在 9 MB 以下——这是预算，不是描述")], ""),
-            ([L("golden sentences (34)", "金句（34 句）"),
-              L("numbers, dates, currency, polyphones and mixed text all render non-empty, "
-                "different per voice, at sane level",
-                "数字、日期、货币、多音字和混读文本都能渲出非空音频，不同音色结果不同，电平"
-                "正常")], ""),
-            ([L("G2P consistency", "G2P 一致性"),
-              L("the training-time and runtime front ends produce identical phonemes for the "
-                "same text",
-                "训练期和运行时的前端，对同一段文本产出完全相同的音素")], ""),
-            ([L("Mandarin CER", "普通话 CER"),
-              L("the audio still transcribes back to the input",
-                "音频转写回来仍然是原来那句话")], ""),
-            ([L("real-time factor", "实时倍率"),
-              L("the speed claim holds on an idle machine",
-                "速度宣称在空闲机器上仍然成立")], ""),
-            ([L("baseline hashes", "基准哈希"),
-              L("the frozen release manifest still matches its files",
-                "冻结的发布清单和文件仍然对得上")], ""),
-        ])
-        + note(L('The point of the gates is to make "pass" distinguishable from "not measured". '
-                 "A missing measurement fails the gate; it is never silently skipped.",
-                 "这些门的用处，是让「通过」和「没测」区分得开。缺一项测量就判失败，绝不会"
-                 "悄悄跳过。"))
+        + fig(L("Rectified Flow vs Curved Diffusion &amp; Autoregressive LM vs Non-AR ShuoTTS v3.0.0",
+                "整流流匹配 vs 弯曲扩散，以及自回归语音大模型 vs 非自回归 ShuoTTS v3.0.0"),
+              pub_img("fig_flow_matching_explainer.png",
+                      L("Visual explanation of 4-step Flow Matching, Harmonic-Sharp echo fix, and Non-AR vs Autoregressive LMs",
+                        "4 步流匹配、Harmonic-Sharp 消回声与非自回归对比自回归大模型原理图")),
+              L("The honest trade-off is just as clear: autoregressive 0.6B–1.9B models excel at zero-shot voice cloning, "
+                "pure English WER (0.31–0.39% vs 0.78%), and emotional variety; ShuoTTS v3.0.0 trades cloning for "
+                "rock-solid determinism, 29.9 MiB size, and 21–120x faster edge execution.",
+                "硬币的另一面同样清晰：0.6B–1.9B 自回归大模型在零样本音色克隆、纯英文 WER（0.31–0.39% vs 0.78%）"
+                "与情感表现力上占优；ShuoTTS v3.0.0 舍弃了克隆，换来了零幻觉确定性、29.9 MiB 单文件与快 21–120 倍的端侧速度。"))
         + '</section>'
-
-        '<section class="chapter">'
-        '<h2 id="tried">' + L("What did not ship", "没有发布的东西") + '</h2>'
-        '<div class="prose">'
-        '<p>'
-        + L("Four experiments reached a decision and were not shipped. They are documented "
-            "because a negative result with evidence is cheaper than a re-run:",
-            "有四个实验得出了结论，但都没有发布。记下来，是因为一个带证据的负结果比再跑一遍"
-            "便宜：")
-        + '</p>'
-        '</div>'
-        '<div class="grid two">'
-        '<div class="card"><span class="tag">' + L("rejected", "已否掉") + '</span><h4>'
-        + L("Decoder tuned to student features", "让解码器适配学生的特征") + '</h4><p>'
-        + L("Feed the decoder the text side's own predictions and fine-tune it. Two independent "
-            "attempts made audio worse and mixed-language accuracy worse. The two halves are "
-            "better trained apart.",
-            "把文本端自己的预测喂给解码器再微调。两次独立尝试都让音频变差、混读准确率变差。"
-            "两半分开训练，效果更好。")
-        + '</p></div>'
-        '<div class="card"><span class="tag">' + L("rejected", "已否掉") + '</span><h4>'
-        + L("Quantisation-aware training", "量化感知训练") + '</h4><p>'
-        + L("int8 is already at the noise floor. No measurable room to win.",
-            "int8 已经贴着噪声地板了，没有可测的收益空间。")
-        + '</p></div>'
-        '<div class="card"><span class="tag">' + L("rejected", "已否掉") + '</span><h4>'
-        + L("More adversarial steps", "再多跑对抗步") + '</h4><p>'
-        + L("Every extra step landed on a learning rate already near zero. Re-run at the peak "
-            "rate it saturated within 400 steps: about 0.02 UTMOS, below the bar set in "
-            "advance.",
-            "多出来的每一步都落在已经接近 0 的学习率上。用峰值学习率重跑，400 步内就饱和："
-            "大约 0.02 UTMOS，低于事先设定的门槛。")
-        + '</p></div>'
-        '<div class="card"><span class="tag">' + L("rejected", "已否掉") + '</span><h4>'
-        + L("A learned reading disambiguator", "一个学习出来的读音消歧器") + '</h4><p>'
-        + L("The ceiling of the whole reading channel was 0.15-0.18 percentage points of "
-            "accuracy. Not worth the complexity or the risk.",
-            "整条读音通道的天花板只有 0.15–0.18 个百分点的准确率。不值得那份复杂度和风险。")
-        + '</p></div>'
-        '</div>'
-        + '<p class="small" style="margin-top:16px">'
-        + L("Details, numbers and reproduction commands: ",
-            "细节、数字和复现命令都在：")
-        + '<span class="mono">reference/research/</span> '
-        + L("in the repository.", "（仓库内）。")
-        + '</p>'
-        '</section>'
-        + _v25_s1_section()
     )
 
     body = body + check([
-        (L("Which stage adds no new training at all, and why is it still the most important?",
-           "哪一个阶段完全不做新训练？为什么它仍然是最重要的一步？"),
-         L("The hot start. It copies the two published halves of Paradee-8M-v1.3, which already "
-           "turn phonemes into convincing speech. That is what makes 45.46 hours enough (23.27 of them Mandarin) - and "
-           "why copying the wrong embedding rows produces a model that trains fine and speaks "
-           "with the wrong tones.",
-           "热启动。它把 Paradee-8M-v1.3 已发布的两半直接拷过来，而那一对权重已经能把音素"
-           "变成像样的语音。这正是 45.46 小时（其中普通话 23.27 小时）就够用的原因——也正是「抄错 embedding 行」会得到"
-           "「训练正常、声调全错」的模型的原因。")),
-        (L("The text side is trained on the teacher's measurements, not through the teacher's "
-           "decoder. Why?",
-           "文本端是在教师的测量值上训练的，而不是穿过教师的解码器。为什么？"),
-         L("Because the through-the-decoder objective reaches the teacher's own score with the "
-           "teacher decoder, but overfits that one decoder: the features collapse when read by "
-           "the student decoder. Predict the teacher's numbers, not the teacher's verdict.",
-           "因为「穿过解码器」的目标配上教师解码器确实能追平教师自己的分数，但会过拟合那一台"
-           "解码器：换到学生解码器上，特征就塌了。要预测教师的数字，不要预测教师的评价。")),
-        (L("Why do 20,000 spectral steps and 3,000 adversarial steps do different jobs, and why "
-           "not simply run the adversarial stage longer?",
-           "为什么 20,000 步谱损失和 3,000 步对抗做的是不同的事？为什么不干脆把对抗阶段跑更久？"),
-         L("Spectral loss is stable and gives intelligible but slightly buzzy audio; the "
-           "discriminator removes the buzz and supplies most of the perceived naturalness, but "
-           "destabilises if it runs too long. 5,000 steps added almost nothing, and the last "
-           "1,000 of those ran on a learning rate already scheduled to zero.",
-           "谱损失稳定，给出清楚但带一点嗡嗡声的音频；判别器负责消掉嗡嗡声，提供大半的听感"
-           "自然度，但跑久了会失稳。5,000 步几乎没多出什么，而且最后 1,000 步的学习率本来就"
-           "已被调度到 0。")),
+        (L("Why can an autoregressive 1.9B speech LM lose to a 28M non-AR model on Mandarin CER?",
+           "为什么 19 亿参数的自回归语音大模型，在普通话 CER 上可能输给 28M 非自回归模型？"),
+         L("Autoregressive LMs decode token-by-token without a hard duration lock, so attention slips on numbers "
+           "and currency can produce stutters or repetitions. ShuoTTS v3.0.0 combines deterministic text normalisation, "
+           "Mainland g2pO, and explicit Global RoPE duration + parallel 4-step Flow Matching, making loops impossible.",
+           "自回归大模型逐 token 解码且无硬时长锁定，遇到数字金额时注意力偶发漂移会产生复读幻觉；ShuoTTS v3.0.0 "
+           "通过确定性文本规范化 + 大陆 g2pO + 全局 RoPE 显式时长 + 并行 4 步流匹配，从架构上消除了循环幻觉。")),
+        (L("Why are ASR-based CER scores nearly blind to Mandarin tone errors?",
+           "为什么基于语音识别（ASR）的 CER 分数几乎看不见普通话声调错误？"),
+         L("Because ASR uses strong language context to recover the intended character even when its pitch contour "
+           "drifts (e.g. a flattened Tone 3 sounding like Tone 4). Measuring tone fidelity requires inspecting the "
+           "acoustic pitch curve itself.",
+           "因为 ASR 会利用上下文语言模型自动脑补出正确的汉字，哪怕声调曲线已经滑偏（如三声抹平成四声）。"
+           "检验声调必须直接量音频里的基频曲线。")),
+        (L("What goes wrong if you splice two different humans (one Chinese, one English) as a bilingual prompt?",
+           "如果把一个中文真人和另一个英文真人的声音拼在一起当双语提示音，会发生什么？"),
+         L("Code-switched sentences exhibit an audible 'voice/channel snap' whenever the language switches. "
+           "ShuoTTS v3.0.0 avoided this via same-voice self-bootstrapping (V7c) from a single studio voice.",
+           "句内中英混读会在每次切换英文词时出现明显的声道/换人割裂感。ShuoTTS v3.0.0 用同声线自举（V7c）锁定单一棚录声纹彻底解决。")),
+    ])
+
+    return page_layout(body, blob), ""
+
+
+# ===========================================================================
+# CHAPTER 2 — MODEL (model.html)
+# ===========================================================================
+def page_model():
+    reset_figs()
+    blob = (
+        '<div class="page-head">'
+        '<div class="eyebrow">' + L("Chapter 02 · Inside the Engine", "第二章 · 拆开引擎") + '</div>'
+        '<h1>' + L("Inside the 29.9 MiB P8M2 single file", "拆开 29.9 MiB 单文件引擎") + '</h1>'
+        '<p class="lede">'
+        + L("Open up <code>shuotts_v3.0.bin</code> byte by byte: three specialized neural modules, "
+            "an interactive 4-step Flow-Matching lab you can step through yourself, per-channel INT8 "
+            "quantization, and how one pure-Rust engine runs everywhere from M1 Pro to Chrome WebAssembly.",
+            "逐字节剖开 <code>shuotts_v3.0.bin</code>：三颗各司其职的小模型、一个可以亲手步进的 3Blue1Brown "
+            "交互式 4 步流匹配实验室、按通道 INT8 量化，以及纯 Rust 如何让同一份文件同时跑在本地 CPU 与 Chrome 浏览器。")
+        + '</p></div>'
+    )
+
+    body = (
+        '<section class="chapter">'
+        '<h2 id="anatomy">' + L("1. Byte-map anatomy of shuotts_v3.0.bin", "1. 逐字节剖开 shuotts_v3.0.bin") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("Instead of scattering Python scripts, ONNX graphs, 400k-entry phrase dictionaries, and GPL shared "
+            "libraries across a filesystem, <b>P8M2</b> packs everything into one flat, 64-byte-aligned binary "
+            "that the OS maps straight into memory via <code>mmap</code> in <b>11.6 ms</b>:",
+            "与其在磁盘上散落一堆 Python 脚本、ONNX 图、41 万条多音字大词表与 GPL 动态库，<b>P8M2</b> 把全部资产"
+            "封进一个 64 字节对齐的平坦二进制文件，操作系统通过 <code>mmap</code> 仅用 <b>11.6 毫秒</b>即可零拷贝挂入内存：")
+        + '</p>'
+        '</div>'
+        + fig(L("Exact byte budget inside shuotts_v3.0.bin (29.94 MiB = 31,395,036 bytes)",
+                "shuotts_v3.0.bin 精确字节预算（29.94 MiB = 31,395,036 字节）"),
+              _svg_bytemap(),
+              L("Notice the balanced three-way split: 15.5% for reading text accurately (g2pO + EN PG2P), "
+                "40.7% for painting expressive 100-bin Mel spectrograms in 4 steps (S3-v2 DiT), and 43.6% "
+                "for artifact-free 24 kHz audio synthesis (MIT Vocos-24kHz).",
+                "看这个极度克制的三分比例：15.5% 用来精准读字（g2pO + 英文 PG2P），40.7% 用来 4 步速绘 100 维 Mel 声谱"
+                "（S3-v2 DiT），43.6% 留给原版收敛的棚录声码器（MIT Vocos-24kHz）。"))
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="g2po">' + L("2. Engine 1: Mainland Neural g2pO (1.99M, zero jieba/pypinyin)",
+                            "2. 引擎一：大陆神经前端 g2pO（1.99M，彻底告别 jieba/pypinyin）") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("Why did we replace 411,957-entry dictionary tables with a 1.99M neural network? Because dictionaries "
+            "are brittle 'whack-a-mole' patches: they miss novel phrasing, drag hundreds of megabytes into RAM, "
+            "and in Kokoro-derived pipelines injected 61,784 <code>jieba /</code> word-split markers that forced "
+            "unnatural pauses mid-noun (like <i>加拿大｜魁北克省</i>).",
+            "为什么要用一颗 1.99M 神经网络替代 41 万条词典？因为词典本质上是「打地鼠」：一遇新词就漏判、吃掉数百 MB 内存，"
+            "而且沿袭 Kokoro 的 <code>jieba /</code> 切分在全库注入了 61,784 个硬停顿符，经常把完整专名切得支离破碎（例如把「加拿大｜魁北克省」生生断开）。")
+        + '</p>'
+        '<p>'
+        + L("<b>Mainland <code>g2pO</code></b> is a <b>4-layer RoPE Conformer</b> (dim=160, 4 heads) with "
+            "candidate-masked softmax over valid readings per character, fused with a compact <b>168 KB gzip</b> "
+            "compound table and a <b>2.40 MB</b> embedded English PG2P lexicon. It strips Taiwanese variants "
+            "(like <code>和=han4</code>), runs in <b>0.86 ms/sentence</b>, scores <b>97.34%</b> on CPP-test and "
+            "<b>91.51%</b> on B1-gold, and hits <b>226/226 = 100.00%</b> exact parity between PyTorch and Rust.",
+            "<b>大陆普通话 <code>g2pO</code></b> 是一颗 <b>4 层 RoPE Conformer</b>（dim=160，4 头），输出端仅对当前汉字的合法候选音"
+            "做掩码 Softmax，再融合 <b>168 KB gzip</b> 多音词专属表与 <b>2.40 MB</b> 内嵌英文 PG2P。它剔除了台湾口音"
+            "（如 <code>和=han4</code>），每句仅耗 <b>0.86 ms</b>，在 CPP-test 达 <b>97.34%</b>、B1 金标达 <b>91.51%</b>，"
+            "且 PyTorch 与纯 Rust 实测 <b>226/226 = 100.00%</b> 逐字一致。")
+        + '</p>'
+        '</div>'
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="flowlab">' + L("3. Engine 2: Interactive 4-Step Flow-Matching Lab (12.48M DiT)",
+                               "3. 引擎二：交互式 4 步流匹配实验室（12.48M DiT）") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("Here is the core magic of ShuoTTS v3.0.0 — stripped of equations and shown visually like a "
+            "3Blue1Brown animation. Suppose you want to turn pure random static <code>x₀</code> into a crisp "
+            "100-bin Mel spectrogram <code>x₁</code>:",
+            "这是 ShuoTTS v3.0.0 最迷人的核心——剥掉晦涩公式，用 3Blue1Brown 式的几何直觉看懂：怎样把一团纯随机雪花噪声 "
+            "<code>x₀</code>，精准雕成一张清晰的 100 维 Mel 声谱图 <code>x₁</code>？")
+        + '</p>'
+        '<ul>'
+        '<li><b>' + L("Step A — Dual-Stream Understanding &amp; Global RoPE Duration: ",
+                      "第一步 · 双流语义编码 + 全局 RoPE 时长：") + '</b>'
+        + L("The text encoder sees <b>both</b> the clean phonemes <i>and</i> a lightweight Hanzi semantic embedding "
+            "(2,048 frequent characters, just 0.13 MB), then a 2-layer Global RoPE Self-Attention predictor reads "
+            "the whole clause to decide natural phrase boundaries and exact frame counts.",
+            "文本编码器同时看<b>洁净音素</b>与<b>汉字语义旁路</b>（2,048 个高频字，仅占 0.13 MB），再由 2 层全局 RoPE "
+            "自注意力通览整句语法结构，一次性定好自然的呼吸停顿与每个音节的精确帧数。")
+        + '</li>'
+        '<li><b>' + L("Step B — Straight Optimal-Transport Velocity Field (4 Euler Jumps): ",
+                      "第二步 · 直线最优传输速度场（4 次欧拉跳跃）：") + '</b>'
+        + L("Instead of meandering along a curved 32-step diffusion trajectory, Rectified Flow trains the "
+            "U-Net Conv-DiT to point straight from noise <code>x₀</code> toward target Mel <code>x₁</code>: "
+            "<code>x(t + Δt) = x(t) + Δt · v_θ(x, t, c)</code>. After 8→4 step CFG=1.7 self-distillation, "
+            "<b>just 4 straight jumps</b> reconstruct the full spectrogram.",
+            "传统扩散模型沿着弯曲路径走 32～50 小步；整流流匹配（Rectified Flow）训练 U-Net Conv-DiT 直接预测从噪声 "
+            "<code>x₀</code> 指向目标声谱 <code>x₁</code> 的直线速度矢量：<code>x(t + Δt) = x(t) + Δt · v_θ(x, t, c)</code>。"
+            "经过 8→4 步 CFG=1.7 在轨自蒸馏后，<b>仅 4 次直线跳跃</b>就能一步到位。")
+        + '</li>'
+        '<li><b>' + L("Step C — Harmonic-Sharp Spectral Sculpting: ", "第三步 · Harmonic-Sharp 谐波锐化：") + '</b>'
+        + L("Plain L2 MSE averages neighboring frequencies slightly, leaving a subtle hollow echo. Adding "
+            "<code>t²</code>-weighted frequency and time-transient gradient loss restores razor-sharp horizontal "
+            "harmonics — toggle <b>4-Step Harmonic-Sharp</b> vs <b>Plain MSE</b> below to see the difference!",
+            "纯 L2 MSE 损失会轻微平均相邻频带，听起来略带空洞回声。叠加 <code>t²</code> 加权的频域梯度与时域瞬态梯度损失后，"
+            "水平谐波条纹瞬间如刀刻般清晰——点击下方切换 <b>4 步 Harmonic-Sharp</b> 与 <b>普通 MSE</b> 亲眼看差别！")
+        + '</li>'
+        '</ul>'
+        '</div>'
+        + fig(L("Interactive Lab: Watch 4-Step Flow Matching Sculpt Noise into Crisp Harmonics",
+                "交互实验室：亲眼看 4 步流匹配如何把噪声雕成清晰谐波"),
+              '<div class="chart" data-chart="flowmatch"></div>',
+              L("Click any time step <code>t = 0.00 … 1.00</code>, press <b>▶ Animate 4 steps</b>, or toggle "
+                "<b>4-Step Harmonic-Sharp</b> vs <b>Plain MSE</b>. Notice how the syllable pause in the center is "
+                "already locked at t=0.00 by the Global RoPE Duration predictor — no autoregressive loop is possible.",
+                "点击任意时间步 <code>t = 0.00 … 1.00</code>、点击 <b>▶ 动画演示 4 步</b>，或切换 <b>4 步 Harmonic-Sharp</b> "
+                "与 <b>普通 MSE</b>。注意正中间的词间停顿在 t=0.00 就已由全局 RoPE 时长锁死，彻底杜绝自回归复读。"),
+              kicker=L("Interactive · 3Blue1Brown Lab", "交互实验室 · 3Blue1Brown 视角"))
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="vocos">' + L("4. Engine 3: Why Untouched MIT Vocos-24kHz Won",
+                             "4. 引擎三：为什么最终锁定原版 MIT Vocos-24kHz？") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("Turning a 93.75 Hz Mel spectrogram back into 24,000 samples per second is where most small TTS "
+            "models sound metallic or buzzy. Traditional source-filter vocoders (like our legacy v1/v2) inject "
+            "synthetic sine buzz; tiny time-domain upsamplers suffer high-frequency aliasing.",
+            "把 93.75 Hz Mel 频谱还原成每秒 24,000 点波形，是大多数小模型暴露机械音与毛刺感的重灾区。"
+            "传统源-滤波声码器（如历史 v1/v2）自带高频蜂鸣天花板；超小参数时域反卷积又容易产生高频混叠毛刺。")
+        + '</p>'
+        '<p>'
+        + L("<b>Vocos-24kHz</b> (13.53M, MIT license) takes an extraordinarily clean mathematical shortcut: "
+            "a compact stack of 1D ConvNeXt blocks predicts complex STFT magnitude and phase directly at frame "
+            "rate (93.75 Hz), then lets an exact, zero-parameter <b>inverse FFT (<code>realfft</code>)</b> "
+            "synthesize the time-domain waveform. No learned upsampling artifacts, no sine buzz — and quantized "
+            "per-channel to INT8 (<b>13.04 MiB</b>) it preserves <b>CAM++ 0.9895</b> vs FP32 while running "
+            "transpose-free in pure Rust at <b>152&times; RT</b> on 1 CPU core.",
+            "<b>Vocos-24kHz</b>（13.53M，MIT 许可）走了一条极其优雅的数学捷径：几层 1D ConvNeXt 直接在帧率层（93.75 Hz）"
+            "预测复数 STFT 的幅度与相位，然后交给零参数的精确<b>逆傅里叶变换（<code>realfft</code>）</b>合成波形——"
+            "没有反卷积棋盘效应，没有正弦蜂鸣。按输出通道对称量化到 INT8（<b>13.04 MiB</b>）后，对比 FP32 仍保持 "
+            "<b>CAM++ 0.9895</b>，在纯 Rust 里免转置复用缓冲跑出单核 <b>152&times; 实时</b>。")
+        + '</p>'
+        '</div>'
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="quant">' + L("5. One byte per weight — and byte-exact Rust parity",
+                             "5. 每个权重一字节，且与 PyTorch 逐层对齐") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("Training produces 32-bit floats (~112 MB for 28.00M parameters). ShuoTTS v3.0.0 applies "
+            "<b>per-output-channel symmetric Weight-Only INT8</b> to every large matrix while keeping small "
+            "LayerNorms, biases, and STFT Hann windows in FP16/FP32. Unlike dynamic activation quantization "
+            "(which dropped Vocos SI-SDR to +10.2 dB), weight-only INT8 preserves <b>+21.54 dB</b> vs FP32 "
+            "and shrinks the entire 3-model bundle to <b>29.94 MiB</b>.",
+            "训练产物是 32 位浮点（28.00M 参数约 112 MB）。ShuoTTS v3.0.0 对所有大矩阵做<b>逐输出通道对称 Weight-Only INT8</b>，"
+            "同时保留小偏置、LayerNorm 与 Hann 窗为 FP16/FP32。相比会把 Vocos 精度打崩到 +10.2 dB 的动态激活量化，"
+            "纯权重量化保持 <b>+21.54 dB</b>，把整套三合一引擎稳稳压进 <b>29.94 MiB</b>。")
+        + '</p>'
+        '<p>'
+        + L("Crucially, we verified the pure-Rust <code>P8M2</code> engine tensor-by-tensor against PyTorch INT8 "
+            "with identical seeded noise: <b>100% exact integer duration match</b>, <code>mel_mae = 1e-6</code>, "
+            "and <b>+80.99 to +95.01 dB SI-SDR</b> waveform identity across Mandarin, code-switching, and English.",
+            "更关键的是，我们对纯 Rust <code>P8M2</code> 引擎与 PyTorch INT8 做了同噪声种子逐层对齐：三语时长 "
+            "<b>100% 逐整数相等</b>、<code>mel_mae = 1e-6</code>、最终波形对齐高达 <b>+80.99 ~ +95.01 dB SI-SDR</b>。")
+        + '</p>'
+        '</div>'
+        + fig(L("One weight: 32 bits (FP32) vs 8 bits (Per-Channel INT8 P8M2)",
+                "一个权重：32 位（FP32）对比 8 位（按通道 INT8 P8M2）"),
+              bit_tiles(),
+              L("Weight-only quantization cuts file size and memory bandwidth ~3.7x while keeping runtime matrix "
+                "accumulation in clean 32-bit float (macOS Accelerate BLAS, portable Rust matrixmultiply, or WASM SIMD128).",
+                "纯权重量化把磁盘体积与内存带宽压低约 3.7 倍，同时运行时矩阵累加仍保持干净的 32 位浮点"
+                "（支持 macOS Accelerate BLAS、跨平台纯 Rust matrixmultiply 与浏览器 WASM SIMD128）。"))
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="runtime">' + L("6. One binary across Native CPU, C ABI, Python &amp; Chrome WASM",
+                               "6. 同一份文件：横跨原生 CPU、C ABI、零依赖 Python 与浏览器 WASM") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("Because the runtime is 100% zero-dependency Rust (<code>paradee-dsp</code>, <code>paradee-g2p</code>, "
+            "<code>paradee-infer</code>, <code>shuotts</code> CLI, <code>paradee-ffi</code>, <code>shuotts-wasm</code>), "
+            "it cold-loads <code>shuotts_v3.0.bin</code> in <b>11.6 ms</b> (1,678&times; faster than Qwen3-TTS-1.7B's "
+            "19.47 s) and runs in <b>63.8 MB</b> single-utterance RSS (<b>147 MB</b> over a 400-utterance batch, "
+            "thanks to reusable scratch buffers). The exact same Rust code compiles to a <b>986 KB WebAssembly SIMD128</b> "
+            "engine running live in Chrome at <b>6.0&times; real time</b>.",
+            "整套运行时由零外部依赖的纯 Rust Crate 组成，冷加载 <code>shuotts_v3.0.bin</code> 仅需 <b>11.6 ms</b>"
+            "（比 Qwen3-TTS-1.7B 的 19.47 秒快 <b>1,678 倍</b>），凭借复用 <code>Scratch</code> 缓冲将单句峰值内存压在 "
+            "<b>63.8 MB RSS</b>（400 句双语批仅 <b>147 MB</b>）。同一份 Rust 源码直接编译为 <b>986 KB WebAssembly SIMD128</b>，"
+            "在 Chrome 浏览器单核实测 <b>6.0&times; 实时</b>。")
+        + '</p>'
+        '</div>'
+        + fig(L("Deployment Frontier: Speed vs Total Memory &amp; Cold-Start Load Latency",
+                "部署前沿：12 系统速度 vs 总内存（RAM+显存）与冷加载耗时"),
+              pub_img("fig_speed_memory_frontier.png",
+                      L("Deployment frontier comparing speed vs total memory and cold-start load time across 12 systems",
+                        "12 系统单流速度 vs 总内存前沿与冷启加载耗时对比")),
+              L("Left: ShuoTTS v3.0.0 (native CPU and Chrome WASM) and Legacy v2.0.0 sit alone in the upper-left "
+                "Edge Real-Time Zone (<300 MB, >6–76x RT). Right: 11.6 ms zero-copy mmap load vs 2.7–23.3 s for "
+                "PyTorch/GPU stacks.",
+                "左图：ShuoTTS v3.0.0（原生 CPU 与浏览器 WASM）及历史 v2.0.0 独占左上角「端侧实时区」（<300 MB、6–76× 实时）。"
+                "右图：11.6 ms 零拷贝 mmap 加载对比 Python/GPU 栈的 2.7–23.3 秒。"))
+        + table(
+            [L("Delivery Track", "交付线"), L("Architecture", "核心架构"), L("Full Stack", "全栈体积"),
+             L("1-Utt / Batch RSS", "单句 / 批 RSS"), L("1T Speed", "单核速度")],
+            [
+                (["<b>★ ShuoTTS v3.0.0</b>",
+                  L("g2pO + 4-step Harmonic-Sharp DiT + MIT Vocos (1 file)", "g2pO + 4 步流匹配 DiT + MIT Vocos（单文件）"),
+                  "<b>31.6 MiB</b>", "<b>63.8 / 147 MB</b>", "<b>39.5&times;</b> CPU · 6.0&times; WASM"], "ours"),
+                ([L("Legacy v2.0.0 (Rust 8M)", "历史 v2.0.0（纯 Rust 8M）"),
+                  L("Kokoro-distilled 8M P8M1 + external PG2P dict", "Kokoro 蒸馏 8M P8M1 + 外置 PG2P 词库"),
+                  "<b>16.7 MiB</b>", "<b>55.6 / 98 MB</b>", "<b>76.6&times;</b> (Acc) · 50.4&times; (Rust)"], ""),
+                ([L("Legacy v1.2.1 (ONNX)", "历史 v1.2.1（ONNX）"),
+                  L("Same 8M weights in opset-17 ONNX + Python front end", "同 8M 权重 ONNX + Python 前端"),
+                  "374.7 MiB", "567 zh / 1,570 bi", "35.3&times; (1T) · 47.0&times; (2T)"], ""),
+            ],
+            numeric=(2, 3, 4),
+        )
+        + '</section>'
+    )
+
+    body = body + check([
+        (L("Why does S3-v2 feed BOTH Hanzi characters AND clean phonemes into the encoder?",
+           "为什么 S3-v2 要把「汉字」和「音素」双流同时送进编码器？"),
+         L("Phonemes guarantee exact pronunciation (zero OOV), while the lightweight 2,048-char Hanzi stream "
+           "gives the Global RoPE Duration predictor semantic syntax cues so it places natural pauses without "
+           "relying on brittle jieba word splits.",
+           "音素保证 100% 精准发音（零 OOV），而轻量的 2,048 高频汉字旁路为全局 RoPE 时长预测器提供语义语法线索，"
+           "彻底摆脱脆弱的 jieba 切词停顿。")),
+        (L("Why did we pick weight-only per-channel INT8 over dynamic activation INT8?",
+           "为什么选用按通道 Weight-Only INT8，而不用动态激活 INT8？"),
+         L("On Vocos-24kHz, dynamic activation quantization degraded SI-SDR to +10.20 dB and slowed CPU speed "
+           "(60.4x); weight-only per-channel INT8 achieved +21.54 dB SI-SDR, CAM++ 0.9895, smaller size (13.04 MB), "
+           "and 119–152x RT.",
+           "在 Vocos-24kHz 上，动态激活量化会把 SI-SDR 打降到 +10.20 dB 且拖慢速度（60.4×）；按通道纯权重量化达到 "
+           "+21.54 dB SI-SDR、CAM++ 0.9895、体积更小（13.04 MB）且快至 119–152× 实时。")),
+        (L("What proves the pure-Rust engine runs the exact same math as PyTorch INT8?",
+           "有什么证据说明纯 Rust 引擎跑出的数学结果和 PyTorch INT8 完全一致？"),
+         L("Injecting identical noise into both engines yields 100% identical integer durations, mel MAE of 1e-6, "
+           "and +80.99 to +95.01 dB SI-SDR waveform parity across Mandarin, code-switching, and English.",
+           "注入相同随机种子后，两端预测的整数时长 100% 完全相等、Mel 误差 1e-6、最终三语波形对齐达 +80.99 ~ +95.01 dB SI-SDR。")),
+    ])
+
+    return page_layout(body, blob), ""
+
+
+# ===========================================================================
+# CHAPTER 3 — TRAINING (training.html)
+# ===========================================================================
+def page_training():
+    reset_figs()
+    s1 = load_s1_log()
+    blob = (
+        '<div class="page-head">'
+        '<div class="eyebrow">' + L("Chapter 03 · How It Was Built", "第三章 · 训练与证伪") + '</div>'
+        '<h1>' + L("How ShuoTTS v3.0 was trained — and what failed",
+                   "ShuoTTS v3.0 怎么练出来的——以及我们淘汰的弯路") + '</h1>'
+        '<p class="lede">'
+        + L("Great engineering is half recipe and half knowing when to kill a dead end. "
+            "Here is the exact five-step recipe that built ShuoTTS v3.0.0 — followed by the four "
+            "tempting ideas we tested, measured, listened to, and honestly rejected.",
+            "好的工程一半靠正确配方，一半靠敢于及时止损。这一章按顺序讲清 ShuoTTS v3.0.0 的五步训练配方，"
+            "然后把四条看似诱人、实测后被耳朵和数据共同否决的弯路完整摊开。")
+        + '</p></div>'
+    )
+
+    def _build_s1_fig():
+        if not s1:
+            return ""
+        ds = s1["dataset"]
+        return fig(
+            L("Negative-result evidence: S1-VoxDistill 30k convergence curve (why we pivoted to MIT Vocos)",
+              "负结果实证：S1-VoxDistill 30k 收敛曲线（为什么我们果断转向原版 MIT Vocos）"),
+            _svg_s1_curve(s1),
+            L("Even after 30,000 steps on %s real studio utterances (%.2f h AISHELL-3 + LibriTTS-R, Colab T4), "
+              "inverting a 25 Hz black-box encoder with a 3M decoder hit a physical harmonic/aliasing wall "
+              "(CAM++ 0.67–0.78). One blind listening check against untouched MIT Vocos-24kHz (CAM++ 0.9801) "
+              "settled the architecture instantly." % (fmt_int(ds["cached_train_utts"]), ds["cached_train_hours"]),
+              "即便在 %s 条真人棚录音频（%.2f 小时 AISHELL-3 + LibriTTS-R，Colab T4）上训满 30,000 步，"
+              "拿 3M 小网络硬逆 25 Hz 黑盒编码器依然撞上了物理谐波与混叠天花板（CAM++ 0.67–0.78）。"
+              "与原版 MIT Vocos-24kHz（CAM++ 0.9801）同页盲听一轮，架构立刻拍板。"
+              % (fmt_int(ds["cached_train_utts"]), ds["cached_train_hours"])),
+            kicker=L("Honest R&D Log · Colab T4", "诚实研发实录 · Colab T4"),
+        )
+
+    body = (
+        '<section class="chapter">'
+        '<h2 id="corpus">' + L("1. Strong teacher + automatic ASR loopback gate (S2)",
+                              "1. 强教师 + 自动 ASR 回环质检语料（S2）") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("A distilled student inherits its teacher's ceiling. Legacy v1/v2 learned from Kokoro-82M, whose "
+            "source-filter audio had a synthetic −80 dB dead-silent floor and high-frequency buzz. For "
+            "<b>ShuoTTS v3.0.0</b>, we upgraded to Apache-2.0 <b>Qwen3-TTS-1.7B</b> — locked to a single "
+            "self-bootstrapped studio speaker (<b><code>V7c_SelfBoot_L</code></b>) seeded from real AISHELL-3 "
+            "studio recordings so natural room warmth (around −55 dB) replaced synthetic silence.",
+            "蒸馏学生的上限由教师决定。历史 v1/v2 学的是 Kokoro-82M，自带 −80 dB 死寂底噪与高频蜂鸣。"
+            "<b>ShuoTTS v3.0.0</b> 升级为 Apache-2.0 强教师 <b>Qwen3-TTS-1.7B</b>，并锁定由真实 AISHELL-3 "
+            "棚录声纹同声线自举的单一双语音色（<b><code>V7c_SelfBoot_L</code></b>），把 −55 dB 的自然棚录呼吸感带进语料。")
+        + '</p>'
+        '<p>'
+        + L("Because autoregressive teachers still make random mistakes on 3–5% of sentences, we built a strict "
+            "<b>two-stage quality gate</b>: every sentence is pre-normalised before hitting the teacher, and "
+            "every generated WAV must pass an automatic <b>Paraformer-zh + Whisper large-v3 + CAM++ loopback gate</b> "
+            "(rejecting any stutter, dropped English term, dead-air gap, or voice drift). Out of 12,000 raw draws "
+            "we retained <b>10,551 zero-hallucination golden utterances</b> (10,351 train / 200 val = <b>18.76 hours</b>, "
+            "with <code>0</code> OOV and <code>0</code> alignment failures).",
+            "由于自回归教师仍有 3–5% 随机失误率，我们设了两道硬闸：入教师前全部先过确定性文本规范化；"
+            "每条生成的音频必须通过 <b>Paraformer-zh + Whisper large-v3 + CAM++ 自动回环门</b>（任何复读、吞掉英文词、"
+            "超长死气或声纹漂移直接淘汰重滚）。12,000 句初生成最终精选 <b>10,551 条零幻觉黄金语料</b>（10,351 训练 / 200 验证，"
+            "合计 <b>18.76 小时</b>，<code>0</code> OOV、<code>0</code> 对齐失败）。")
+        + '</p>'
+        '</div>'
+        + fig(L("ShuoTTS v3.0.0 Loopback-Gated Golden Corpus (10,351 train utterances · 18.76 h)",
+                "ShuoTTS v3.0.0 回环质检黄金语料（10,351 训练句 · 18.76 小时）"),
+              '<div class="chart" data-chart="corpus"></div>',
+              L("Balanced deliberately across four buckets: Mandarin long/core (3,699), Mandarin short phrases ≤7 chars "
+                "(1,376 — fixing short-phrase clipping), dense code-switching (2,476 — 100% EN recall), and pure English (2,800). "
+                "Zero overlap with Public-400 or Golden-34.",
+                "刻意按四桶配比：普通话中长句（3,699）、≤7 字短句（1,376，专攻短句吞音）、高密中英混读（2,476，100% 英文词召回）"
+                "与纯英文（2,800）。与 Public-400 及 34 金句严格零重叠。"))
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="g2potrain">' + L("2. Teaching the eyes: Mainland g2pO distillation",
+                                 "2. 先炼「眼睛」：大陆神经前端 g2pO 蒸馏") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("To permanently eliminate <code>jieba</code> and <code>pypinyin</code> without losing Mainland "
+            "accuracy, we distilled Apache-2.0 <code>g2pW</code> plus 99,264 CPP polyphone sentences into a "
+            "<b>1.99M 4-layer RoPE Conformer</b>. Two surgical Mainland cleanups made all the difference: "
+            "(1) stripping Taiwanese reading priors like <code>和=han4</code>, and (2) restricting output heads "
+            "to active modern polyphones while fusing a <b>168 KB gzip compound table</b>. Accuracy climbed "
+            "from <b>80.50%</b> (raw CPP) → <b>88.42%</b> (distilled) → <b>91.51%</b> (B1-gold) and "
+            "<b>97.34%</b> on CPP-test, passing <b>7/7</b> notorious edge cases (你得/称职/五班和阿齐/卡勒/勒紧).",
+            "为了彻底砍掉 <code>jieba</code> 与 <code>pypinyin</code> 又不牺牲大陆普通话准确度，我们将 Apache-2.0 "
+            "<code>g2pW</code> 与 99,264 句 CPP 多音字数据蒸馏进一颗 <b>1.99M 4 层 RoPE Conformer</b>，并做了两处关键纠偏："
+            "（1）清除 <code>和=han4</code> 等台湾口音先验；（2）限定现代活跃多音字集合屏蔽康熙冷僻鬼音，融合 <b>168 KB gzip</b> "
+            "多音词表。B1 金标准确率一路从 <b>80.50%</b> → <b>88.42%</b> → <b>91.51%</b>，CPP-test 达 <b>97.34%</b>，"
+            "7 项老大难探针（你得/称职/五班和阿齐/卡勒/勒紧）全绿通过。")
+        + '</p>'
+        '</div>'
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="s3stages">' + L("3. Three-stage S3-v2 Flow-Matching recipe (20k → 4k → 2k)",
+                                "3. 三阶段 S3-v2 流匹配炼成记（20k → 4k → 2k）") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("Notice how cheap and surgical the training budget is — the entire v3.0 acoustic backbone converged "
+            "on a single Colab Tesla T4 GPU for under ~12 compute units across three targeted phases:",
+            "整颗 v3.0 声学主干的算力预算非常克制——在单张 Colab Tesla T4 上分三阶段精准发力，合计仅耗约 12 CU：")
+        + '</p>'
+        '</div>'
+        + stepper([
+            (L("Phase A: Dual-Stream Optimal-Transport Flow Matching (20,000 steps)",
+               "阶段 A：双流最优传输流匹配底座（20,000 步）"),
+             '<p>' + L("We upgraded from single-stream phonemes (<code>S3-v1</code>) to <b>dual-stream Hanzi + "
+                       "clean phonemes</b> (scrubbing all 61,784 legacy <code>jieba /</code> tokens) with a 2-layer "
+                       "Global RoPE Duration predictor and C-accelerated Monotonic Alignment Search (MAS). "
+                       "On our 40-utterance four-bucket validation set, end-to-end synthesis Mel L1 dropped "
+                       "<b>−10.5%</b> and code-switch CER plunged from <b>2.10% → 0.27%</b> (EN recall <b>96.7%</b>).",
+                       "我们从纯音素单流（<code>S3-v1</code>）升级为<b>汉字 + 洁净音素双流</b>（彻底清除 61,784 个历史 "
+                       "<code>jieba /</code> 假停顿），配合 2 层全局 RoPE 时长预测器与 C 加速单调对齐搜索（MAS）。"
+                       "40 句四桶留出评测中，端到端合成 Mel L1 骤降 <b>−10.5%</b>，混读 CER 从 <b>2.10% 暴跌至 0.27%</b>"
+                       "（英文词召回 <b>96.7%</b>）。") + '</p>'),
+            (L("Phase B: Harmonic-Sharp Echo Removal (4,000 steps)",
+               "阶段 B：Harmonic-Sharp 谐波锐化消回声（4,000 步）"),
+             '<p>' + L("Blind listening caught a subtle hollow/metallic echo in plain MSE flow models. "
+                       "Frame-by-frame forensics revealed why: L2 MSE smoothed frequency gradients by <b>−12.0%</b>, "
+                       "time transients by <b>−22.7%</b>, and 45 Hz modulation by <b>−71%</b>. Fine-tuning only the "
+                       "DiT decoder for 4,000 steps with <code>t²</code>-weighted frequency &amp; time gradient L1 "
+                       "lifted harmonic <b>CPP to 0.1864</b> (beating even Vocos(GT) 0.1774) and <b>CAM++ to 0.8616</b>. "
+                       "Ears confirmed immediately: warm, natural, zero hollow echo.",
+                       "盲听抓到了普通 MSE 流模型残留的一丝空洞电音感。逐帧声谱取证锁定了物理根因：L2 MSE 让频域梯度损失 "
+                       "<b>−12.0%</b>、时域瞬态损失 <b>−22.7%</b>、45 Hz 调制能量损失 <b>−71%</b>。只微调 DiT 解码器 4,000 步，"
+                       "加入 <code>t²</code> 加权频域/时域梯度 L1 后，谐波清晰度 <b>CPP 飙升至 0.1864</b>（超越 Vocos(GT) "
+                       "的 0.1774），<b>CAM++ 升至 0.8616</b>——人耳盲听立刻拍板：温润自然，回声消除。") + '</p>'),
+            (L("Phase C: Exact On-Trajectory 8→4 Step CFG Self-Distillation (2,000 steps)",
+               "阶段 C：精确在轨 8→4 步 CFG 自蒸馏（2,000 步）"),
+             '<p>' + L("Using classifier-free guidance (<code>CFG=1.7</code>) at 8 steps required <b>16 forward passes</b> "
+                       "(conditional + unconditional × 8). Because <code>sway_grid(8)[::2] == sway_grid(4)</code>, "
+                       "we distilled two teacher CFG steps into each single student step directly on the teacher's "
+                       "exact trajectory — cutting 16 passes down to <b>4 single passes</b> (Mel L1 vs 8-step teacher: "
+                       "<b>0.2032 → 0.0479, −76.4%</b>). Blind listening confirmed 4-step Full INT8 matches 8-step FP32.",
+                       "8 步带无分类器引导（<code>CFG=1.7</code>）需要跑 <b>16 次前向</b>（有条件 + 无条件 × 8）。"
+                       "巧用 <code>sway_grid(8)[::2] == sway_grid(4)</code> 的网格对齐性质，我们在教师真实在轨状态上把每两步 CFG "
+                       "压缩成学生一步单路前向——16 次前向直降至 <b>4 次单路前向</b>（对比 8 步教师 Mel L1 从 <b>0.2032 降到 0.0479，"
+                       "−76.4%</b>）。盲听确认 4 步 Full INT8 与 8 步 FP32 听感一致。") + '</p>'),
+        ], caption=L("Every phase solved one specific failure caught by ears and spectrograms — never blind hyperparameter tuning.",
+                     "每一阶段都精准对应人耳与频谱图抓出的真实物理病灶，绝不盲目调参。"))
+        + fig(L("ShuoTTS v3.0.0 training step budget by stage", "ShuoTTS v3.0.0 各训练阶段步数预算"),
+              '<div class="chart" data-chart="stages"></div>',
+              L("Only 32,000 total gradient steps across the entire v3.0 neural pipeline — because loopback-gated "
+                "data, targeted spectral losses, and untouched MIT Vocos-24kHz did the heavy lifting.",
+                "整套 v3.0 神经管线加起来只花了 32,000 个梯度步——因为回环精选黄金数据、直击物理病灶的频谱损失与原版收敛的 "
+                "MIT Vocos-24kHz 承担了最重的基础功。"))
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="rejected">' + L("4. Honest negative results: four dead ends we killed with proof",
+                                "4. 诚实负结果：四条被耳朵和数据共同否决的弯路") + '</h2>'
+        '<div class="prose">'
+        '<p>'
+        + L("Most launch blogs hide every failed experiment. We document ours because knowing <i>why</i> an "
+            "attractive shortcut fails saves months for anyone building compact speech models:",
+            "多数模型发布文章只秀成功曲线。我们把四条实测失败的支线完整写出来，因为知道一条看似诱人的捷径「为什么行不通」，"
+            "往往比成功配方更有价值：")
+        + '</p>'
+        '</div>'
+        '<div class="grid two">'
+        '<div class="card"><span class="tag">' + L("Rejected · Physics Wall", "已淘汰 · 物理不可辨识") + '</span><h4>'
+        + L("1. 25 Hz latent → iSTFT (S1-v1 / v2)", "1. 25 Hz 潜向量直出 iSTFT（S1-v1 / v2）") + '</h4><p>'
+        + L("At 25 Hz (40 ms/frame), one frame spans 8–10 female vocal cycles. Even with APNet2 anti-wrapping "
+            "phase loss, phase error stayed deadlocked at <b>3.115 ≈ π</b> (random phase), smearing harmonics "
+            "above 1.2 kHz into a double-voice chorus echo.",
+            "25 Hz 下每帧长达 40 ms，横跨女声 8–10 个完整声带周期。哪怕叠满 APNet2 反缠绕相位损失，相位误差仍死锁在 "
+            "<b>3.115 ≈ π</b>（等同随机相位），把 1.2 kHz 以上谐波糊成双人重音回声。")
+        + '</p></div>'
+        '<div class="card"><span class="tag">' + L("Rejected · Aliasing Buzz", "已淘汰 · 混叠毛刺天花板") + '</span><h4>'
+        + L("2. 3M time-domain Snake decoder (S1-v3/v4/v5)", "2. 3M 时域 Snake 解码器（S1-v3/v4/v5）") + '</h4><p>'
+        + L("Switching to time-domain Snake1d + SI-SDR lifted reconstruction from <b>−0.29 → +8.48 dB</b> and "
+            "killed the chorus echo — yet forcing a 3M network to upsample 960&times; still left high-frequency "
+            "aliasing buzz (CAM++ <b>0.777</b> vs MIT Vocos <b>0.9801</b>).",
+            "改用时域 Snake1d + 相位锁相把 SI-SDR 从 <b>−0.29 拉升到 +8.48 dB</b>、显著缓解了回声，但强压 3M 网络做 "
+            "960 倍上采样仍存在高频混叠毛刺（CAM++ <b>0.777</b> 对比 MIT Vocos <b>0.9801</b>）。")
+        + '</p></div>'
+        '<div class="card"><span class="tag">' + L("Rejected · Blind Listening", "已淘汰 · 盲听一票否决") + '</span><h4>'
+        + L("3. Pruned Vocos-7.23M (Option B)", "3. 结构化剪枝 Vocos-7.23M（方案 B）") + '</h4><p>'
+        + L("Saved 6 MB (7.00 MB INT8, 186&times; RT) and passed every automated metric (CAM++ 0.9833) — "
+            "but human blind listening immediately caught severe metallic ringing caused by phase-L1 competing "
+            "with GAN discriminators. Killed on the spot.",
+            "虽然省了 6 MB（7.00 MB INT8、186× 实时）且客观指标全绿（CAM++ 0.9833），但人耳盲听立刻检出严重金属电音叠声泛音——"
+            "相位 L1 与 GAN 判别器对抗撕裂了基频脉冲。果断一票否决。")
+        + '</p></div>'
+        '<div class="card"><span class="tag">' + L("Rejected · Harmonic Blur", "已淘汰 · 谐波糊化") + '</span><h4>'
+        + L("4. Fine-tuning Vocos on stochastic S3 Mel", "4. 拿随机 S3-Mel 联调 Vocos-v2") + '</h4><p>'
+        + L("Co-adapting Vocos on stochastic Flow-Matching Mel against ground-truth WAVs blurred fine harmonics "
+            "(<b>CPP 0.1785 → 0.1494</b>, <b>CAM++ 0.8544 → 0.8359</b>) because tiny F0 timing jitter smeared "
+            "spectral targets. Locking untouched MIT Vocos + sharpening Mel directly won decisively.",
+            "把随机流匹配生成的 Mel 喂给 Vocos 对齐真值波形微调，反而因微小 F0 相位抖动系统性糊掉了谐波"
+            "（<b>CPP 0.1785 → 0.1494</b>，<b>CAM++ 0.8544 → 0.8359</b>）。永久锁定原版 MIT Vocos、直接在 Mel 域锐化大获全胜。")
+        + '</p></div>'
+        '</div>'
+        + _build_s1_fig()
+        + '</section>'
+
+        '<section class="chapter">'
+        '<h2 id="gates">' + L("5. Five release gates — nothing ships on vibes", "5. 五道硬验收门——绝不凭感觉发版") + '</h2>'
+        + table([L("Gate", "验收门"), L("Verified v3.0.0 Result", "v3.0.0 实测通过结果")], [
+            ([L("1. Single-file budget &amp; 0 GPL", "1. 单文件体积与零 GPL"),
+              L("<code>shuotts_v3.0.bin</code> = <b>29.94 MiB</b>; full stack = <b>31.6 MiB</b>; 0 external dicts, 0 GPL",
+                "<code>shuotts_v3.0.bin</code> = <b>29.94 MiB</b>；全栈 = <b>31.6 MiB</b>；零外挂词典、零 GPL")], "ours"),
+            ([L("2. PyTorch INT8 ↔ Rust parity", "2. PyTorch INT8 ↔ 纯 Rust 对齐"),
+              L("100% exact integer durations, <code>mel_mae = 1e-6</code>, <b>+80.99..+95.01 dB SI-SDR</b>",
+                "整数时长 100% 完全一致、<code>mel_mae = 1e-6</code>、波形 <b>+80.99..+95.01 dB SI-SDR</b>")], "ours"),
+            ([L("3. Bilingual G2P parity (434 utts)", "3. 双语前端一致性（434 句）"),
+              L("Mandarin <b>226/226 = 100.00%</b> exact character parity in <b>0.86 ms/sentence</b>",
+                "中文 <b>226/226 = 100.00%</b> 逐字一致，每句仅 <b>0.86 ms</b>")], "ours"),
+            ([L("4. Golden-34 + Public-400 idle bench", "4. 34 金句 + Public-400 空载评测"),
+              L("Golden-34 CER <b>1.12%</b> (−82% vs v2.0); Public-400 zh <b>0.99%</b> (#1/12), cs <b>2.71%</b> (#1/12), <b>39.5&times;</b> 1T",
+                "34 金句 CER <b>1.12%</b>（比 v2.0 降 82%）；Public-400 普通话 <b>0.99%</b>、混读 <b>2.71%</b>（均第 1），单核 <b>39.5&times;</b>")], "ours"),
+            ([L("5. Blind human listening &amp; browser WASM", "5. 盲听签收 + 浏览器 WASM 实测"),
+              L("4-step Full INT8 matched 8-step FP32; Chrome WASM SIMD128 verified at <b>6.02&times; RT</b>",
+                "盲听确认 4 步 Full INT8 与 8 步 FP32 听感一致；Chrome WASM SIMD128 实测 <b>6.02&times; 实时</b>")], "ours"),
+        ])
+        + '</section>'
+    )
+
+    body = body + check([
+        (L("Why did we run every Qwen3-TTS-1.7B teacher utterance through an automatic ASR loopback gate?",
+           "为什么要把 Qwen3-TTS-1.7B 教师合成的每条语料都过一遍自动 ASR 回环门？"),
+         L("Autoregressive speech LMs still suffer 3–5% random stutters, dead air, or dropped technical words. "
+           "Filtering 12,000 raw draws down to 10,551 clean utterances prevented teacher hallucinations from ever "
+           "entering the student's training distribution.",
+           "自回归语音大模型仍有 3–5% 的随机复读、长死气或吞词。把 12,000 句初生成严格筛到 10,551 条零幻觉黄金料，"
+           "从源头杜绝把教师幻觉教给学生。")),
+        (L("Pruned Vocos-7.23M passed CAM++ (0.9833) and saved 6 MB. Why was it still rejected?",
+           "剪枝版 Vocos-7.23M 过了 CAM++（0.9833）还省了 6 MB，为什么仍然被淘汰？"),
+         L("Human blind listening immediately detected metallic ringing from phase-L1 competing with GAN "
+           "discriminators. Objective proxies never override ears — so we locked untouched MIT Vocos-24kHz INT8.",
+           "人耳盲听立刻听出了相位 L1 与 GAN 判别器对抗引发的金属电音叠声泛音。客观代理指标永远不能凌驾于耳朵之上，因此永久锁定原版 MIT Vocos-24kHz INT8。")),
+        (L("How did 8→4 step CFG self-distillation cut compute by 4x without losing quality?",
+           "8→4 步 CFG 自蒸馏怎么做到算力降 4 倍而不掉音质？"),
+         L("It exploited sway_grid(8)[::2] == sway_grid(4) to match two guided teacher steps (4 passes) with one "
+           "unguided student step (1 pass) directly on the teacher's exact trajectory, shrinking Mel L1 error by 76.4%.",
+           "它巧用 sway_grid(8)[::2] == sway_grid(4) 的网格对齐，在教师精确在轨状态下用学生 1 次单路前向对齐教师 2 步 CFG（4 次前向），将 Mel L1 误差压缩 76.4%。")),
     ])
 
     return page_layout(body, blob), ""

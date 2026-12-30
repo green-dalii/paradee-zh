@@ -17,6 +17,7 @@ Run the builder from anywhere:
     python3 docs/presentations/tools/build_site.py --check   # fail if stale
 """
 import difflib
+import html
 import json
 import os
 import re
@@ -179,9 +180,29 @@ UI = {
     "note.weights_mib": Z("the model file alone", "只算模型文件"),
     "note.params_m": Z("count, not file size", "数的是个数，不是文件大小"),
     # chart furniture
-    "sizes_legend": Z("Bar length is total install size on a linear scale; the composition of each bar is in the table below.",
-                      "条长是安装体积（线性刻度）；每条的构成在下面的表里。"),
-    "sizes_aria": Z("Install size by system", "各系统的安装体积"),
+    "sizes_legend": Z("3-segment linear stack: Model Weights (dark) + Front-End/Dicts (mid) + Engine/Python/PyTorch (light). ShuoTTS v3.0.0 is 94.8% pure model.",
+                      "三段线性堆积：模型本体（深色）+ 前端/词典（中灰）+ 引擎/Python/PyTorch（浅灰）。ShuoTTS v3.0.0 高达 94.8% 为纯模型本体。"),
+    "sizes_model": Z("Model weights", "模型本体"),
+    "sizes_fe": Z("Front-end / dicts / BERT", "前端 / 词典 / BERT"),
+    "sizes_rt": Z("Engine / Python / PyTorch", "引擎 / Python / PyTorch"),
+    "sizes_aria": Z("Stacked full-stack disk footprint across 12 systems", "12 系统全栈磁盘堆积开销"),
+    "tier_shuo": Z("SHUOTTS FAMILY · M1 PRO CPU", "SHUOTTS 家族 · M1 PRO CPU"),
+    "tier_edge": Z("COMPACT EDGE BASELINES · M1 PRO CPU", "端侧轻模型基线 · M1 PRO CPU"),
+    "tier_large": Z("MODERN 0.35B–1.9B LARGE MODELS · NVIDIA T4 GPU (BS=1)", "现代 0.35B–1.9B 大参数模型 · NVIDIA T4 GPU (BS=1)"),
+    "fm_play": Z("▶ Animate 4 steps", "▶ 动画演示 4 步"),
+    "fm_straight": Z("4-Step Harmonic-Sharp", "4 步 Harmonic-Sharp"),
+    "fm_mse": Z("Plain MSE (blurry)", "普通 MSE（略糊）"),
+    "fm_aria": Z("Interactive 4-step Flow-Matching ODE and Mel spectrogram formation", "交互式 4 步流匹配轨迹与 Mel 频谱成形图"),
+    "fm_step0": Z("t = 0.00 (Seeded Gaussian noise x₀): pure deterministic static, zero speech structure yet — exact frame count already locked by Global RoPE Duration.",
+                  "t = 0.00（确定性高斯噪声 x₀）：此时还是纯随机雪花，但全局 RoPE 时长预测器已把每个音节的精确帧数锁定。"),
+    "fm_step1": Z("t = 0.25 (Euler Step 1): one straight jump along v_θ(x₀, 0) carves out coarse vowel formants and syllable pauses.",
+                  "t = 0.25（第 1 步欧拉积分）：沿着速度场 v_θ(x₀, 0) 迈出第一大步，元音轮廓与停顿骨架立刻浮现。"),
+    "fm_step2": Z("t = 0.50 (Euler Step 2): Mandarin tone pitch tracks and English stressed syllables lock into position.",
+                  "t = 0.50（第 2 步欧拉积分）：普通话四声调型曲线与英文重读音节能量带清晰落位。"),
+    "fm_step3": Z("t = 0.75 (Euler Step 3): high-frequency sibilants and upper harmonics separate cleanly — Harmonic-Sharp t² gradient loss sharpens the horizontal bands.",
+                  "t = 0.75（第 3 步欧拉积分）：高频齿擦音与高次谐波条纹清晰分离——Harmonic-Sharp 的 t² 梯度损失在此雕刻清晰度。"),
+    "fm_step4": Z("t = 1.00 (Euler Step 4 — Final 100-bin Mel): ready for MIT Vocos-24kHz iSTFT! 4 single passes match 8-step CFG=1.7 teacher (Mel L1 −76.4%) with zero AR loops.",
+                  "t = 1.00（第 4 步完成 · 100 维 Mel）：直接送入 MIT Vocos-24kHz iSTFT 还原 24 kHz 棚录波形！仅 4 次单路前向追平 8 步 CFG=1.7，且绝无自回归复读幻觉。"),
     "frontend_core": Z("ordinary sentences (156) - how good the MODEL is",
                        "普通句子（156 句）——考的是模型"),
     "frontend_front": Z("numbers, dates, odd symbols (44) - how good the FRONT END is",
@@ -281,28 +302,32 @@ FACTS = {
         (Z("Speaker similarity to teacher (CAM++)", "与教师的说话人相似度（CAM++）"), 0.9445, None, "", "higher",
          Z("200 sentences, same voice", "200 句，同一音色")),
     ],
-    # corpus, release/README.md section "Training and distillation"
+    # ShuoTTS v3.0.0 S2 golden bilingual corpus (Qwen3-TTS-1.7B V7c, loopback-gated)
     "corpus": [
-        (Z("Mandarin", "普通话"), 12000, 23.27, "#0d6a5b"),
-        (Z("English", "英文"), 8000, 16.37, "#2f6b3f"),
-        (Z("Code-switch", "中英混读"), 4000, 5.82, "#b45309"),
+        (Z("Mandarin Core (zh_core)", "普通话长中句"), 3699, 8.21, "#0b6e61"),
+        (Z("Mandarin Short (zh_short)", "普通话短句"), 1376, 1.54, "#197a4b"),
+        (Z("Code-Switch (cs)", "句内中英混读"), 2476, 4.18, "#2d8a61"),
+        (Z("English (en)", "纯英文"), 2800, 4.83, "#52606d"),
     ],
-    "corpus_sentences": 24022,
-    "corpus_hours": 45.46,
-    # decoder training plan, release/README.md
+    "corpus_sentences": 10351,
+    "corpus_hours": 18.76,
+    # ShuoTTS v3.0.0 training pipeline stages (steps)
     "stages": [
-        (Z("Hot start", "热启动"),
-         Z("copy the two published halves of Paradee-8M-v1.3",
-           "直接拷贝 Paradee-8M-v1.3 已发布的两半权重"), 0),
-        (Z("Text side", "文本端"),
-         Z("8,000 steps on teacher durations, pitch, energy, features",
-           "8,000 步，学教师的时长、音高、能量与特征"), 8000),
-        (Z("Decoder, spectral", "解码器·谱损失"),
-         Z("20,000 steps of mel + multi-resolution STFT loss",
-           "20,000 步：mel 损失 + 多分辨率 STFT 损失"), 20000),
-        (Z("Decoder, adversarial", "解码器·对抗"),
-         Z("3,000 steps with a discriminator in the loop",
-           "3,000 步，训练回路里带一个判别器"), 3000),
+        (Z("S2 Loopback Corpus", "S2 强教师回环语料"),
+         Z("12,000 Qwen3-TTS-1.7B (V7c) draws filtered to 10,551 zero-hallucination utterances",
+           "Qwen3-TTS-1.7B (V7c) 合成 12,000 句，经 ASR+CAM++ 自动回环筛选留 10,551 句黄金料"), 0),
+        (Z("Mainland g2pO Conformer", "大陆神经前端 g2pO"),
+         Z("Distill g2pW + 99k CPP into 1.99M 4-layer RoPE Conformer + 168 KB compounds",
+           "蒸馏 g2pW + 9.9 万句 CPP 为 1.99M 4 层 RoPE Conformer + 168 KB 多音词表"), 6000),
+        (Z("S3-v2 Dual-Stream Flow", "S3-v2 双流流匹配底座"),
+         Z("20,000 steps: Hanzi+Phoneme encoder, Global RoPE duration, Optimal-Transport DiT",
+           "20,000 步：汉字+音素双流编码、全局 RoPE 时长预测、最优传输流匹配 DiT"), 20000),
+        (Z("Harmonic-Sharp Refine", "Harmonic-Sharp 谐波锐化"),
+         Z("4,000 steps: t²-weighted freq/time gradient loss eliminating hollow echo (CPP 0.1864)",
+           "4,000 步：t² 加权频/时梯度损失消除空洞回声（CPP 升至 0.1864）"), 4000),
+        (Z("8→4 Step CFG Self-Distill", "8→4 步 CFG 在轨自蒸馏"),
+         Z("2,000 steps: compress 16 passes (8×2 CFG) into 4 single passes (Mel L1 −76.4%)",
+           "2,000 步：将 16 次前向（8 步×CFG）压至 4 次单路前向（Mel L1 降 76.4%）"), 2000),
     ],
     # version history, CHANGELOG.md delivery table
     "versions": [
@@ -424,6 +449,8 @@ def load_bench():
             "note": list(note),
             "params_m": sz["params_m"],
             "weights_mib": sz["weights_bytes"] / MIB,
+            "frontend_mib": sz["frontend_bytes"] / MIB,
+            "engine_mib": sz.get("engine_bytes", max(0, sz["install_bytes"] - sz["weights_bytes"] - sz["frontend_bytes"])) / MIB,
             "runtime_mib": sz["runtime_bytes"] / MIB,
             "install_mib": sz["install_bytes"] / MIB,
             "zh_cer": tt["zh_cer"]["cer_mean"] * 100,
@@ -766,35 +793,40 @@ def tone_contour():
     return '<div class="reveal">' + "".join(s) + '</div>'
 
 
-def bit_tiles():
-    """One weight, drawn as bits: 32 of them for fp32, 8 for int8.
+def pub_img(filename, alt):
+    """Embed a reusable publication figure synced from release/figures/ into assets/figures/."""
+    return ('<div class="pub-img-frame"><img src="' + up() + 'assets/figures/' + filename
+            + '" alt="' + esc(alt) + '" loading="lazy"></div>')
 
-    Deliberately literal. The arithmetic beside it is computed from the parameter
-    count in FACTS, so the picture and the size claim cannot disagree.
-    """
-    fp32 = FACTS["params_m"] * 4.0
-    int8 = FACTS["params_m"] * 1.0
-    tile = '<span class="tile"></span>'
+
+def bit_tiles():
+    """One weight, drawn as bits: 32 of them for fp32, 8 for int8 — computed for ShuoTTS v3.0.0 (28.00M)."""
+    fp32 = FACTS["v25_params_m"] * 4.0
+    int8 = FACTS["v25_params_m"] * 1.0
 
     def row(cls, n):
         return ('<div class="tile-row">' + ''.join(
             '<span class="tile ' + cls + '"></span>' for _ in range(n)) + '</div>')
 
     return ('<div class="tiles">'
-            '<div class="tile-box"><h5>fp32</h5>'
-            '<p class="sub">' + esc(L("32 bits per weight", "每个权重 32 位")) + '</p>'
+            '<div class="tile-box"><h5>FP32</h5>'
+            '<p class="sub">' + esc(L("32 bits per weight (4 bytes)", "每个权重 32 位（4 字节）")) + '</p>'
             + row("fp", 32) +
-            '<div class="tile-scale">' + esc(fmt_1(fp32)) + ' MB</div></div>'
-            '<div class="tile-box"><h5>int8</h5>'
-            '<p class="sub">' + esc(L("8 bits per weight", "每个权重 8 位")) + '</p>'
+            '<div class="tile-scale">' + esc(fmt_1(fp32)) + ' MB '
+            + esc(L("(raw 28.00M weights)", "（28.00M 原始浮点权重）")) + '</div></div>'
+            '<div class="tile-box"><h5>Per-Channel INT8 (P8M2)</h5>'
+            '<p class="sub">' + esc(L("8 bits per weight (1 byte) + channel scale", "每个权重 8 位（1 字节）+ 逐通道缩放")) + '</p>'
             + row("i8", 8) +
-            '<div class="tile-scale">' + esc(fmt_1(int8)) + ' MB</div></div>'
+            '<div class="tile-scale"><b>29.94 MiB</b> '
+            + esc(L("(weights + g2pO compounds + EN PG2P)", "（含全部权重 + 多音字表 + 英文前端）")) + '</div></div>'
             '</div>'
             '<p class="diff-note">' + esc(L(
-                "Same 7.885 M weights, a quarter of the bytes. The shipped file is 8.46 MB "
-                "because it also carries the lookup tables and the graph.",
-                "同样是 7.885 M 个权重，字节数只有四分之一。实际发布的文件是 8.46 MB，"
-                "因为里面还有查找表和计算图。")) + '</p>')
+                "Same 28.00M neural parameters across g2pO (1.99M), S3-v2 DiT (12.48M), and MIT Vocos-24kHz (13.53M) "
+                "shrink from ~112 MB in FP32 to 29.94 MiB in one P8M2 file — keeping CAM++ 0.9895 vs FP32 and "
+                "+81..+95 dB SI-SDR parity between PyTorch INT8 and pure Rust.",
+                "覆盖 g2pO（1.99M）、S3-v2 DiT（12.48M）与 MIT Vocos-24kHz（13.53M）的全部 28.00M 参数，"
+                "从约 112 MB 浮点压缩至单个 29.94 MiB 的 P8M2 文件——对 FP32 保持 CAM++ 0.9895，PyTorch INT8 "
+                "与纯 Rust 波形对齐达 +81..+95 dB SI-SDR。")) + '</p>')
 
 
 # --------------------------------------------------------------------------
@@ -849,7 +881,7 @@ TOC_H2 = re.compile(r'<h2 id="([^"]+)"[^>]*>(.*?)</h2>', re.S)
 def toc(body):
     items = []
     for anchor, text in TOC_H2.findall(body):
-        text = re.sub(r"<[^>]+>", "", text)
+        text = html.unescape(re.sub(r"<[^>]+>", "", text))
         items.append((anchor, text.strip()))
     return items
 

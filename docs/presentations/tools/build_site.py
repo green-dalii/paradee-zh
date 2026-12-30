@@ -18,12 +18,28 @@ Exit codes: 0 = written (or up to date), 1 = --check found stale output.
 """
 import json
 import os
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
+REPO = os.path.dirname(os.path.dirname(SITE))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+
+# Reusable publication figures synced deterministically from release/figures/ so GitHub Pages
+# (which publishes only docs/presentations/) renders the exact same visuals offline with zero drift.
+SYNC_FIGURES = [
+    "fig_v3_overview.png",
+    "fig_architecture_v3.png",
+    "fig_flow_matching_explainer.png",
+    "fig_benchmark_scorecard.png",
+    "fig_core_vs_frontend.png",
+    "fig_speed_memory_frontier.png",
+    "fig_horizontal.png",
+    "fig_footprint.png",
+    "fig_heldout_vs_teacher.png",
+]
 
 import site_lib  # noqa: E402
 from site_lib import FACTS, LANGS, LANG_DIR, Z, build_data, render, set_lang, write  # noqa: E402
@@ -106,13 +122,25 @@ def main(argv):
             write(rel, text)
             print("wrote", rel, "(" + str(len(text)) + " B)")
     if check:
+        for fname in SYNC_FIGURES:
+            src = os.path.join(REPO, "release", "figures", fname)
+            dst = os.path.join(SITE, "assets", "figures", fname)
+            if not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read():
+                stale.append("assets/figures/" + fname)
         if stale:
             print("STALE: " + ", ".join(stale))
             print("run: python3 docs/presentations/tools/build_site.py")
             return 1
-        print("OK: " + str(len(files)) + " generated files match their sources")
+        print("OK: " + str(len(files)) + " generated files + " + str(len(SYNC_FIGURES))
+              + " synced figures match their sources")
         return 0
-    print("done:", len(files), "files, version " + FACTS["version"])
+    fig_dir = os.path.join(SITE, "assets", "figures")
+    os.makedirs(fig_dir, exist_ok=True)
+    for fname in SYNC_FIGURES:
+        src = os.path.join(REPO, "release", "figures", fname)
+        dst = os.path.join(fig_dir, fname)
+        shutil.copyfile(src, dst)
+    print("done:", len(files), "files +", len(SYNC_FIGURES), "figures, version " + FACTS["version"])
     return 0
 
 
