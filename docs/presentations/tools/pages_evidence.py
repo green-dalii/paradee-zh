@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 """Chapters 4-6 of docs/presentations: Benchmarks, Evolution, Limits & Glossary.
 
-ShuoTTS v3.0.0 edition — 12-system Public-400 horizontal comparison (edge CPU vs
-0.35B-1.9B GPU models), 3-generation lineage (Paradee-zh v1/v2 -> ShuoTTS v3.0),
-honest limits, v3.1.0 polish backlog, measurement traps, and v3.0-first glossary.
-
-Every page is written once and rendered twice (English + zh-CN) so structure,
-figure numbers, tables and numbers stay 100% identical across languages.
+ShuoTTS v3.0.0 edition — Executive heatmap matrix, 12-system Public-400 comparison
+(edge CPU vs 0.35B-1.9B GPU), 3-generation lineage (Paradee-zh -> ShuoTTS),
+honest limits, v3.1.0 backlog, UTMOS silence trap, and plain-words glossary.
 """
 from site_lib import (FACTS, L, loc, t, table, fig, reset_figs, plain, note, warn,
                       bench_table, esc, fmt_int, load_bench, CATEGORY_LABELS, CATEGORY_N,
                       page_layout, data_table, fold, stepper, check, char_diff,
-                      tone_contour, pub_img)
+                      pub_img, pull, compare_duo)
 
 SHORT = {
     "v25_native": "v3.0 P8M2", "v2_native": "v2.0 Rust", "ours": "v1.2.1",
@@ -21,7 +18,7 @@ SHORT = {
 }
 
 ARTIFACT_ZH = {
-    "v25_native": "ShuoTTS v3.0.0 纯 Rust 单文件 P8M2（大陆神经 g2pO + 4 步 Harmonic-Sharp DiT + MIT Vocos INT8，1 核 Accelerate）",
+    "v25_native": "ShuoTTS v3.0.0 纯 Rust 单文件（神经注音 g2pO + 4 步流匹配 DiT + MIT Vocos INT8，1 核 Accelerate）",
     "v2_native": "Paradee-zh v2.0 纯 Rust int8 .p8m + PG2P mmap（1 核 Accelerate；纯 Rust 1 核 50.4×）",
     "ours": "Paradee-zh v1.2.1 int8 ONNX，4 输入（确定性噪声）+ Python 前端",
     "kokoro82m": "Kokoro-82M fp32：zh/cs = Kokoro-82M-v1.1-zh（zf_023），en = Kokoro-82M v1.0（af_heart）",
@@ -61,7 +58,7 @@ def _licence(s):
 
 
 def heat_table(systems, lang):
-    """Colour-coded table: rows are sentence categories, columns are all 12 systems."""
+    """Colour-coded category error table across all 12 systems."""
     key = {"zh": "zh_by_cat", "en": "en_by_cat", "cs": "cs_by_cat"}[lang]
     order = list(CATEGORY_N[lang].keys())
     vals = []
@@ -71,7 +68,6 @@ def heat_table(systems, lang):
             v = d.get(c)
             if v is not None:
                 vals.append(v)
-    # Cap heat scale at p90/20 so F5-TTS 55% outlier doesn't wash out normal contrast
     vmax = min(20.0, max(vals)) if vals else 1.0
     head = ('<div class="heat"><table><thead><tr><th>' + esc(L("category", "类别")) +
             '</th><th class="num">n</th>'
@@ -114,16 +110,14 @@ def page_benchmarks():
 
     blob = (
         '<div class="page-head">'
-        '<div class="eyebrow">' + L("Chapter 04 · 12-System Benchmarks", "第 04 章 · 12 系统横评") + '</div>'
-        '<h1>' + L("How ShuoTTS v3.0 compares", "和 11 个对手正面比，结果如何") + '</h1>'
+        '<div class="eyebrow">' + L("Chapter 04 · 12-System Benchmarks", "第四章 · 12 系统横评") + '</div>'
+        '<h1>' + L("How ShuoTTS v3.0 compares against 11 rivals", "和 11 个对手用同一张卷子比，结果如何") + '</h1>'
         '<p class="lede">' + L(
-            "One frozen exam paper of 400 sentences taken by <b>twelve systems</b> — spanning compact "
-            "edge engines on Apple M1 Pro CPU and five modern 0.35B–1.9B bilingual models on NVIDIA Tesla T4 GPU — "
-            "graded by the exact same local ASR instruments. First the full visual scorecard, then the diagnostic X-ray, "
-            "then honest trade-offs.",
-            "一张冻结的 400 句考卷，同时交由 <b>十二套系统</b> 作答——覆盖 Apple M1 Pro CPU 端侧轻模型与 "
-            "NVIDIA Tesla T4 GPU 上的五个现代 0.35B–1.9B 主流双语大模型——全部由同一套本地 ASR 仪器统一阅卷。"
-            "先看完整可视化成绩单，再做核心模型 vs 前端诊断透视，最后摊开客观取舍。") + '</p>'
+            "One frozen test set of 400 sentences taken by <b>12 systems</b> — 7 edge engines on Apple M1 Pro CPU "
+            "and 5 modern 0.35B–1.9B bilingual models on NVIDIA Tesla T4 GPU — graded by the exact same local ASR "
+            "tools. Start with the color-coded heatmap below, then inspect every slice and trade-off.",
+            "一份冻结的 400 句测试集，交由 <b>12 个系统</b>同时作答——包含 M1 Pro CPU 上的 7 组端侧引擎，以及 NVIDIA T4 GPU "
+            "上的 5 个 0.35B–1.9B 现代双语大模型——全部用同一套本地 ASR 仪器统一打分。先看一眼热力图总览，再逐项拆开看。") + '</p>'
         '</div>'
     )
 
@@ -132,74 +126,66 @@ def page_benchmarks():
         + L("polyphone, Mandarin set", "多音字，普通话集") + '</p>'
         + char_diff(
             zh_w["ref"], zh_w["hyp"],
-            L("what was written", "原文"),
-            L("what the ASR heard", "ASR 听到的"),
+            L("written", "原文"),
+            L("ASR heard", "ASR 听写"),
             note=L(
-                "Punctuation and case are stripped before counting, so only one character differs — "
-                "and both 她 and 他 are pronounced <b>t&#257;</b>. The audio is identical, yet the "
-                "recogniser wrote a homophone and CER records 8.33 %. That is why CER is a spelling test "
-                "for the transcriber, not an ear test.",
-                "计数前会去掉标点与空格，因此只记错一字——而「她」和「他」都读 <b>t&#257;</b>。"
-                "音频分毫不差，识别器写了同音字，CER 仍记为 8.33 %。这正是「CER 是听写测验而非听力测验」的直观例子。"),
+                "Punctuation is stripped before counting, so one character differs — yet both 她 and 他 sound "
+                "identical (<b>t&#257;</b>). The audio is fine, the recogniser picked the other homophone, and CER "
+                "records 8.33%. That is why CER is a dictation test, not a human ear test.",
+                "去掉标点后只差一字——但「她」和「他」读音完全相同（<b>t&#257;</b>）。音频没有问题，识别器写了同音字，"
+                "CER 仍记 8.33%。所以 CER 是听写测验，不是人耳评分。"),
             recorded=zh_w["recorded_cer"],
             source="release/benchmarks/results/ours.jsonl")
         + '<p class="diff-note" style="margin:26px 0 4px"><b>cs-058</b> &middot; '
-        + L("two English terms, code-switch set", "两个英文术语，混读集") + '</p>'
+        + L("two English terms, code-switch set", "两个英文词，混读集") + '</p>'
         + char_diff(
             cs_w["ref"], cs_w["hyp"],
-            L("what was written", "原文"),
-            L("what the ASR heard", "ASR 听到的"),
+            L("written", "原文"),
+            L("ASR heard", "ASR 听写"),
             note=L(
-                "Code-switched English terms are measured twice: once as characters inside CER, and once "
-                "as whole words in <b>English-word recall</b> — asking how many English terms survived as "
-                "recognisable English instead of turning into Mandarin homophones or vanishing.",
-                "混读里的英文词会被量两遍：一遍计入 CER 字符编辑距离，另一遍算<b>英文词召回率</b>——"
-                "检验混进中文里的英文术语有多少完整活了下来，而没有被吞掉或听成汉字谐音。"),
+                "Code-switched English terms are scored twice: once inside CER, and once in <b>English-word recall</b> "
+                "— measuring how many English terms survived as recognizable English instead of vanishing.",
+                "混读里的英文词量两遍：一遍计入 CER，一遍算<b>英文词召回率</b>——看混进来的英文术语有多少完整活了下来。"),
             recorded=cs_w["recorded_cer"],
             source="release/benchmarks/results/ours.jsonl",
             recall_note=L(
-                "English-word recall: 2 English terms in the reference, 1 kept intact = 0.50 (matches recorded value).",
-                "英文词召回：原文 2 个英文术语，转写保留 1 个 = 0.50（与记录值完全一致）。"))
+                "English-word recall: 2 English terms in the reference, 1 kept = 0.50 (matches recorded value).",
+                "英文词召回：原文 2 个英文词，转写保留 1 个 = 0.50（与记录值一致）。"))
     )
 
     body = (
         '<section class="chapter">'
-        '<h2 id="scorecard">' + L("1. The 12-system Public-400 scorecard", "1. 十二系统 Public-400 可视化成绩单") + '</h2>'
+        '<h2 id="scorecard">' + L("1. Executive Heatmap &amp; 12-System Scorecard", "1. 核心亮点热力图与 12 系统成绩单") + '</h2>'
         '<div class="prose">'
         '<p>' + L(
-            "Every arm rendered the exact same frozen 400 held-out sentences (200 Mandarin, 100 English, "
-            "100 code-switch; <code>sha256 fadc4d50&hellip;</code>) and was scored by identical local instruments "
-            "(<code>Paraformer-zh</code> for Mandarin, <code>Whisper large-v3</code> for English and code-switching). "
-            "Compact engines ran on <b>Apple M1 Pro CPU</b>; modern 0.35B–1.9B models ran on <b>NVIDIA Tesla T4 GPU "
-            "(BS=1)</b> because 400 utterances on CPU exceed 10 hours (<code>VoxCPM1.5</code> was additionally "
-            "calibrated on M1 Pro CPU at <b>0.194&times; RT / 5,016 MB RSS</b>).",
-            "全部 12 个系统跑的都是同一份冻结的 400 句留出集（200 普通话 / 100 英文 / 100 混读；"
-            "<code>sha256 fadc4d50&hellip;</code>），并用同一套本地仪器打分（普通话 <code>Paraformer-zh</code>，"
-            "英文与混读 <code>Whisper large-v3</code>）。端侧轻模型在 <b>Apple M1 Pro CPU</b> 实测；"
-            "现代 0.35B–1.9B 大模型因纯 CPU 跑完需超 10 小时故在 <b>NVIDIA Tesla T4 GPU（BS=1）</b> 实测"
-            "（其中 <code>VoxCPM1.5</code> 另在同台 M1 Pro CPU 标定为 <b>0.194&times; / 5,016 MB RSS</b>）。") + '</p>'
+            "Every system rendered the exact same 400 held-out sentences (200 Mandarin, 100 English, 100 code-switch; "
+            "<code>sha256 fadc4d50&hellip;</code>). Large 0.35B–1.9B models ran on <b>NVIDIA T4 GPU (BS=1)</b> "
+            "because 400 utterances on CPU take over 10 hours (we also calibrated <code>VoxCPM1.5</code> on M1 Pro "
+            "CPU at <b>0.194&times; RT / 5,016 MB RAM</b>).",
+            "12 个系统跑的都是同一份 400 句留出集（200 普通话 / 100 英文 / 100 混读；<code>sha256 fadc4d50&hellip;</code>）。"
+            "5 个 0.35B–1.9B 大模型在 <b>NVIDIA T4 GPU（BS=1）</b> 上测试，因为纯 CPU 跑 400 句要超过 10 小时"
+            "（其中 <code>VoxCPM1.5</code> 另在同台 M1 Pro CPU 实测为 <b>0.194&times; / 5,016 MB 内存</b>）。") + '</p>'
         '</div>'
-        + fig(L("Public-400 Visual Benchmark Scorecard — All 12 Systems",
-                "Public-400 十二系统可视化评测成绩单"),
+        + fig(L("Executive Highlights Heatmap Matrix (Edge CPU vs 0.35B–1.9B GPU)",
+                "核心亮点热力图矩阵（端侧 CPU 对决 0.35B–1.9B GPU）"),
+              pub_img("fig_executive_heatmap.png",
+                      L("Color-coded emerald heatmap matrix comparing ShuoTTS v3.0.0 against compact and large models",
+                        "翡翠绿色系热力图矩阵，对比 ShuoTTS v3.0.0 与端侧及大模型")),
+              L("Read each column by color: deeper emerald means smaller, faster, or more accurate. Notice where "
+                "ShuoTTS v3.0.0 sweeps #1 (Cold Load, Mandarin CER, CS CER, CS Recall) — and where large models "
+                "and legacy v2.0 honestly lead (pure English WER).",
+                "每一列按颜色深浅一眼辨高低：越深的翡翠绿越优。ShuoTTS v3.0.0 在冷加载、普通话 CER、混读 CER 与混读英文召回全部拿第一；"
+                "最右列也如实标出大参数模型与旧版 v2.0 在纯英文 WER 上的领先。"))
+        + fig(L("Full 12-System Visual Scorecard", "全 12 系统可视化成绩单"),
               pub_img("fig_benchmark_scorecard.png",
                       L("Visual benchmark scorecard across 12 TTS systems on Public-400",
                         "12 套语音合成系统在 Public-400 上的可视化评测成绩单")),
-              L("<b>Headline result:</b> 28M <b>ShuoTTS v3.0.0</b> ranks <b>#1 of all 12 systems</b> on "
-                "Mandarin CER (<b>0.99%</b> total / <b>0.98%</b> core), code-switch CER (<b>2.71%</b>), "
-                "and code-switch EN recall (<b>92.1%</b>), running <b>21–120&times; faster on 1 CPU core</b> "
-                "than 0.35B–1.9B models on a T4 GPU. <b>Honest trade-off:</b> large models lead on pure "
-                "English WER (<b>0.31–0.39%</b> vs <b>0.78%</b>) and offer zero-shot voice cloning.",
-                "<b>核心结论：</b>仅 28M 的 <b>ShuoTTS v3.0.0</b> 在普通话 CER（总计 <b>0.99%</b> / 核心 <b>0.98%</b>）、"
-                "中英混读 CER（<b>2.71%</b>）与混读英文词召回（<b>92.1%</b>）全部位列 <b>12 系统第 1</b>，"
-                "单核 CPU 速度比 0.35B–1.9B 大模型跑在 T4 GPU 上仍快 <b>21–120 倍</b>。"
-                "<b>客观取舍：</b>大参数模型在纯英文 WER（<b>0.31–0.39%</b> vs <b>0.78%</b>）与零样本音色克隆上领先。"))
-        + fig(L("Interactive 12-System Metric Explorer", "交互式 12 系统多指标浏览器"),
+              L("Includes all 7 compact edge systems and all 5 modern large models side by side.",
+                "完整列出全部 7 组端侧轻模型与 5 组现代大参数模型。"))
+        + fig(L("Interactive 12-System Metric Explorer", "交互式 12 系统指标切换器"),
               '<div class="chart" data-chart="metrics"></div>',
-              L("Switch between all ten metrics above to inspect exact rankings across all three tiers "
-                "(ShuoTTS Family · Compact Edge CPU · 0.35B–1.9B T4 GPU). Every bar is rendered live from "
-                "<code>release/benchmarks/table.json</code>.",
-                "点击上方任意指标按钮，实时切换查看三个梯队（ShuoTTS 家族 · 端侧 CPU · 0.35B–1.9B GPU）的精确排序。"
-                "每根柱子均由 <code>release/benchmarks/table.json</code> 实时绘制。"),
+              L("Click any metric button above to re-rank all 12 systems live from <code>release/benchmarks/table.json</code>.",
+                "点击上方任意指标按钮，实时切换全部 12 系统的精确排序（数据直连 <code>table.json</code>）。"),
               table_html=fold(bench_table(systems, "zh_cer")))
         + '</section>'
 
@@ -207,78 +193,70 @@ def page_benchmarks():
         '<h2 id="pareto">' + L("2. Pareto frontier: full-stack size vs Mandarin accuracy",
                                "2. 帕累托前沿：全栈体积 vs 普通话准确率") + '</h2>'
         '<div class="prose"><p>' + L(
-            "Plotting true full-stack disk footprint (log scale) against Mandarin CER shows the three-generation "
-            "arc at a glance: <b>ShuoTTS v3.0.0</b> sits alone in the optimal lower-left corner — <b>31.6 MiB</b> "
-            "total and <b>0.99%</b> CER, simultaneously smaller and more accurate than every edge baseline and "
-            "every 0.35B–1.9B large model.",
-            "以真实全栈磁盘占用为横轴（对数刻度）、普通话 CER 为纵轴，三代演进与 12 系统格局一目了然："
-            "<b>ShuoTTS v3.0.0</b> 独占左下角帕累托最优区——全栈仅 <b>31.6 MiB</b>、普通话 CER 仅 <b>0.99%</b>，"
-            "同时在体积与中文准确率两项上压过全部端侧与 0.35B–1.9B 大参数对手。") + '</p></div>'
-        + fig(L("Full-Stack Size vs Mandarin CER Across All 12 Systems + v1.0 → v3.0 Trajectory",
-                "12 系统全栈体积 vs 普通话 CER 帕累托前沿与 v1.0 → v3.0 演进曲线"),
+            "Putting true full-stack disk size on the x-axis (log scale) and Mandarin CER on the y-axis shows "
+            "the whole 12-system landscape at once. <b>ShuoTTS v3.0.0</b> occupies the lower-left corner alone: "
+            "<b>31.6 MiB</b> total and <b>0.99%</b> CER.",
+            "横轴放真实全栈磁盘占用（对数刻度），纵轴放普通话错误率，12 个系统的站位一目了然："
+            "<b>ShuoTTS v3.0.0</b> 独占左下角——全栈仅 <b>31.6 MiB</b>、普通话 CER 仅 <b>0.99%</b>。") + '</p></div>'
+        + fig(L("Full-Stack Size vs Mandarin CER + Three-Generation Trajectory",
+                "12 系统全栈体积 vs 普通话 CER 与三代演进轨迹"),
               pub_img("fig_horizontal.png",
-                      L("2D scatter plot of full-stack size vs Mandarin CER across 12 systems with v1.0 to v3.0 zoom inset",
-                        "12 系统全栈体积 vs 普通话 CER 二维散点图及 v1.0 到 v3.0 放大子图")),
-              L("Inset upper-left zooms into our three-generation trajectory: v1.0 (908 MiB) → v1.2.1 (375 MiB) "
+                      L("2D scatter plot of full-stack size vs Mandarin CER across 12 systems with zoom inset",
+                        "12 系统全栈体积 vs 普通话 CER 二维散点图及放大子图")),
+              L("The upper-left inset zooms into our three generations: v1.0 (908 MiB) → v1.2.1 (375 MiB) "
                 "→ v2.0 (16.7 MiB pure Rust) → ShuoTTS v3.0.0 (31.6 MiB single file, 0.99% CER).",
-                "左上角放大子图完整记录了我们的三代轨迹：v1.0（908 MiB）→ v1.2.1（375 MiB）→ v2.0（16.7 MiB 纯 Rust）"
-                "→ ShuoTTS v3.0.0（31.6 MiB 单文件，0.99% CER）。"))
+                "左上子图放大展示了我们的三代轨迹：v1.0（908 MiB）→ v1.2.1（375 MiB）→ v2.0（16.7 MiB 纯 Rust）→ ShuoTTS v3.0.0（31.6 MiB，0.99%）。"))
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="frontend">' + L("3. Diagnostic X-ray: pure model quality vs front-end formatting",
-                                 "3. 诊断透视：纯声学模型能力 vs 前端格式处理") + '</h2>'
+        '<h2 id="frontend">' + L("3. Diagnostic split: core speech quality vs number formatting",
+                                 "3. 诊断拆分：赢在数字格式，还是纯正文也排第一？") + '</h2>'
         '<div class="prose">'
         '<p>' + L(
-            "A sharp reviewer always asks: <i>\"Did ShuoTTS v3.0 only win because it normalised numbers and dates, "
-            "or is its core acoustic model genuinely #1 too?\"</i> Splitting the 200 Mandarin sentences into "
-            "<b>156 ordinary core sentences</b> and <b>44 formatting sentences</b> (digits, currency, dates, "
-            "symbols) answers both halves cleanly:",
-            "内行评审一定会追问：<i>「ShuoTTS v3.0 拿第一，是不是只靠前端把数字日期规范化了？纯声学模型到底行不行？」</i>"
-            "把 200 句普通话拆成 <b>156 句纯正文</b> 与 <b>44 句数字/日期/金额/符号</b> 后，答案没有任何模糊空间：") + '</p>'
+            "A fair skeptic asks: <i>\"Did ShuoTTS v3.0 only win because it normalized dates and currency?\"</i> "
+            "Split the 200 Mandarin sentences into <b>156 ordinary core sentences</b> and <b>44 formatting "
+            "sentences</b>, and both halves give the same answer:",
+            "内行一定会问：<i>「ShuoTTS v3.0 拿第一，是不是只占了数字日期规范化的便宜？纯正文到底行不行？」</i>"
+            "把 200 句普通话拆成 <b>156 句纯正文</b> 和 <b>44 句数字/日期/金额</b>，两半结果一样明确：") + '</p>'
         '</div>'
-        + fig(L("Diagnostic Split Across All 12 Systems: 156 Core Sentences vs 44 Formatting Sentences",
-                "12 系统诊断拆分：156 句核心正文 vs 44 句数字与符号格式句"),
+        + fig(L("156 Core Sentences vs 44 Formatting Sentences Across 12 Systems",
+                "12 系统诊断拆分：156 句纯正文 vs 44 句数字与符号"),
               pub_img("fig_core_vs_frontend.png",
                       L("Core acoustic CER vs front-end formatting CER across 12 TTS systems",
                         "12 系统核心声学 CER 对比前端格式 CER")),
-              L("<b>ShuoTTS v3.0.0 wins BOTH halves:</b> <b>0.98%</b> on the 156 ordinary core sentences "
-                "(beating Kokoro-82M 1.13%, Qwen3-0.6B 1.32%, VoxCPM1.5 1.35%, F5-TTS 1.54%, Qwen3-1.7B 1.69%, "
-                "and CosyVoice2 1.90%) <i>and</i> <b>1.00%</b> on formatting (vs 2.71%–51.40% for large models).",
-                "<b>ShuoTTS v3.0.0 在两半全都排第一：</b>156 句纯正文仅 <b>0.98%</b>（击败 Kokoro-82M 的 1.13%、"
-                "Qwen3-0.6B 的 1.32%、VoxCPM1.5 的 1.35%、F5-TTS 的 1.54%、Qwen3-1.7B 的 1.69% 与 CosyVoice2 的 1.90%），"
-                "44 句数字格式句也稳在 <b>1.00%</b>（大模型普遍在 2.71%–51.40%）。"))
-        + fig(L("Interactive Core vs Formatting Breakdown", "交互式核心 vs 前端拆分条图"),
+              L("<b>ShuoTTS v3.0.0 ranks #1 on BOTH halves:</b> <b>0.98%</b> on ordinary core text (ahead of "
+                "Kokoro-82M 1.13%, Qwen3-0.6B 1.32%, VoxCPM1.5 1.35%, F5-TTS 1.54%, Qwen3-1.7B 1.69%, CosyVoice2 1.90%) "
+                "and <b>1.00%</b> on formatting (vs 2.71%–51.40% for large models).",
+                "<b>两半都是第 1：</b>156 句纯正文仅 <b>0.98%</b>（超过 Kokoro-82M 1.13%、Qwen3-0.6B 1.32%、VoxCPM1.5 1.35%、"
+                "F5-TTS 1.54%、Qwen3-1.7B 1.69% 和 CosyVoice2 1.90%）；44 句格式句稳在 <b>1.00%</b>（大模型普遍在 2.71%–51.40%）。"))
+        + fig(L("Interactive Core vs Formatting Bars", "交互式正文 vs 格式拆分图"),
               '<div class="chart" data-chart="frontend"></div>',
-              L("Interactive mirror of the exact <code>zh_slices</code> values from <code>table.json</code>.",
-                "与 <code>table.json</code> 中 <code>zh_slices</code> 逐字节一致的交互式条图。"),
-              table_html=data_table(L("system", "系统"), L("core CER (156) / front (44)", "核心 CER / 格式 CER"), [
+              L("Live mirror of <code>zh_slices</code> from <code>table.json</code>.",
+                "与 <code>table.json</code> 中 <code>zh_slices</code> 完全一致的交互条图。"),
+              table_html=data_table(L("system", "系统"), L("core CER (156) / front (44)", "纯正文 / 格式句"), [
                   (s["name"], "%.2f %% / %.2f %%" % (s["zh_core_cer"], s["zh_front_cer"])) for s in systems]))
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="size">' + L("4. True full-stack footprint &amp; peak memory (RAM + VRAM)",
-                             "4. 真实全栈体积（堆积柱状）与峰值内存/显存") + '</h2>'
+        '<h2 id="size">' + L("4. True full-stack footprint &amp; memory (RAM + VRAM)",
+                             "4. 真实全栈堆积体积与内存/显存") + '</h2>'
         '<div class="prose"><p>' + L(
-            "Every stacked bar below is strictly linear and proportional to exact bytes in "
-            "<code>release/benchmarks/sizes.json</code>. Notice how ShuoTTS v3.0.0 puts <b>94.8%</b> into "
-            "pure model weights (29.9 MiB model + 1.6 MiB CLI + 0 dicts), achieving <b>45–206&times; smaller "
-            "full-stack disk</b> and <b>55–97&times; lower RAM + VRAM</b> than modern 0.35B–1.9B models.",
-            "下方所有堆积柱均严格按 <code>release/benchmarks/sizes.json</code> 精确字节线性绘制。"
-            "ShuoTTS v3.0.0 将 <b>94.8%</b> 空间用于纯模型本体（29.9 MiB 模型 + 1.6 MiB CLI + 0 词典），"
-            "全栈磁盘比对手小 <b>45–206 倍</b>，峰值内存+显存比 0.35B–1.9B 大模型低 <b>55–97 倍</b>。") + '</p></div>'
-        + fig(L("Full-Stack Footprint &amp; Peak Memory (RAM + VRAM) Across All 12 Systems",
+            "Every stacked bar below is linear and proportional to exact bytes in <code>sizes.json</code>. "
+            "ShuoTTS v3.0.0 puts <b>94.8%</b> into model weights (<b>45–206&times;</b> smaller disk and "
+            "<b>55–97&times;</b> less RAM+VRAM than 0.35B–1.9B baselines).",
+            "下面每根堆积柱都按 <code>sizes.json</code> 精确字节线性绘制。ShuoTTS v3.0.0 有 <b>94.8%</b> 是纯模型本体，"
+            "全栈磁盘小 <b>45–206 倍</b>，内存+显存低 <b>55–97 倍</b>。") + '</p></div>'
+        + fig(L("Full-Stack Disk Breakdown &amp; Peak Memory (RAM + VRAM)",
                 "12 系统全栈堆积磁盘开销与峰值内存（RAM + 显存）"),
               pub_img("fig_footprint.png",
                       L("Stacked disk footprint and peak memory across all 12 TTS systems",
                         "12 套语音合成系统的堆积磁盘体积与峰值内存显存对比")),
-              L("Large-model disk is a conservative lower bound (weights + core Python packages, excluding "
-                "~2–3 GiB of nvidia-cuda-* wheels).",
-                "大参数模型磁盘为保守下界（仅计权重与核心 Python 包，未计入约 2–3 GiB 的 nvidia-cuda-* 运行时库）。"))
-        + fig(L("Interactive 3-Segment Stacked Disk Footprint", "交互式三段堆积全栈磁盘图"),
+              L("Large-model disk is a conservative lower bound (excluding ~2–3 GiB of nvidia-cuda-* wheels).",
+                "大模型磁盘为保守下界（未计入约 2–3 GiB 的 nvidia-cuda-* 运行时库）。"))
+        + fig(L("Interactive 3-Segment Stacked Disk Footprint", "交互式三段堆积磁盘图"),
               '<div class="chart" data-chart="sizes"></div>',
-              L("Dark = model weights, mid-gray = external front-end/dicts/BERT, light-gray = engine/Python/PyTorch.",
-                "深色 = 模型本体，中灰 = 外置前端/词典/BERT，浅灰 = 推理引擎/Python/PyTorch 开销。"),
+              L("Dark = model weights, mid-gray = external front-end/dicts/BERT, light-gray = runtime/Python/PyTorch.",
+                "深色 = 模型本体，中灰 = 外置词典/BERT，浅灰 = 推理引擎/Python/PyTorch。"),
               table_html=fold(table([L("system", "系统"), L("params", "参数量"),
                                      L("weights", "权重"), L("full stack", "全栈磁盘"),
                                      L("peak RSS", "主机内存"), L("speed", "单流速度")], [
@@ -294,48 +272,41 @@ def page_benchmarks():
 
         '<section class="chapter">'
         '<h2 id="where">' + L("5. Per-category heatmaps across all 12 systems",
-                              "5. 按句型分类热力图（全 12 系统）") + '</h2>'
+                              "5. 按句型细拆的热力图（全 12 系统）") + '</h2>'
         '<div class="prose"><p>' + L(
-            "Averages hide failure patterns. Read each row horizontally to see which specific sentence types "
-            "(Beijing erhua, polyphones, numbers, dense English tech terms) trip each engine:",
-            "总均值会掩盖短板形状。请横着读每一行，看每种特定句型（北京儿化、多音字、数字金额、密集英文技术词）"
-            "到底绊倒了哪个系统：") + '</p></div>'
-        + fig(L("Mandarin by category (CER, % — 12 systems)", "普通话按类别拆分（CER，% · 全 12 系统）"),
+            "Averages hide failure modes. Read horizontally to see which specific sentence types (erhua, "
+            "polyphones, numbers, dense English tech terms) trip each system:",
+            "平均分会盖住短板。横着看每一行，就能看出儿化、多音字、数字、密集技术词分别绊倒了谁：") + '</p></div>'
+        + fig(L("Mandarin by category (CER, % — 12 systems)", "普通话按句型拆分（CER，% · 全 12 系统）"),
               heat_table(systems, "zh"),
-              L("Look at <b>erhua</b> (2.69% for ShuoTTS v3.0 vs 10.04% in legacy v2.0 and 4.54–7.61% in large models), "
-                "<b>short phrases</b> (0.00%), <b>news</b> (0.34%), and <b>numbers</b> (0.50% vs 2.22–55.36% in large models).",
-                "重点看<b>儿化</b>（ShuoTTS v3.0 压至 2.69%，较历史 v2.0 的 10.04% 暴降，且优于大模型的 4.54–7.61%）、"
-                "<b>短句</b>（0.00%）、<b>新闻</b>（0.34%）与<b>数字</b>（0.50% 对比大模型的 2.22–55.36%）。"),
+              L("Look at <b>erhua</b> (2.69% for v3.0 vs 10.04% in v2.0 and 4.54–7.61% in large models), "
+                "<b>short phrases</b> (0.00%), <b>news</b> (0.34%), and <b>numbers</b> (0.50%).",
+                "重点看<b>儿化</b>（v3.0 压到 2.69%，对比 v2.0 的 10.04% 与大模型的 4.54–7.61%）、<b>短句</b>（0.00%）和<b>数字</b>（0.50%）。"),
               kicker=t("table"))
-        + fig(L("Code-switch by category (CER, % — 12 systems)", "中英混读按类别拆分（CER，% · 全 12 系统）"),
+        + fig(L("Code-switch by category (CER, % — 12 systems)", "中英混读按句型拆分（CER，% · 全 12 系统）"),
               heat_table(systems, "cs"),
-              L("ShuoTTS v3.0.0 excels especially on multi-term sentences (<code>cs3</code> 1.32%) and dense "
-                "technical jargon (<code>cs_term</code> 4.43% vs 5.03–13.91% on large models). Piper has no CS voice.",
-                "ShuoTTS v3.0.0 在多英文词混读（<code>cs3</code> 1.32%）与密集技术术语（<code>cs_term</code> 4.43%，"
-                "对比大模型的 5.03–13.91%）上优势显著。Piper 无混读音色。"),
+              L("Strong on multi-term sentences (<code>cs3</code> 1.32%) and dense tech terms (<code>cs_term</code> 4.43%).",
+                "多英文词混读（<code>cs3</code> 1.32%）与密集技术词（<code>cs_term</code> 4.43%）优势明显。Piper 无混读音色。"),
               kicker=t("table"))
-        + fig(L("English by category (WER, % — 12 systems)", "纯英文按类别拆分（WER，% · 全 12 系统）"),
+        + fig(L("English by category (WER, % — 12 systems)", "纯英文按句型拆分（WER，% · 全 12 系统）"),
               heat_table(systems, "en"),
-              L("Honest diagnostic: on pure English, ShuoTTS v3.0.0 gets <b>0.00%</b> on questions and quotes, "
-                "and almost its entire 0.78% WER comes from <code>number_spelled</code> (6.00% on 10 sentences) — "
-                "a clear, actionable target for v3.1.0.",
-                "诚实诊断：纯英文里 ShuoTTS v3.0.0 在疑问句与引语上都是 <b>0.00%</b>，整体 0.78% WER 几乎全部来自 "
-                "<code>number_spelled</code>（10 句拼读数字 6.00%）——这是 v3.1.0 非常明确的可修项。"),
+              L("Honest diagnosis: v3.0 scores <b>0.00%</b> on questions and quotes, and almost its entire "
+                "0.78% WER comes from <code>number_spelled</code> (6.00% on 10 sentences) — a clean target for v3.1.0.",
+                "诚实诊断：纯英文里疑问句与引语都是 <b>0.00%</b>，整体 0.78% WER 几乎全出在 10 句拼读数字（<code>number_spelled</code> 6.00%）——v3.1.0 明确可修。"),
               kicker=t("table"))
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="worked">' + L("6. How CER actually counts — plus exact run manifest &amp; historical v1.2 continuity",
-                               "6. 错误率到底怎么数——以及完整运行清单与历史 v1.2 对照") + '</h2>'
+        '<h2 id="worked">' + L("6. How CER counts — plus exact run manifest &amp; v1.2 continuity",
+                               "6. CER 怎么算出来的——以及完整配置清单与历史 v1.2 档案") + '</h2>'
         '<div class="prose"><p>' + L(
-            "An ASR error rate is a dictation test, not a human listening panel. These two verbatim sentences "
-            "from our committed JSONL illustrate how character edits and English-word recall are computed at build time:",
-            "基于 ASR 的错误率本质上是一场听写测验，而不是真人主观打分。下面两句直接取自已提交 JSONL 的真实样本，"
-            "在构建本站时现算复核：") + '</p></div>'
-        + fig(L("Two real sentences, counted character by character", "两句真样本，逐字数一遍"),
+            "These two verbatim utterances from our committed JSONL are recomputed live at build time so you "
+            "can verify exactly how character edits and English-word recall work:",
+            "下面两句直接取自己提交的 JSONL，在生成本页时现算复核：") + '</p></div>'
+        + fig(L("Two real sentences, counted character by character", "两句真样本，逐字核对"),
               worked_body,
               L("Recomputed from <code>release/benchmarks/results/ours.jsonl</code> at build time; any mismatch fails CI.",
-                "构建时从 <code>release/benchmarks/results/ours.jsonl</code> 实时重算，哪怕小数点差一位都会让 CI 报错。"))
+                "构建时从 <code>ours.jsonl</code> 现算，误差一位都会让 CI 报错。"))
         + table([L("system", "系统"), L("what actually ran", "实际运行配置"),
                  L("licence", "许可证"), L("deterministic", "确定性")], [
             ([esc(s["name"]) + ('<span class="sub">' + L("this project", "本项目") + '</span>'
@@ -344,12 +315,10 @@ def page_benchmarks():
               L("yes", "是") if s["deterministic"] else L("no", "否")],
              "ours" if s["id"] in ("v25_native", "v2_native", "ours") else "") for s in systems])
         + fig(L("Historical Lineage: Legacy v1.2 / v2.0 (7.885M) vs Kokoro-82M Teacher (Held-Out 600)",
-                "历史血缘档案：旧版 v1.2 / v2.0（7.885M）对比 Kokoro-82M 教师（600 句留出集）"),
+                "历史档案：旧版 v1.2 / v2.0（7.885M）对比 Kokoro-82M 教师（600 句留出集）"),
               '<div class="chart" data-chart="eval600"></div>',
-              L("Preserved for historical continuity of our earlier Paradee-zh 8M lineage (200 zh / 200 en / 200 cs). "
-                "ShuoTTS v3.0.0 replaced both Kokoro and the 8M backbone entirely.",
-                "保留作为早期 Paradee-zh 8M 路线（200 中 / 200 英 / 200 混读）的历史档案。ShuoTTS v3.0.0 已彻底替换 "
-                "Kokoro 教师与 8M 声学主干。"),
+              L("Kept for continuity with our earlier Paradee-zh 8M line. ShuoTTS v3.0.0 replaced both Kokoro and the 8M backbone.",
+                "保留作为早期 Paradee-zh 8M 路线的历史对照。ShuoTTS v3.0.0 已彻底替换 Kokoro 教师与 8M 主干。"),
               table_html=fold(table([L("metric", "指标"), L("legacy 8M", "历史 8M"),
                                      L("Kokoro-82M", "Kokoro 教师"), L("better", "方向")], [
                   ([esc(loc(m[0])) + '<span class="sub">' + esc(loc(m[5])) + '</span>',
@@ -360,24 +329,14 @@ def page_benchmarks():
         + '</section>'
 
         + check([
-            (L("Does ShuoTTS v3.0.0 only beat 0.35B–1.9B models on numbers/dates, or on ordinary core Mandarin too?",
-               "ShuoTTS v3.0.0 只是在数字日期上赢了 0.35B–1.9B 大模型，还是纯正文普通话也排第一？"),
-             L("Both. On the 156 ordinary Mandarin core sentences (zero formatting tricks), ShuoTTS v3.0.0 scores "
-               "0.98% CER — #1 of all 12 systems, ahead of Kokoro-82M (1.13%), Qwen3-0.6B (1.32%), VoxCPM1.5 (1.35%), "
-               "F5-TTS (1.54%), Qwen3-1.7B (1.69%), and CosyVoice2 (1.90%).",
-               "两半全赢。在不含数字格式干扰的 156 句纯正文普通话上，ShuoTTS v3.0.0 仅 0.98% CER——位列全部 12 系统第 1，"
-               "领先 Kokoro-82M（1.13%）、Qwen3-0.6B（1.32%）、VoxCPM1.5（1.35%）、F5-TTS（1.54%）、Qwen3-1.7B（1.69%）与 CosyVoice2（1.90%）。")),
-            (L("Where do 0.35B–1.9B large models clearly outperform ShuoTTS v3.0.0?",
-               "0.35B–1.9B 大参数模型在哪些方面明显强于 ShuoTTS v3.0.0？"),
-             L("Pure English WER (0.31–0.39% vs 0.78%, largely from 10 spelled-number sentences in v3.0), plus "
-               "zero-shot voice cloning, multi-speaker dialogue, and emotional/expressive control.",
-               "纯英文 WER（0.31–0.39% vs 0.78%，v3.0 误差主要集中在 10 句拼读数字），以及零样本音色克隆、多说话人与情感控制。")),
-            (L("Why were the 5 large models benchmarked on an NVIDIA T4 GPU instead of Apple M1 Pro CPU?",
-               "为什么 5 个大模型是在 NVIDIA T4 GPU 而不是 Apple M1 Pro CPU 上跑的？"),
-             L("Because rendering 400 sentences on CPU takes over 10 hours for 0.6B–1.9B models. We also calibrated "
-               "VoxCPM1.5 directly on M1 Pro CPU: 0.194x RT / 5,016 MB RSS — 204x slower than ShuoTTS v3.0.0 on the same CPU.",
-               "因为 0.6B–1.9B 模型在纯 CPU 上跑完 400 句需超 10 小时。我们在同台 M1 Pro CPU 实测标定了 VoxCPM1.5："
-               "仅 0.194× 实时、占 5,016 MB 内存——比同 CPU 上的 ShuoTTS v3.0.0 慢 204 倍。")),
+            (L("Did ShuoTTS v3.0.0 only beat large models on numbers/dates, or on ordinary Mandarin too?",
+               "ShuoTTS v3.0.0 只是赢在数字日期，还是纯正文普通话也排第一？"),
+             L("Both: 0.98% CER on the 156 ordinary core sentences (#1 of 12) and 1.00% on the 44 formatting sentences.",
+               "两半都是第 1：156 句纯正文 0.98%（12 系统第 1），44 句格式句 1.00%。")),
+            (L("Where do 0.35B–1.9B large models still clearly beat ShuoTTS v3.0.0?",
+               "0.35B–1.9B 大模型在哪些地方仍明显领先？"),
+             L("Pure English WER (0.31–0.39% vs 0.78%), zero-shot voice cloning, multi-speaker voices, and emotional control.",
+               "纯英文 WER（0.31–0.39% vs 0.78%）、零样本音色克隆、多说话人与情感控制。")),
         ])
     )
     return page_layout(body, blob), ""
@@ -387,11 +346,10 @@ def page_benchmarks():
 # CHAPTER 5 — EVOLUTION & LINEAGE (journey.html)
 # ===========================================================================
 def _layers_svg(active):
-    """Three layers a release can touch: Front End, Acoustic+Vocoder Weights, Runtime."""
     rows = [
         ("front end", L("FRONT END", "读音前端"),
-         L("v1–v2: external dict / PG2P  ·  v3.0: embedded 1.99M Mainland g2pO",
-           "v1–v2：外置词典 / PG2P · v3.0：内嵌 1.99M 大陆神经前端 g2pO")),
+         L("v1–v2: external dict / PG2P  ·  v3.0: embedded 1.99M neural g2pO",
+           "v1–v2：外置词典 / PG2P · v3.0：内嵌 1.99M 神经多音字注音 g2pO")),
         ("weights", L("ACOUSTIC + VOCODER", "声学主干与声码器"),
          L("v1–v2: 8M Kokoro student  ·  v3.0: 4-step DiT + MIT Vocos-24kHz",
            "v1–v2：8M Kokoro 学生 · v3.0：4 步流匹配 DiT + MIT Vocos-24kHz")),
@@ -423,14 +381,14 @@ def page_journey():
     reset_figs()
     blob = (
         '<div class="page-head">'
-        '<div class="eyebrow">' + L("Chapter 05 · Evolution &amp; Lineage", "第 05 章 · 架构演进与沿革") + '</div>'
+        '<div class="eyebrow">' + L("Chapter 05 · Evolution &amp; Lineage", "第五章 · 历史沿革") + '</div>'
         '<h1>' + L("From Paradee-zh v1.0 to ShuoTTS v3.0", "从 Paradee-zh v1.0 到 ShuoTTS v3.0") + '</h1>'
         '<p class="lede">' + L(
-            "ShuoTTS did not appear out of thin air. Across three major generations and seven public deliveries, "
-            "every single layer of the stack was systematically replaced — until v3.0.0 retained 0% original "
-            "Paradee/Kokoro weights, front end, or vocoder and graduated into its own clean name.",
-            "ShuoTTS 并非凭空诞生。横跨三代架构、七次公开交付，整套技术栈的每一层被逐一推倒重造——"
-            "直到 v3.0.0 已 0% 复用早期 Paradee / Kokoro 权重、前端与声码器，由此正式独立更名为 ShuoTTS。") + '</p>'
+            "ShuoTTS grew step by step across three generations and seven releases. Each generation replaced "
+            "a bottleneck — until v3.0.0 had 0% original Paradee/Kokoro weights, front end, or vocoder left "
+            "and graduated into its own name.",
+            "ShuoTTS 不是一步跳出来的。三代架构、七次发布，每一代都只盯着当时最大的瓶颈换零件——"
+            "直到 v3.0.0 已经 0% 复用早期 Paradee / Kokoro 的权重、前端和声码器，才正式独立更名为 ShuoTTS。") + '</p>'
         '</div>'
     )
 
@@ -445,74 +403,62 @@ def page_journey():
             + ('<br><span>' + esc(caveat) + '</span>' if caveat else '') + '</div></div></div>')
 
     versions = stepper([
-        (L("Gen 1 · v1.0.0–v1.1.0 (Paradee-zh): Proving 8M Kokoro Distillation",
-           "第一代 · v1.0.0–v1.1.0（Paradee-zh）：跑通 8M Kokoro 热启动蒸馏"),
-         '<p>' + L("Started by distilling Kokoro-82M-v1.1-zh onto Sahil Mahendrakar's 8M two-half Paradee "
-                   "architecture (8.46 MB int8 ONNX), then swapped the Mandarin voice from zf_002 to zf_023 "
-                   "via blind listening (CAM++ 0.9493).",
-                   "起步于 Sahil Mahendrakar 的 8M 两段式 Paradee 架构，热启动蒸馏 Kokoro-82M-v1.1-zh（8.46 MB int8 ONNX），"
-                   "随后通过盲听将普通话音色从 zf_002 切换至 zf_023（CAM++ 0.9493）。") + '</p>' + _layers_svg("weights")),
+        (L("Gen 1 · v1.0.0–v1.1.0 (Paradee-zh): 8M Kokoro Distillation",
+           "第一代 · v1.0.0–v1.1.0（Paradee-zh）：跑通 8M Kokoro 蒸馏"),
+         '<p>' + L("Distilled Kokoro-82M-v1.1-zh onto Sahil Mahendrakar's 8M Paradee architecture (8.46 MB "
+                   "int8 ONNX), then swapped the Mandarin voice from zf_002 to zf_023 after blind listening.",
+                   "基于 Sahil Mahendrakar 的 8M Paradee 架构蒸馏 Kokoro-82M-v1.1-zh（8.46 MB ONNX），"
+                   "随后根据盲听把普通话音色从 zf_002 换成 zf_023。") + '</p>' + _layers_svg("weights")),
         (L("Gen 1 · v1.1.1: B1 Reading Layer (Zero Weight Bytes Changed)",
-           "第一代 · v1.1.1：B1 读音修复层（权重零字节改动）"),
+           "第一代 · v1.1.1：B1 读音层（权重零改动）"),
          '<p>' + L("Fixed Mandarin tone sandhi and polyphones in the front end alone — lifting word-reading "
-                   "accuracy from <b>76.89% → 95.15%</b> on 515 attributable cases without changing a single "
-                   "weight byte.",
-                   "仅在前端修复变调与多音字，在不改模型一个字节的前提下把 515 条可归属读音准确率从 "
-                   "<b>76.89% 提升至 95.15%</b>。") + '</p>' + _layers_svg("front end")),
-        (L("Gen 1 · v1.2.0: The Third-Tone Contour Fix",
-           "第一代 · v1.2.0：三声轮廓修复"),
-         '<p>' + L("Retrained only the text side with a dedicated onset-weighted F0 loss — slashing third-tone "
-                   "misreadings (Tone 3 → Tone 4) from <b>17.90% → 5.79%</b> (audio check 2.28% → 0.97%).",
-                   "只重训文本端并引入起音加权 F0 损失，将三声误读成四声的比例从 <b>17.90% 砍至 5.79%</b>"
-                   "（音频侧复核 2.28% → 0.97%）。") + '</p>' + _layers_svg("weights")),
+                   "accuracy from <b>76.89% → 95.15%</b> on 515 attributable cases.",
+                   "只在前端修变调与多音字，权重一个字节没改，515 条可归属读音准确率从 <b>76.89% 升到 95.15%</b>。") + '</p>' + _layers_svg("front end")),
+        (L("Gen 1 · v1.2.0: Third-Tone Contour Fix",
+           "第一代 · v1.2.0：修三声轮廓"),
+         '<p>' + L("Retrained the text side with onset-weighted F0 loss — slashing Tone 3 → Tone 4 misreadings "
+                   "from <b>17.90% → 5.79%</b> (audio check 2.28% → 0.97%).",
+                   "只重训文本端并给起音帧加权，把三声误读成四声的比例从 <b>17.90% 降到 5.79%</b>（音频侧 2.28% → 0.97%）。") + '</p>' + _layers_svg("weights")),
         (L("Gen 1 · v1.2.1: Slimmed Python Runtime (908 → 374.7 MiB)",
            "第一代 · v1.2.1：Python 运行时瘦身（908 → 374.7 MiB）"),
-         '<p>' + L("Dropped PyTorch from inference, made the English front end load lazily (Mandarin RSS "
-                   "953 → 567 MB), trimmed inter-segment dead air (810 → 150 ms), and exposed the hidden "
-                   "cost of Python dictionaries.",
-                   "推理期去 PyTorch、英文前端惰性加载（纯中文内存 953 → 567 MB）、裁剪段间死气（810 → 150 ms），"
-                   "也彻底暴露出 Python 词典栈的体积瓶颈。") + '</p>' + _layers_svg("runtime")),
+         '<p>' + L("Dropped PyTorch from inference, lazy-loaded the English front end (Mandarin RSS 953 → 567 MB), "
+                   "and trimmed segment dead air (810 → 150 ms).",
+                   "推理去掉 PyTorch、英文前端改为按需加载（纯中文内存 953 → 567 MB）、把段间死气从 810 ms 裁到 150 ms。") + '</p>' + _layers_svg("runtime")),
         (L("Gen 2 · v2.0.0 (Paradee-zh): Zero-Dependency Pure-Rust Engine (16.7 MiB)",
-           "第二代 · v2.0.0（Paradee-zh）：零依赖纯 Rust 引擎（16.7 MiB）"),
-         '<p>' + L("Kept the exact v1.2 8M weights (<code>P8M1</code>) and replaced Python, ONNX Runtime, "
-                   "spaCy, and espeak-ng with a 5-crate pure-Rust runtime — shrinking disk <b>22.4&times;</b> "
-                   "(374.7 → 16.7 MiB), RAM <b>16.1&times;</b> (1,570 → 98 MB), and accelerating 1T CPU to "
-                   "<b>76.6&times; RT</b> with 0 GPL.",
-                   "沿用 v1.2 的 8M 权重（<code>P8M1</code>），用 5 个纯 Rust Crate 彻底替代 Python、ONNX Runtime、"
-                   "spaCy 与 espeak-ng——磁盘缩小 <b>22.4 倍</b>（374.7 → 16.7 MiB）、内存降 <b>16.1 倍</b>"
-                   "（1,570 → 98 MB）、单核飙至 <b>76.6&times; 实时</b>，全链路零 GPL。") + '</p>' + _layers_svg("runtime")),
-        (L("Gen 3 · v3.0.0 (ShuoTTS): All Three Layers Reborn Inside ONE 29.9 MiB File",
-           "第三代 · v3.0.0（ShuoTTS）：三层全部推倒重造，封入单个 29.9 MiB 文件"),
-         '<p>' + L("Replaced Kokoro teacher with <b>Qwen3-TTS-1.7B V7c</b>, replaced external dictionaries with "
-                   "embedded Mainland neural <b>g2pO</b>, replaced Paradee 8M with 4-step <b>Harmonic-Sharp "
-                   "Flow-Matching DiT</b>, and replaced vhead with <b>MIT Vocos-24kHz</b> inside one <b>29.94 MiB "
-                   "P8M2</b> file — plus compiled the pure-Rust engine to <b>986 KB Chrome WASM SIMD128 (6.0&times;)</b>. "
-                   "With 0% legacy Paradee/Kokoro components left, the project graduated into <b>ShuoTTS</b>.",
-                   "用 <b>Qwen3-TTS-1.7B V7c</b> 取代 Kokoro 教师，用内嵌大陆神经 <b>g2pO</b> 取代外挂词典，用 4 步 "
-                   "<b>Harmonic-Sharp 流匹配 DiT</b> 取代 Paradee 8M，用 <b>MIT Vocos-24kHz</b> 取代 vhead，全部封入单个 "
-                   "<b>29.94 MiB P8M2</b> 文件，并直接编译为 <b>986 KB Chrome WASM SIMD128（6.0× 实时）</b>。"
-                   "至此 0% 复用原 Paradee/Kokoro 组件，正式独立更名为 <b>ShuoTTS</b>。") + '</p>' + _layers_svg("all")),
-    ], caption=L("A version number tells you something changed, not which layer changed. Watch how v3.0.0 finally fused all three layers into one zero-dependency file.",
-                 "版本号只告诉你变了，不告诉你动了哪一层。看三代演进如何一步步把全部三层融进单个零依赖文件。"))
+           "第二代 · v2.0.0（Paradee-zh）：纯 Rust 原生引擎（16.7 MiB）"),
+         '<p>' + L("Kept the exact v1.2 8M weights and replaced Python, ONNX Runtime, spaCy, and espeak-ng with "
+                   "5 pure-Rust crates — shrinking disk <b>22.4&times;</b> (374.7 → 16.7 MiB) and RAM <b>16.1&times;</b> "
+                   "(1,570 → 98 MB) at <b>76.6&times;</b> 1T.",
+                   "沿用 v1.2 的 8M 权重，用 5 个纯 Rust Crate 彻底换掉 Python、ONNX Runtime、spaCy 和 espeak-ng——"
+                   "磁盘缩小 <b>22.4 倍</b>，内存降 <b>16.1 倍</b>，单核跑到 <b>76.6&times;</b>，零 GPL。") + '</p>' + _layers_svg("runtime")),
+        (L("Gen 3 · v3.0.0 (ShuoTTS): All Three Layers Rebuilt Inside One 29.9 MiB File",
+           "第三代 · v3.0.0（ShuoTTS）：三层全换，封进单个 29.9 MiB 文件"),
+         '<p>' + L("Replaced Kokoro with <b>Qwen3-TTS-1.7B V7c</b>, replaced external dictionaries with embedded "
+                   "neural <b>g2pO</b>, replaced 8M Paradee with 4-step <b>Flow-Matching DiT</b>, and replaced vhead "
+                   "with <b>MIT Vocos-24kHz</b> inside one <b>29.94 MiB</b> file + <b>986 KB Chrome WASM</b>.",
+                   "教师换 <b>Qwen3-TTS-1.7B V7c</b>，前端换内嵌神经 <b>g2pO</b>，声学换 4 步<b>流匹配 DiT</b>，"
+                   "声码换 <b>MIT Vocos-24kHz</b>，全部放进 <b>29.94 MiB</b> 单文件，并编译出 <b>986 KB 浏览器 WASM</b>。") + '</p>' + _layers_svg("all")),
+    ], caption=L("A version number only says something changed; this stepper shows which layer actually moved.",
+                 "版本号只告诉你变了，这张图告诉你每一次到底换了哪一层。"))
 
     body = (
         '<section class="chapter">'
-        '<h2 id="generations">' + L("Three generations at a glance", "三代架构跃迁一览") + '</h2>'
+        '<h2 id="generations">' + L("Three generations at a glance", "三代演进总表") + '</h2>'
         + table(
-            [L("Generation", "代际"), L("Project Name", "项目名称"), L("What Changed", "核心突破"),
+            [L("Generation", "代际"), L("Name", "项目名"), L("Core Milestone", "关键变化"),
              L("Full Stack", "全栈磁盘"), L("Peak RSS", "双语内存"), L("zh CER", "普通话 CER")],
             [
                 (["<b>v1.0 – v1.2.1</b>", "Paradee-zh",
                   L("Kokoro 8M distillation · zf_023 · B1 · tone-3 fix · slim Python+ONNX",
-                    "Kokoro 8M 蒸馏 · zf_023 · B1 · 三声修复 · Python+ONNX 瘦身"),
+                    "Kokoro 8M 蒸馏 · zf_023 · B1 · 三声修复 · Python 瘦身"),
                   "908 → 374.7 MiB", "1,570 MB", "1.21 → 1.36%"], ""),
                 (["<b>v2.0.0</b>", "Paradee-zh",
-                  L("Brand-new 5-crate pure-Rust runtime · P8M1 + PG2P mmap · 76.6&times; 1T · 0 GPL",
-                    "全新 5-Crate 纯 Rust 运行时 · P8M1 + PG2P · 单核 76.6&times; · 零 GPL"),
+                  L("5-crate pure-Rust runtime · P8M1 + PG2P · 76.6&times; 1T · 0 GPL",
+                    "5-Crate 纯 Rust 运行时 · P8M1 + PG2P · 单核 76.6&times; · 零 GPL"),
                   "<b>16.7 MiB</b>", "<b>98 MB</b>", "1.64%"], ""),
                 (["<b>v3.0.0</b>", "<b>ShuoTTS</b>",
-                  L("Clean-slate g2pO + 4-step Flow-Matching DiT + MIT Vocos in 1 file + 986 KB WASM",
-                    "彻底换代：g2pO + 4 步流匹配 DiT + MIT Vocos 三合一单文件 + 986 KB WASM"),
+                  L("Neural g2pO + 4-step Flow-Matching DiT + MIT Vocos in 1 file + 986 KB WASM",
+                    "神经 g2pO + 4 步流匹配 DiT + MIT Vocos 单文件 + 986 KB 浏览器 WASM"),
                   "<b>31.6 MiB</b>", "<b>147 MB</b>", "<b>0.99%</b> (#1)"], "ours"),
             ],
             numeric=(3, 4, 5),
@@ -520,35 +466,33 @@ def page_journey():
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="layers">' + L("Which layer changed in each release", "每次发布究竟改了哪一层") + '</h2>'
+        '<h2 id="layers">' + L("Which layer changed in each release", "每次发布动了哪一层") + '</h2>'
         + versions
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="timeline">' + L("All seven public deliveries", "七次公开交付完整时间轴") + '</h2>'
+        '<h2 id="timeline">' + L("All seven public deliveries", "七次公开交付时间轴") + '</h2>'
         '<div class="timeline">' + "".join(items) + '</div>'
         '</section>'
 
         '<section class="chapter">'
-        '<h2 id="tone">' + L("Case study: the third-tone fix (why we measure acoustics directly)",
-                             "工程案例：三声修复（为什么不能只看 ASR 分数）") + '</h2>'
+        '<h2 id="tone">' + L("Case study: how direct pitch checks fixed Tone 3",
+                             "案例：为什么只看 ASR 救不了三声") + '</h2>'
         '<div class="prose"><p>' + L(
-            "One lesson from Gen 1 carried straight into ShuoTTS v3.0.0: <b>never trust a proxy that cannot see "
-            "the bug</b>. In v1.1, Mandarin ASR looked healthy while listeners heard Tone 3 collapsing into Tone 4 "
-            "on 17.90% of syllables. Measuring pitch curves directly led to a targeted fix (17.90% → 5.79%), and "
-            "the exact same physical-forensics mindset later solved v3.0's Harmonic-Sharp echo.",
-            "第一代留下的一条铁律一直贯彻到了 ShuoTTS v3.0.0：<b>绝不轻信看不见病灶的代理指标</b>。"
-            "在 v1.1 时普通话 ASR 分数看似很低，但人耳听出 17.90% 的三声塌成了四声。直接量音高曲线把误判率砍到 "
-            "5.79%，而这套「声学物理取证」方法论后来直接帮我们在 v3.0 定位并消除了 Harmonic-Sharp 回声。") + '</p></div>'
-        + fig(L("Four Mandarin tones (why flattening Tone 3 turns it into Tone 4)",
-                "普通话四声调型（为什么抹平三声就会变成四声）"),
-              tone_contour(),
-              L("Schematic textbook five-level pitch contours (55 / 35 / 214 / 51).",
-                "教科书五度音高示意图（55 / 35 / 214 / 51）。"))
-        + fig(L("Third tone read as fourth tone: v1.1 vs v1.2", "三声误读成四声：v1.1 对比 v1.2"),
+            "In v1.1, Mandarin ASR looked healthy while listeners noticed 17.90% of Tone 3 syllables collapsing "
+            "into Tone 4. Measuring the pitch curve directly exposed the bug and cut it to 5.79% — the same "
+            "direct-measurement habit that later caught and fixed v3.0's hollow echo.",
+            "v1.1 时普通话 ASR 看起来正常，但耳朵听出 17.90% 的三声塌成了四声。直接量音高曲线把误判砍到 5.79%——"
+            "后来 v3.0 定位并消除空洞回声，用的也是同一套「直接查物理声学信号」的方法。") + '</p></div>'
+        + fig(L("Interactive Pitch Check: Compare Healthy Tone 3 vs Collapsed v1.1",
+                "交互音高对比：正常三声 vs 塌陷成四声"),
+              '<div class="chart" data-chart="tonelab"></div>',
+              L("Click 'v1.1 Bug: Tone 3 → 4' above to see how flattening the low dip turns 马 into 骂.",
+                "点击上方「案例：三声塌成四声」，一眼看懂抹平低谷为什么会让「马」听起来像「骂」。"))
+        + fig(L("Third tone read as fourth tone: v1.1 vs v1.2", "三声误读成四声：改前 vs 改后"),
               '<div class="chart" data-chart="tone"></div>',
-              L("Reading-side error fell from 17.90% to 5.79%; audio-side check fell from 2.28% to 0.97%.",
-                "读音侧错误从 17.90% 降至 5.79%；音频侧复核从 2.28% 降至 0.97%。"),
+              L("Reading-side error dropped from 17.90% to 5.79%; audio-side check dropped from 2.28% to 0.97%.",
+                "读音侧误判从 17.90% 降到 5.79%；音频侧复核从 2.28% 降到 0.97%。"),
               table_html=data_table(L("check", "测法"), L("error rate", "错误率"), [
                   (L("reading side, v1.1", "读音侧，v1.1"), "17.90 %"),
                   (L("reading side, v1.2", "读音侧，v1.2"), "5.79 %"),
@@ -557,26 +501,22 @@ def page_journey():
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="beyond">' + L("Deliverables beyond weights", "模型文件之外的工程资产") + '</h2>'
+        '<h2 id="beyond">' + L("Tools beyond the weight file", "除了模型文件，我们还交付了什么") + '</h2>'
         '<div class="grid three">'
-        '<div class="card"><span class="tag">' + L("In Chrome · 6.0x RT", "浏览器直跑 · 6.0× 实时") + '</span>'
-        '<h4>' + L("986 KB Pure-Rust WASM Engine", "986 KB 纯 Rust WebAssembly 引擎") + '</h4><p>'
-        + L("ShuoTTS v3.0.0 itself compiles to <code>wasm32-unknown-unknown</code> with SIMD128 (360 KB gzipped) "
-            "and runs live in a browser Web Worker — zero ONNX Runtime, zero backend, zero API key.",
-            "ShuoTTS v3.0.0 本体直接编译为 <code>wasm32</code> SIMD128（gzip 后仅 360 KB），在浏览器 Web Worker "
-            "单线程实时跑出 6.0×——零 ONNX Runtime、零后端、零密钥。") + '</p></div>'
+        '<div class="card"><span class="tag">' + L("In Chrome · 6.0x RT", "浏览器直跑 · 6.0×") + '</span>'
+        '<h4>' + L("986 KB Pure-Rust WASM Engine", "986 KB 浏览器 WASM 引擎") + '</h4><p>'
+        + L("Compiles straight to <code>wasm32</code> SIMD128 (360 KB gz), handling up to 10,000 characters "
+            "locally inside a Web Worker with zero server calls.",
+            "直接编译为 <code>wasm32</code> SIMD128（gzip 360 KB），在浏览器里本地分段合成最长 10,000 字，不走任何服务器。") + '</p></div>'
         '<div class="card"><span class="tag">' + L("Public-400 · 12 Systems", "Public-400 · 12 系统") + '</span>'
-        '<h4>' + L("Reproducible Benchmark Suite", "全可复现 12 系统评测基准") + '</h4><p>'
-        + L("400 frozen sentences, 12 system arms (edge CPU + 0.35B–1.9B GPU), committed per-utterance JSONL, "
-            "exact byte ledgers, and CI-verified charts generated directly from JSON.",
-            "400 句冻结句集、12 组系统（端侧 CPU + 0.35B–1.9B GPU）、逐句 JSONL 存档、精确字节账本，以及由 JSON "
-            "自动生成并受 CI 守门的 9 张发布图表。") + '</p></div>'
-        '<div class="card"><span class="tag">' + L("Zero-Dep SDKs", "零依赖多语言接入") + '</span>'
-        '<h4>' + L("CLI, C ABI &amp; Bare Python", "CLI、C ABI 与纯标准库 Python") + '</h4><p>'
-        + L("One <code>shuotts_v3.0.bin</code> powers the 1.65 MiB native CLI, <code>libparadee_ffi</code> for "
+        '<h4>' + L("Reproducible Benchmark Suite", "全可复现 12 系统评测") + '</h4><p>'
+        + L("400 frozen sentences, committed per-utterance JSONL, exact byte ledgers, and 10 CI-verified figures.",
+            "400 句冻结句集、逐句 JSONL 存档、精确字节账本，以及 10 张由 JSON 自动生成并受 CI 校验的图表。") + '</p></div>'
+        '<div class="card"><span class="tag">' + L("Zero-Dep SDKs", "零依赖接入") + '</span>'
+        '<h4>' + L("CLI, C ABI &amp; Bare Python", "CLI、C 接口与纯标准库 Python") + '</h4><p>'
+        + L("One <code>shuotts_v3.0.bin</code> drives the 1.65 MiB CLI, <code>libparadee_ffi</code> for "
             "C/Swift/Kotlin/Go, and <code>scripts/shuotts.py</code> on bare <code>/usr/bin/python3</code>.",
-            "同一份 <code>shuotts_v3.0.bin</code> 直接驱动 1.65 MiB 原生 CLI、供 C/Swift/Kotlin/Go 调用的 "
-            "<code>libparadee_ffi</code>，以及系统自带 <code>/usr/bin/python3</code> 零依赖接口。") + '</p></div>'
+            "同一份 <code>shuotts_v3.0.bin</code> 驱动 1.65 MiB CLI、<code>libparadee_ffi</code> 以及系统自带 Python 接口。") + '</p></div>'
         '</div></section>'
     )
     return page_layout(body, blob), ""
@@ -590,233 +530,195 @@ def page_limits():
 
     blob = (
         '<div class="page-head">'
-        '<div class="eyebrow">' + L("Chapter 06 · Honest Boundaries &amp; Glossary", "第 06 章 · 诚实边界与术语表") + '</div>'
+        '<div class="eyebrow">' + L("Chapter 06 · Limits &amp; Glossary", "第六章 · 边界与术语表") + '</div>'
         '<h1>' + L("What ShuoTTS v3.0 cannot do — and how to read metrics",
-                   "ShuoTTS v3.0 做不到什么——以及数字该怎么读") + '</h1>'
+                   "ShuoTTS v3.0 的边界，以及怎么看懂这些评测数字") + '</h1>'
         '<p class="lede">' + L(
-            "An honest release states its limits as clearly as its wins. Here are the six boundaries of "
-            "ShuoTTS v3.0.0, our transparent v3.1.0 polish backlog, the UTMOS silence trap, troubleshooting, "
-            "and a plain-words glossary of every term used in this guide.",
-            "负责任的发布，会把边界写得和成绩一样清楚。这一章列出 ShuoTTS v3.0.0 的六条诚实边界、"
-            "公开的 v3.1.0 听感打磨清单、UTMOS 静音陷阱、常见排错，以及通俗术语表。") + '</p>'
+            "Six clear boundaries of v3.0.0, three naturalness fixes queued for v3.1.0, the automated metric "
+            "that rewards dead air, practical FAQ, and a plain-language glossary.",
+            "这里列出 v3.0.0 做不到的六件事、排进 v3.1.0 的三项听感打磨、一个会奖励静音的自动指标陷阱、常见排错和通俗术语表。") + '</p>'
         '</div>'
     )
 
     terms = [
-        (L("P8M2 (shuotts_v3.0.bin)", "P8M2 单文件格式"),
-         L("ShuoTTS v3.0.0's 64-byte-aligned zero-copy mmap container (29.94 MiB, 480 tensors + 3 aux blobs) "
-           "packing g2pO, S3-v2 Harmonic-Sharp DiT, and MIT Vocos-24kHz into one file requiring zero external dictionaries.",
-           "ShuoTTS v3.0.0 的 64 字节对齐零拷贝 mmap 单文件格式（29.94 MiB，480 张张量 + 3 个辅助块），"
-           "把 g2pO、S3-v2 Harmonic-Sharp DiT 与 MIT Vocos-24kHz 全部封装进单文件，彻底告别外挂词典。")),
-        (L("Mainland g2pO", "大陆神经前端 g2pO"),
-         L("The embedded 1.99M INT8 4-layer RoPE Conformer (+ 168 KB gzip compounds) that reads full sentence "
-           "context to disambiguate Mandarin polyphones in 0.86 ms, eliminating jieba and pypinyin.",
-           "内置于单文件的 1.99M INT8 4 层 RoPE Conformer（+ 168 KB 多音词表），0.86 ms 看懂整句上下文消歧多音字，"
-           "彻底淘汰 jieba 与 pypinyin。")),
-        (L("Rectified Flow Matching (DiT)", "整流流匹配（Flow Matching DiT）"),
-         L("A non-autoregressive generative model that transports Gaussian noise to a clean 100-bin Mel spectrogram "
-           "along straight paths. ShuoTTS v3.0.0 distills 8-step CFG=1.7 down to 4 single passes (39.5&times; on 1 CPU core).",
-           "一种非自回归生成模型，沿直线路径把高斯噪声积分成 100 维 Mel 声谱。ShuoTTS v3.0.0 将 8 步 CFG=1.7 "
-           "蒸馏至 4 步单路前向（单核 CPU 39.5&times; 实时）。")),
-        (L("Harmonic-Sharp", "Harmonic-Sharp 谐波锐化"),
-         L("Time-weighted (t²) frequency-gradient and time-transient L1 loss added to Flow Matching to eliminate "
-           "the subtle hollow echo caused by plain MSE smoothing (lifting CPP to 0.1864).",
-           "叠加在流匹配上的 t² 加权频域/时域梯度 L1 损失，用于消除普通 MSE 平滑造成的空洞回声（CPP 升至 0.1864）。")),
+        (L("shuotts_v3.0.bin (P8M2)", "P8M2 单文件格式"),
+         L("Our 29.94 MiB zero-copy binary packing the polyphone reader, Flow-Matching acoustic model, and "
+           "Vocos vocoder into one 64-byte-aligned file.",
+           "我们的 29.94 MiB 单文件格式，把多音字注音、流匹配声学模型和 Vocos 声码器按 64 字节对齐装在一起，直接 mmap 加载。")),
+        (L("Neural reader g2pO", "神经多音字注音 g2pO"),
+         L("A tiny 1.99M model that reads the whole Chinese sentence in 0.86 ms to choose standard Mandarin "
+           "pronunciations for polyphones, replacing jieba and pypinyin.",
+           "一颗 1.99M 的小模型，0.86 毫秒读完上下文就能选准普通话多音字，替代了臃肿的 jieba 和 pypinyin。")),
+        (L("Flow Matching (DiT)", "流匹配（Flow Matching）"),
+         L("A non-autoregressive way to turn noise into a spectrogram along a straight line. ShuoTTS v3.0 "
+           "finishes in 4 parallel steps instead of generating one token at a time.",
+           "一种非自回归生成方法，沿直线把噪声一步步修成声谱图。ShuoTTS v3.0 只需 4 步并行完成，不会像自回归那样卡住复读。")),
+        (L("Harmonic-Sharp", "谐波锐化（Harmonic-Sharp）"),
+         L("Extra frequency- and time-gradient loss that stops plain MSE from blurring vocal harmonics into a hollow echo.",
+           "加在频域和时域梯度上的锐化损失，防止普通 MSE 把人声谐波抹平、产生空房间般的回声感。")),
         (L("Vocos-24kHz", "Vocos-24kHz 声码器"),
-         L("Official MIT-licensed ConvNeXt-iSTFT neural vocoder (13.53M, per-channel INT8 13.04 MiB) that "
-           "predicts 93.75 Hz STFT magnitude + phase and synthesizes crisp 24 kHz audio via exact realfft iSTFT.",
-           "MIT 许可的 ConvNeXt-iSTFT 声码器（13.53M，按通道 INT8 仅 13.04 MiB），在 93.75 Hz 预测幅度与相位并经 "
-           "realfft 精确逆变换还原温润 24 kHz 波形。")),
-        (L("Per-Channel Weight-Only INT8", "按通道纯权重 INT8 量化"),
-         L("Stores large weight matrices at 1 byte per weight with one scale per output channel while keeping "
-           "norms, biases, Hann windows, and matrix accumulation in FP16/FP32 (~3.7&times; smaller, CAM++ 0.9895 vs FP32).",
-           "大权重矩阵按输出通道存为 1 字节 int8，小偏置/归一化/Hann 窗与矩阵累加保持 FP16/FP32"
-           "（体积缩约 3.7 倍，对比 FP32 保持 CAM++ 0.9895）。")),
-        (L("WebAssembly SIMD128", "浏览器 WebAssembly SIMD128"),
-         L("Compiling ShuoTTS's zero-dependency Rust engine to <code>wasm32-unknown-unknown</code> with 128-bit "
-           "vector instructions produces a 986 KB .wasm (360 KB gz) running live in Chrome at 6.0&times; RT with zero server.",
-           "将零依赖纯 Rust 引擎编译为开启 128 位向量指令的 <code>wasm32</code> 模块，产出仅 986 KB 的 .wasm"
-           "（gzip 360 KB），在 Chrome 浏览器单核实测 6.0× 实时、无需后端。")),
+         L("MIT-licensed vocoder (13.53M, 13.04 MiB INT8) that predicts frequency strength and phase, then uses "
+           "exact inverse FFT to synthesize clean 24 kHz audio.",
+           "MIT 协议的轻量声码器，先预测每个频率的强弱与相位，再交给精确逆傅里叶变换合成干净的 24 kHz 声音。")),
+        (L("Weight-Only INT8", "纯权重 INT8 量化"),
+         L("Stores large weight matrices at 1 byte per number while keeping math in clean 32-bit float (~3.7&times; smaller).",
+           "把大矩阵里的每个权重从 4 字节压到 1 字节存盘，运算时仍用 32 位浮点累加，体积缩小约 3.7 倍。")),
+        (L("WebAssembly SIMD128", "浏览器 WASM SIMD128"),
+         L("Compiles the exact same Rust engine into a 986 KB browser module that uses 128-bit CPU vectors "
+           "to run locally at 6.0&times; real time with zero server.",
+           "把同一份 Rust 代码编译成 986 KB 浏览器模块，借助 128 位向量指令在网页本地跑出 6.0× 实时，无需后端。")),
         (L("Text Normalisation (TN)", "文本规范化（TN）"),
-         L("Deterministic pure-Rust rules that rewrite numbers, currency (¥1,280), ISO dates (2026-08-14), "
-           "ranges, and symbols into spoken words before G2P — preventing the 2.7%–51.4% formatting failures of raw models.",
-           "纯 Rust 确定性规则，在转音素前将数字、金额（¥1,280）、ISO 日期（2026-08-14）、区间与符号改写成口语词，"
-           "避免端到端模型 2.7%–51.4% 的格式错误。")),
-        (L("Code-Switching (CS)", "句内中英混读"),
-         L("Switching smoothly between Mandarin and English inside a single sentence with one unified voice "
-           "(V7c) and one shared phoneme space (0 OOV).",
-           "在一句话内部用同一统一音色（V7c）与共享音素空间自然切换中英文，零漏词。")),
-        (L("CER / WER & EN-Word Recall", "CER / WER 与英文词召回"),
-         L("Edit distance between reference text and ASR transcript divided by length (lower is better). "
-           "EN-word recall tracks the fraction of code-switched English terms preserved as English (higher is better).",
-           "参考文本与 ASR 转写之间的编辑距离除以原文长度（越低越好）；英文词召回统计混读英文词被完整保留的比例（越高越好）。")),
+         L("Deterministic rules that turn ¥1,280 or 2026-08-14 into spoken words before neural synthesis.",
+           "在神经网络介入前，用确定性规则把 ¥1,280、2026-08-14 等格式改写成口语读法。")),
+        (L("CER / WER & EN Recall", "CER / WER 与英文词召回"),
+         L("Character or word error rate measured by local ASR (lower is better). EN recall counts what share "
+           "of mixed-in English words stayed recognizable English (higher is better).",
+           "用本地语音识别测出的字/词错误率（越低越好）；英文词召回统计混读里的英文术语保留了多少（越高越好）。")),
         (L("UTMOS22 vs Human MOS", "UTMOS22 与真人 MOS"),
-         L("UTMOS22 is an automated naturalness proxy that rewards silence monotonically (r=+0.977) on this stack. "
-           "Real human MOS requires a listening panel; we never fabricate human MOS numbers.",
-           "UTMOS22 是自动代理指标，在本系统上对静音长度单调递增（r=+0.977）。真人 MOS 必须来自盲听小组，我们绝不虚构。")),
+         L("UTMOS22 is an automated score that rises just by adding silence (r=+0.977). True MOS requires "
+           "human listeners; we never invent human MOS numbers.",
+           "UTMOS22 是自动打分模型，在本系统上光是拉长静音就会涨分（r=+0.977）。真人 MOS 必须靠人耳盲听，我们从不虚构。")),
         (L("SI-SDR & CAM++", "SI-SDR 与 CAM++"),
-         L("Scale-Invariant Signal-to-Distortion Ratio measures waveform match (PyTorch↔Rust achieves +81..+95 dB). "
-           "CAM++ measures cosine similarity between speaker voiceprints (1.0 = identical speaker).",
-           "SI-SDR 衡量波形逐点还原精度（PyTorch↔Rust 达 +81..+95 dB）；CAM++ 衡量说话人声纹余弦相似度（1.0 为完全同一人）。")),
+         L("SI-SDR measures waveform closeness in dB (PyTorch vs Rust reaches +81..+95 dB). CAM++ measures "
+           "speaker voiceprint similarity (1.0 = identical speaker).",
+           "SI-SDR 量两段波形有多接近（PyTorch 与 Rust 达 +81..+95 dB）；CAM++ 量两段音频有多像同一个人（1.0 为完全一致）。")),
         (L("Real-Time Factor (RTF)", "实时倍率（RTF）"),
-         L("Seconds of audio generated per second of wall clock (higher is better). 39.5&times; means generating "
-           "39.5 seconds of studio speech in 1.0 second on a single CPU core.",
-           "每秒墙钟耗时能生成多少秒音频（越高越好）。39.5× 表示单核 CPU 1 秒可产出 39.5 秒棚录音频。")),
-        (L("Deterministic Inference", "逐字节确定性推理"),
-         L("Fixed noise seed + deterministic pure-Rust math means the exact same request always produces "
-           "byte-identical WAV output across runs.",
-           "固定噪声种子配合纯 Rust 确定性算子，保证同一请求多次运行产出逐字节完全一致的音频。")),
+         L("Seconds of audio generated per second of compute (higher is better). 39.5&times; means 1 second "
+           "of CPU time produces 39.5 seconds of speech.",
+           "算 1 秒能吐出多少秒音频（越高越好）。39.5× 表示单核 CPU 算 1 秒就能产出 39.5 秒声音。")),
     ]
 
     silence_line = " &middot; ".join("%d ms &rarr; %.4f" % (g, m) for g, m in FACTS["silence_mos"])
 
     body = (
         '<section class="chapter">'
-        '<h2 id="nots">' + L("Six honest limits of ShuoTTS v3.0.0", "ShuoTTS v3.0.0 的六条诚实边界") + '</h2>'
+        '<h2 id="nots">' + L("Six honest limits of ShuoTTS v3.0.0", "ShuoTTS v3.0.0 做不到的六件事") + '</h2>'
         '<div class="grid two">'
         '<div class="card"><span class="tag">1</span><h4>'
-        + L("One fixed studio voice (V7c)", "单一固定棚录音色（V7c）") + '</h4><p>'
-        + L("No zero-shot voice cloning, no multi-speaker cast, no singing, and no emotional style prompt. "
-            "If you need voice cloning or expressive acting, use a 0.6B–1.9B model like Qwen3-TTS or VoxCPM1.5.",
-            "不支持零样本音色克隆、多说话人对话、歌唱或情感提示词控制。若业务需要音色克隆或强情感表演，"
-            "请选用 Qwen3-TTS 或 VoxCPM1.5 等大参数模型。") + '</p></div>'
+        + L("One fixed studio voice (V7c)", "单一固定音色（V7c）") + '</h4><p>'
+        + L("No voice cloning, no multi-speaker cast, no singing, and no emotion prompts. If you need cloning "
+            "or acting, pick Qwen3-TTS or VoxCPM1.5.",
+            "不支持零样本克隆、多角色对话、唱歌或情绪指令。需要音色克隆或强情感表演，请选 Qwen3-TTS 或 VoxCPM1.5。") + '</p></div>'
         '<div class="card"><span class="tag">2</span><h4>'
-        + L("Pure English WER trails 1B+ models", "纯英文 WER 略逊于 1B 级大模型") + '</h4><p>'
-        + L("Unified single-voice v3.0.0 scores <b>0.78%</b> English WER vs <b>0.31–0.39%</b> for VoxCPM1.5 / "
-            "Qwen3-TTS (and 0.16% for legacy dual-voice v2.0), mostly from spelled numbers and a light Mandarin accent.",
-            "统一单音色 v3.0.0 纯英文 WER 为 <b>0.78%</b>，略逊于 VoxCPM1.5 / Qwen3-TTS 的 <b>0.31–0.39%</b>"
-            "（以及双音色历史 v2.0 的 0.16%），误差主要来自拼读数字与轻微中文腔。") + '</p></div>'
+        + L("Pure English WER trails 1B+ models", "纯英文 WER 略逊于大模型") + '</h4><p>'
+        + L("Unified single-voice v3.0.0 scores <b>0.78%</b> English WER vs <b>0.31–0.39%</b> for large models "
+            "(and 0.16% for dual-voice v2.0), mostly from spelled numbers and a light Mandarin accent.",
+            "统一单音色 v3.0.0 纯英文 WER 为 <b>0.78%</b>，略逊于大模型的 <b>0.31–0.39%</b>（以及双音色 v2.0 的 0.16%），"
+            "误差主要集中在拼读数字和轻微中文腔。") + '</p></div>'
         '<div class="card"><span class="tag">3</span><h4>'
-        + L("Structured neural front end, not raw-text end-to-end", "结构化神经前端，非纯原始文本端到端") + '</h4><p>'
-        + L("Text passes through deterministic TN + embedded neural <code>g2pO</code>. That is why numbers and "
-            "polyphones are rock-solid — but rare proper nouns or dialect slang outside Mandarin/English can still miss.",
-            "文本先过确定性 TN 与内嵌神经 <code>g2pO</code>。这换来了极高的数字与多音字可靠性，但生僻人名或方言俗语仍可能误读。") + '</p></div>'
+        + L("Structured front end, not raw-text end-to-end", "依赖前端规则与注音，非纯端到端") + '</h4><p>'
+        + L("Text passes through deterministic rules and neural <code>g2pO</code>. Numbers and common polyphones "
+            "are solid, but rare proper names or dialect slang can still miss.",
+            "文本先过规范化规则与 <code>g2pO</code>。数字和常见多音字非常稳，但极生僻的人名或方言俗语仍可能念偏。") + '</p></div>'
         '<div class="card"><span class="tag">4</span><h4>'
-        + L("No manufactured human MOS", "不虚构真人 MOS 分") + '</h4><p>'
-        + L("All human checks are blind A/B preference tests (e.g. confirming 4-step INT8 matches 8-step FP32 "
-            "and rejecting pruned Vocos). Automated UTMOS22 scores are always marked as relative proxies.",
-            "全部人耳检验为盲听偏好测试（如签收 4 步 INT8 一致性与淘汰剪枝 Vocos）。自动 UTMOS22 始终标注为相对代理指标。") + '</p></div>'
+        + L("No fabricated human MOS", "不虚构真人 MOS 分") + '</h4><p>'
+        + L("All listening checks are blind A/B tests. Automated UTMOS22 numbers are strictly marked as relative proxies.",
+            "人耳检验全部为盲听 A/B 测试；自动 UTMOS22 始终标明仅作相对参考。") + '</p></div>'
         '<div class="card"><span class="tag">5</span><h4>'
-        + L("Split long documents into sentences", "长文需按句切分（运行时自动完成）") + '</h4><p>'
-        + L("Single clauses above ~250 phonemes leave the training length distribution. The pure-Rust runtime "
-            "and WASM worker automatically split long text on punctuation and join audio cleanly.",
-            "单句超过约 250 个音素会超出训练分布。纯 Rust 运行时与 WASM Worker 会自动按标点分句并平滑拼接。") + '</p></div>'
+        + L("Long text is automatically sentence-chunked", "长文按句自动切分") + '</h4><p>'
+        + L("Single clauses above ~250 phonemes leave the training length window. Both the native CLI and the "
+            "browser WASM worker split long documents on punctuation (and long commas) seamlessly.",
+            "单句过长会超出训练分布。原生 CLI 和浏览器 WASM 都会自动按标点与长逗号分句，再平滑拼接（浏览器支持到 10,000 字）。") + '</p></div>'
         '<div class="card"><span class="tag">6</span><h4>'
-        + L("Not a safety-critical broadcast system", "非安全攸关播报系统") + '</h4><p>'
-        + L("Compact edge neural TTS is great for apps, assistants, screen readers, and offline devices — "
-            "keep human verification in the loop for medical, legal, or emergency broadcasts.",
-            "紧凑端侧 TTS 非常适合 App、离线助手、无障碍朗读与端侧硬件；医疗、法律或应急播报仍需人工复核。") + '</p></div>'
+        + L("Not for safety-critical broadcasts", "不用于安全攸关播报") + '</h4><p>'
+        + L("Built for apps, assistants, screen readers, and edge devices; keep human review for medical, "
+            "legal, or emergency alerts.",
+            "适合 App、助手、无障碍朗读和离线硬件；医疗、法律或应急广播仍需人工审核。") + '</p></div>'
         '</div>'
         '</section>'
 
         '<section class="chapter">'
-        '<h2 id="v31">' + L("Transparent v3.1.0 polish roadmap", "公开透明的 v3.1.0 听感打磨清单") + '</h2>'
+        '<h2 id="v31">' + L("Queued for v3.1.0 (from blind listening)", "排进 v3.1.0 的三项听感打磨") + '</h2>'
         '<div class="prose"><p>' + L(
-            "During final blind listening sign-off of ShuoTTS v3.0.0, we openly logged three naturalness polish "
-            "items for <b>v3.1.0</b> (none of them break intelligibility, all three will make everyday listening feel "
-            "even closer to a native studio announcer):",
-            "在 ShuoTTS v3.0.0 最终盲听签收时，我们公开记录了三项留待 <b>v3.1.0</b> 打磨的听感细节（均不影响可懂度，"
-            "解决后将进一步逼近真人播音自然度）：") + '</p></div>'
+            "During v3.0.0 blind sign-off we logged three naturalness improvements for <b>v3.1.0</b>:",
+            "v3.0.0 盲听签收时，我们记下了三项留待 <b>v3.1.0</b> 细磨的听感体验：") + '</p></div>'
         '<div class="grid three">'
         '<div class="card"><span class="tag">v3.1 · 01</span><h4>'
-        + L("Calibrate default pace", "校准默认语速") + '</h4><p>'
-        + L("Default rate feels slightly relaxed. Calibrate duration prior to <b>~1.08–1.12&times;</b> for crisper conversational tempo.",
-            "默认语速略偏舒缓，计划在时长先验层校准至约 <b>1.08–1.12&times;</b>，令日常播报更干脆利落。") + '</p></div>'
+        + L("Slightly brisker default pace", "微提默认语速") + '</h4><p>'
+        + L("Default tempo feels a touch relaxed; calibrate duration prior to <b>~1.08–1.12&times;</b>.",
+            "默认语速偏舒缓，计划在时长先验里微调到约 <b>1.08–1.12&times;</b>，日常朗读更干脆。") + '</p></div>'
         '<div class="card"><span class="tag">v3.1 · 02</span><h4>'
-        + L("Smooth word-boundary flow", "强化词组连读与语流") + '</h4><p>'
-        + L("Reduce mild syllable-by-syllable separation on some clauses via stronger co-articulation and phrase-level prosody.",
-            "减轻部分短语略带「一字一顿」的切分感，加强协同发音与连续韵律短语连贯度。") + '</p></div>'
+        + L("Smoother word boundaries", "词组连读更连贯") + '</h4><p>'
+        + L("Soften mild syllable-by-syllable separation on some clauses for tighter conversational flow.",
+            "减轻局部短语略带「一字一顿」的停顿感，让短语连读更顺滑。") + '</p></div>'
         '<div class="card"><span class="tag">v3.1 · 03</span><h4>'
-        + L("Native English &amp; CS accent", "减弱英文轻微中文腔") + '</h4><p>'
-        + L("Expand native-accent EN/CS distillation mix, strengthen stress/reduction modeling, and fix spelled-number WER.",
-            "扩大母语感英文/混读配比、强化重音弱读建模，并专项修复纯英文拼读数字（<code>number_spelled</code>）。") + '</p></div>'
+        + L("Native English &amp; spelled numbers", "减弱英文腔、修拼读数字") + '</h4><p>'
+        + L("Strengthen native English stress/reduction and fix the 10-sentence <code>number_spelled</code> slice.",
+            "加强英文重音与弱读训练，并专项修掉纯英文 <code>number_spelled</code> 拼读数字。") + '</p></div>'
         '</div>'
         '</section>'
 
         '<section class="chapter">'
-        '<h2 id="utmos">' + L("The UTMOS silence trap (why we never rank models by UTMOS)",
-                             "UTMOS 静音陷阱（为什么我们绝不用 UTMOS 排高低）") + '</h2>'
+        '<h2 id="utmos">' + L("Why we never rank models by UTMOS", "为什么我们绝不用 UTMOS 排高低") + '</h2>'
         '<div class="prose">'
         '<p>' + L(
-            "UTMOS22 is a popular automated naturalness model. When we tested four versions of the exact same "
-            "audio differing <i>only</i> in the length of inserted silence, UTMOS rose monotonically every single "
-            "time (<b>" + silence_line + "</b>; correlation <b>r = +0.977</b>) — even though human listeners "
-            "preferred the tighter, pause-trimmed audio! Worse, on real human Mandarin recordings UTMOS can invert.",
-            "UTMOS22 是业界常见的自动自然度模型。但当我们把同一批音频仅改变段间插入静音长度做对照时，UTMOS 竟然"
-            "随着死气越长一路单调飙升（<b>" + silence_line + "</b>，相关系数 <b>r = +0.977</b>）——而人耳恰恰更喜欢紧凑的短停顿！"
-            "更糟的是，在真人普通话录音上 UTMOS 甚至会出现反转。") + '</p>'
+            "When we took the exact same audio and changed <i>only</i> the length of inserted silence between "
+            "sentences, UTMOS22 climbed monotonically every single time (<b>" + silence_line + "</b>; "
+            "<b>r = +0.977</b>) — even though humans preferred the tighter audio!",
+            "我们拿完全相同的音频，只改变句间插入的静音时长，UTMOS22 竟然随着空白越长一路涨分"
+            "（<b>" + silence_line + "</b>，<b>r = +0.977</b>）——而人耳明显更喜欢紧凑的短停顿！") + '</p>'
         '<p>' + L(
-            "That is why we never optimize UTMOS during training and never use it to crown winners in our "
-            "12-system scorecard — relying instead on ASR intelligibility, physical spectral forensics (CPP, "
-            "SI-SDR, harmonic flatness), and human blind listening.",
-            "因此我们严禁把 UTMOS 放进训练奖励或 12 系统胜负排名，而是坚持用 ASR 可懂度、物理频谱取证（CPP / SI-SDR / 谱平坦度）"
-            "与人耳盲听共同拍板。") + '</p>'
+            "That is why we never optimize UTMOS during training and never use it to pick winners — relying "
+            "instead on ASR accuracy, spectral measurements (CPP, SI-SDR), and blind listening.",
+            "所以我们不把 UTMOS 放进训练目标，也不用它判胜负，而是坚持看 ASR 可懂度、物理频谱和人耳盲听。") + '</p>'
         '</div>'
-        + fig(L("UTMOS22 versus inserted pause length (monotone r = +0.977)",
-                "UTMOS22 随插入静音长度变化曲线（单调相关 r = +0.977）"),
+        + fig(L("UTMOS22 vs inserted pause length (monotone r = +0.977)",
+                "UTMOS22 随插入静音时长变化（单调相关 r = +0.977）"),
               '<div class="chart" data-chart="silence"></div>',
-              L("Identical speech samples with only inter-segment pause varied. Removing dead air improves human "
-                "listening while lowering UTMOS — proof that proxies must be calibrated before trusting them.",
-                "完全相同的语音样本，仅改变段间静音长度。裁掉死气让听感明显变好，UTMOS 却下降——这提醒我们任何自动指标都必须先标定再相信。"),
+              L("Same speech, only dead air changed. Trimming silence improves listening while lowering UTMOS.",
+                "同一段语音只改空白长度：裁掉死气更好听，UTMOS 反而变低。"),
               table_html=data_table(L("pause", "停顿"), "UTMOS22", [
                   (str(g) + " ms", "%.4f" % m) for g, m in FACTS["silence_mos"]]))
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="failure">' + L("Practical troubleshooting FAQ", "实际使用常见排错") + '</h2>'
+        '<h2 id="failure">' + L("Practical FAQ", "常见使用问答") + '</h2>'
         '<div class="qa">'
-        '<details><summary>' + L("Do I still need --g2p or Python for ShuoTTS v3.0.0?",
-                                 "使用 ShuoTTS v3.0.0 还需要 --g2p 词库或安装 Python 吗？") + '</summary>'
+        '<details><summary>' + L("Do I need --g2p or Python for ShuoTTS v3.0.0?",
+                                 "用 ShuoTTS v3.0.0 还需要 --g2p 词库或装 Python 吗？") + '</summary>'
         '<div class="a"><p>' + L(
-            "No! <code>shuotts_v3.0.bin</code> (29.94 MiB) embeds Mainland <code>g2pO</code>, compound polyphones, "
-            "and English PG2P inside one file. Pass only <code>--model shuotts_v3.0.bin</code> to <code>shuotts</code> "
-            "(or <code>g2p_path = NULL</code> in C ABI). Cold load is <b>11.6 ms</b> and single-utterance RSS is <b>63.8 MB</b>.",
-            "完全不需要！<code>shuotts_v3.0.bin</code>（29.94 MiB）已内嵌大陆 <code>g2pO</code>、多音词表与英文 PG2P。"
-            "运行 <code>shuotts</code> 只需传 <code>--model shuotts_v3.0.bin</code>（C ABI 传 <code>g2p_path = NULL</code>），"
-            "冷加载 <b>11.6 ms</b>，单句峰值内存仅 <b>63.8 MB</b>。") + '</p></div></details>'
-        '<details><summary>' + L("When should I choose Legacy v2.0.0 (16.7 MiB) instead of ShuoTTS v3.0.0?",
-                                 "什么时候该选历史超轻 v2.0.0（16.7 MiB）而不是 ShuoTTS v3.0.0？") + '</summary>'
+            "No. <code>shuotts_v3.0.bin</code> embeds neural <code>g2pO</code>, compounds, and English PG2P "
+            "inside one file. Pass only <code>--model shuotts_v3.0.bin</code> (or <code>g2p_path = NULL</code> in C).",
+            "不需要。<code>shuotts_v3.0.bin</code> 已内嵌神经注音 <code>g2pO</code>、多音词表和英文词表，"
+            "只需传 <code>--model shuotts_v3.0.bin</code>（C 接口传 <code>g2p_path = NULL</code>）。") + '</p></div></details>'
+        '<details><summary>' + L("How long a text can the browser WASM demo handle?",
+                                 "浏览器 WASM 在线 Demo 一次能合成多长的文字？") + '</summary>'
         '<div class="a"><p>' + L(
-            "Choose <b>ShuoTTS v3.0.0</b> (31.6 MiB) by default for studio sound, sub-1% Mandarin CER, and single-file "
-            "simplicity. Choose <b>v2.0.0</b> (16.7 MiB) only on hard <code>&lt;20 MiB</code> flash targets or when you "
-            "need <b>76.6&times;</b> 1T speed / <b>37.7 ms</b> streaming TTFA.",
-            "默认首选 <b>ShuoTTS v3.0.0</b>（31.6 MiB）：音质最佳、普通话 CER 破 1%、单文件免配。只有在闪存硬限制 "
-            "<code>&lt;20 MiB</code> 或极端追求 <b>76.6&times;</b> 单核速度 / <b>37.7 ms</b> 冷启首包时才选 <b>v2.0.0</b>。") + '</p></div></details>'
-        '<details><summary>' + L("Can I adjust speaking speed cleanly?",
-                                 "可以调节语速吗？推荐范围是多少？") + '</summary>'
+            "Up to <b>10,000 characters</b> per run with automatic sentence chunking, live progress, and a Stop "
+            "button. The native CLI has no length cap.",
+            "单次支持最长 <b>10,000 字</b>，后台 Worker 会自动分句、实时显示进度并支持随时停止；本地原生 CLI 无字数上限。") + '</p></div></details>'
+        '<details><summary>' + L("When should I choose Legacy v2.0.0 (16.7 MiB) instead?",
+                                 "什么情况下该选旧版 v2.0.0（16.7 MiB）？") + '</summary>'
         '<div class="a"><p>' + L(
-            "Yes — pass <code>--speed 1.08</code> (CLI) or drag the Speed slider in the live browser WASM Space. "
-            "Values in <code>0.85–1.25</code> stay natural; extreme ratios well outside that range distort rhythm.",
-            "可以——CLI 传 <code>--speed 1.08</code> 或在浏览器 WASM Demo 中拖动语速滑块。推荐范围 <code>0.85–1.25</code>，"
-            "过度偏离会拉伸韵律。") + '</p></div></details>'
-        '<details><summary>' + L("Why did an unreadable character raise an error instead of playing silently?",
-                                 "遇到生僻怪符号为什么报错而不是悄悄跳过？") + '</summary>'
+            "Pick <b>ShuoTTS v3.0.0</b> by default for best sound, sub-1% Mandarin CER, and single-file ease. "
+            "Pick <b>v2.0.0</b> only on strict <code>&lt;20 MiB</code> flash or when you need <b>76.6&times;</b> 1T speed.",
+            "默认首选 <b>ShuoTTS v3.0.0</b>。只有闪存硬卡在 <code>&lt;20 MiB</code> 或极端追求 <b>76.6&times;</b> 单核速度时才选 <b>v2.0.0</b>。") + '</p></div></details>'
+        '<details><summary>' + L("Can I adjust speaking speed?", "可以调语速吗？") + '</summary>'
         '<div class="a"><p>' + L(
-            "By design: strict mode refuses to silently drop words. Pass tolerant mode to strip/normalise "
-            "unsupported symbols while explicitly logging every removed character.",
-            "这是刻意设计：strict 严格模式拒绝静默丢字。开启 tolerant 模式可自动清洗怪符号并明文记录被移除的字符。") + '</p></div></details>'
+            "Yes — pass <code>--speed 1.08</code> or drag the Speed slider in the browser demo. "
+            "<code>0.85–1.25</code> sounds natural.",
+            "可以，传 <code>--speed 1.08</code> 或在网页 Demo 拖动语速滑块，<code>0.85–1.25</code> 内都很自然。") + '</p></div></details>'
         '</div></section>'
 
         '<section class="chapter">'
         '<h2 id="glossary">' + L("Plain-words glossary", "通俗术语表") + '</h2>'
         '<p class="lead-in">' + L(
-            "Every concept in this guide, defined once in plain language.",
-            "本站用到的每个技术词，用一句大白话收在这里。") + '</p>'
+            "Every technical term used in this guide, explained in one plain sentence.",
+            "全站提到的技术词，用一句大白话收在这里。") + '</p>'
         '<dl class="terms">' + "".join(
             '<div><dt>' + esc(term) + '</dt><dd>' + desc + '</dd></div>' for term, desc in terms)
         + '</dl></section>'
 
         '<section class="chapter">'
         '<h2 id="sources">' + L("Where every number comes from", "每个数字的原始出处") + '</h2>'
-        + table([L("Claim", "论断"), L("Source File in Repo", "仓库原始出处")], [
+        + table([L("Claim", "内容"), L("Source File in Repo", "仓库出处")], [
             ([L("12-system Public-400 accuracy, speed, memory &amp; categories",
-                "12 系统 Public-400 准确率、速度、内存与分类明细"),
+                "12 系统 Public-400 准确率、速度、内存与分类"),
               '<span class="mono">release/benchmarks/table.json</span>, <span class="mono">BENCHMARKS.md</span>'], ""),
-            ([L("Exact full-stack disk bytes (weights / front-end / engine)",
-                "全栈精确字节拆分（模型 / 前端 / 运行时）"),
+            ([L("Exact full-stack disk bytes", "全栈精确字节拆分"),
               '<span class="mono">release/benchmarks/sizes.json</span>'], ""),
-            ([L("v3.0.0 S0–S3 training logs, Harmonic-Sharp, g2pO, rejected branches &amp; v3.1 backlog",
-                "v3.0.0 S0–S3 训练日志、Harmonic-Sharp、g2pO、负结果与 v3.1 待办"),
+            ([L("v3.0.0 training logs, Harmonic-Sharp, g2pO, rejected branches &amp; v3.1",
+                "v3.0.0 训练记录、消回声、g2pO、淘汰分支与 v3.1 待办"),
               '<span class="mono">reference/research/v25-strong-teacher-exploration.md</span>'], ""),
             ([L("Three-generation delivery history &amp; frozen hashes", "三代交付历史与冻结哈希"),
               '<span class="mono">CHANGELOG.md</span>, <span class="mono">baseline/README.md</span>'], ""),

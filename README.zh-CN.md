@@ -2,8 +2,8 @@
 
 # ShuoTTS（说）
 
-**单个 `29.9 MiB` 纯 Rust 文件，实现棚录级普通话、英文与句内中英混读语音合成。**  
-*零 Python · 零 ONNX Runtime · 零外挂词典 · 零 GPL*
+**单个 `29.9 MiB` 纯 Rust 文件，离线合成自然清晰的普通话、英文与句内中英混读语音。**  
+*无需 Python · 无需 ONNX Runtime · 无需外挂词典 · 零 GPL*
 
 [English](README.md) · **简体中文** · [中英七章交互式图解导览](https://green-dalii.github.io/shuo-tts/zh-CN/) · [浏览器 WASM 在线试听](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
 
@@ -22,7 +22,9 @@
 | :---: | :---: | :---: | :---: |
 | 全栈仅 `31.6 MiB`（`94.8%` 纯模型，`0` 外挂词典） | **`0.99%`** 普通话（核心 `0.98%`）· **`2.71%`** 混读（`92.1%` 召回） | Chrome WASM **`6.0×`**（`986 KB`）· 比 T4 GPU 大模型快 `21–120×` | 单句 **`63.8 MB`** RSS · 逐字节确定性 · 零 GPL |
 
-**`ShuoTTS v3.0.0`**（由 `Paradee-zh v1–v2` 全面架构换代独立而来）将**大陆普通话神经前端 `g2pO`**、由 `Qwen3-TTS-1.7B` 蒸馏的 **4 步 `Harmonic-Sharp` 流匹配 DiT** 与 **MIT `Vocos-24kHz` 声码器**三合一封入**单个零拷贝 `mmap` 文件（`shuotts_v3.0.bin`，`28.0M` INT8）**。在固定 **12 系统 Public-400 横向基准**（同时覆盖端侧轻模型与 `0.35B–1.9B` 主流大模型）上，以 **`1/68` 参数量**与 **`1/81–1/206` 磁盘开销**斩获**普通话 CER、中英混读 CER 与混读英文词召回三项第 1**。
+**`ShuoTTS v3.0.0`** 由早期的 `Paradee-zh v1–v2` 彻底换代独立而来。它把整条中英双语语音合成链路装进**单个零拷贝 `mmap` 文件（`shuotts_v3.0.bin`，`28.0M` INT8 参数）**：负责上下文多音字消歧的神经注音模型 `g2pO`、从 `Qwen3-TTS-1.7B` 蒸馏出的 4 步流匹配声学模型，以及原版 MIT `Vocos-24kHz` 声码器。
+
+在固定的 **12 系统 Public-400 横评**（同时包含端侧 CPU 轻模型与 GPU 上的 `0.35B–1.9B` 主流大模型）上，`ShuoTTS v3.0.0` 以 **`1/68` 参数量**与 **`1/81–1/206` 磁盘开销**，在**普通话 CER（`0.99%`）、中英混读 CER（`2.71%`）与混读英文词召回（`92.1%`）**三项均列第 1。
 
 ![ShuoTTS v3.0.0 对比历史版本核心指标](release/figures/fig_v3_overview.png)
 
@@ -30,18 +32,18 @@
 
 ## 拆开 `shuotts_v3.0.bin`（`29.94 MiB`）
 
-市面上许多「轻量」开源 TTS 只报权重大小，却在依赖树里藏着 **250 MiB – 3.4 GiB** 的 Python、PyTorch、BERT 韵律模型、`jieba`/`pypinyin`、`spaCy` 与 GPL `espeak-ng`。**ShuoTTS v3.0.0** 把整条双语合成链路封装进一个 64 字节对齐单文件，用纯 Rust 在原生 CPU 或浏览器 Web Worker 中直接执行：
+市面上不少「轻量」开源 TTS 只报权重大小，却在依赖树里藏着 **250 MiB – 3.4 GiB** 的 Python、PyTorch、BERT 韵律模型、`jieba`/`pypinyin`、`spaCy` 与 GPL 协议的 `espeak-ng`。**ShuoTTS v3.0.0** 把读音、声学与声码三个模块统一打包进一个 64 字节对齐的单文件，用纯 Rust 在本机 CPU 或浏览器 Web Worker 中直接运行：
 
 ![ShuoTTS v3.0.0 单文件架构与全平台部署](release/figures/fig_architecture_v3.png)
 
-- **大陆普通话神经前端 `g2pO` + 内嵌英文 `PG2P`（`1.99M` · `4.64 MiB`）** — 4 层 RoPE Conformer 看整句上下文判多音字（`0.86 ms/句`，`CPP-test 97.3%`、`B1-gold 91.5%`），根治「你得=děi」「称职=chèn」「和=hé」，**彻底告别 `jieba`、`pypinyin`、`spaCy`、`espeak-ng` 与 `--g2p` 第二文件**。
-- **`S3-v2 Harmonic-Sharp` 4 步流匹配 DiT（`12.48M` · `12.19 MiB`）** — 双流「汉字 + 音素」编码、全局 RoPE 韵律时长预测器与 4 步整流流匹配 DiT（`CFG=1.7` 蒸馏），由回环质检过的 `Qwen3-TTS-1.7B` (`V7c`) 棚录语料蒸馏而来。
-- **原版 MIT `Vocos-24kHz`（`13.53M` · `13.04 MiB`）** — 保留原版收敛的 ConvNeXt-iSTFT 权重做按通道 INT8 量化（对比 FP32 `CAM++ 0.9895`），输出温润干净、无毛刺与金属叠音的 24 kHz 音频。
-- **纯 Rust 零拷贝引擎（`1.65 MiB` CLI / `986 KB` WASM）** — `11.6 ms` `mmap` 冷启、复用 `Scratch` 缓冲（单句 `63.8 MB` RSS）、macOS Accelerate BLAS（`39.5×` 1T）与跨平台纯 Rust 回退（`12.4×` 1T）、C ABI（`libparadee_ffi`）、纯标准库 Python `ctypes` 封装，**与 PyTorch INT8 波形对齐达 `+81..+95 dB` SI-SDR**。
+- **内嵌神经多音字注音 `g2pO` + 英文 `PG2P`（`1.99M` · `4.64 MiB`）** — 一颗按普通话标准读音训练的 4 层 RoPE Conformer，看完整句语境后只需 `0.86 ms` 即可定准多音字（`CPP-test 97.3%`、`B1-gold 91.5%`），解决「你得=děi」「称职=chèn」「和=hé」等问题，不再需要 `jieba`、`pypinyin`、`spaCy`、`espeak-ng` 或外置 `--g2p` 词库。
+- **4 步流匹配声学模型（`S3-v2 Harmonic-Sharp`，`12.48M` · `12.19 MiB`）** — 同时读取汉字语义与音素序列，先由全局 RoPE 预测每个音节的精确帧长，再通过 4 步直线欧拉积分（`CFG=1.7` 蒸馏）并行生成 100 维 Mel 声谱，训练语料来自经过 ASR 回环质检的 `Qwen3-TTS-1.7B` (`V7c`) 语音。
+- **原版 MIT `Vocos-24kHz` 声码器（`13.53M` · `13.04 MiB`）** — 保留原版 ConvNeXt-iSTFT 权重做按通道 INT8 量化（对比 FP32 `CAM++ 0.9895`），通过纯 Rust `realfft` 逆变换输出干净自然的 24 kHz 波形。
+- **纯 Rust 零拷贝推理引擎（`1.65 MiB` CLI / `986 KB` WASM）** — `11.6 ms` `mmap` 加载、复用内存缓冲（单句 `63.8 MB` RSS）、支持 macOS Accelerate BLAS（`39.5×` 单核）与跨平台纯 Rust 回退（`12.4×` 单核），提供 C ABI（`libparadee_ffi`）与纯标准库 Python `ctypes` 封装，与 PyTorch INT8 波形对齐达 **`+81..+95 dB` SI-SDR**。
 
-### 为什么 4 步非自回归流匹配在可靠性上反超语音大模型？
+### 为什么 4 步非自回归流匹配在稳定性上超过语音大模型？
 
-自回归语音大模型（`Qwen3-TTS`、`VoxCPM1.5`、`CosyVoice2`）逐 token 生成音频，在复杂数字、金额与专名上偶发重复或幻觉（如把「245 万元」读成「两千四百五十元分分」）。`ShuoTTS v3.0.0` 先用全局 RoPE 规划好每个音节的精确帧长，再通过 **4 步直线欧拉积分**并行绘出全部 Mel 帧——**从架构根上消灭复读与吞字**，同时在单核 CPU 上比 `0.35B–1.9B` 模型跑在 NVIDIA T4 GPU 上仍快 **`21–120×`**：
+自回归语音大模型（`Qwen3-TTS`、`VoxCPM1.5`、`CosyVoice2`）逐 token 生成音频，遇到长数字、金额或专名时偶发复读或幻觉（例如把「245 万元」读成「两千四百五十元分分」）。`ShuoTTS v3.0.0` 在发声前就先定好每个音节的精确帧数，再通过 **4 步直线欧拉积分**并行画出整张声谱图——从结构上杜绝循环复读与吞字，单核 CPU 速度也比 `0.35B–1.9B` 大模型跑在 NVIDIA T4 GPU 上快 **`21–120×`**：
 
 ![4 步 Harmonic-Sharp 流匹配原理解析与自回归对比](release/figures/fig_flow_matching_explainer.png)
 
@@ -49,7 +51,7 @@
 
 ## 试听样本与浏览器实时体验
 
-▶ **[在 Chrome 浏览器直接实时合成 ShuoTTS v3.0.0（纯 Rust WASM SIMD128 · `6.0×` 实时 · 零后端）](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** —— 或点击下方 24 kHz 棚录样本直接对比 `ShuoTTS v3.0.0` 与历史 `v1.2.1`：
+▶ **[在浏览器直接实时合成 ShuoTTS v3.0.0（纯 Rust WASM SIMD128 · `6.0×` 实时 · 支持最长 10,000 字 · 零服务器）](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** —— 或点击下方 24 kHz 预合成样本直接对比 `ShuoTTS v3.0.0` 与历史 `v1.2.1`：
 
 | 场景 | 输入文本 | ShuoTTS `v3.0.0`（24 kHz） | 历史 `v1.2.1` |
 |---|---|---|---|
@@ -79,14 +81,14 @@ cargo build --manifest-path native/Cargo.toml --release
   --text "你得做个称职的母亲，帮我 check 一下 latency！" \
   --out out.wav
 
-# 纯英文（同一统一棚录音色）：
+# 纯英文（同一统一音色）：
 ./native/target/release/shuotts \
   --model shuotts_v3.0.bin --voice en \
   --text "ShuoTTS runs in thirty megabytes of pure Rust with zero Python dependencies." \
   --out en.wav
 ```
 
-### 2. 零依赖 Python API（纯标准库 `ctypes`，系统自带 `/usr/bin/python3` 直接运行）
+### 2. 零依赖 Python API（仅用标准库 `ctypes`，系统自带 `/usr/bin/python3` 直接运行）
 
 ```python
 import sys; sys.path.insert(0, "scripts")
@@ -96,7 +98,7 @@ tts = ShuoTTS("shuotts_v3.0.bin")
 tts.to_wav("这个 PR 我下午再 review 一下，订单金额 12,500 元。", "out.wav")
 ```
 
-C / C++ / Swift / Kotlin / Go 嵌入请链接 `libparadee_ffi` 与 [`native/crates/paradee-ffi/include/paradee.h`](native/crates/paradee-ffi/include/paradee.h)（`g2p_path = NULL`）。完整流式 PCM、WASM 构建及历史 `v2.0.0`（`16.7 MiB` 超轻 8M）/ `v1.2.1`（ONNX）说明见 [`native/README.md`](native/README.md) 与 [`docs/zh-CN/deployment.md`](docs/zh-CN/deployment.md)。
+C / C++ / Swift / Kotlin / Go 嵌入请链接 `libparadee_ffi` 与 [`native/crates/paradee-ffi/include/paradee.h`](native/crates/paradee-ffi/include/paradee.h)（`g2p_path = NULL`）。流式 PCM、WASM 构建及历史 `v2.0.0`（`16.7 MiB` 超轻 8M）/ `v1.2.1`（ONNX）说明见 [`native/README.md`](native/README.md) 与 [`docs/zh-CN/deployment.md`](docs/zh-CN/deployment.md)。
 
 <details>
 <summary><b>三条交付线对比（旗舰 v3.0.0 vs 历史兼容 v2.0.0 & v1.2.1）</b></summary>
@@ -113,21 +115,11 @@ C / C++ / Swift / Kotlin / Go 嵌入请链接 `libparadee_ffi` 与 [`native/crat
 
 ## 评测基准
 
-全部 **12 个系统**——7 组端侧轻模型（**Apple M1 Pro CPU**）与 5 个现代 `0.35B–1.9B` 双语大模型（**NVIDIA Tesla T4 GPU, `BS=1`**）——均在冻结的 **Public-400** 句集（200 普通话 / 100 英文 / 100 混读，Apache-2.0）上采用完全一致的本地 ASR 仪器（`Paraformer-zh` + `Whisper large-v3`）打分，逐句预测完整存档于 [`release/benchmarks/`](release/benchmarks/README.md)。
+全部 **12 个系统**——7 组端侧轻模型（**Apple M1 Pro CPU**）与 5 个现代 `0.35B–1.9B` 双语大模型（**NVIDIA Tesla T4 GPU, `BS=1`**）——均在冻结的 **Public-400** 句集（200 普通话 / 100 英文 / 100 混读，Apache-2.0）上使用完全一致的本地 ASR 仪器（`Paraformer-zh` + `Whisper large-v3`）打分，逐句预测完整存档于 [`release/benchmarks/`](release/benchmarks/README.md)。
 
-### 1. Public-400 十二系统可视化成绩单
+### 1. 核心亮点热力图（Executive Highlights）
 
-![Public-400 十二系统可视化评测成绩单](release/figures/fig_benchmark_scorecard.png)
-
-#### 核心亮点速览（5 个代表性系统）
-
-| 系统 | 运行硬件 | 全栈磁盘 | 单流速度 | **普通话 CER ↓**（核心 156） | **混读 CER ↓**（英文召回 ↑） | 英文 WER ↓ |
-|---|---|---:|---:|---:|---:|---:|
-| **★ ShuoTTS `v3.0.0`**（`28M`，单文件） | M1 Pro 单核 CPU | **31.6 MiB** | **39.5×** | **0.99%**（**0.98%**）`#1` | **2.71%**（**92.1%**）`#1` | 0.78% |
-| 历史 `v2.0.0`（`7.9M`，纯 Rust 8M） | M1 Pro 单核 CPU | **16.7 MiB** | **76.6×** | 1.64%（1.91%） | 3.36%（89.9%） | **0.16%** |
-| Kokoro-82M（`82M`，v1/v2 教师） | M1 Pro CPU | 1,424.2 MiB | 8.5× | 2.34%（1.13%） | 4.40%（86.4%） | **0.08%** |
-| Qwen3-TTS-1.7B（`1.92B`，v3 教师） | T4 GPU（`BS=1`） | 5,537.9 MiB\* | 0.33× | 2.10%（1.69%） | 4.15%（85.0%） | 0.39% |
-| VoxCPM1.5（`0.89B`，44.1 kHz） | T4 GPU（CPU `0.19×`） | 3,089.2 MiB\* | 0.83× | 2.54%（1.35%） | 2.73%（89.7%） | 0.31% |
+![Public-400 核心亮点热力图矩阵](release/figures/fig_executive_heatmap.png)
 
 <details>
 <summary><b>展开完整 12 系统 Public-400 原始数值表（便于核对与引用）</b></summary>
@@ -151,43 +143,45 @@ C / C++ / Swift / Kotlin / Go 嵌入请链接 `libparadee_ffi` 与 [`native/crat
 
 </details>
 
-### 2. 帕累托前沿与 `v1.0 → v3.0` 演进轨迹
+### 2. 全 12 系统可视化成绩单与帕累托前沿
+
+![Public-400 十二系统可视化评测成绩单](release/figures/fig_benchmark_scorecard.png)
 
 历经三代演进，`ShuoTTS` 不断向左下角推进，以 **`31.6 MiB` 全栈体积**与 **`0.99%` 普通话 CER** 占据 12 系统帕累托最优位置：
 
 ![全 12 系统全栈体积 vs 普通话准确率与 v1.0.0 到 ShuoTTS v3.0.0 演进曲线](release/figures/fig_horizontal.png)
 
-### 3. 诊断透视：纯声学模型能力 vs 前端格式处理
+### 3. 诊断拆分：纯声学模型能力 vs 前端格式处理
 
-`ShuoTTS v3.0.0` 只是赢在数字日期吗？将普通话拆分为 **156 句纯正文** 与 **44 句数字/日期/金额/符号** 后答案一目了然：**它在两半全都拿第一**——纯正文 **`0.98%` 位列 12 系统第 1**，格式句也保持 **`1.00%`**（对比大模型的 `2.7%–51.4%`）：
+`ShuoTTS v3.0.0` 只是赢在数字日期吗？将普通话拆分为 **156 句纯正文** 与 **44 句数字/日期/金额/符号** 后，结果很清楚：**两半都是第 1**——纯正文 **`0.98%`**，格式句 **`1.00%`**（对比大模型的 `2.7%–51.4%`）：
 
 ![12 系统核心声学模型 vs 前端格式处理诊断拆分](release/figures/fig_core_vs_frontend.png)
 
-### 4. 真实全栈开销与端侧部署前沿
+### 4. 真实全栈开销与部署前沿
 
-在 Python / PyTorch 栈中，裸权重文件掩盖了 `55–98%` 的运行时与词典膨胀。`ShuoTTS v3.0.0` 将 **`94.8%` 用于纯模型本体**（磁盘小 `45–206×`、RAM+显存低 `55–97×`），冷加载仅 **`11.6 ms`**（比 `Qwen3-TTS-1.7B` 快 **`1,678×`**），纯 CPU 推理比 `VoxCPM1.5` 快 **`204×`**：
+在 Python / PyTorch 栈中，裸权重文件掩盖了 `55–98%` 的运行时与词典膨胀。`ShuoTTS v3.0.0` 有 **`94.8%` 是纯模型本体**（磁盘小 `45–206×`、RAM+显存低 `55–97×`），冷加载仅 **`11.6 ms`**（比 `Qwen3-TTS-1.7B` 快 **`1,678×`**），纯 CPU 推理比 `VoxCPM1.5` 快 **`204×`**：
 
 ![全 12 系统堆积磁盘开销与峰值内存/显存对比](release/figures/fig_footprint.png)
 
 ![12 系统部署前沿：速度 vs 总内存与冷启加载耗时](release/figures/fig_speed_memory_frontier.png)
 
-### 5. 客观取舍与 `v3.1.0` 打磨路线
+### 5. 客观取舍与 `v3.1.0` 打磨计划
 
-- **大参数模型的优势区间**：`0.35B–1.9B` 大模型在纯英文 WER（`0.31–0.39%` vs `0.78%`）以及零样本音色克隆、多说话人与情感控制上明显领先；`ShuoTTS v3.0.0` 采用单一固定棚录音色（`V7c`），专注极致端侧效率与高可靠离线朗读。
+- **大参数模型的优势区间**：`0.35B–1.9B` 大模型在纯英文 WER（`0.31–0.39%` vs `0.78%`）以及零样本音色克隆、多说话人与情感控制上明显领先；`ShuoTTS v3.0.0` 采用单一固定音色（`V7c`），专注离线端侧效率与稳定朗读。
 - **不虚构真人 MOS**：全部人耳检验为盲听偏好测试；UTMOS22 仅作同尺代理指标（在静音时长上单调 `r = +0.977`，见 [`instrument-calibration`](reference/research/instrument-calibration-2026-12.md)）。
-- **`v3.1.0` 听感打磨清单**（来自 `v3.0.0` 盲听签收）：（1）微提略显舒缓的默认语速（`~1.08–1.12×`）；（2）强化词组连读协同发音，消除局部「一字一顿」感；（3）提升英文与混读英文的母语自然度、减弱轻微中文腔。
+- **`v3.1.0` 听感打磨清单**（来自 `v3.0.0` 盲听签收）：（1）略微加快偏舒缓的默认语速（`~1.08–1.12×`）；（2）加强词组连读，减少局部「一字一顿」感；（3）提升英文与混读英文的母语自然度、减弱轻微中文腔。
 
 ---
 
 ## 历史沿革（从 `Paradee-zh` 到 `ShuoTTS`）
 
-**`ShuoTTS`** 脱胎于早期 **`Paradee-zh`**（最初基于 Sahil Mahendrakar 的 8M [Paradee](https://github.com/sahilmahendrakar/paradee) 架构蒸馏 [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)）。三代演进中每一层逐步重构替换，至 **`v3.0.0`** 已 0% 复用原 Paradee / Kokoro 权重、前端或声码器，由此正式独立更名为 **`ShuoTTS`**：
+**`ShuoTTS`** 脱胎于早期 **`Paradee-zh`**（最初基于 Sahil Mahendrakar 的 8M [Paradee](https://github.com/sahilmahendrakar/paradee) 架构蒸馏 [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh)）。三代演进中每一层逐步重构替换，至 **`v3.0.0`** 已 0% 复用原 Paradee / Kokoro 权重、前端或声码器，因此正式独立更名为 **`ShuoTTS`**：
 
 | 代际 | 当时名称 | 架构里程碑 | 全栈磁盘 | 双语峰值 RSS | 普通话 CER |
 |---|---|---|---:|---:|---:|
 | **`v1.0 – v1.2.1`** | `Paradee-zh` | 热启动 8M（`7.885M`）Kokoro 蒸馏；音色筛选 `zf_023`、B1 多音字层、三声轮廓修复（`17.90% → 5.79%`）、Python+ONNX 瘦身（`908 → 374.7 MiB`）。 | `908 → 374.7 MiB` | `1,570 MB`（纯中 `567`） | `1.21% → 1.36%` |
 | **`v2.0.0`** | `Paradee-zh` | 沿用 8M 权重封入 `P8M1` + 全新 5-Crate 零依赖纯 Rust 运行时（`76.6×` 单核，零 Python/ORT/GPL）。 | **`16.7 MiB`** | **`98 MB`**（单句 `55.6`） | `1.64%` |
-| **`v3.0.0`** | **`ShuoTTS`** | **彻底架构换代**：`Qwen3-TTS-1.7B` `V7c` 蒸馏、大陆神经 `g2pO`、4 步 `Harmonic-Sharp` DiT、MIT `Vocos-24kHz` 封入**单个 `29.9 MiB` `P8M2` 文件** + `986 KB` Chrome WASM 引擎。 | **`31.6 MiB`**（`0` 词典） | **`147 MB`**（单句 `63.8`） | **`0.99%`**（核心 `0.98%`） |
+| **`v3.0.0`** | **`ShuoTTS`** | **彻底架构换代**：`Qwen3-TTS-1.7B` `V7c` 蒸馏、内嵌神经注音 `g2pO`、4 步流匹配 DiT、MIT `Vocos-24kHz` 装入**单个 `29.9 MiB` `P8M2` 文件** + `986 KB` Chrome WASM 引擎。 | **`31.6 MiB`**（`0` 词典） | **`147 MB`**（单句 `63.8`） | **`0.99%`**（核心 `0.98%`） |
 
 ---
 
@@ -195,8 +189,8 @@ C / C++ / Swift / Kotlin / Go 嵌入请链接 `libparadee_ffi` 与 [`native/crat
 
 | 文档 | 内容 |
 |---|---|
-| [**中英七章交互式图解导览**](https://green-dalii.github.io/shuo-tts/zh-CN/) | 费曼 + 3Blue1Brown 风格零依赖静态站点，深入浅出讲清 `ShuoTTS v3.0.0` 原理、流匹配、训练与 12 系统评测（源码 [`docs/presentations/`](docs/presentations/README.md)） |
-| [**在线试听与浏览器 Demo（HF Space）**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) | `ShuoTTS v3.0.0` 纯 Rust WebAssembly SIMD128 浏览器实时合成（`986 KB` `.wasm`，Chrome `6.0×`）+ 棚录 A/B 对比 |
+| [**中英七章交互式图解导览**](https://green-dalii.github.io/shuo-tts/zh-CN/) | 第一性原理 + 交互式动画实验室，讲清 `ShuoTTS v3.0.0` 原理、流匹配、训练与 12 系统评测（源码 [`docs/presentations/`](docs/presentations/README.md)） |
+| [**在线试听与浏览器 Demo（HF Space）**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) | `ShuoTTS v3.0.0` 纯 Rust WebAssembly SIMD128 浏览器实时合成（`986 KB` `.wasm`、`6.0×`、支持 10,000 字长文本）+ A/B 对比 |
 | [**纯 Rust 原生运行时（`native/README.md`）**](native/README.md) | `shuotts` CLI、C ABI `libparadee_ffi`、`shuotts.py`、跨平台编译与流式 PCM |
 | [**部署与运行说明**](docs/zh-CN/deployment.md) · [**文档总索引**](docs/README.md) | 英文文档：[Quickstart](docs/en/quickstart.md) / [API](docs/en/api.md) / [Deployment](docs/en/deployment.md) / [FAQ](docs/en/faq.md) |
 | [**Hugging Face 模型卡**](release/README.md) · [**Public-400 评测集**](release/benchmarks/README.md) | 逐句 JSONL、精确字节账本、哈希与历史 `v1.2 / v2.0` 600 句对照 |

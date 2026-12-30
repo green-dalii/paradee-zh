@@ -2,8 +2,8 @@
 
 # ShuoTTS
 
-**Studio-grade Mandarin, English & code-switching TTS in one `29.9 MiB` pure-Rust file.**  
-*Zero Python · Zero ONNX Runtime · Zero external dictionaries · Zero GPL*
+**Offline Mandarin, English, and code-switching TTS in one `29.9 MiB` pure-Rust file.**  
+*No Python · No ONNX Runtime · No external dictionaries · No GPL*
 
 **English** · [简体中文](README.zh-CN.md) · [Interactive 7-Chapter Guide](https://green-dalii.github.io/shuo-tts/) · [Live Browser WASM Demo](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
 
@@ -20,9 +20,11 @@
 
 | **29.9 MiB** single file | **#1 / 12** Mandarin & CS | **39.5×** on 1 CPU core | **11.6 ms** cold load |
 | :---: | :---: | :---: | :---: |
-| `31.6 MiB` full stack (`94.8%` model, `0` dicts) | **`0.99%`** zh (`0.98%` core) · **`2.71%`** cs (`92.1%` recall) | **`6.0×`** in Chrome WASM (`986 KB`) · `21–120×` faster than T4 GPU models | **`63.8 MB`** 1-utt RSS · deterministic · `0` GPL |
+| `31.6 MiB` full stack (`94.8%` model, `0` dicts) | **`0.99%`** zh (`0.98%` core) · **`2.71%`** cs (`92.1%` recall) | **`6.0×`** in Chrome WASM (`986 KB`) · `21–120×` faster than T4 GPU | **`63.8 MB`** 1-utt RSS · deterministic · `0` GPL |
 
-**`ShuoTTS v3.0.0`** (graduated from `Paradee-zh v1–v2` into an independent architecture) collapses an entire modern bilingual TTS stack — **Mainland neural `g2pO`**, **4-step `Harmonic-Sharp` Flow-Matching DiT** distilled from `Qwen3-TTS-1.7B`, and **MIT `Vocos-24kHz`** — into **one zero-copy `mmap` file (`shuotts_v3.0.bin`, `28.0M` INT8)**. On the fixed **12-system Public-400 benchmark** (edge CPU engines + modern `0.35B–1.9B` models on GPU), it ranks **#1 overall on Mandarin CER, code-switch CER, and code-switch English recall** at **`1/68` the parameters** and **`1/81–1/206` the disk footprint**.
+**`ShuoTTS v3.0.0`** (evolved from `Paradee-zh v1–v2` into a clean-slate architecture) packs the entire bilingual speech pipeline into one memory-mapped file (`shuotts_v3.0.bin`, `28.0M` INT8 parameters): a context-aware neural polyphone reader (`g2pO`), a 4-step Flow-Matching acoustic model distilled from `Qwen3-TTS-1.7B`, and the MIT `Vocos-24kHz` vocoder.
+
+On our fixed **12-system Public-400 benchmark** (edge CPU engines alongside modern `0.35B–1.9B` models on GPU), it ranks **#1 on Mandarin CER (`0.99%`), code-switch CER (`2.71%`), and English-word recall (`92.1%`)** at **`1/68` the parameters** and **`1/81–1/206` the disk footprint**.
 
 ![ShuoTTS v3.0.0 vs Legacy v2.0.0 & v1.2.1 Executive Overview](release/figures/fig_v3_overview.png)
 
@@ -30,18 +32,18 @@
 
 ## Inside `shuotts_v3.0.bin` (`29.94 MiB`)
 
-Most "lightweight" open-source TTS models report only a raw checkpoint while hiding **250 MiB – 3.4 GiB** of Python, PyTorch, BERT prosody models, `jieba`/`pypinyin`, `spaCy`, and GPL `espeak-ng`. **ShuoTTS v3.0.0** embeds every stage into one 64-byte-aligned binary and executes it directly in pure Rust — natively or inside a browser Web Worker:
+Most "lightweight" open-source TTS releases quote only a raw checkpoint while pulling in **250 MiB – 3.4 GiB** of Python, PyTorch, BERT prosody models, `jieba`/`pypinyin`, `spaCy`, and GPL `espeak-ng`. **ShuoTTS v3.0.0** bundles every stage into one 64-byte-aligned binary executed directly in pure Rust — on native CPUs or inside a browser Web Worker:
 
 ![ShuoTTS v3.0.0 Single-File Architecture](release/figures/fig_architecture_v3.png)
 
-- **Mainland Neural `g2pO` + Embedded EN PG2P (`1.99M` · `4.64 MiB`)** — 4-layer RoPE Conformer reads full sentence context in `0.86 ms` (`97.3%` CPP-test, `91.5%` B1-gold), fixing Mainland polyphones (`你得=děi`, `称职=chèn`, `和=hé`) with **zero `jieba`, zero `pypinyin`, zero `spaCy`, zero `espeak-ng`, and zero `--g2p` file**.
-- **`S3-v2 Harmonic-Sharp` 4-Step Flow-Matching DiT (`12.48M` · `12.19 MiB`)** — Dual-stream Hanzi + phoneme encoder, global RoPE duration predictor, and 4-step rectified-flow DiT (`CFG=1.7` distilled) trained on loopback-gated `Qwen3-TTS-1.7B` (`V7c`) studio speech.
-- **Official MIT `Vocos-24kHz` (`13.53M` · `13.04 MiB`)** — Untouched ConvNeXt-iSTFT vocoder quantized per-channel to INT8 (`CAM++ 0.9895` vs FP32), delivering crisp 24 kHz studio harmonics without metallic buzz or ringing.
-- **Zero-Copy Pure-Rust Engine (`1.65 MiB` CLI / `986 KB` WASM)** — `11.6 ms` `mmap` load, reusable scratch buffers (`63.8 MB` 1-utt RSS), macOS Accelerate BLAS (`39.5×` 1T) & portable pure-Rust fallback (`12.4×` 1T), C ABI (`libparadee_ffi`), bare-Python `ctypes` wrapper, and **`+81..+95 dB` SI-SDR parity** vs PyTorch INT8.
+- **Embedded Neural Polyphone Reader `g2pO` + EN PG2P (`1.99M` · `4.64 MiB`)** — A 4-layer RoPE Conformer reads full sentence context in `0.86 ms` (`97.3%` CPP-test, `91.5%` B1-gold) using standard Mandarin pronunciation (`你得=děi`, `称职=chèn`, `和=hé`). No `jieba`, `pypinyin`, `spaCy`, `espeak-ng`, or separate `--g2p` dictionary file.
+- **4-Step Flow-Matching DiT (`S3-v2 Harmonic-Sharp`, `12.48M` · `12.19 MiB`)** — Reads both Hanzi characters and phonemes, plans every syllable duration up front with global RoPE attention, then generates 100-bin Mel spectrograms in 4 straight Euler steps (`CFG=1.7` distilled) trained on ASR-verified `Qwen3-TTS-1.7B` (`V7c`) audio.
+- **MIT `Vocos-24kHz` Vocoder (`13.53M` · `13.04 MiB`)** — Untouched ConvNeXt-iSTFT weights quantized per-channel to INT8 (`CAM++ 0.9895` vs FP32), synthesizing clean 24 kHz audio through pure-Rust `realfft` without metallic buzz.
+- **Zero-Copy Pure-Rust Runtime (`1.65 MiB` CLI / `986 KB` WASM)** — `11.6 ms` `mmap` startup, reusable scratch buffers (`63.8 MB` 1-utt RSS), macOS Accelerate BLAS (`39.5×` 1T) and portable Rust fallback (`12.4×` 1T), C ABI (`libparadee_ffi`), bare-Python `ctypes` wrapper, and **`+81..+95 dB` SI-SDR** parity against PyTorch INT8.
 
-### Why 4-Step Non-Autoregressive Flow Matching Beats Speech LMs on Reliability
+### Why 4-Step Non-Autoregressive Flow Matching Avoids Speech-LM Hallucinations
 
-Autoregressive speech LMs (`Qwen3-TTS`, `VoxCPM1.5`, `CosyVoice2`) generate audio one token at a time and occasionally stutter or hallucinate on long numbers and currency (`245万元 → 两千四百五十元分分`). `ShuoTTS v3.0.0` plans exact syllable durations up front with global RoPE attention, then refines all Mel frames in parallel across **4 straight Euler steps** — eliminating loops and dropped words while running **`21–120×` faster on 1 CPU core than `0.35B–1.9B` models on an NVIDIA T4 GPU**:
+Autoregressive speech LMs (`Qwen3-TTS`, `VoxCPM1.5`, `CosyVoice2`) emit audio one token at a time and can occasionally loop or garble dense numbers and currency (`245万元 → 两千四百五十元分分`). `ShuoTTS v3.0.0` locks every syllable's exact frame length before generation starts, then refines all frames in parallel over **4 straight Euler steps** — making repetition loops structurally impossible while running **`21–120×` faster on 1 CPU core than `0.35B–1.9B` models on an NVIDIA T4 GPU**:
 
 ![How 4-Step Harmonic-Sharp Flow Matching Works](release/figures/fig_flow_matching_explainer.png)
 
@@ -49,7 +51,7 @@ Autoregressive speech LMs (`Qwen3-TTS`, `VoxCPM1.5`, `CosyVoice2`) generate audi
 
 ## Audio Samples & Live Browser Demo
 
-▶ **[Try ShuoTTS v3.0.0 live in Chrome (Pure-Rust WASM SIMD128 · `6.0×` RT · Zero Backend)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** — or click any studio 24 kHz sample below to compare `ShuoTTS v3.0.0` against legacy `v1.2.1`:
+▶ **[Try ShuoTTS v3.0.0 live in your browser (Pure-Rust WASM SIMD128 · `6.0×` RT · up to 10,000 chars · Zero Server)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** — or listen to pre-rendered 24 kHz samples comparing `ShuoTTS v3.0.0` against legacy `v1.2.1`:
 
 | Scenario | Input Text | ShuoTTS `v3.0.0` (24 kHz) | Legacy `v1.2.1` |
 |---|---|---|---|
@@ -65,7 +67,7 @@ Autoregressive speech LMs (`Qwen3-TTS`, `VoxCPM1.5`, `CosyVoice2`) generate audi
 
 ## Quickstart
 
-### 1. Single-File Pure-Rust CLI (Recommended — 0 Python, 0 Dicts, 0 GPL)
+### 1. Single-File Pure-Rust CLI (Recommended — No Python, No Dicts, No GPL)
 
 Download `shuotts_v3.0.bin` (`29.94 MiB`) from [Hugging Face](https://huggingface.co/greenerdalii/shuo-tts) or [GitHub Releases](https://github.com/green-dalii/shuo-tts/releases/tag/v3.0.0):
 
@@ -73,7 +75,7 @@ Download `shuotts_v3.0.bin` (`29.94 MiB`) from [Hugging Face](https://huggingfac
 git clone https://github.com/green-dalii/shuo-tts && cd shuo-tts
 cargo build --manifest-path native/Cargo.toml --release
 
-# Mandarin, English, or in-sentence code-switching — ONE file, zero --g2p needed:
+# Mandarin, English, or in-sentence code-switching — one file, no --g2p needed:
 ./native/target/release/shuotts \
   --model shuotts_v3.0.bin \
   --text "你得做个称职的母亲，帮我 check 一下 latency！" \
@@ -86,7 +88,7 @@ cargo build --manifest-path native/Cargo.toml --release
   --out en.wav
 ```
 
-### 2. Zero-Dependency Python (`stdlib ctypes` only — bare `/usr/bin/python3`)
+### 2. Zero-Dependency Python (`stdlib ctypes` only — works on bare `/usr/bin/python3`)
 
 ```python
 import sys; sys.path.insert(0, "scripts")
@@ -115,22 +117,12 @@ For **C / C++ / Swift / Kotlin / Go**, link `libparadee_ffi` against [`native/cr
 
 All **12 systems** — 7 compact/edge arms on **Apple M1 Pro CPU** and 5 modern `0.35B–1.9B` bilingual models on **NVIDIA Tesla T4 GPU (`BS=1`)** — were scored on the frozen **Public-400** set (`200 zh / 100 en / 100 cs`, Apache-2.0) using identical local ASR (`Paraformer-zh` + `Whisper large-v3`). Every cell is backed by committed per-utterance JSONL under [`release/benchmarks/`](release/benchmarks/README.md).
 
-### 1. Public-400 12-System Visual Scorecard
+### 1. Executive Highlights — Heatmap Matrix
 
-![Public-400 12-System Benchmark Scorecard](release/figures/fig_benchmark_scorecard.png)
-
-#### Executive Highlights (5 Representative Systems)
-
-| System | Hardware | Full-Stack Disk | 1-Stream Speed | **Mandarin CER ↓** (Core 156) | **CS CER ↓** (EN Recall ↑) | English WER ↓ |
-|---|---|---:|---:|---:|---:|---:|
-| **★ ShuoTTS `v3.0.0`** (`28M`, 1 file) | M1 Pro 1T CPU | **31.6 MiB** | **39.5×** | **0.99%** (**0.98%**) `#1` | **2.71%** (**92.1%**) `#1` | 0.78% |
-| Legacy `v2.0.0` (`7.9M`, Rust 8M) | M1 Pro 1T CPU | **16.7 MiB** | **76.6×** | 1.64% (1.91%) | 3.36% (89.9%) | **0.16%** |
-| Kokoro-82M (`82M`, v1/v2 teacher) | M1 Pro CPU | 1,424.2 MiB | 8.5× | 2.34% (1.13%) | 4.40% (86.4%) | **0.08%** |
-| Qwen3-TTS-1.7B (`1.92B`, v3 teacher) | T4 GPU (`BS=1`) | 5,537.9 MiB\* | 0.33× | 2.10% (1.69%) | 4.15% (85.0%) | 0.39% |
-| VoxCPM1.5 (`0.89B`, 44.1 kHz) | T4 GPU (`0.19×` CPU) | 3,089.2 MiB\* | 0.83× | 2.54% (1.35%) | 2.73% (89.7%) | 0.31% |
+![Public-400 Executive Highlights Heatmap Matrix](release/figures/fig_executive_heatmap.png)
 
 <details>
-<summary><b>View full 12-system Public-400 numerical table (all columns for verification & copy-paste)</b></summary>
+<summary><b>View full 12-system Public-400 numerical table (all columns for verification & citation)</b></summary>
 
 | System | Params | Model | Full-Stack Disk | Peak Memory | Load | Speed | zh CER ↓ (core) | en WER ↓ | cs CER ↓ | cs EN Recall ↑ |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -151,21 +143,23 @@ All **12 systems** — 7 compact/edge arms on **Apple M1 Pro CPU** and 5 modern 
 
 </details>
 
-### 2. Pareto Frontier & `v1.0 → v3.0` Evolution
+### 2. Full 12-System Scorecard & Pareto Frontier
 
-Across three generations, `ShuoTTS` pushed downward and leftward to occupy the Pareto-optimal corner — **`31.6 MiB` full stack** and **`0.99%` Mandarin CER**:
+![Public-400 12-System Benchmark Scorecard](release/figures/fig_benchmark_scorecard.png)
+
+Across three generations, `ShuoTTS` moved downward and leftward into the Pareto-optimal corner — **`31.6 MiB` full stack** and **`0.99%` Mandarin CER**:
 
 ![Full-Stack Size vs Mandarin Accuracy Across 12 Systems](release/figures/fig_horizontal.png)
 
-### 3. Diagnostic X-Ray: Pure Model Quality vs Front-End Formatting
+### 3. Diagnostic Split: Core Acoustic Quality vs Front-End Formatting
 
-Does `ShuoTTS v3.0.0` only win on numbers and dates? Splitting Mandarin into **156 ordinary sentences** and **44 formatting stress-tests** proves it wins **both halves** — ranking **#1 of 12 on pure core text (`0.98%`)** while avoiding the `2.7%–51.4%` formatting failures of larger models:
+Does `ShuoTTS v3.0.0` only win because it normalizes numbers and dates? Splitting Mandarin into **156 ordinary sentences** and **44 formatting sentences** shows it leads **both halves** — **#1 of 12 on pure core text (`0.98%`)** while avoiding the `2.7%–51.4%` formatting errors seen in larger models:
 
 ![Core Acoustic Model vs Front-End Formatting Across 12 Systems](release/figures/fig_core_vs_frontend.png)
 
-### 4. True Full-Stack Footprint & Real-World Deployment Frontier
+### 4. True Full-Stack Footprint & Deployment Frontier
 
-Raw model sizes hide `55–98%` runtime bloat in Python/PyTorch stacks. `ShuoTTS v3.0.0` puts **`94.8%` into pure model weights** (`45–206×` smaller disk, `55–97×` less RAM+VRAM), loads in **`11.6 ms`** (`1,678×` faster than `Qwen3-TTS-1.7B`), and runs **`204×` faster on CPU** than `VoxCPM1.5`:
+Raw checkpoint sizes hide `55–98%` runtime overhead in Python/PyTorch stacks. `ShuoTTS v3.0.0` puts **`94.8%` into pure model weights** (`45–206×` smaller disk, `55–97×` less RAM+VRAM), cold-loads in **`11.6 ms`** (`1,678×` faster than `Qwen3-TTS-1.7B`), and runs **`204×` faster on CPU** than `VoxCPM1.5`:
 
 ![Full-Stack Footprint Stacked Bars and Peak Memory Across All 12 Systems](release/figures/fig_footprint.png)
 
@@ -173,21 +167,21 @@ Raw model sizes hide `55–98%` runtime bloat in Python/PyTorch stacks. `ShuoTTS
 
 ### 5. Honest Trade-Offs & `v3.1.0` Polish Roadmap
 
-- **Where large `0.35B–1.9B` models lead**: Pure English WER (`0.31–0.39%` vs `0.78%`), zero-shot voice cloning, multi-speaker voices, and expressive/emotional control. `ShuoTTS v3.0.0` ships one fixed studio voice (`V7c`) optimized for ultra-reliable offline edge deployment.
-- **No manufactured human MOS**: All listening checks are blind A/B preference tests; UTMOS22 is strictly relative (`r = +0.977` monotone in silence — see [`instrument-calibration`](reference/research/instrument-calibration-2026-12.md)).
-- **`v3.1.0` polish backlog** (logged from `v3.0.0` blind listening): (1) calibrate slightly relaxed default speaking pace (`~1.08–1.12×`); (2) smooth mild word-boundary separation ("character-by-character" cadence); (3) reduce slight Mandarin accent on English & code-switched words.
+- **Where `0.35B–1.9B` models lead**: Pure English WER (`0.31–0.39%` vs `0.78%`), zero-shot voice cloning, multi-speaker voices, and emotional style control. `ShuoTTS v3.0.0` ships one fixed studio voice (`V7c`) focused on fast, reliable offline speech.
+- **No fabricated human MOS**: Listening checks are blind A/B preference tests; UTMOS22 is strictly relative (`r = +0.977` monotone in silence — see [`instrument-calibration`](reference/research/instrument-calibration-2026-12.md)).
+- **`v3.1.0` polish backlog** (logged during `v3.0.0` blind listening): (1) slightly faster default pace (`~1.08–1.12×`); (2) smoother phrasing across word boundaries; (3) cleaner native accent on English & code-switched words plus spelled-number WER.
 
 ---
 
 ## Evolution & Lineage (`Paradee-zh` → `ShuoTTS`)
 
-`ShuoTTS` evolved out of our earlier **`Paradee-zh`** project (originally distilling [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) onto Sahil Mahendrakar's 8M [Paradee](https://github.com/sahilmahendrakar/paradee) architecture). Across three generations, every layer of the stack was replaced until **`v3.0.0`** retained 0% original Paradee/Kokoro weights, front end, or vocoder — earning the independent **`ShuoTTS`** name:
+`ShuoTTS` grew out of our earlier **`Paradee-zh`** project (originally distilling [Kokoro-82M-v1.1-zh](https://huggingface.co/hexgrad/Kokoro-82M-v1.1-zh) onto Sahil Mahendrakar's 8M [Paradee](https://github.com/sahilmahendrakar/paradee) architecture). Over three generations, every layer of the stack was replaced until **`v3.0.0`** retained 0% original Paradee/Kokoro weights, front end, or vocoder — earning the independent **`ShuoTTS`** name:
 
 | Generation | Name | Architectural Milestone | Full-Stack Disk | Bilingual RSS | Mandarin CER |
 |---|---|---|---:|---:|---:|
 | **`v1.0 – v1.2.1`** | `Paradee-zh` | Hot-started 8M (`7.885M`) Kokoro distillation; `zf_023` voice, B1 polyphone layer, third-tone repair (`17.90% → 5.79%`), slim Python+ONNX (`908 → 374.7 MiB`). | `908 → 374.7 MiB` | `1,570 MB` (`567` zh) | `1.21% → 1.36%` |
 | **`v2.0.0`** | `Paradee-zh` | Same 8M weights in `P8M1` + brand-new 5-crate zero-dependency pure-Rust runtime (`76.6×` 1T, `0` Python/ORT/GPL). | **`16.7 MiB`** | **`98 MB`** (`55.6` 1-utt) | `1.64%` |
-| **`v3.0.0`** | **`ShuoTTS`** | **Complete clean-slate break**: `Qwen3-TTS-1.7B` `V7c` distillation, Mainland neural `g2pO`, 4-step `Harmonic-Sharp` DiT, MIT `Vocos-24kHz` in **one `29.9 MiB` `P8M2` file** + `986 KB` Chrome WASM engine. | **`31.6 MiB`** (`0` dicts) | **`147 MB`** (`63.8` 1-utt) | **`0.99%`** (`0.98%` core) |
+| **`v3.0.0`** | **`ShuoTTS`** | **Clean-slate rewrite**: `Qwen3-TTS-1.7B` `V7c` distillation, embedded neural `g2pO`, 4-step Flow-Matching DiT, MIT `Vocos-24kHz` in **one `29.9 MiB` `P8M2` file** + `986 KB` Chrome WASM engine. | **`31.6 MiB`** (`0` dicts) | **`147 MB`** (`63.8` 1-utt) | **`0.99%`** (`0.98%` core) |
 
 ---
 
@@ -195,8 +189,8 @@ Raw model sizes hide `55–98%` runtime bloat in Python/PyTorch stacks. `ShuoTTS
 
 | Resource | Audience | What You'll Find |
 |---|---|---|
-| [**Interactive 7-Chapter Illustrated Guide (EN / 中文)**](https://green-dalii.github.io/shuo-tts/) | Everyone | Feynman + 3Blue1Brown visual walkthrough of `ShuoTTS v3.0.0` (offline static site under [`docs/presentations/`](docs/presentations/README.md)) |
-| [**Live Browser Demo (HF Space)**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) | Everyone | Pure-Rust WebAssembly SIMD128 sandbox (`986 KB` `.wasm`, `6.0×` RT in Chrome) + studio A/B showcase |
+| [**Interactive 7-Chapter Illustrated Guide (EN / 中文)**](https://green-dalii.github.io/shuo-tts/) | Everyone | First-principles visual guide to `ShuoTTS v3.0.0` with interactive labs (offline static site under [`docs/presentations/`](docs/presentations/README.md)) |
+| [**Live Browser Demo (HF Space)**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) | Everyone | Pure-Rust WebAssembly SIMD128 sandbox (`986 KB` `.wasm`, `6.0×` RT, up to 10,000 chars) + A/B showcase |
 | [**Native Rust Runtime (`native/README.md`)**](native/README.md) | App / edge devs | `shuotts` CLI, C ABI `libparadee_ffi`, `shuotts.py`, cross-compilation, streaming PCM |
 | [**Quickstart**](docs/en/quickstart.md) · [**API**](docs/en/api.md) · [**Deployment**](docs/en/deployment.md) ([中文](docs/zh-CN/deployment.md)) · [**FAQ**](docs/en/faq.md) | Developers | Full docs index in [`docs/README.md`](docs/README.md) |
 | [**Hugging Face Model Card**](release/README.md) · [**Public-400 Benchmarks**](release/benchmarks/README.md) | Evaluators | Per-utterance JSONL, exact byte ledgers, hashes, and legacy held-out 600 table |
@@ -204,7 +198,7 @@ Raw model sizes hide `55–98%` runtime bloat in Python/PyTorch stacks. `ShuoTTS
 
 ## Contributing
 
-Bug reports, benchmarks on x86/ARM/mobile, C/Swift/Kotlin bindings, and `v3.1.0` prosody research are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) ([中文贡献指南](CONTRIBUTING.zh-CN.md)), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SUPPORT.md](SUPPORT.md), and [SECURITY.md](SECURITY.md).
+Bug reports, benchmarks on x86/ARM/mobile, C/Swift/Kotlin bindings, and `v3.1.0` prosody work are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) ([中文贡献指南](CONTRIBUTING.zh-CN.md)), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SUPPORT.md](SUPPORT.md), and [SECURITY.md](SECURITY.md).
 
 ## License and citation
 

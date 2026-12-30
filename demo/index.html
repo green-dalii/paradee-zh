@@ -1,135 +1,332 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShuoTTS v3.0.0 在线实时演示 · 纯 Rust WebAssembly 中英双语 TTS</title>
+<title>ShuoTTS v3.0.0 — Live Pure-Rust WebAssembly Bilingual TTS</title>
 <style>
-  :root { --ink:#16202a; --sub:#52606d; --line:#dfe5ec; --bg:#f8faf9; --accent:#0b6e61; --accent-soft:#e3f4f1; --ok:#197a4b; }
-  * { box-sizing:border-box; }
-  body { margin:0; padding:26px 20px 60px; background:var(--bg); color:var(--ink);
-         font:15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", system-ui, sans-serif; }
-  main { max-width:920px; margin:0 auto; }
-  h1 { font-size:23px; margin:0 0 6px; letter-spacing:.01em; color:var(--ink); }
-  .badge { display:inline-block; font-size:11.5px; font-weight:600; color:var(--accent);
-           background:var(--accent-soft); border:1px solid #b8e0d8; border-radius:999px;
-           padding:2px 9px; margin-left:8px; vertical-align:middle; }
-  .lead { color:var(--sub); margin:0 0 18px; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:0 0 14px; }
-  .hero { border-left:3.5px solid var(--accent); background:#fcfffe; }
-  .hero h2 { color:var(--accent); font-size:15.5px; }
-  h2 { font-size:14.5px; margin:0 0 8px; letter-spacing:.02em; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:10px; }
-  select, input[type=range] { font:inherit; color:var(--ink); }
-  select { padding:6px 10px; border:1px solid var(--line); border-radius:7px; background:#fff; font-size:13px; }
-  button { font:inherit; padding:8px 13px; border:1px solid var(--line); background:#fff; border-radius:8px;
-           cursor:pointer; color:var(--ink); text-align:left; font-size:13.5px; }
-  button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
-  button:disabled { opacity:.5; cursor:not-allowed; }
-  button .tag { display:block; font-size:11px; color:var(--sub); margin-top:2px; }
-  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; padding:9px 20px; font-weight:600; }
-  button.primary:hover:not(:disabled) { color:#fff; filter:brightness(1.08); }
-  a.btn { display:inline-block; padding:6px 12px; border:1px solid var(--accent); border-radius:7px;
-          color:var(--accent); text-decoration:none; font-size:13px; font-weight:600; }
-  a.btn:hover { background:var(--accent-soft); }
-  textarea { width:100%; min-height:74px; resize:vertical; font:15px/1.6 inherit; color:var(--ink);
-             border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:#fff; }
-  textarea:focus { outline:2px solid #c4e6df; border-color:var(--accent); }
-  .hint { color:var(--sub); font-size:12px; margin:6px 0 0; }
-  #status { font-size:13.5px; color:var(--sub); min-height:20px; margin-bottom:8px; }
-  #status.ok { color:var(--ok); font-weight:500; } #status.err { color:#a33; }
-  #prog-wrap { width:100%; height:7px; background:#e7efed; border-radius:999px; overflow:hidden; margin:6px 0 10px; }
-  #prog-bar { height:100%; width:4%; background:var(--accent); transition:width .18s ease; }
-  table { border-collapse:collapse; width:100%; font-size:13px; }
-  th { text-align:left; font-size:12px; color:var(--sub); border-bottom:1.5px solid var(--line); padding:6px 8px; }
-  td { border-bottom:1px solid var(--line); padding:6px 8px; vertical-align:middle; }
-  #stats td:first-child { color:var(--sub); width:32%; }
-  .ab audio { width:195px; height:32px; display:block; }
-  .ab td.txt { font-size:13px; color:var(--ink); }
-  .ab td.cat { font-size:11.5px; color:var(--accent); font-weight:600; white-space:nowrap; }
-  #player { width:100%; max-width:520px; height:38px; }
-  code { background:#eef3f2; padding:1px 5px; border-radius:4px; font-size:12px; }
-  #wave { width:100%; height:66px; display:block; background:#fff; border:1px solid var(--line); border-radius:8px; margin-top:8px; }
-  footer { color:var(--sub); font-size:12px; margin-top:22px; }
-  footer .links { font-size:13px; margin:0 0 10px; color:var(--ink); }
-  footer .links a { color:var(--accent); text-decoration:none; border-bottom:1px solid #b8e0d8; }
-  footer .links a:hover { color:var(--ink); border-color:var(--accent); }
-  @media (max-width:680px) { .ab audio { width:140px; } }
-</style>
+  :root {
+    --ink: #121c24;
+    --ink-2: #334155;
+    --sub: #64748b;
+    --line: #e2e8f0;
+    --line-2: #cbd5e1;
+    --bg: #f7faf9;
+    --card: #ffffff;
+    --accent: #0b6e61;
+    --accent-2: #197a4b;
+    --accent-soft: #e3f4f1;
+    --accent-border: #b3dfd7;
+    --danger: #b42318;
+    --danger-soft: #fef3f2;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 20px 64px;
+    background: var(--bg); color: var(--ink);
+    font: 15px/1.62 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 960px; margin: 0 auto; }
 
+  /* Header */
+  .top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px; margin-bottom: 18px; flex-wrap: wrap;
+  }
+  .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { font-size: 25px; margin: 0; letter-spacing: -.015em; line-height: 1.2; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 600; color: var(--accent);
+    background: var(--accent-soft); border: 1px solid var(--accent-border);
+    border-radius: 999px; padding: 2px 10px;
+  }
+  .lead { color: var(--ink-2); margin: 8px 0 0; max-width: 72ch; font-size: 14.5px; }
+  .lang-btn {
+    border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2);
+    border-radius: 8px; padding: 6px 12px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+  }
+  .lang-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* KPI Strip */
+  .kpis {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px; margin: 0 0 18px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .kpi .v { font-size: 18px; font-weight: 700; color: var(--accent); line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kpi .k { font-size: 11.5px; color: var(--sub); margin-top: 3px; }
+  @media (max-width: 680px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* Cards */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px 22px; margin: 0 0 16px;
+    box-shadow: 0 1px 2px rgba(18, 28, 36, .03), 0 10px 28px -22px rgba(18, 28, 36, .28);
+  }
+  .hero { border-top: 3px solid var(--accent); }
+  .card-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 12px; margin: 0 0 10px; flex-wrap: wrap;
+  }
+  h2 { font-size: 16px; margin: 0; letter-spacing: -.005em; color: var(--ink); }
+  .meta-count {
+    font-family: var(--mono); font-size: 12px; color: var(--sub);
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-count.warn { color: var(--danger); font-weight: 600; }
+
+  /* Status + Progress */
+  #status { font-size: 13.5px; color: var(--sub); min-height: 21px; margin-bottom: 8px; }
+  #status.ok { color: var(--accent-2); font-weight: 500; }
+  #status.err { color: var(--danger); font-weight: 500; }
+  #prog-wrap {
+    width: 100%; height: 6px; background: #e8f0ee; border-radius: 999px;
+    overflow: hidden; margin: 0 0 12px;
+  }
+  #prog-bar {
+    height: 100%; width: 4%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width .16s ease;
+  }
+
+  /* Input */
+  textarea {
+    width: 100%; min-height: 112px; resize: vertical;
+    font: 15px/1.65 var(--sans); color: var(--ink);
+    border: 1.5px solid var(--line-2); border-radius: 10px;
+    padding: 12px 14px; background: #fcfefe;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: #fff; }
+
+  /* Controls */
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center;
+    margin-top: 12px;
+  }
+  button {
+    font: inherit; padding: 8px 13px; border: 1px solid var(--line-2);
+    background: #fff; border-radius: 8px; cursor: pointer;
+    color: var(--ink); font-size: 13.5px; transition: border-color .12s, background .12s;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: .48; cursor: not-allowed; }
+  button.primary {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    padding: 9px 20px; font-weight: 600;
+  }
+  button.primary:hover:not(:disabled) { color: #fff; background: #08594f; border-color: #08594f; }
+  button.stop {
+    background: var(--danger-soft); border-color: #fecdca; color: var(--danger);
+    padding: 9px 14px; font-weight: 600;
+  }
+  button.stop:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+  button.ghost { padding: 6px 10px; font-size: 12.5px; color: var(--sub); border-color: var(--line); }
+  button.speed-chip {
+    padding: 3px 8px; font-size: 11.5px; font-family: var(--mono);
+    border-radius: 999px; color: var(--sub); border-color: var(--line);
+  }
+  button.speed-chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+  .ctrl-group { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
+  select {
+    font: inherit; font-size: 13px; color: var(--ink);
+    padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff;
+  }
+  input[type=range] { accent-color: var(--accent); width: 108px; }
+  #speed-val { font-family: var(--mono); font-size: 12.5px; color: var(--ink); min-width: 38px; }
+
+  /* Output Player + Waveform */
+  .out-box {
+    margin-top: 14px; padding: 14px; border-radius: 10px;
+    background: #f8fbfa; border: 1px solid var(--line);
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #player { flex: 1; min-width: 240px; height: 38px; }
+  a.btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 13px; border: 1px solid var(--accent); border-radius: 8px;
+    color: var(--accent); background: #fff; text-decoration: none;
+    font-size: 13px; font-weight: 600;
+  }
+  a.btn:hover { background: var(--accent-soft); }
+  #wave {
+    width: 100%; height: 68px; display: block; background: #fff;
+    border: 1px solid var(--line); border-radius: 8px; margin-top: 10px;
+    cursor: pointer;
+  }
+  .stat-strip {
+    display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 10px;
+    font-size: 12.5px; color: var(--sub);
+  }
+  .stat-strip b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
+  details.ps-box { margin-top: 10px; font-size: 12.5px; color: var(--sub); }
+  details.ps-box summary { cursor: pointer; font-weight: 500; }
+  details.ps-box summary:hover { color: var(--accent); }
+  #s-ps {
+    margin-top: 6px; padding: 8px 10px; border-radius: 6px; background: #fff;
+    border: 1px solid var(--line); font-family: var(--mono); font-size: 12px;
+    color: var(--ink-2); word-break: break-word; max-height: 110px; overflow-y: auto;
+  }
+
+  /* Presets */
+  .preset-label { font-size: 12.5px; color: var(--sub); margin: 16px 0 8px; font-weight: 500; }
+  .presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 720px) { .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .presets { grid-template-columns: 1fr; } }
+  .presets button {
+    text-align: left; padding: 9px 11px; border-radius: 9px;
+    border: 1px solid var(--line); background: #fcfefe;
+  }
+  .presets button:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent-border); }
+  .presets button .pt { display: block; font-weight: 600; font-size: 13px; color: var(--ink); }
+  .presets button .tag { display: block; font-size: 11.5px; color: var(--sub); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* A/B table */
+  .hint { color: var(--sub); font-size: 12.5px; margin: 0 0 12px; }
+  .tbl-wrap { overflow-x: auto; }
+  table.ab { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 620px; }
+  table.ab th {
+    text-align: left; font-size: 11.5px; color: var(--sub); text-transform: uppercase;
+    letter-spacing: .04em; border-bottom: 1.5px solid var(--line); padding: 8px 10px;
+    background: #f9fbfb;
+  }
+  table.ab td { border-bottom: 1px solid var(--line); padding: 9px 10px; vertical-align: middle; }
+  table.ab tr:last-child td { border-bottom: 0; }
+  table.ab audio { width: 205px; height: 32px; display: block; }
+  table.ab td.txt { font-size: 13.5px; color: var(--ink); }
+  table.ab td.cat { font-size: 11.5px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+  code { background: #edf3f2; padding: 1px 5px; border-radius: 4px; font-family: var(--mono); font-size: 12px; }
+
+  footer { color: var(--sub); font-size: 12.5px; margin-top: 22px; line-height: 1.6; }
+  footer .links { font-size: 13.5px; margin: 0 0 8px; color: var(--ink); }
+  footer .links a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-border); }
+  footer .links a:hover { color: var(--ink); border-color: var(--accent); }
+  @media (max-width: 680px) {
+    .card { padding: 16px; }
+    table.ab audio { width: 155px; }
+  }
+</style>
+</head>
+<body>
 <main>
-  <h1>ShuoTTS <span class="badge">v3.0.0 · 纯 Rust WASM · 29.94 MiB 单文件</span></h1>
-  <p class="lead">真 <b>ShuoTTS v3.0.0</b> 直接在你的浏览器里跑（<code>shuotts_wasm.wasm</code> 仅 986 KB + <code>shuotts_v3.0.bin</code> 29.94 MiB，内嵌神经 <code>g2pO</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）。<b>零服务器、零 ONNX Runtime、零外挂词典、零上传。</b></p>
+  <div class="top">
+    <div>
+      <div class="brand-row">
+        <h1>ShuoTTS</h1>
+        <span class="pill" data-i18n="pill">v3.0.0 · 纯 Rust WASM · 29.94 MiB 单文件</span>
+      </div>
+      <p class="lead" data-i18n="lead">真正的 <b>ShuoTTS v3.0.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 986 KB + <code>shuotts_v3.0.bin</code> 29.94 MiB，内嵌神经多音字注音 <code>g2pO</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字长文分段合成。</b></p>
+    </div>
+    <button class="lang-btn" id="lang-toggle" type="button">English</button>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">29.9 MiB</div><div class="k" data-i18n="kpi1">单文件全包（零外挂词典）</div></div>
+    <div class="kpi"><div class="v">986 KB</div><div class="k" data-i18n="kpi2">纯 Rust WASM 引擎（0 ORT）</div></div>
+    <div class="kpi"><div class="v">10,000</div><div class="k" data-i18n="kpi3">单次支持字数（自动分句）</div></div>
+    <div class="kpi"><div class="v">0.99%</div><div class="k" data-i18n="kpi4">Public-400 普通话 CER（第 1/12）</div></div>
+  </div>
 
   <div class="card hero">
-    <h2>★ 浏览器实时合成（ShuoTTS v3.0.0 · 任意中英文 / 句内混读）</h2>
+    <div class="card-head">
+      <h2 data-i18n="synth_title">浏览器实时合成（普通话 / 英文 / 中英混读 / 长文）</h2>
+      <span class="meta-count" id="char-count">0 / 10,000</span>
+    </div>
+
     <div id="status">正在启动 ShuoTTS v3.0.0 WebAssembly 引擎…</div>
     <div id="prog-wrap"><div id="prog-bar"></div></div>
 
-    <textarea id="text" spellcheck="false">你得做个称职的母亲，帮我 check 一下 latency！</textarea>
+    <textarea id="text" maxlength="10000" spellcheck="false">你得做个称职的母亲，帮我 check 一下 latency！</textarea>
 
     <div class="controls">
-      <button class="primary" id="go" disabled>▶ 用 ShuoTTS v3.0.0 合成</button>
-      <label class="hint" style="margin:0">语言：
+      <button class="primary" id="go" type="button" disabled data-i18n="btn_go">▶ 立即合成</button>
+      <button class="stop" id="stop" type="button" hidden data-i18n="btn_stop">■ 停止</button>
+      <label class="ctrl-group"><span data-i18n="lbl_voice">语言</span>
         <select id="voice">
-          <option value="auto" selected>自动检测（中文 / 混读 / 英文）</option>
-          <option value="zh">普通话 / 中英混读 (zh)</option>
-          <option value="en">纯英文 (en)</option>
+          <option value="auto" selected data-i18n="opt_auto">自动检测（中 / 混读 / 英）</option>
+          <option value="zh" data-i18n="opt_zh">普通话 / 中英混读 (zh)</option>
+          <option value="en" data-i18n="opt_en">纯英文 (en)</option>
         </select>
       </label>
-      <label class="hint" style="margin:0">语速：
-        <input id="speed" type="range" min="0.80" max="1.30" step="0.05" value="1.00">
+      <label class="ctrl-group"><span data-i18n="lbl_speed">语速</span>
+        <input id="speed" type="range" min="0.80" max="1.35" step="0.02" value="1.00">
         <span id="speed-val">1.00×</span>
       </label>
-      <span class="hint" style="margin:0">（Ctrl/Cmd + Enter 快捷合成）</span>
+      <button class="speed-chip on" type="button" data-speed="1.00">1.00×</button>
+      <button class="speed-chip" type="button" data-speed="1.08">1.08×</button>
+      <button class="ghost" id="clear-btn" type="button" data-i18n="btn_clear">清空</button>
+      <span class="ctrl-group" style="margin-left:auto;font-size:12px" data-i18n="shortcut">Ctrl/Cmd + Enter</span>
     </div>
 
-    <div class="row" style="margin-top:12px">
-      <audio id="player" controls hidden></audio>
-      <a id="dl-wav" class="btn" download="shuotts_v3.wav" hidden>⬇ 下载 24 kHz WAV</a>
+    <div class="out-box" id="out-box" hidden>
+      <div class="row">
+        <audio id="player" controls></audio>
+        <a id="dl-wav" class="btn" download="shuotts_v3.wav" data-i18n="btn_dl">⬇ 下载 24 kHz WAV</a>
+      </div>
+      <canvas id="wave" width="1600" height="136" title="Click waveform to seek"></canvas>
+      <div class="stat-strip">
+        <span><span data-i18n="st_time">合成耗时</span>：<b id="s-ms">–</b></span>
+        <span><span data-i18n="st_dur">音频时长</span>：<b id="s-dur">–</b></span>
+        <span><span data-i18n="st_rtf">浏览器单核速度</span>：<b id="s-rtf">–</b></span>
+        <span><span data-i18n="st_chunks">分句数</span>：<b id="s-chunks">–</b></span>
+      </div>
+      <details class="ps-box">
+        <summary data-i18n="ps_toggle">查看 g2pO 神经注音输出音素</summary>
+        <div id="s-ps">–</div>
+      </details>
     </div>
-    <canvas id="wave" width="1600" height="132"></canvas>
 
-    <table id="stats" hidden style="margin-top:10px">
-      <tr><td>合成耗时（纯浏览器 WASM）</td><td id="s-ms">–</td></tr>
-      <tr><td>音频时长</td><td id="s-dur">–</td></tr>
-      <tr><td>实时倍率（音频 / 耗时）</td><td id="s-rtf">–</td></tr>
-      <tr><td>g2pO 神经前端输出音素</td><td id="s-ps" style="font-family:monospace;font-size:12px">–</td></tr>
-    </table>
-
-    <p class="hint" style="margin-top:12px">快捷试句（点击即用 ShuoTTS v3.0.0 实时合成）：</p>
-    <div class="row" id="preset-list" style="margin-top:6px"></div>
+    <div class="preset-label" data-i18n="preset_hdr">快捷试句（点击即用 ShuoTTS v3.0.0 在浏览器实时合成，含长段落示例）：</div>
+    <div class="presets" id="preset-list"></div>
   </div>
 
   <div class="card">
-    <h2>免等待直接试听：ShuoTTS v3.0.0 对比历史 v1.2.1（24 kHz 原生 Rust 预合成样本）</h2>
-    <p class="hint" style="margin:0 0 10px">下载模型期间可直接点击下方试听；所有样本由本地原生 <code>shuotts</code> CLI 确定性合成。Public-400 实测普通话 CER <b>0.99%</b>（核心 <b>0.98%</b>，超越 Kokoro-82M）、英文 WER <b>0.78%</b>、混读 CER <b>2.71%</b>（英文召回 <b>0.921</b>）、M1 Pro 单核 <b>39.5×</b> 实时。</p>
-    <table class="ab">
-      <thead>
-        <tr><th>场景</th><th>句子</th><th>ShuoTTS v3.0.0 (29.9 MiB)</th><th>历史 v1.2.1 (8.46 MB)</th></tr>
-      </thead>
-      <tbody>
-        <tr><td class="cat">多音字+混读</td><td class="txt">你得做个称职的母亲，帮我 check 一下 latency！</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_polyphone.wav"></audio></td><td class="hint">（v3.0 神经 g2pO 专项修复）</td></tr>
-        <tr><td class="cat">日常中文</td><td class="txt">今天天气很好，我们一起去公园散步吧。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_invite.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_invite.wav"></audio></td></tr>
-        <tr><td class="cat">会议时间</td><td class="txt">会议改到明天下午三点，请提前十分钟到。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_meeting.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_meeting.wav"></audio></td></tr>
-        <tr><td class="cat">数字金额</td><td class="txt">订单金额是 1,280 元，优惠后 999.5 元。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_numbers.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_numbers.wav"></audio></td></tr>
-        <tr><td class="cat">研发混读</td><td class="txt">这个 PR 我下午再 review 一下，CI 通过就 merge。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_mixed.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_mixed.wav"></audio></td></tr>
-        <tr><td class="cat">指标混读</td><td class="txt">把这个 API 的 latency 从 120 毫秒降到 80 毫秒。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_cs_latency.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/cs_latency.wav"></audio></td></tr>
-        <tr><td class="cat">纯英文</td><td class="txt">The quick brown fox jumps over the lazy dog.</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_en_demo.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/en_demo.wav"></audio></td></tr>
-      </tbody>
-    </table>
-    <p class="hint" style="margin-top:10px">本地原生 CLI（M1 Pro 单核 39.5×）：<code>./native/target/release/shuotts --model shuotts_v3.0.bin --text "你得做个称职的母亲，帮我 check 一下 latency！" --out out.wav</code></p>
+    <div class="card-head">
+      <h2 data-i18n="ab_title">免等待直接试听：ShuoTTS v3.0.0 对比历史 v1.2.1</h2>
+    </div>
+    <p class="hint" data-i18n="ab_hint">模型首次下载期间可直接点击试听。所有样本由本地原生 <code>shuotts</code> CLI 确定性合成（Public-400 普通话 CER <b>0.99%</b>、混读 CER <b>2.71%</b>、M1 Pro 单核 <b>39.5×</b> 实时）。</p>
+    <div class="tbl-wrap">
+      <table class="ab">
+        <thead>
+          <tr>
+            <th data-i18n="th_cat">场景</th>
+            <th data-i18n="th_txt">文本</th>
+            <th>ShuoTTS v3.0.0 (29.9 MiB)</th>
+            <th data-i18n="th_old">历史 v1.2.1 (8.46 MB)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="cat" data-i18n="c1">多音字 + 混读</td><td class="txt">你得做个称职的母亲，帮我 check 一下 latency！</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_polyphone.wav"></audio></td><td class="hint" style="margin:0" data-i18n="c1_note">v3.0 神经 g2pO 专项修复</td></tr>
+          <tr><td class="cat" data-i18n="c2">日常普通话</td><td class="txt">今天天气很好，我们一起去公园散步吧。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_invite.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_invite.wav"></audio></td></tr>
+          <tr><td class="cat" data-i18n="c3">会议时间</td><td class="txt">会议改到明天下午三点，请提前十分钟到。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_meeting.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_meeting.wav"></audio></td></tr>
+          <tr><td class="cat" data-i18n="c4">数字金额</td><td class="txt">订单金额是 1,280 元，优惠后 999.5 元。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_numbers.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_numbers.wav"></audio></td></tr>
+          <tr><td class="cat" data-i18n="c5">研发混读</td><td class="txt">这个 PR 我下午再 review 一下，CI 通过就 merge。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_mixed.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_mixed.wav"></audio></td></tr>
+          <tr><td class="cat" data-i18n="c6">指标混读</td><td class="txt">把这个 API 的 latency 从 120 毫秒降到 80 毫秒。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_cs_latency.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/cs_latency.wav"></audio></td></tr>
+          <tr><td class="cat" data-i18n="c7">纯英文</td><td class="txt">The quick brown fox jumps over the lazy dog.</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_en_demo.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/en_demo.wav"></audio></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint" style="margin:12px 0 0"><span data-i18n="cli_note">本地原生单核 CLI（39.5× 实时，无字数上限）：</span><code>./native/target/release/shuotts --model shuotts_v3.0.bin --text "你得做个称职的母亲，帮我 check 一下 latency！" --out out.wav</code></p>
   </div>
 
   <footer>
-    <p class="links"><b>入口</b>：
-      <a href="https://huggingface.co/spaces/greenerdalii/shuo-tts-demo">本页（ShuoTTS v3.0.0 在线 Demo）</a> ·
-      <a href="https://green-dalii.github.io/shuo-tts/zh-CN/">图解导览（中英七章）</a> ·
-      <a href="https://huggingface.co/greenerdalii/shuo-tts">ShuoTTS v3.0.0 模型卡</a> ·
-      <a href="https://github.com/green-dalii/shuo-tts">源码与文档（shuo-tts）</a>
+    <p class="links"><b data-i18n="links_lbl">相关入口</b>：
+      <a href="https://green-dalii.github.io/shuo-tts/zh-CN/" data-i18n="lk_guide">中英七章交互式图解导览</a> ·
+      <a href="https://huggingface.co/greenerdalii/shuo-tts" data-i18n="lk_card">Hugging Face 模型卡</a> ·
+      <a href="https://github.com/green-dalii/shuo-tts" data-i18n="lk_repo">GitHub 源码与文档</a>
     </p>
-    引擎：纯 Rust <code>shuotts-wasm</code> v3.0.0（SIMD128，零依赖，0 imports）· 模型：<code>shuotts_v3.0.bin</code>（29.94 MiB，28.0M INT8，Apache-2.0 + MIT Vocos，零 GPL）。
+    <span data-i18n="foot_note">引擎：纯 Rust <code>shuotts-wasm</code> v3.0.0（SIMD128，零依赖）· 模型：<code>shuotts_v3.0.bin</code>（29.94 MiB，28.0M INT8，Apache-2.0 + MIT Vocos，零 GPL）。</span>
   </footer>
 </main>
 
 <script type="module" src="./v3_app.js"></script>
+</body>
+</html>

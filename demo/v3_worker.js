@@ -1,9 +1,13 @@
 // Web Worker running the pure-Rust ShuoTTS v3.0.0 engine (`shuotts_wasm.wasm`) on `shuotts_v3.0.bin`.
 // Zero ONNX Runtime, zero external dictionaries, zero Python, zero server.
+// Supports long multi-paragraph documents (up to 10,000 chars) via chunk-by-chunk synthesis,
+// live progress events, and clean mid-run cancellation.
 
 let wasm = null;
 let ready = false;
 let sampleRate = 24000;
+let activeJobId = 0;
+let cancelledJobId = 0;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8');
@@ -78,8 +82,82 @@ async function initEngine(wasmUrl, modelUrl) {
   });
 }
 
-function synth(id, text, voice, speed) {
-  if (!ready || !wasm) throw new Error('Engine not initialized yet');
+// Split long text into natural sentence chunks with paragraph markers so multi-paragraph
+// passages report smooth chunk-by-chunk progress and stay safely within the model's window.
+function splitIntoChunks(rawText) {
+  const paras = rawText.replace(/\r\n/g, '\n').split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  const chunks = [];
+
+  for (let pi = 0; pi < paras.length; pi++) {
+    const para = paras[pi];
+    const sents = [];
+    let buf = '';
+    for (let i = 0; i < para.length; i++) {
+      const ch = para[i];
+      buf += ch;
+      const isDotEnd = ch === '.' && (i + 1 >= para.length || !/[A-Za-z0-9]/.test(para[i + 1]));
+      const isEnd = isDotEnd || /[。！？；;!?…]/.test(ch);
+      if (isEnd) {
+        const s = buf.trim();
+        if (s) sents.push(s);
+        buf = '';
+      }
+    }
+    if (buf.trim()) sents.push(buf.trim());
+
+    for (let si = 0; si < sents.length; si++) {
+      const sent = sents[si];
+      // Further break unusually long comma-only sentences so each WASM step stays snappy
+      const subParts = splitLongRun(sent);
+      for (let ki = 0; ki < subParts.length; ki++) {
+        const isLastInPara = si === sents.length - 1 && ki === subParts.length - 1;
+        const pauseMs = (isLastInPara && pi < paras.length - 1) ? 260 : 130;
+        chunks.push({ text: subParts[ki], pauseMs });
+      }
+    }
+  }
+  return chunks;
+}
+
+function charWeight(ch) {
+  return /[\u3400-\u9fff\uf900-\ufaff]/.test(ch) ? 3 : 1;
+}
+
+function splitLongRun(sent) {
+  const MAX_W = 180; // ~60 CJK chars or ~180 ASCII chars
+  let totalW = 0;
+  for (const ch of sent) totalW += charWeight(ch);
+  if (totalW <= MAX_W + 45) return [sent];
+
+  const chars = Array.from(sent);
+  const out = [];
+  let start = 0;
+  while (start < chars.length) {
+    let w = 0;
+    let end = start;
+    let lastSoft = -1;
+    let lastSpace = -1;
+    while (end < chars.length && w < MAX_W) {
+      const c = chars[end];
+      w += charWeight(c);
+      if (/[，,、：:—–]/.test(c)) lastSoft = end + 1;
+      else if (/\s/.test(c)) lastSpace = end + 1;
+      end += 1;
+    }
+    let cut = end;
+    if (end < chars.length) {
+      if (lastSoft > start + 8) cut = lastSoft;
+      else if (lastSpace > start + 8) cut = lastSpace;
+    }
+    const piece = chars.slice(start, cut).join('').trim();
+    if (piece) out.push(piece);
+    start = cut;
+    while (start < chars.length && /\s/.test(chars[start])) start += 1;
+  }
+  return out;
+}
+
+function synthOneChunk(text, voice, speed) {
   const tBytes = enc.encode(text);
   const vBytes = enc.encode(voice || 'zh');
   const tPtr = wasm.wasm_alloc(tBytes.length);
@@ -87,10 +165,7 @@ function synth(id, text, voice, speed) {
   new Uint8Array(wasm.memory.buffer, tPtr, tBytes.length).set(tBytes);
   new Uint8Array(wasm.memory.buffer, vPtr, vBytes.length).set(vBytes);
 
-  const t0 = performance.now();
   const n = wasm.shuotts_synth_pcm(tPtr, tBytes.length, vPtr, vBytes.length, speed);
-  const synthMs = performance.now() - t0;
-
   wasm.wasm_dealloc(tPtr, tBytes.length);
   wasm.wasm_dealloc(vPtr, vBytes.length);
 
@@ -103,18 +178,82 @@ function synth(id, text, voice, speed) {
   const psPtr = wasm.shuotts_phonemes_ptr();
   const psLen = wasm.shuotts_phonemes_len();
   const phonemes = readStr(psPtr, psLen);
+  return { pcm, phonemes };
+}
 
+function joinWithPauses(parts, pausesMs, sr) {
+  let total = 0;
+  for (let i = 0; i < parts.length; i++) {
+    total += parts[i].length;
+    if (i < parts.length - 1) total += Math.round((pausesMs[i] / 1000) * sr);
+  }
+  const out = new Float32Array(total);
+  let off = 0;
+  for (let i = 0; i < parts.length; i++) {
+    out.set(parts[i], off);
+    off += parts[i].length;
+    if (i < parts.length - 1) off += Math.round((pausesMs[i] / 1000) * sr);
+  }
+  return out;
+}
+
+const yieldTick = () => new Promise((r) => setTimeout(r, 0));
+
+async function synthDocument(id, text, voiceMode, speed) {
+  if (!ready || !wasm) throw new Error('Engine not initialized yet');
+  activeJobId = id;
+  const chunks = splitIntoChunks(text);
+  if (!chunks.length) throw new Error('Empty text after trimming');
+
+  const t0 = performance.now();
+  const pcmParts = [];
+  const pauses = [];
+  const allPs = [];
+  let totalSamples = 0;
+
+  for (let i = 0; i < chunks.length; i++) {
+    if (cancelledJobId === id) {
+      self.postMessage({ type: 'cancelled', id, done: i, total: chunks.length });
+      return;
+    }
+    const ch = chunks[i];
+    const v = voiceMode === 'auto' ? (/[\u3400-\u9fff]/.test(ch.text) ? 'zh' : 'en') : voiceMode;
+    const { pcm, phonemes } = synthOneChunk(ch.text, v, speed);
+    if (pcm.length > 0) {
+      pcmParts.push(pcm);
+      pauses.push(ch.pauseMs);
+      totalSamples += pcm.length;
+    }
+    if (phonemes) allPs.push(phonemes);
+
+    if (chunks.length > 1) {
+      self.postMessage({
+        type: 'synth_progress',
+        id,
+        done: i + 1,
+        total: chunks.length,
+        elapsedMs: performance.now() - t0,
+        durS: totalSamples / sampleRate,
+      });
+      // Yield to let cancel messages arrive cleanly between sentences
+      await yieldTick();
+    }
+  }
+
+  const synthMs = performance.now() - t0;
+  const merged = pcmParts.length === 1 ? pcmParts[0] : joinWithPauses(pcmParts, pauses, sampleRate);
   self.postMessage(
     {
       type: 'result',
       id,
-      pcm,
+      pcm: merged,
       sampleRate,
-      phonemes,
+      phonemes: allPs.join(' | '),
       synthMs,
-      durS: pcm.length / sampleRate,
+      durS: merged.length / sampleRate,
+      chunks: chunks.length,
     },
-    [pcm.buffer],
+    [merged.buffer],
   );
 }
 
@@ -123,8 +262,10 @@ self.onmessage = async (ev) => {
   try {
     if (msg.type === 'init') {
       await initEngine(msg.wasmUrl, msg.modelUrl);
+    } else if (msg.type === 'cancel') {
+      cancelledJobId = activeJobId;
     } else if (msg.type === 'synth') {
-      synth(msg.id, msg.text, msg.voice, msg.speed);
+      await synthDocument(msg.id, msg.text, msg.voice, msg.speed);
     }
   } catch (err) {
     self.postMessage({ type: 'error', id: msg.id, message: String(err && err.message ? err.message : err) });

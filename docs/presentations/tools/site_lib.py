@@ -316,7 +316,7 @@ FACTS = {
         (Z("S2 Loopback Corpus", "S2 强教师回环语料"),
          Z("12,000 Qwen3-TTS-1.7B (V7c) draws filtered to 10,551 zero-hallucination utterances",
            "Qwen3-TTS-1.7B (V7c) 合成 12,000 句，经 ASR+CAM++ 自动回环筛选留 10,551 句黄金料"), 0),
-        (Z("Mainland g2pO Conformer", "大陆神经前端 g2pO"),
+        (Z("Neural g2pO Reader", "神经多音字注音 g2pO"),
          Z("Distill g2pW + 99k CPP into 1.99M 4-layer RoPE Conformer + 168 KB compounds",
            "蒸馏 g2pW + 9.9 万句 CPP 为 1.99M 4 层 RoPE Conformer + 168 KB 多音词表"), 6000),
         (Z("S3-v2 Dual-Stream Flow", "S3-v2 双流流匹配底座"),
@@ -379,9 +379,9 @@ FACTS = {
          "caveat": Z("Same v1.2 7.885M parameters repacked with per-row int8 scales - acoustic ceiling is unchanged; ShuoTTS v3.0.0 breaks that ceiling with a new architecture.",
                      "权重仍是 v1.2 的 7.885M 参数（改为按行 int8 缩放重新打包）——声学上限未变，真正的架构与音质跃迁在 ShuoTTS v3.0.0 完成。")},
         {"version": "3.0.0", "date": "2026-12-27",
-         "title": Z("ShuoTTS rebrand & single-file Flow-Matching leap", "独立更名 ShuoTTS · 单文件流匹配架构跃迁"),
-         "what": Z("Because zero Paradee/Kokoro weights, front-end or vocoder components remained, the project graduated from Paradee-zh into ShuoTTS: ONE 29.94 MiB self-contained P8M2 file (shuotts_v3.0.bin, 28.0M INT8) packing Mainland neural g2pO (1.99M, zero jieba/pypinyin) + 4-step S3-v2 Harmonic-Sharp Flow-Matching DiT (12.48M, distilled from Qwen3-TTS-1.7B V7c) + official MIT Vocos-24kHz (13.53M). Pure-Rust shuotts CLI/C ABI auto-detects P8M2 with zero --g2p file.",
-                   "因前端、声学主干与声码器已 0% 复用原 Paradee / Kokoro 架构与权重，项目在 v3.0.0 正式从 Paradee-zh 独立更名为 ShuoTTS：用单个 29.94 MiB 自包含 P8M2 文件（shuotts_v3.0.bin，28.0M INT8）整合大陆普通话神经前端 g2pO（1.99M，彻底去 jieba/pypinyin）+ 4 步 S3-v2 Harmonic-Sharp 流匹配 DiT（12.48M，由 Qwen3-TTS-1.7B V7c 蒸馏）+ 原版 MIT Vocos-24kHz（13.53M）。纯 Rust shuotts CLI/C ABI 自动识别 P8M2，无需 --g2p 第二文件。"),
+         "title": Z("ShuoTTS rebrand & single-file Flow-Matching leap", "独立更名 ShuoTTS · 单文件流匹配换代"),
+         "what": Z("With zero Paradee/Kokoro weights, front-end, or vocoder left, the project graduated into ShuoTTS: one 29.94 MiB file (shuotts_v3.0.bin, 28.0M INT8) packing neural polyphone reader g2pO (1.99M, standard Mandarin) + 4-step Harmonic-Sharp Flow-Matching DiT (12.48M, distilled from Qwen3-TTS-1.7B V7c) + MIT Vocos-24kHz (13.53M). No --g2p file needed.",
+                   "前端、声学主干与声码器已 0% 复用原 Paradee / Kokoro，项目在 v3.0.0 独立更名为 ShuoTTS：单个 29.94 MiB 文件（shuotts_v3.0.bin，28.0M INT8）装入神经多音字注音 g2pO（1.99M，标准普通话，去 jieba/pypinyin）+ 4 步流匹配 DiT（12.48M，由 Qwen3-TTS-1.7B V7c 蒸馏）+ 原版 MIT Vocos-24kHz（13.53M），无需 --g2p 外置词库。"),
          "delta": Z("Public-400 Mandarin CER 0.99% (0.98% core text, beating Kokoro-82M's 1.13%); English WER 0.78% (unified single voice); code-switch CER 2.71% with 0.921 EN recall; 39.5x RT (1T); 63.8 MB single-utt RSS (31.6 MB footprint); PyTorch-to-Rust +81..+95 dB SI-SDR; 0 GPL.",
                     "Public-400 普通话 CER 首次跌破 1%（总计 0.99% / 核心正文 0.98%，超越 Kokoro-82M 的 1.13%）；英文 WER 0.78%（统一单音色）；混读 CER 2.71%、英文词召回 0.921（新高）；单核 39.5× 实时；单句 63.8 MB RSS（31.6 MB footprint）；PyTorch↔Rust +81..+95 dB SI-SDR；零 GPL。"),
          "caveat": Z("Single fixed studio voice (V7c). Known v3.1.0 polish items recorded from blind listening: slightly slow default pace, mild word-boundary choppiness, and slightly Chinese-accented English vs native GT.",
@@ -409,6 +409,31 @@ FACTS = {
 
 def esc(text):
     return (str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+
+
+def pull(headline, sub=""):
+    return ('<div class="pull"><p>' + headline + '</p>'
+            + ('<div class="pull-sub">' + sub + '</div>' if sub else '')
+            + '</div>')
+
+
+def compare_duo(left_tag, left_title, left_body, right_tag, right_title, right_body):
+    return (
+        '<div class="compare-duo">'
+        '<div class="side"><span class="side-tag">' + left_tag + '</span><h4>' + left_title + '</h4>' + left_body + '</div>'
+        '<div class="side win"><span class="side-tag">' + right_tag + '</span><h4>' + right_title + '</h4>' + right_body + '</div>'
+        '</div>'
+    )
+
+
+def lab_card(title, tried, broke, verdict):
+    return (
+        '<div class="lab-card"><h4>' + title + '</h4>'
+        '<div class="lab-row"><span class="lk">' + L("Tried", "尝试") + '</span><div>' + tried + '</div></div>'
+        '<div class="lab-row"><span class="lk">' + L("Result", "现象") + '</span><div>' + broke + '</div></div>'
+        '<div class="lab-row verdict"><span class="lk">' + L("Decision", "拍板") + '</span><div>' + verdict + '</div></div>'
+        '</div>'
+    )
 
 
 def fmt_int(n):

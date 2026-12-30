@@ -1,9 +1,10 @@
 #!/usr/bin/env python
 """Render the release figures from committed data -- never from a screenshot.
 
-Nine publication-grade figures carry the claims and technical intuition across README, HF Model Card, and Presentations:
+Nine + 1 publication-grade figures carry the claims and technical intuition across README, HF Model Card, and Presentations:
 
   fig_v3_overview.png          ShuoTTS v3.0.0 vs v2.0.0 vs v1.2.1 (stacked disk, RSS, Mandarin CER, 1T speed)
+  fig_executive_heatmap.png    Executive Highlights color-coded emerald heatmap table (ShuoTTS vs edge & 0.35B-1.9B)
   fig_architecture_v3.png      ShuoTTS v3.0.0 single-file P8M2 architecture & zero-dependency deployment targets
   fig_flow_matching_explainer.png  4-step Harmonic-Sharp Flow Matching intuition, echo fix & AR vs Non-AR contrast
   fig_benchmark_scorecard.png  12-system Public-400 visual scorecard (edge CPU + 0.35B-1.9B T4 GPU)
@@ -794,15 +795,15 @@ def fig_architecture_v3(path):
 
     arrow(19.6, 27.4, 22.8, 27.4, col=COMP_MODEL)
 
-    # Stage 1: Mainland Neural g2pO + EN PG2P
+    # Stage 1: Neural g2pO + EN PG2P
     card(23.2, 15.6, 21.8, 23.6,
          "STAGE 1 · 1.99M · 4.64 MiB",
-         "Mainland g2pO + EN PG2P",
+         "Neural g2pO + EN PG2P",
          [
              ("4-layer RoPE Conformer", True, INK),
              ("• Reads full sentence context", False, SUB),
-             ("• Mainland polyphones (0.86 ms):", False, SUB),
-             ("  97.3% CPP · 91.5% B1-gold", True, ACCENT_V3),
+             ("• Standard Mandarin polyphones:", False, SUB),
+             ("  97.3% CPP · 91.5% B1 (0.86 ms)", True, ACCENT_V3),
              ("• 168 KB gzip compounds", False, SUB),
              ("• Embedded 2.40 MB EN PG2P", False, SUB),
              ("0 jieba · 0 pypinyin · 0 espeak", True, ACCENT_V2),
@@ -1563,8 +1564,284 @@ def fig_speed_memory_frontier(path):
     plt.close(fig)
 
 
+def fig_executive_heatmap(path):
+    """Publication-grade emerald-green heatmap matrix for Executive Highlights (README / Model Card / Site).
+
+    Replaces plain monochrome Markdown tables with an intuitive color-encoded heatmap across
+    8 representative systems (ShuoTTS family, Kokoro teacher, and all 5 modern 0.35B-1.9B large models)
+    and 8 core deployment + accuracy metrics. Deeper emerald = stronger performance on that column.
+    """
+    plt = _setup_rc()
+    import math
+    from matplotlib.patches import FancyBboxPatch
+    from matplotlib.colors import LinearSegmentedColormap
+
+    rows = parse_horizontal()
+    tbl = json.load(open(os.path.join(ROOT, "release", "benchmarks", "table.json"), encoding="utf-8"))["systems"]
+
+    # Unified emerald-green thermal scale: cool neutral slate (0.0) -> soft mint -> rich emerald (1.0)
+    cmap = LinearSegmentedColormap.from_list(
+        "shuo_emerald",
+        [(0.00, "#eef2f5"), (0.28, "#e3efec"), (0.58, "#a6dccd"), (0.82, "#359b84"), (1.00, "#0b6e61")],
+    )
+
+    specs = [
+        ("v25_native", "★ ShuoTTS v3.0.0", "28M · 1 file · M1 Pro 1T CPU", True),
+        ("v2_native", "Legacy v2.0.0", "7.9M · Rust 8M · M1 Pro 1T CPU", False),
+        ("kokoro82m", "Kokoro-82M", "82M · v1/v2 teacher · M1 Pro CPU", False),
+        ("qwen3_17b", "Qwen3-TTS-1.7B", "1.92B · v3 teacher · T4 GPU BS=1", False),
+        ("qwen3_06b", "Qwen3-TTS-0.6B", "0.91B · AR Speech LM · T4 GPU", False),
+        ("voxcpm15", "VoxCPM1.5", "0.89B · 44.1 kHz · T4 (0.19× CPU)", False),
+        ("cosyvoice2", "CosyVoice2-0.5B", "0.64B · Flow+HiFT · T4 GPU", False),
+        ("f5tts", "F5-TTS Base", "351M · 32-step DiT · T4 GPU", False),
+    ]
+
+    # Collect raw numeric values for each column (exact mmap cold load for native Rust arms)
+    cold_override = {"v25_native": 0.0116, "v2_native": 0.0154}
+    records = []
+    for sid, label, sub, is_v3 in specs:
+        r = rows[sid]
+        core_cer = tbl[sid]["zh_slices"]["core"]["cer_mean"] * 100.0
+        exact_load_s = cold_override.get(sid, tbl[sid].get("stats", {}).get("load_s", r["load_s"]))
+        total_mem_mb = r["rss_mb"] + r["vram_mb"]
+        records.append({
+            "id": sid, "label": label, "sub": sub, "is_v3": is_v3, "is_gpu": r["is_gpu"],
+            "disk": r["install_mib"],
+            "mem": total_mem_mb,
+            "load": exact_load_s,
+            "speed": r["rtf"],
+            "zh_cer": r["cer_zh"],
+            "zh_core": core_cer,
+            "cs_cer": r["cer_cs"],
+            "cs_rec": r["recall_cs"] * 100.0,
+            "en_wer": r["wer_en"],
+        })
+
+    # Score helper: returns [0, 1] where 1.0 = best in column
+    def norm_log(vals, higher=False):
+        lvs = [math.log10(max(v, 1e-4)) for v in vals]
+        lo, hi = min(lvs), max(lvs)
+        span = max(hi - lo, 1e-9)
+        return [((lv - lo) / span if higher else (hi - lv) / span) for lv in lvs]
+
+    def norm_lin(vals, higher=False, cap=None):
+        cvs = [min(v, cap) if cap is not None else v for v in vals]
+        lo, hi = min(cvs), max(cvs)
+        span = max(hi - lo, 1e-9)
+        return [((v - lo) / span if higher else (hi - v) / span) for v in cvs]
+
+    scores = {
+        "disk": norm_log([d["disk"] for d in records], higher=False),
+        "mem": norm_log([d["mem"] for d in records], higher=False),
+        "load": norm_log([d["load"] for d in records], higher=False),
+        "speed": norm_log([d["speed"] for d in records], higher=True),
+        "zh_cer": norm_lin([d["zh_cer"] for d in records], higher=False, cap=5.0),
+        "cs_cer": norm_lin([d["cs_cer"] for d in records], higher=False, cap=12.0),
+        "cs_rec": norm_lin([d["cs_rec"] for d in records], higher=True),
+        "en_wer": norm_lin([d["en_wer"] for d in records], higher=False, cap=1.0),
+    }
+
+    # Winner indices (strictly best on that column among the 8 executive systems)
+    winners = {
+        "disk": {i for i, d in enumerate(records) if d["disk"] == min(x["disk"] for x in records)},
+        "mem": {i for i, d in enumerate(records) if d["mem"] == min(x["mem"] for x in records)},
+        "load": {i for i, d in enumerate(records) if d["load"] == min(x["load"] for x in records)},
+        "speed": {i for i, d in enumerate(records) if d["speed"] == max(x["speed"] for x in records)},
+        "zh_cer": {i for i, d in enumerate(records) if d["zh_cer"] == min(x["zh_cer"] for x in records)},
+        "cs_cer": {i for i, d in enumerate(records) if d["cs_cer"] == min(x["cs_cer"] for x in records)},
+        "cs_rec": {i for i, d in enumerate(records) if d["cs_rec"] == max(x["cs_rec"] for x in records)},
+        "en_wer": {i for i, d in enumerate(records) if d["en_wer"] == min(x["en_wer"] for x in records)},
+    }
+
+    def fmt_disk(d):
+        s = f"{d['disk']:.1f} MiB" if d["disk"] < 1024 else f"{d['disk']/1024:.2f} GiB"
+        return s + ("*" if d["is_gpu"] else ""), ("94.8% model" if d["id"] == "v25_native" else "")
+
+    def fmt_mem(d):
+        if d["mem"] >= 1000:
+            return f"{d['mem']/1000.0:.1f} GB", ("RAM+VRAM" if d["is_gpu"] else "Host RAM")
+        return f"{int(round(d['mem']))} MB", ("63.8 1-utt" if d["id"] == "v25_native" else ("55.6 1-utt" if d["id"] == "v2_native" else ""))
+
+    def fmt_load(d):
+        return (f"{d['load']*1000:.1f} ms" if d["load"] < 0.5 else f"{d['load']:.2f} s"), ("mmap" if d["load"] < 0.05 else "")
+
+    def fmt_speed(d):
+        main = f"{d['speed']:.1f}×" if d["speed"] >= 2.0 else f"{d['speed']:.2f}×"
+        sub = "1T CPU" if d["id"] in ("v25_native", "v2_native") else ("T4 GPU" if d["is_gpu"] else "CPU")
+        return main, sub
+
+    def fmt_zh(d):
+        return f"{d['zh_cer']:.2f}%", f"core {d['zh_core']:.2f}%"
+
+    def fmt_cs(d):
+        return f"{d['cs_cer']:.2f}%", ""
+
+    def fmt_rec(d):
+        return f"{d['cs_rec']:.1f}%", ""
+
+    def fmt_en(d):
+        return f"{d['en_wer']:.2f}%", ""
+
+    cols = [
+        ("disk", "Full-Stack\nDisk ↓", fmt_disk),
+        ("mem", "Peak Memory\nRAM+VRAM ↓", fmt_mem),
+        ("load", "Cold\nLoad ↓", fmt_load),
+        ("speed", "1-Stream\nSpeed ↑", fmt_speed),
+        ("zh_cer", "Mandarin\nCER ↓", fmt_zh),
+        ("cs_cer", "Code-Switch\nCER ↓", fmt_cs),
+        ("cs_rec", "CS English\nRecall ↑", fmt_rec),
+        ("en_wer", "English\nWER ↓", fmt_en),
+    ]
+
+    fig, ax = plt.subplots(figsize=(13.6, 6.45), dpi=260)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 59)
+    ax.axis("off")
+
+    # Header block
+    ax.text(1.2, 57.4, "Public-400 Executive Highlights — Heatmap Matrix (Edge CPU vs 0.35B–1.9B GPU)",
+            fontsize=12.6, fontweight="bold", color=INK, va="top")
+    ax.text(1.2, 54.4,
+            "Color encodes relative rank per column (log scale for Disk/Memory/Load/Speed; linear for accuracy). Deeper emerald = stronger.",
+            fontsize=8.3, color=SUB, va="top")
+
+    # Top-right compact thermal colorbar legend
+    lx0, ly0, lw, lh = 74.0, 54.8, 24.4, 1.5
+    n_seg = 48
+    for si in range(n_seg):
+        frac = si / (n_seg - 1)
+        ax.add_patch(FancyBboxPatch(
+            (lx0 + si * (lw / n_seg), ly0), lw / n_seg + 0.08, lh,
+            boxstyle="square,pad=0", facecolor=cmap(frac), edgecolor="none", zorder=2))
+    ax.add_patch(FancyBboxPatch((lx0, ly0), lw, lh, boxstyle="round,pad=0.02,rounding_size=0.35",
+                                facecolor="none", edgecolor=BORDER, linewidth=0.7, zorder=3))
+    ax.text(lx0, ly0 - 0.55, "Heavier / Weaker", fontsize=7.0, color=SUB, ha="left", va="top")
+    ax.text(lx0 + lw, ly0 - 0.55, "Faster / Better (#1)", fontsize=7.0, fontweight="bold", color=ACCENT_V3, ha="right", va="top")
+
+    # Column geometry
+    x_name = 1.2
+    w_name = 22.8
+    x_grid0 = 24.8
+    col_w = (98.8 - x_grid0) / len(cols)  # ~9.25 each
+    pad_x = 0.42
+    pad_y = 0.42
+
+    # Column group super-headers
+    ax.plot([x_grid0 + 0.2, x_grid0 + 4 * col_w - 0.4], [50.8, 50.8], color=ACCENT_MID, lw=1.3)
+    ax.text(x_grid0 + 2 * col_w, 51.3, "EDGE EFFICIENCY (SIZE · MEMORY · LATENCY · SPEED)",
+            fontsize=7.2, fontweight="bold", color=ACCENT_V3, ha="center", va="bottom")
+    ax.plot([x_grid0 + 4 * col_w + 0.4, 98.6], [50.8, 50.8], color=COMP_MODEL, lw=1.3)
+    ax.text(x_grid0 + 6 * col_w, 51.3, "PUBLIC-400 ACCURACY (400 FROZEN SENTENCES)",
+            fontsize=7.2, fontweight="bold", color=COMP_MODEL, ha="center", va="bottom")
+
+    # Column headers
+    y_hdr = 47.0
+    ax.text(x_name + 0.8, y_hdr + 1.0, "System & Hardware", fontsize=8.3, fontweight="bold", color=SUB, va="center")
+    for ci, (_ck, title, _fn) in enumerate(cols):
+        cx = x_grid0 + (ci + 0.5) * col_w
+        ax.text(cx, y_hdr + 1.0, title, fontsize=8.0, fontweight="bold", color=INK, ha="center", va="center", linespacing=1.18)
+
+    # Subtle separator under header
+    ax.plot([1.2, 98.8], [45.2, 45.2], color=BORDER, lw=0.9)
+
+    # Rows (with generous tier band between edge CPU [0..2] and T4 GPU large models [3..7])
+    row_h = 4.65
+    y_cur = 44.3
+    for ri, rec in enumerate(records):
+        if ri == 3:
+            y_cur -= 2.55
+            ax.plot([1.2, 98.8], [y_cur + 1.65, y_cur + 1.65], color=BORDER, lw=0.8, linestyle="--")
+            ax.text(1.5, y_cur + 0.45, "MODERN 0.35B–1.9B LARGE MODELS (NVIDIA T4 GPU, BS=1)",
+                    fontsize=6.9, fontweight="bold", color=SUB, va="bottom")
+            y_cur -= 0.25
+
+        y_bot = y_cur - row_h
+        y_mid = y_bot + row_h * 0.5
+
+        # Row background for ShuoTTS v3.0.0
+        if rec["is_v3"]:
+            ax.add_patch(FancyBboxPatch(
+                (x_name, y_bot + 0.2), w_name, row_h - 0.4,
+                boxstyle="round,pad=0.05,rounding_size=0.6",
+                facecolor=ACCENT_V3_BG, edgecolor=ACCENT_V3, linewidth=1.25, zorder=1))
+            ax.add_patch(FancyBboxPatch(
+                (x_name, y_bot + 0.2), 0.75, row_h - 0.4,
+                boxstyle="square,pad=0", facecolor=ACCENT_V3, edgecolor="none", zorder=2))
+        else:
+            ax.add_patch(FancyBboxPatch(
+                (x_name, y_bot + 0.2), w_name, row_h - 0.4,
+                boxstyle="round,pad=0.05,rounding_size=0.5",
+                facecolor="#f8fafb" if ri % 2 == 1 else "white",
+                edgecolor=GRID, linewidth=0.7, zorder=1))
+
+        ax.text(x_name + 1.5, y_mid + 0.75, rec["label"],
+                fontsize=8.6, fontweight="bold" if rec["is_v3"] or ri == 1 else "normal",
+                color=ACCENT_V3 if rec["is_v3"] else INK, va="center", zorder=3)
+        ax.text(x_name + 1.5, y_mid - 0.88, rec["sub"],
+                fontsize=6.85, color=SUB, va="center", zorder=3)
+
+        # Heatmap cells
+        for ci, (ck, _title, fmt_fn) in enumerate(cols):
+            sc = scores[ck][ri]
+            is_win = ri in winners[ck]
+            bg = cmap(sc)
+            cx0 = x_grid0 + ci * col_w + pad_x * 0.5
+            cw = col_w - pad_x
+            cy0 = y_bot + pad_y * 0.5
+            ch = row_h - pad_y
+
+            ec = ACCENT_V3 if (rec["is_v3"] and sc >= 0.72) else ("#08554b" if is_win else "white")
+            lw_cell = 1.3 if (rec["is_v3"] and is_win) else (0.95 if is_win else 0.7)
+            ax.add_patch(FancyBboxPatch(
+                (cx0, cy0), cw, ch,
+                boxstyle="round,pad=0.02,rounding_size=0.55",
+                facecolor=bg, edgecolor=ec, linewidth=lw_cell, zorder=2))
+
+            main_txt, sub_txt = fmt_fn(rec)
+            txt_col = "white" if sc >= 0.68 else INK
+            sub_col = "#dff6f1" if sc >= 0.68 else SUB
+            x_txt = cx0 + cw * 0.5 - (0.48 if (is_win and len(main_txt) >= 6) else 0.0)
+
+            if sub_txt:
+                ax.text(x_txt, y_mid + 0.62, main_txt, fontsize=8.35,
+                        fontweight="bold" if (is_win or rec["is_v3"]) else "normal",
+                        color=txt_col, ha="center", va="center", zorder=3)
+                ax.text(cx0 + cw * 0.5, y_mid - 0.94, sub_txt, fontsize=6.55,
+                        color=sub_col, ha="center", va="center", zorder=3)
+            else:
+                ax.text(x_txt, y_mid - (0.12 if is_win else 0.0), main_txt, fontsize=8.45,
+                        fontweight="bold" if (is_win or rec["is_v3"]) else "normal",
+                        color=txt_col, ha="center", va="center", zorder=3)
+
+            if is_win:
+                pw, ph = 1.85, 1.05
+                px, py = cx0 + cw - pw - 0.22, cy0 + ch - ph - 0.18
+                pill_bg = "#ffffff" if sc >= 0.68 else ACCENT_V3
+                pill_fg = ACCENT_V3 if sc >= 0.68 else "#ffffff"
+                ax.add_patch(FancyBboxPatch(
+                    (px, py), pw, ph, boxstyle="round,pad=0.02,rounding_size=0.32",
+                    facecolor=pill_bg, edgecolor="none", zorder=4))
+                ax.text(px + pw * 0.5, py + ph * 0.5, "#1", fontsize=5.6, fontweight="bold",
+                        color=pill_fg, ha="center", va="center", zorder=5)
+
+        y_cur = y_bot - 0.15
+
+    # Footer note
+    ax.text(
+        1.2, 1.15,
+        "*Large-model disk is a conservative lower bound (weights + core Python packages, excluding ~2–3 GiB of nvidia-cuda-* wheels). "
+        "All 8 systems scored on identical Public-400 (200 zh / 100 en / 100 cs) via Paraformer-zh + Whisper large-v3.",
+        fontsize=7.0, color=SUB, style="italic", va="bottom",
+    )
+
+    fig.tight_layout(pad=0.35)
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+
+
 FIGURES = {
     "fig_v3_overview.png": fig_v3_overview,
+    "fig_executive_heatmap.png": fig_executive_heatmap,
     "fig_architecture_v3.png": fig_architecture_v3,
     "fig_flow_matching_explainer.png": fig_flow_matching_explainer,
     "fig_benchmark_scorecard.png": fig_benchmark_scorecard,

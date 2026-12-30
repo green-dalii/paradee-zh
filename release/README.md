@@ -89,7 +89,7 @@ model-index:
 # ShuoTTS v3.0.0
 
 **Single-file `29.94 MiB` pure-Rust bilingual (Mandarin + English + code-switching) edge TTS.**  
-*Zero Python · Zero ONNX Runtime · Zero external dictionaries · Zero GPL*
+*No Python · No ONNX Runtime · No external dictionaries · No GPL*
 
 **English** · [中文摘要](#中文摘要) · [GitHub Repo](https://github.com/green-dalii/shuo-tts) · [Interactive 7-Chapter Guide](https://green-dalii.github.io/shuo-tts/)
 
@@ -107,7 +107,7 @@ model-index:
 | :---: | :---: | :---: | :---: |
 | `31.6 MiB` full stack (`94.8%` pure model, `0` dicts) | **`0.99%`** zh (`0.98%` core) · **`2.71%`** cs (`92.1%` recall) | `21–120×` faster than `0.35B–1.9B` models on T4 GPU | **`63.8 MB`** 1-utt RSS · deterministic · `0` GPL |
 
-**▶ [Run ShuoTTS v3.0.0 live in Chrome](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** — compiled to a **`986 KB` pure-Rust WebAssembly SIMD128 engine** running locally in your browser at `6.0×` real time (zero server, zero ONNX Runtime, zero API key).
+**▶ [Run ShuoTTS v3.0.0 live in Chrome](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** — compiled to a **`986 KB` pure-Rust WebAssembly SIMD128 engine** running locally in your browser at `6.0×` real time (supports up to 10,000 characters, zero server, zero ONNX Runtime).
 
 **Jump to:** [Architecture](#architecture) · [Quickstart](#quickstart) · [Audio Samples](#samples) · [12-System Benchmarks](#evaluation) · [Footprint & Deployment](#footprint) · [Lineage & Legacy](#legacy) · [Limits & v3.1](#limits) · [中文摘要](#中文摘要)
 
@@ -123,8 +123,8 @@ model-index:
 
 ![How 4-Step Harmonic-Sharp Flow Matching Works](figures/fig_flow_matching_explainer.png)
 
-- **Mainland Neural `g2pO` + Embedded EN PG2P (`1.99M` · `4.64 MiB`)**: 4-layer RoPE Conformer trained on Mainland standard readings (stripping Taiwanese variants like `和=han4`) + `168 KB` gzip compounds + `2.40 MB` EN PG2P (`226/226 = 100.0%` PyTorch↔Rust parity in `0.86 ms/utt`; zero `jieba`, `pypinyin`, `spaCy`, or `espeak`).
-- **`S3-v2 Harmonic-Sharp` 4-Step Flow-Matching DiT (`12.48M` · `12.19 MiB`)**: Dual-stream Hanzi + phoneme encoder, global RoPE duration predictor, and 4-step CFG=`1.7` rectified-flow DiT distilled from Apache-2.0 `Qwen3-TTS-1.7B` (`V7c_SelfBoot_L`, 12,000 loopback-gated bilingual utterances).
+- **Embedded Neural Polyphone Reader `g2pO` + EN PG2P (`1.99M` · `4.64 MiB`)**: 4-layer RoPE Conformer trained on standard Mandarin pronunciation (stripping Taiwanese variants like `和=han4`) + `168 KB` gzip compounds + `2.40 MB` EN PG2P (`226/226 = 100.0%` PyTorch↔Rust parity in `0.86 ms/utt`; zero `jieba`, `pypinyin`, `spaCy`, or `espeak`).
+- **4-Step Flow-Matching DiT (`S3-v2 Harmonic-Sharp`, `12.48M` · `12.19 MiB`)**: Dual-stream Hanzi + phoneme encoder, global RoPE duration predictor, and 4-step CFG=`1.7` rectified-flow DiT distilled from Apache-2.0 `Qwen3-TTS-1.7B` (`V7c_SelfBoot_L`, 12,000 ASR-verified bilingual utterances).
 - **Official MIT `Vocos-24kHz` (`13.53M` · `13.04 MiB`)**: Per-channel Weight-Only INT8 quantization of `charactr/vocos-mel-24khz` (`93.75 Hz` 100-Mel → 24 kHz, `CAM++ 0.9895` vs FP32).
 - **PyTorch INT8 ↔ Pure-Rust Parity**: Exact integer durations, `mel_mae = 1e-6`, and **`+80.99 .. +95.01 dB` SI-SDR** across `zh / cs / en`.
 
@@ -181,6 +181,8 @@ For C / C++ / Swift / Kotlin / Go embedding, link `libparadee_ffi` against `nati
 
 Fixed public 400-sentence set (`200 zh / 100 en / 100 cs`, Apache-2.0) scored by identical local ASR (`Paraformer-zh` + `Whisper large-v3`). Compact edge arms ran on **Apple M1 Pro CPU**; modern `0.35B–1.9B` baselines ran on **NVIDIA Tesla T4 GPU (`BS=1`)** (`VoxCPM1.5` also calibrated on M1 Pro CPU at `0.194×` RT / `5,016 MB` RSS). All per-utterance JSONLs live in [`benchmarks/README.md`](benchmarks/README.md).
 
+![Public-400 Executive Highlights Heatmap Matrix](figures/fig_executive_heatmap.png)
+
 ![Public-400 12-System Visual Benchmark Scorecard](figures/fig_benchmark_scorecard.png)
 
 ![Full-stack size vs Mandarin accuracy across 12 systems](figures/fig_horizontal.png)
@@ -221,7 +223,7 @@ Fixed public 400-sentence set (`200 zh / 100 en / 100 cs`, Apache-2.0) scored by
 
 - **`v1.0 – v1.2.1` (`Paradee-zh`, Python + ONNX)**: Distilled `Kokoro-82M-v1.1-zh` onto 8M `Paradee` (`7.885M` params, `8.46 MB` int8 ONNX), adding `zf_023`, B1 polyphone layer, and third-tone repair (`17.90% → 5.79%`).
 - **`v2.0.0` (`Paradee-zh`, Pure-Rust 8M)**: Kept exact `v1.2` 8M weights (`P8M1`) and eliminated Python, ONNX Runtime, spaCy, and GPL (`16.7 MiB`, `76.6×` 1T).
-- **`v3.0.0` (`ShuoTTS`, Single-File `P8M2`)**: Clean-slate replacement of teacher (`Qwen3-TTS-1.7B V7c`), front end (Mainland neural `g2pO`), acoustic model (`S3-v2 Harmonic-Sharp` 4-step DiT), and vocoder (MIT `Vocos-24kHz`) in one `29.94 MiB` file + `986 KB` Chrome WASM engine.
+- **`v3.0.0` (`ShuoTTS`, Single-File `P8M2`)**: Clean-slate replacement of teacher (`Qwen3-TTS-1.7B V7c`), front end (embedded neural `g2pO`), acoustic model (`S3-v2 Harmonic-Sharp` 4-step DiT), and vocoder (MIT `Vocos-24kHz`) in one `29.94 MiB` file + `986 KB` Chrome WASM engine.
 
 <details>
 <summary><b>Historical Continuity: Legacy v1.2 / v2.0 Held-Out 600 vs Kokoro-82M Teacher</b></summary>
@@ -247,8 +249,8 @@ Fixed public 400-sentence set (`200 zh / 100 en / 100 cs`, Apache-2.0) scored by
 
 - **Ideal for**: Offline desktop, mobile, embedded, server CPU, and browser WASM Mandarin + English + code-switching where **`29.9 MiB` single-file packaging**, **`<65 MB` 1-utt RAM**, **sub-1% Mandarin CER**, **`39.5×` 1T speed**, determinism, and **0 GPL** matter.
 - **Out of scope**: Voice cloning, multi-speaker dialogue, singing, emotional control, languages beyond Mandarin and English. Large `0.35B–1.9B` models lead pure English WER (`0.31–0.39%` vs `0.78%`) and offer zero-shot cloning.
-- **No manufactured human MOS**: Blind preference tests only; UTMOS22 is monotone in silence (`r = +0.977`).
-- **`v3.1.0` polish items**: Slightly relaxed default pace (`~1.08–1.12×` calibration); mild word-boundary separation on some clauses; slight Mandarin accent on English & code-switched words vs native GT.
+- **No fabricated human MOS**: Blind preference tests only; UTMOS22 is monotone in silence (`r = +0.977`).
+- **`v3.1.0` polish items**: Slightly faster default pace (`~1.08–1.12×` calibration); smoother word-boundary flow; reduced Mandarin accent on English & code-switched words plus spelled-number WER.
 
 <a id="license-and-attribution"></a>
 ## Licence, Attribution & Citation
@@ -270,7 +272,7 @@ Fixed public 400-sentence set (`200 zh / 100 en / 100 cs`, Apache-2.0) scored by
 
 ## 中文摘要
 
-**ShuoTTS `v3.0.0`**（由 `Paradee-zh` 全面架构换代独立而来的新一代中英双语端侧 TTS）将**大陆普通话神经前端 `g2pO`（`1.99M`，零 `jieba`/`pypinyin`）+ 4 步 `S3-v2 Harmonic-Sharp` 流匹配 DiT（`12.48M`，由 `Qwen3-TTS-1.7B V7c` 蒸馏）+ 原版 MIT `Vocos-24kHz`（`13.53M`）**三合一封入**单个 `29.94 MiB` 的 `shuotts_v3.0.bin`**，配合纯 Rust 零拷贝引擎（全栈仅 **`31.6 MiB`**，**`94.8%` 纯模型本体**，零外挂词典、零 Python、零 ONNX Runtime、零 GPL）。
+**ShuoTTS `v3.0.0`**（由 `Paradee-zh` 全面架构换代独立而来）将**内嵌神经多音字注音 `g2pO`（`1.99M`，按普通话标准读音训练，零 `jieba`/`pypinyin`）+ 4 步 `S3-v2 Harmonic-Sharp` 流匹配 DiT（`12.48M`，由 `Qwen3-TTS-1.7B V7c` 蒸馏）+ 原版 MIT `Vocos-24kHz`（`13.53M`）**装进**单个 `29.94 MiB` 的 `shuotts_v3.0.bin`**，配合纯 Rust 零拷贝引擎（全栈仅 **`31.6 MiB`**，**`94.8%` 纯模型本体**，无需外挂词典、无需 Python、无需 ONNX Runtime、零 GPL）。
 
-- **Public-400 12 系统实测（含 0.35B–1.9B 大模型）**：普通话 CER **`0.99%`（核心 `0.98%`）**、中英混读 CER **`2.71%`**、混读英文词召回 **`0.921`** 三项全部第 1，单核 CPU **`39.5×`**（比大模型在 T4 GPU 上快 `21–120×`），Chrome 纯 Rust WASM SIMD128 单核 **`6.0×`**，冷加载 **`11.6 ms`**，单句峰值 **`63.8 MB` RSS**。
+- **Public-400 12 系统实测（含 0.35B–1.9B 大模型）**：普通话 CER **`0.99%`（核心 `0.98%`）**、中英混读 CER **`2.71%`**、混读英文词召回 **`0.921`** 三项全部第 1，单核 CPU **`39.5×`**（比大模型在 T4 GPU 上快 `21–120×`），Chrome 纯 Rust WASM SIMD128 单核 **`6.0×`**（支持最长 10,000 字），冷加载 **`11.6 ms`**，单句峰值 **`63.8 MB` RSS**。
 - **入口**：[GitHub 中文 README](https://github.com/green-dalii/shuo-tts/blob/main/README.zh-CN.md) · [浏览器 WASM 在线试听](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) · [中英七章交互式图解导览](https://green-dalii.github.io/shuo-tts/zh-CN/)
