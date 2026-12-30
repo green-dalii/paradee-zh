@@ -210,6 +210,12 @@ def train(args: argparse.Namespace) -> None:
         p.requires_grad_(False)
 
     student = copy.deepcopy(teacher).train()
+    if getattr(args, "student_decoder_init", "") and Path(args.student_decoder_init).exists():
+        ck_s = torch.load(args.student_decoder_init, map_location=dev, weights_only=False)
+        sd_s = ck_s.get("ema") or ck_s.get("model")
+        dec_sd = {k[len("decoder."):]: (v.float() if v.is_floating_point() else v) for k, v in sd_s.items() if k.startswith("decoder.")}
+        student.decoder.load_state_dict(dec_sd, strict=True)
+        print(f"[CFG-Distill] warm-started student.decoder from {args.student_decoder_init} ({len(dec_sd)} tensors)", flush=True)
     for n, p in student.named_parameters():
         p.requires_grad_(n.startswith("decoder."))
     ema = copy.deepcopy(student).eval()
@@ -322,6 +328,9 @@ def train(args: argparse.Namespace) -> None:
             for pe, pm in zip(ema.parameters(), student.parameters()):
                 pe.data.mul_(decay).add_(pm.data, alpha=1.0 - decay)
 
+        if dev.type == "mps" and step % 20 == 0:
+            torch.mps.empty_cache()
+
         if step % args.log_every == 0 or step == args.steps:
             sps = step / max(time.perf_counter() - t0, 1e-6)
             eta = (args.steps - step) / max(sps, 1e-6) / 60.0
@@ -345,6 +354,7 @@ def main() -> None:
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--train", action="store_true")
     ap.add_argument("--init-ckpt", default=str(ROOT / "checkpoints/v25_s3v2_flow/s3_ema_s20000.pt"))
+    ap.add_argument("--student-decoder-init", default="", help="Optional 4-step checkpoint to warm-start student.decoder")
     ap.add_argument("--data-dir", default=str(ROOT / "data/v25_s3v2_features"))
     ap.add_argument("--out-dir", default=str(ROOT / "checkpoints/v25_s3v2_cfg4"))
     ap.add_argument("--vocos-ckpt", default=str(ROOT / ".tmp/vocos24k/pytorch_model.bin"))
