@@ -1,4 +1,4 @@
-// ShuoTTS v3.0.0 Pure-Rust WebAssembly Browser Demo controller.
+// ShuoTTS v3.1.0 Pure-Rust WebAssembly Browser Demo controller.
 // Supports up to 10,000 characters with chunked streaming progress, Stop control,
 // interactive waveform scrub, and ZH/EN UI toggle.
 
@@ -13,8 +13,8 @@ let uiLang = 'zh';
 const I18N = {
   zh: {
     toggle: 'English',
-    pill: 'v3.0.0 · 纯 Rust WASM · 29.94 MiB 单文件',
-    lead: '真正的 <b>ShuoTTS v3.0.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 998 KB + <code>shuotts_v3.0.bin</code> 29.94 MiB，内嵌神经多音字注音 <code>g2pO</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字长文边算边播。</b>',
+    pill: 'v3.1.0 · 纯 Rust WASM · 29.94 MiB 单文件',
+    lead: '真正的 <b>ShuoTTS v3.1.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 998 KB + <code>shuotts_v3.1.bin</code> 29.94 MiB，内嵌神经多音字注音 <code>g2pO</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字长文边算边播。</b>',
     kpi1: '单文件全包（零外挂词典）',
     kpi2: '纯 Rust WASM 引擎（0 ORT）',
     kpi3: '单次支持字数（边算边播）',
@@ -35,20 +35,20 @@ const I18N = {
     st_rtf: '浏览器单核速度',
     st_chunks: '分句数',
     ps_toggle: '查看 g2pO 神经注音输出音素',
-    preset_hdr: '快捷试句（点击即用 ShuoTTS v3.0.0 在浏览器实时合成，含长段落示例）：',
-    ab_title: '免等待直接试听：ShuoTTS v3.0.0 对比历史 v1.2.1',
-    ab_hint: '模型首次下载期间可直接点击试听。所有样本由本地原生 <code>shuotts</code> CLI 确定性合成（Public-400 普通话 CER <b>0.99%</b>、混读 CER <b>2.71%</b>、M1 Pro 单核 <b>39.5×</b> 实时）。',
+    preset_hdr: '快捷试句（点击即用 ShuoTTS v3.1.0 在浏览器实时合成，含长段落示例）：',
+    ab_title: '免等待直接试听：ShuoTTS v3.1.0 对比历史 v1.2.1',
+    ab_hint: '模型首次下载期间可直接点击试听。所有样本由本地原生 <code>shuotts</code> CLI 确定性合成（Public-400 普通话 CER <b>0.79%</b>、混读 CER <b>2.79%</b>、M1 Pro 单核 <b>42.7×</b> 实时）。',
     th_cat: '场景', th_txt: '文本', th_old: '历史 v1.2.1 (8.46 MB)',
-    c1: '多音字 + 混读', c1_note: 'v3.0 神经 g2pO 专项修复',
+    c1: '多音字 + 混读', c1_note: 'v3.1 纯神经 NeuralG2P 专项修复',
     c2: '日常普通话', c3: '会议时间', c4: '数字金额', c5: '研发混读', c6: '指标混读', c7: '纯英文',
-    cli_note: '本地原生单核 CLI（39.5× 实时，无字数上限）：',
+    cli_note: '本地原生单核 CLI（42.7× 实时，无字数上限）：',
     links_lbl: '相关入口', lk_guide: '中英七章交互式图解导览', lk_card: 'Hugging Face 模型卡', lk_repo: 'GitHub 源码与文档',
-    foot_note: '引擎：纯 Rust <code>shuotts-wasm</code> v3.0.0（SIMD128，零依赖）· 模型：<code>shuotts_v3.0.bin</code>（29.94 MiB，28.0M INT8，Apache-2.0 + MIT Vocos，零 GPL）。',
+    foot_note: '引擎：纯 Rust <code>shuotts-wasm</code> v3.1.0（SIMD128，零依赖）· 模型：<code>shuotts_v3.1.bin</code>（29.94 MiB，28.0M INT8，Apache-2.0 + MIT Vocos，零 GPL）。',
   },
   en: {
     toggle: '中文',
-    pill: 'v3.0.0 · Pure-Rust WASM · 29.94 MiB Single File',
-    lead: 'Real <b>ShuoTTS v3.0.0</b> running 100% locally in your browser (<code>shuotts_wasm.wasm</code> 998 KB + <code>shuotts_v3.0.bin</code> 29.94 MiB, with embedded neural <code>g2pO</code> + 4-step Flow-Matching DiT + MIT <code>Vocos-24kHz</code>). <b>No server, no uploads, up to 10,000 characters with sentence-by-sentence streaming playback.</b>',
+    pill: 'v3.1.0 · Pure-Rust WASM · 29.94 MiB Single File',
+    lead: 'Real <b>ShuoTTS v3.1.0</b> running 100% locally in your browser (<code>shuotts_wasm.wasm</code> 998 KB + <code>shuotts_v3.1.bin</code> 29.94 MiB, with embedded neural <code>g2pO</code> + 4-step Flow-Matching DiT + MIT <code>Vocos-24kHz</code>). <b>No server, no uploads, up to 10,000 characters with sentence-by-sentence streaming playback.</b>',
     kpi1: 'Single file (0 external dicts)',
     kpi2: 'Pure-Rust WASM (0 ORT)',
     kpi3: 'Max chars (stream playback)',
@@ -70,14 +70,14 @@ const I18N = {
     st_chunks: 'Chunks',
     ps_toggle: 'Inspect g2pO neural phonemes',
     preset_hdr: 'Quick presets (click to synthesize live in Chrome — includes a 400+ char multi-paragraph test):',
-    ab_title: 'Zero-Wait Studio A/B: ShuoTTS v3.0.0 vs Legacy v1.2.1',
-    ab_hint: 'Listen immediately while the model downloads. Rendered deterministically by the native <code>shuotts</code> CLI (Public-400 Mandarin CER <b>0.99%</b>, CS CER <b>2.71%</b>, <b>39.5×</b> RT on 1 M1 Pro core).',
+    ab_title: 'Zero-Wait Studio A/B: ShuoTTS v3.1.0 vs Legacy v1.2.1',
+    ab_hint: 'Listen immediately while the model downloads. Rendered deterministically by the native <code>shuotts</code> CLI (Public-400 Mandarin CER <b>0.79%</b>, CS CER <b>2.79%</b>, <b>42.7×</b> RT on 1 M1 Pro core).',
     th_cat: 'Scenario', th_txt: 'Input Text', th_old: 'Legacy v1.2.1 (8.46 MB)',
-    c1: 'Polyphone + CS', c1_note: 'Fixed by v3.0 neural g2pO',
+    c1: 'Polyphone + CS', c1_note: 'Fixed by v3.1 pure-neural NeuralG2P',
     c2: 'Daily Mandarin', c3: 'Meeting / Time', c4: 'Numbers / Currency', c5: 'Dev Code-Switch', c6: 'Metrics CS', c7: 'Pure English',
-    cli_note: 'Native single-core CLI (39.5× RT, unlimited length): ',
+    cli_note: 'Native single-core CLI (42.7× RT, unlimited length): ',
     links_lbl: 'Links', lk_guide: '7-Chapter Illustrated Guide', lk_card: 'HF Model Card', lk_repo: 'GitHub Repo & Docs',
-    foot_note: 'Engine: pure-Rust <code>shuotts-wasm</code> v3.0.0 (SIMD128, zero deps) · Model: <code>shuotts_v3.0.bin</code> (29.94 MiB, 28.0M INT8, Apache-2.0 + MIT Vocos, 0 GPL).',
+    foot_note: 'Engine: pure-Rust <code>shuotts-wasm</code> v3.1.0 (SIMD128, zero deps) · Model: <code>shuotts_v3.1.bin</code> (29.94 MiB, 28.0M INT8, Apache-2.0 + MIT Vocos, 0 GPL).',
   },
 };
 
@@ -100,7 +100,7 @@ const PRESETS = [
   {
     label: { zh: '长段落播报（400+ 字）', en: 'Long Passage (400+ chars)' },
     lang: 'auto',
-    text: '大家好，欢迎体验 ShuoTTS v3.0.0。这是一段超过四百字的长文测试，用来演示纯 Rust WebAssembly 在浏览器本地分段合成的效果。\n\n过去的端侧语音合成常常让人陷入两难：轻模型背后藏着几百兆的 Python、词典和 BERT，而十亿参数以上的语音大模型又必须依赖昂贵的显卡，遇到复杂数字和金额还可能复读。\n\nShuoTTS v3.0.0 把多音字注音模型 g2pO、四步流匹配声学模型以及 Vocos 声码器全部装进一个 29.9 MiB 文件里。你现在听到的每一句声音，都没有经过任何云端 API，而是直接在当前浏览器标签页里实时算出来的，即便把一段几千字的文章粘进来也能顺畅读完。',
+    text: '大家好，欢迎体验 ShuoTTS v3.1.0。这是一段超过四百字的长文测试，用来演示纯 Rust WebAssembly 在浏览器本地分段合成的效果。\n\n过去的端侧语音合成常常让人陷入两难：轻模型背后藏着几百兆的 Python、词典和 BERT，而十亿参数以上的语音大模型又必须依赖昂贵的显卡，遇到复杂数字和金额还可能复读。\n\nShuoTTS v3.1.0 把多音字注音模型 g2pO、四步流匹配声学模型以及 Vocos 声码器全部装进一个 29.9 MiB 文件里。你现在听到的每一句声音，都没有经过任何云端 API，而是直接在当前浏览器标签页里实时算出来的，即便把一段几千字的文章粘进来也能顺畅读完。',
   },
   {
     label: { zh: '日常普通话', en: 'Daily Mandarin' },
@@ -282,13 +282,13 @@ worker.onmessage = (ev) => {
       const pct = m.total ? Math.min(96, Math.round((m.loaded / m.total) * 90) + 6) : 50;
       progBar.style.width = `${pct}%`;
       setStatus(uiLang === 'zh'
-        ? `正在下载单文件模型 shuotts_v3.0.bin（${mb} / ${totMb} MiB，浏览器缓存后秒开）…`
-        : `Downloading single-file shuotts_v3.0.bin (${mb} / ${totMb} MiB, cached after first load)…`);
+        ? `正在下载单文件模型 shuotts_v3.1.bin（${mb} / ${totMb} MiB，浏览器缓存后秒开）…`
+        : `Downloading single-file shuotts_v3.1.bin (${mb} / ${totMb} MiB, cached after first load)…`);
     } else if (m.phase === 'init') {
       progBar.style.width = '98%';
       setStatus(uiLang === 'zh'
-        ? '正在初始化 ShuoTTS v3.0.0（g2pO + 4 步 DiT + Vocos）…'
-        : 'Initializing ShuoTTS v3.0.0 (g2pO + 4-step DiT + Vocos)…');
+        ? '正在初始化 ShuoTTS v3.1.0（g2pO + 4 步 DiT + Vocos）…'
+        : 'Initializing ShuoTTS v3.1.0 (g2pO + 4-step DiT + Vocos)…');
     }
   } else if (m.type === 'ready') {
     state.ready = true;
@@ -299,8 +299,8 @@ worker.onmessage = (ev) => {
     setTimeout(() => { progWrap.hidden = true; }, 400);
     setBusy(false);
     setStatus(uiLang === 'zh'
-      ? `ShuoTTS v3.0.0 已就绪（初始化 ${m.initMs} ms · 本地纯浏览器 WASM SIMD128）。输入任意中英文或长段落即可合成！`
-      : `ShuoTTS v3.0.0 ready (init ${m.initMs} ms · local WASM SIMD128). Type or paste up to 10,000 chars!`, 'ok');
+      ? `ShuoTTS v3.1.0 已就绪（初始化 ${m.initMs} ms · 本地纯浏览器 WASM SIMD128）。输入任意中英文或长段落即可合成！`
+      : `ShuoTTS v3.1.0 ready (init ${m.initMs} ms · local WASM SIMD128). Type or paste up to 10,000 chars!`, 'ok');
   } else if (m.type === 'chunk' || m.type === 'synth_progress') {
     if (m.id !== state.reqId) return;
     progWrap.hidden = false;
@@ -405,8 +405,8 @@ function runSynth(textOverride = null, voiceOverride = null) {
   progWrap.hidden = false;
   progBar.style.width = '12%';
   setStatus(uiLang === 'zh'
-    ? `正在用 ShuoTTS v3.0.0 合成（${text.length} 字，语速 ${speed.toFixed(2)}×）…`
-    : `Synthesizing with ShuoTTS v3.0.0 (${text.length} chars, ${speed.toFixed(2)}× speed)…`);
+    ? `正在用 ShuoTTS v3.1.0 合成（${text.length} 字，语速 ${speed.toFixed(2)}×）…`
+    : `Synthesizing with ShuoTTS v3.1.0 (${text.length} chars, ${speed.toFixed(2)}× speed)…`);
   worker.postMessage({ type: 'synth', id: state.reqId, text, voice, speed });
 }
 window.__runV3Synth = runSynth;
@@ -490,5 +490,5 @@ updateCharCounter();
 worker.postMessage({
   type: 'init',
   wasmUrl: new URL('./shuotts_wasm.wasm', document.baseURI).href,
-  modelUrl: new URL('./shuotts_v3.0.bin', document.baseURI).href,
+  modelUrl: new URL('./shuotts_v3.1.bin', document.baseURI).href,
 });

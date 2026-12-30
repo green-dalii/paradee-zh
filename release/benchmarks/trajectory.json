@@ -75,6 +75,18 @@
       "rtf": 39.5,
       "stack": "ShuoTTS v3.0.0 pure-Rust single-file P8M2 (g2pO + 4-step DiT + MIT Vocos, 0 external dicts, 0 GPL)",
       "provenance": "release/benchmarks/table.json (v25_native) & sizes.json; Qwen3-TTS-1.7B V7c distillation"
+    },
+    {
+      "version": "v3.1.0",
+      "short": "v3.1.0",
+      "milestone": "NeuralG2P v3.1 + Rhythm (0.79% CER)",
+      "install_bytes": 33152348,
+      "install_mib": 31.6,
+      "zh_cer_pct": 0.79,
+      "perfect_of_200": 169,
+      "rtf": 42.65,
+      "stack": "ShuoTTS v3.1.0 pure-Rust single-file P8M2 (NeuralG2P v3.1 + S3-v3 prosody + SIMD GELU/Softmax, 42.65x 1T / 7.24x WASM)",
+      "provenance": "release/benchmarks/table.json (v25_native) & sizes.json; blind A/B 12-0-12 vs v3.0.0 (p=0.00024)"
     }
   ]
 }

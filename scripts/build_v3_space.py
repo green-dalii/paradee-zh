@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Assemble (and optionally upload) the ShuoTTS v3.0.0 Pure-Rust WebAssembly static Space.
+"""Assemble (and optionally upload) the ShuoTTS v3.1.0 Pure-Rust WebAssembly static Space.
 
-Ships ONLY the pure-Rust SIMD128 WASM engine (`shuotts_wasm.wasm`, ~986 KB), the single
-self-contained `shuotts_v3.0.bin` model (`29.94 MiB`, embedded g2pO + EN PG2P + 4-step DiT +
+Ships ONLY the pure-Rust SIMD128 WASM engine (`shuotts_wasm.wasm`, ~1.0 MB), the single
+self-contained `shuotts_v3.1.bin` model (`29.94 MiB`, embedded NeuralG2P v3.1 + EN PG2P + 4-step DiT +
 MIT Vocos), the 13 A/B studio WAV samples, and vanilla HTML/JS (zero ONNX Runtime, zero npm,
 zero external dictionaries).
 
@@ -21,7 +21,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MODEL_ID = "greenerdalii/shuo-tts"
 WASM_REL = "native/target/wasm32-unknown-unknown/release/shuotts_wasm.wasm"
-MODEL_REL = "models/shuotts_v3.0/shuotts_v3.0.bin"
+MODEL_REL = "models/shuotts_v3.1/shuotts_v3.1.bin"
+MODEL_OUT = "shuotts_v3.1.bin"
 SPACE_README = os.path.join(ROOT, "release", "space", "README.md")
 
 
@@ -50,7 +51,7 @@ def build(out_rel, rebuild_wasm=False):
     for fn in ("index.html", "v3_app.js", "v3_worker.js"):
         shutil.copy2(os.path.join(ROOT, "demo", fn), os.path.join(out, fn))
     shutil.copy2(wasm_src, os.path.join(out, "shuotts_wasm.wasm"))
-    shutil.copy2(model_src, os.path.join(out, "shuotts_v3.0.bin"))
+    shutil.copy2(model_src, os.path.join(out, MODEL_OUT))
     shutil.copy2(SPACE_README, os.path.join(out, "README.md"))
 
     samples_src = os.path.join(ROOT, "release", "samples")
@@ -63,7 +64,7 @@ def build(out_rel, rebuild_wasm=False):
 def check(out):
     problems = []
     for rel in ("index.html", "v3_app.js", "v3_worker.js", "shuotts_wasm.wasm",
-                "shuotts_v3.0.bin", "README.md", "samples/v3_polyphone.wav"):
+                MODEL_OUT, "README.md", "samples/v3_polyphone.wav"):
         if not os.path.exists(os.path.join(out, rel)):
             problems.append(f"missing {rel}")
     html = open(os.path.join(out, "index.html"), encoding="utf-8").read()
@@ -97,7 +98,7 @@ def main():
     out = build(A.out, rebuild_wasm=A.rebuild_wasm)
     problems, total = check(out)
     n = sum(len(fn) for _dp, _dn, fn in os.walk(out))
-    print(f"ShuoTTS v3.0.0 WASM Space payload: {total/1e6:.2f} MB in {n} files -> {A.out}")
+    print(f"ShuoTTS v3.1.0 WASM Space payload: {total/1e6:.2f} MB in {n} files -> {A.out}")
     if problems:
         for p in problems:
             print("  FAIL " + p)
@@ -122,8 +123,8 @@ def main():
         repo_id=A.repo_id,
         repo_type="space",
         folder_path=out,
-        delete_patterns=["app.js", "core.mjs", "config.json", "sentences.json", "ort/**", "g2p/**", "gz/**"],
-        commit_message="feat(demo): live ShuoTTS v3.0.0 pure-Rust WebAssembly SIMD128 engine (zero ORT/dicts)",
+        delete_patterns=["app.js", "core.mjs", "config.json", "sentences.json", "shuotts_v3.0.bin", "ort/**", "g2p/**", "gz/**"],
+        commit_message="feat(demo): ShuoTTS v3.1.0 pure-Rust WASM SIMD128 (7.24x RT, NeuralG2P v3.1, 0.79% ZH CER)",
     )
     print("Uploaded:", commit.commit_url)
     print(f"https://huggingface.co/spaces/{A.repo_id}")

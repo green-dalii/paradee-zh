@@ -103,7 +103,8 @@ NAV = [
 
 SYSTEMS = [
     # id, display name (proper noun: not translated), short note shown under the name
-    ("v25_native", "ShuoTTS v3.0.0 (Rust P8M2)", Z("flagship - single-file Flow-Matching + g2pO + Vocos", "旗舰版 · 单文件流匹配 + g2pO + Vocos")),
+    ("v31_native", "ShuoTTS v3.1.0 (Rust P8M2)", Z("flagship - NeuralG2P v3.1 + S3-v3 Flow-Matching + Vocos", "旗舰版 · 纯神经前端 + S3-v3 流匹配 + Vocos")),
+    ("v25_native", "ShuoTTS v3.0.0 (Rust P8M2)", Z("prev v3.0 - single-file Flow-Matching + g2pO + Vocos", "上代 v3.0 · 单文件流匹配 + g2pO + Vocos")),
     ("v2_native", "Paradee-zh v2.0 (Rust 8M)", Z("legacy compact 8M - pure-Rust native runtime", "历史超轻 8M · 纯 Rust 原生运行时")),
     ("ours", "Paradee-zh v1.2.1 (ONNX)", Z("legacy 8M weights - int8 ONNX + Python", "历史 8M 权重 · int8 ONNX + Python")),
     ("kokoro82m", "Kokoro-82M", Z("the v1/v2 teacher, fp32 PyTorch", "v1/v2 教师 · fp32 PyTorch")),
@@ -174,18 +175,18 @@ UI = {
                        "自动指标，只在同一把尺子内可比"),
     "note.utmos_en": Z("automated proxy, comparable only within one instrument",
                        "自动指标，只在同一把尺子内可比"),
-    "note.rtf": Z("single-stream RTF: compact arms on M1 Pro CPU (v3.0/v2.0 = 1T); 0.35B-1.9B large models on NVIDIA T4 GPU (BS=1)",
-                  "单流实时倍率：端侧轻模型在 M1 Pro CPU 实测（v3.0/v2.0 为单核）；0.35B–1.9B 大模型在 NVIDIA T4 GPU（BS=1）实测"),
+    "note.rtf": Z("single-stream RTF: compact arms on M1 Pro CPU (v3.1/v2.0 = 1T); 0.35B-1.9B large models on NVIDIA T4 GPU (BS=1)",
+                  "单流实时倍率：端侧轻模型在 M1 Pro CPU 实测（v3.1/v2.0 为单核）；0.35B–1.9B 大模型在 NVIDIA T4 GPU（BS=1）实测"),
     "note.rss_mb": Z("whole process including the text front end", "整个进程，含文本前端"),
     "note.weights_mib": Z("the model file alone", "只算模型文件"),
     "note.params_m": Z("count, not file size", "数的是个数，不是文件大小"),
     # chart furniture
-    "sizes_legend": Z("3-segment linear stack: Model Weights (dark) + Front-End/Dicts (mid) + Engine/Python/PyTorch (light). ShuoTTS v3.0.0 is 94.8% pure model.",
-                      "三段线性堆积：模型本体（深色）+ 前端/词典（中灰）+ 引擎/Python/PyTorch（浅灰）。ShuoTTS v3.0.0 高达 94.8% 为纯模型本体。"),
+    "sizes_legend": Z("3-segment linear stack: Model Weights (dark) + Front-End/Dicts (mid) + Engine/Python/PyTorch (light). ShuoTTS v3.1.0 is 94.7% pure model.",
+                      "三段线性堆积：模型本体（深色）+ 前端/词典（中灰）+ 引擎/Python/PyTorch（浅灰）。ShuoTTS v3.1.0 高达 94.7% 为纯模型本体。"),
     "sizes_model": Z("Model weights", "模型本体"),
     "sizes_fe": Z("Front-end / dicts / BERT", "前端 / 词典 / BERT"),
     "sizes_rt": Z("Engine / Python / PyTorch", "引擎 / Python / PyTorch"),
-    "sizes_aria": Z("Stacked full-stack disk footprint across 12 systems", "12 系统全栈磁盘堆积开销"),
+    "sizes_aria": Z("Stacked full-stack disk footprint across 13 systems", "13 系统全栈磁盘堆积开销"),
     "tier_shuo": Z("SHUOTTS FAMILY · M1 PRO CPU", "SHUOTTS 家族 · M1 PRO CPU"),
     "tier_edge": Z("COMPACT EDGE BASELINES · M1 PRO CPU", "端侧轻模型基线 · M1 PRO CPU"),
     "tier_large": Z("MODERN 0.35B–1.9B LARGE MODELS · NVIDIA T4 GPU (BS=1)", "现代 0.35B–1.9B 大参数模型 · NVIDIA T4 GPU (BS=1)"),
@@ -254,19 +255,19 @@ def tf(key, **kw):
 # carries its source in a comment so a reviewer can check it without leaving.
 # --------------------------------------------------------------------------
 FACTS = {
-    "version": "v3.0.0",
-    "released": "2026-12-27",
-    "bench_date": "2026-12-27",
+    "version": "v3.1.0",
+    "released": "2026-12-30",
+    "bench_date": "2026-12-30",
     "weights_bytes": 8462409,
     "p8m_bytes": 8137216,
-    "p8m2_bytes": 31395036,
+    "p8m2_bytes": 31392412,
     "g2p_bin_bytes": 7828252,
     "native_full_stack_mib": 16.7,
     "v25_file_mib": 29.94,
     "v25_full_stack_mib": 31.6,
     "v25_params_m": 28.002,
-    "v25_rtf_1t": 39.5,
-    "v25_rtf_pure_rust": 12.4,
+    "v25_rtf_1t": 42.7,
+    "v25_rtf_pure_rust": 13.2,
     "v25_rss_single_mb": 63.8,
     "v25_footprint_single_mb": 31.6,
     "v25_rss_batch_mb": 147,
@@ -316,18 +317,18 @@ FACTS = {
         (Z("S2 Loopback Corpus", "S2 强教师回环语料"),
          Z("12,000 Qwen3-TTS-1.7B (V7c) draws filtered to 10,551 zero-hallucination utterances",
            "Qwen3-TTS-1.7B (V7c) 合成 12,000 句，经 ASR+CAM++ 自动回环筛选留 10,551 句黄金料"), 0),
-        (Z("Neural g2pO Reader", "神经多音字注音 g2pO"),
-         Z("Distill g2pW + 99k CPP into 1.99M 4-layer RoPE Conformer + 168 KB compounds",
-           "蒸馏 g2pW + 9.9 万句 CPP 为 1.99M 4 层 RoPE Conformer + 168 KB 多音词表"), 6000),
+        (Z("NeuralG2P v3.1 Reader", "纯神经注音 NeuralG2P v3.1"),
+         Z("1.99M 4-layer RoPE Conformer jointly resolving polyphones + erhua (97.84% CPP, 93.33% unseen Erhua, 0 rules)",
+           "1.99M 4 层 RoPE Conformer 联合解决多音字与儿化（CPP 97.84%、未见儿化 93.33%，零硬编码规则）"), 6000),
         (Z("S3-v2 Dual-Stream Flow", "S3-v2 双流流匹配底座"),
          Z("20,000 steps: Hanzi+Phoneme encoder, Global RoPE duration, Optimal-Transport DiT",
            "20,000 步：汉字+音素双流编码、全局 RoPE 时长预测、最优传输流匹配 DiT"), 20000),
-        (Z("Harmonic-Sharp Refine", "Harmonic-Sharp 谐波锐化"),
-         Z("4,000 steps: t²-weighted freq/time gradient loss eliminating hollow echo (CPP 0.1864)",
-           "4,000 步：t² 加权频/时梯度损失消除空洞回声（CPP 升至 0.1864）"), 4000),
+        (Z("Harmonic-Sharp + S3-v3 Prosody", "谐波锐化 + S3-v3 韵律儿化"),
+         Z("4,000 + 1,500 steps: t² gradient sharpening, Anti-Collapse Rhythm & real erhua 'R' alignment",
+           "4,000 + 1,500 步：t² 梯度锐化消除回声 + 抗塌缩连读韵律与真实儿化 'R' 对齐"), 5500),
         (Z("8→4 Step CFG Self-Distill", "8→4 步 CFG 在轨自蒸馏"),
-         Z("2,000 steps: compress 16 passes (8×2 CFG) into 4 single passes (Mel L1 −76.4%)",
-           "2,000 步：将 16 次前向（8 步×CFG）压至 4 次单路前向（Mel L1 降 76.4%）"), 2000),
+         Z("2,000 + 600 warm steps: compress 16 passes into 4 single passes (Mel L1 0.0486)",
+           "2,000 + 600 步热启：将 16 次前向压至 4 次单路前向（Mel L1 0.0486）"), 2600),
     ],
     # version history, CHANGELOG.md delivery table
     "versions": [
@@ -384,8 +385,16 @@ FACTS = {
                    "前端、声学主干与声码器已 0% 复用原 Paradee / Kokoro，项目在 v3.0.0 独立更名为 ShuoTTS：单个 29.94 MiB 文件（shuotts_v3.0.bin，28.0M INT8）装入神经多音字注音 g2pO（1.99M，标准普通话，去 jieba/pypinyin）+ 4 步流匹配 DiT（12.48M，由 Qwen3-TTS-1.7B V7c 蒸馏）+ 原版 MIT Vocos-24kHz（13.53M），无需 --g2p 外置词库。"),
          "delta": Z("Public-400 Mandarin CER 0.99% (0.98% core text, beating Kokoro-82M's 1.13%); English WER 0.78% (unified single voice); code-switch CER 2.71% with 0.921 EN recall; 39.5x RT (1T); 63.8 MB single-utt RSS (31.6 MB footprint); PyTorch-to-Rust +81..+95 dB SI-SDR; 0 GPL.",
                     "Public-400 普通话 CER 首次跌破 1%（总计 0.99% / 核心正文 0.98%，超越 Kokoro-82M 的 1.13%）；英文 WER 0.78%（统一单音色）；混读 CER 2.71%、英文词召回 0.921（新高）；单核 39.5× 实时；单句 63.8 MB RSS（31.6 MB footprint）；PyTorch↔Rust +81..+95 dB SI-SDR；零 GPL。"),
-         "caveat": Z("Single fixed studio voice (V7c). Known v3.1.0 polish items recorded from blind listening: slightly slow default pace, mild word-boundary choppiness, and slightly Chinese-accented English vs native GT.",
-                     "单一固定棚录音色（V7c）。盲听已记录三项 v3.1.0 打磨方向：默认语速略慢、分词停顿略带「一字一顿」感、英文与混读英文较 GT 略显中文腔。")},
+         "caveat": Z("Single fixed studio voice (V7c). Blind listening logged three polish items (pace, word-boundary flow, erhua/English) resolved in v3.1.0.",
+                     "单一固定棚录音色（V7c）。盲听记录的语速、连读与儿化/英文打磨项均已在 v3.1.0 解决。")},
+        {"version": "3.1.0", "date": "2026-12-30",
+         "title": Z("Pure-neural NeuralG2P v3.1, S3-v3 prosody & lossless kernel speedup", "纯神经前端 NeuralG2P v3.1 · 韵律儿化打磨 · 内核全端提速"),
+         "what": Z("Upgraded the embedded 1.99M Conformer into joint polyphone + erhua NeuralG2P v3.1 (97.84% CPP-test, 93.33% unseen Erhua, zero hardcoded character blacklists) with lexicon-guarded CamelCase splitting & technical TN; refined S3-v3 prosody & retroflex erhua 'R' acoustics; added zero-alloc small-vector cache, fast-exp SIMD GELU/Softmax, and Scratch reuse (SI-SDR +83.91 dB) in shuotts_v3.1.bin (29.94 MiB).",
+                   "将内嵌 1.99M Conformer 升级为多音字+儿化联合纯神经前端 NeuralG2P v3.1（CPP 97.84%、未见儿化 93.33%，彻底清除全部硬编码汉字黑名单），新增词典护栏驼峰切词与技术连字符/倍数 TN；精调 S3-v3 自然语流与真实儿化声学；纯 Rust 内核加入小向量缓存、无分支快速指数 GELU/Softmax 与零堆分配复用（SI-SDR +83.91 dB），产出单文件 shuotts_v3.1.bin（29.94 MiB）。"),
+         "delta": Z("Public-400 Mandarin CER 0.79% (0.88% core, 0.45% formatting — #1/12); English WER 0.54% (−31%); CS EN recall 0.926 (#1/12); blind A/B vs v3.0.0: 12 wins, 0 losses, 12 ties (p=0.00024); 42.7x 1T CPU, 13.2x portable Rust (+14.8%), 7.24x WASM SIMD128 (+20.7%).",
+                    "Public-400 普通话 CER 降至 0.79%（核心 0.88%、格式 0.45%，12 系统第 1）；英文 WER 降至 0.54%（降幅 31%）；混读英文词召回 0.926（第 1）；24 场景双盲对比 v3.0.0 达成 12 胜 0 负 12 平（p=0.00024）；单核 CPU 42.7×、便携纯 Rust 13.2×（+14.8%）、浏览器 WASM SIMD128 7.24×（+20.7%）。"),
+         "caveat": Z("Single fixed studio voice (V7c); multi-voice, 2-step MeanFlow, and chunked streaming are tracked on GitHub Issues #5–#8 for v3.2.0.",
+                     "仍为单一固定棚录音色（V7c）；2 步蒸馏、真块级流式、多音色与停顿控制由 GitHub Issues #5–#8 规划至 v3.2.0。")},
     ],
     # runtime join tolerance, reference/research/runtime-join-tolerance.md
     "silence_mos": [
@@ -825,7 +834,7 @@ def pub_img(filename, alt):
 
 
 def bit_tiles():
-    """One weight, drawn as bits: 32 of them for fp32, 8 for int8 — computed for ShuoTTS v3.0.0 (28.00M)."""
+    """One weight, drawn as bits: 32 of them for fp32, 8 for int8 — computed for ShuoTTS v3.1.0 (28.00M)."""
     fp32 = FACTS["v25_params_m"] * 4.0
     int8 = FACTS["v25_params_m"] * 1.0
 
@@ -843,15 +852,15 @@ def bit_tiles():
             '<p class="sub">' + esc(L("8 bits per weight (1 byte) + channel scale", "每个权重 8 位（1 字节）+ 逐通道缩放")) + '</p>'
             + row("i8", 8) +
             '<div class="tile-scale"><b>29.94 MiB</b> '
-            + esc(L("(weights + g2pO compounds + EN PG2P)", "（含全部权重 + 多音字表 + 英文前端）")) + '</div></div>'
+            + esc(L("(weights + NeuralG2P v3.1 + EN PG2P)", "（含全部权重 + 纯神经前端 + 英文前端）")) + '</div></div>'
             '</div>'
             '<p class="diff-note">' + esc(L(
-                "Same 28.00M neural parameters across g2pO (1.99M), S3-v2 DiT (12.48M), and MIT Vocos-24kHz (13.53M) "
+                "Same 28.00M neural parameters across NeuralG2P v3.1 (1.99M), S3-v3 DiT (12.48M), and MIT Vocos-24kHz (13.53M) "
                 "shrink from ~112 MB in FP32 to 29.94 MiB in one P8M2 file — keeping CAM++ 0.9895 vs FP32 and "
-                "+81..+95 dB SI-SDR parity between PyTorch INT8 and pure Rust.",
-                "覆盖 g2pO（1.99M）、S3-v2 DiT（12.48M）与 MIT Vocos-24kHz（13.53M）的全部 28.00M 参数，"
+                "+83.91 dB SI-SDR parity between PyTorch INT8 and pure Rust.",
+                "覆盖 NeuralG2P v3.1（1.99M）、S3-v3 DiT（12.48M）与 MIT Vocos-24kHz（13.53M）的全部 28.00M 参数，"
                 "从约 112 MB 浮点压缩至单个 29.94 MiB 的 P8M2 文件——对 FP32 保持 CAM++ 0.9895，PyTorch INT8 "
-                "与纯 Rust 波形对齐达 +81..+95 dB SI-SDR。")) + '</p>')
+                "与纯 Rust 波形对齐达 +83.91 dB SI-SDR。")) + '</p>')
 
 
 # --------------------------------------------------------------------------
@@ -889,7 +898,7 @@ def bench_table(systems, metric):
             txt = fmt_2(v)
         else:
             txt = "{:.3f}".format(v)
-        rows.append(([esc(s["name"]), txt + unit], "ours" if s["id"] in ("v25_native", "v2_native", "ours") else ""))
+        rows.append(([esc(s["name"]), txt + unit], "ours" if s["id"] in ("v31_native", "v25_native", "v2_native", "ours") else ""))
     return table([L("system", "系统"), head], rows, numeric=(1,))
 
 

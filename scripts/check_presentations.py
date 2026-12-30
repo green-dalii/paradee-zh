@@ -277,8 +277,9 @@ def check_data(problems):
                                     % (sid, key, got))
             elif got is None or abs(got - want) > 1e-9:
                 problems.append("data.js %s.%s = %r, source says %r" % (sid, key, got, want))
-    if len(data["systems"]) != 12:
-        problems.append("data.js has %d systems, expected 12" % len(data["systems"]))
+    if len(data["systems"]) != len(table["systems"]):
+        problems.append("data.js has %d systems, expected %d (matching table.json)"
+                        % (len(data["systems"]), len(table["systems"])))
     ui = data.get("ui") or {}
     if len(ui) < 40:
         problems.append("data.js: the UI string table did not reach the client (%d keys)" % len(ui))

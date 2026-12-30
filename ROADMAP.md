@@ -50,7 +50,7 @@
 | **`v2.0.0`** | **零依赖纯 Rust 原生运行时（复用 v1.2 权重）**：5 crate（CLI / C ABI / 零依赖 Python）+ 7 算子 `.p8m` 引擎 + O(1) 狄利克雷核 DSP + `paradee_g2p.bin` mmap 前端 + B1/tolerant/流式/时间戳 | 全栈 `≤20 MB` / RSS `≤60 MB` / 1T `≥40×` / zh 100% / 0 GPL | ✅ 2026-12-11（全门通关，Public-400 `16.7 MiB` / `76.6×` / `55.6 MB` 单句 RSS）→ [v20-native-runtime-plan](reference/research/v20-native-runtime-plan.md) |
 | **`v3.0.0`** | **`ShuoTTS` 独立品牌 & 强教师范式跃迁（单文件自包含 `P8M2` 纯 Rust 交付）**：正式脱钩 Paradee/Kokoro 并更名 `ShuoTTS`（`shuo-tts`）；锁定 Qwen3-TTS-1.7B `V7c` 统一双语音色 + 12k 黄金双语语料 + `S3-v2 Harmonic-Sharp` 4 步 Flow-Matching DiT（双流字+音素、全局 RoPE 时长、零 `/` 污染）+ 大陆普通话神经前端 `g2pO`（1.99M，彻底去 `jieba`/`pypinyin`）+ 官方 MIT `Vocos-24kHz` INT8 + 纯 Rust 单文件 `P8M2` 运行时（`shuotts` CLI） | 单文件 `≤30 MiB` / 1T `≥35×` / PyTorch↔Rust `SI-SDR ≥ +80 dB` / Public-400 `zh CER < 1%` / 0 GPL | ✅ 2026-12-27（全门通关，`29.94 MiB` 单文件 `shuotts_v3.0.bin`、全栈 `31.6 MiB`、1T `39.5× RT`、单句 `31.6 MB` footprint / `63.8 MB` RSS、`zh CER 0.99%` [核心 `0.98%` / 语料 `0.81%`]、`en WER 0.78%`、`cs CER 2.71%` [语料 `2.23%`]、`cs EN 召回 0.921`）→ [v25-strong-teacher-exploration](reference/research/v25-strong-teacher-exploration.md) |
 | **`v3.0.1`（Step 1）** | **零训练前端/推理/Demo 紧急优化**：① 根治 TN 与混读切分缺陷（`Public-400`/`Kokoro-82M` 负号误读、`39.5×`→倍、`A4`/`M1`、大写缩写、版本号、高频技术词、多音字「长得」）；② Rust/WASM 算子无损提速（RoPE 缓存、`stem` `cond` 预投影、`[T,C]` 零转置 U-Net、8 宽 INT8 反量化）；③ HF Demo 句级 Web Audio 边算边播 | 全套回归单测 PASS、数值 SI-SDR `+84.6..+87.8 dB`、Accelerate `36.48×→38.28×` / 纯 Rust `11.50×→12.53×`、WASM `998 KB` | ✅ 2026-12-30 → [v31-audit-and-plan](reference/research/v31-audit-and-plan.md) |
-| **`v3.1.0`（Step 2）** | **发布后听感打磨（`S3-v3`，Issue `#3`）**：① 默认语速微提（`~1.08×` 时长先验重标定）；② 消除「一字一顿」初学感（Anti-Collapse Rhythm Loss：`Δlog_dur` + `std` + `nPVI` + Mel 语速协同发音增强 + 儿化口语补强）；③ 强化双语节奏与技术混读 | `v3.1.0-rc1` 已导出（`29.94 MiB`、`zh CER 0.95%`、`nPVI +2.9..+4.1`、`UTMOS zh/en 双升`、`1.08×` 舒适语速）；**等 24 句双盲 A/B 签收** | 🔄 待盲听签收 → [v31-audit-and-plan §5](reference/research/v31-audit-and-plan.md) |
+| **`v3.1.0`（Step 2）** | **纯神经前端 + 听感与内核全面打磨（`NeuralG2P v3.1` + `S3-v3`，关闭 Issue `#3`）**：① 纯神经联合多音字+儿化前端（`1.95 MB` INT8，`CPP-test 97.84%` / 未见 `ErhuaVal 93.33%`，零硬编码黑名单）+ 词典护栏驼峰切词；② `S3-v3` 韵律连读 + 真实儿化 `'R'` 声学精调；③ 全端无损内核提速（`small_cache` + `fast_exp_neg_f32` + `Scratch` 零分配复用） | 24 句双盲 A/B **`12–0–12`**（$p=0.00024$）、Public-400 **`zh CER 0.79%`**（核心 `0.88%` / 格式 `0.45%`）、**`en WER 0.54%`**、**`cs 召回 0.926`**、`42.65×` 1T / `7.24×` WASM | ✅ 2026-12-30 → [v31-audit-and-plan §5–§6](reference/research/v31-audit-and-plan.md) |
 | **`v3.2+`** | **端侧真流式与架构跃迁（Issues `#5`–`#8`）**：① `#5` 4→2 步 MeanFlow/Shortcut 蒸馏（目标 `~55–65×` CPU / `~10×` WASM）；② `#6` 真·块级流式合成（TTFA `≤80 ms`）；③ `#7` 极简多音色扩展（`+0.1–0.3 MiB`/音色）；④ `#8` 轻量可控副语言/显式停顿标签 | 全栈 `≤32 MiB` / TTFA `≤80 ms` / 1T `≥55×` | ⬜ 战略已定 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
 | **R1'** | 从零复刻论文（对照） | — | ⏭️ 可选，+22 h |
 
@@ -94,9 +94,22 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-27 更新）
+## 5. 当前进度（2026-12-30 更新）
 
-> **接手先读这一段（2026-12-27 `ShuoTTS v3.0.0` 独立品牌升级与发布交接）**
+> **接手先读这一段（2026-12-30 `ShuoTTS v3.1.0` 正式发布交接）**
+> 1. **`ShuoTTS v3.1.0` 纯神经前端 + 韵律/儿化 + 无损内核提速（✅ 全部通关并发布，详见 [v31-audit-and-plan](reference/research/v31-audit-and-plan.md)）**：
+>    - **单文件 `shuotts_v3.1.bin`**：`29.94 MiB`（`31,392,412 B`，`480` 张 64B 对齐张量，`SHA256=03899e686ebb337793e3832f850baa1e371121f32d32f079e4212ea7ecaf0ef4`）；
+>    - **纯神经 `NeuralG2P v3.1`**：零硬编码汉字黑名单与 `tech_en_override`，`CPP-test 97.84%`、未见 `ErhuaVal 93.33%`，412 句 Py↔Rust `99.27%` 一致（12/12 回归 100%）；
+>    - **盲听签收（24/24 RMS 对齐）**：对比 `v3.0.0` **`12 胜 0 负 12 平`**（$p = 0.000244$），0 退化；
+>    - **Public-400 全量 400 句**：**`zh CER 0.79%`**（核心 `0.88%`、格式 `0.45%`，第 1/12）、**`en WER 0.54%`**（`-31%`）、**`cs CER 2.79%`** / **EN 召回 `0.926`**（第 1/12），**`42.65× RT`** 1T CPU（`11.75 ms` load）、**`13.2×`** 便携纯 Rust（`+14.8%`）、**`7.24×`** WASM SIMD128（`+20.7%`）。
+> 2. **下一步：`v3.2.0` 架构演进（GitHub Issues `#5`–`#8`）**：
+>    - `#5` 4→2 步 MeanFlow / Shortcut 蒸馏（目标 `~55–65×` CPU / `~10×` WASM）；
+>    - `#6` 真·块级流式合成（TTFA `≤80 ms`）；
+>    - `#7` 极简多说话人音色扩展（`+0.1–0.3 MiB`/音色）；
+>    - `#8` 轻量可控副语言 / 显式停顿标签。
+> 3. **既有交付线并行保留**：`v3.0.0`、`v2.0.0`（`16.7 MiB` 超轻 8M 纯 Rust）与 `v1.2.1`（`8.46 MB` Python/ONNX）均保持完全向后兼容。
+>
+> **历史里程碑（2026-12-27 `ShuoTTS v3.0.0` 独立品牌升级与发布）**：
 > 1. **`ShuoTTS v3.0.0` 强教师 Flow-Matching 单文件纯 Rust 交付（✅ 全部通关并发布，详见 [v25-strong-teacher-exploration](reference/research/v25-strong-teacher-exploration.md)）**：
 >    - **品牌独立与架构跃迁**：彻底告别 Kokoro 源-滤波上限与 `jieba`/`pypinyin` 重词典前端，项目更名 **`ShuoTTS`**（`green-dalii/shuo-tts`，HF `greenerdalii/shuo-tts`），建成三合一自包含单文件 `shuotts_v3.0.bin`（**`29.94 MiB`**，`31,395,036 B`，`28.00M` 总参数，**0 `jieba` / 0 `pypinyin` / 0 `spaCy` / 0 `espeak` / 0 GPL**）：
 >      · 大陆普通话神经前端 **`g2pO`**（`1.99M` 4 层 RoPE Conformer INT8 + `168 KB` gzip 多音字复合词表，清除台湾 `和:han4` 误读）+ 内嵌轻量英文 `PG2P`（`2.40 MB`）；

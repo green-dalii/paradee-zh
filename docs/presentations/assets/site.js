@@ -70,7 +70,7 @@
   }
 
   function tierOf(id) {
-    if (id === "v25_native" || id === "v2_native" || id === "ours") { return 0; }
+    if (id === "v31_native" || id === "v25_native" || id === "v2_native" || id === "ours") { return 0; }
     if (id === "kokoro82m" || id === "piper" || id === "melotts" || id === "primetts21") { return 1; }
     return 2;
   }
@@ -256,7 +256,7 @@
 
     /* BOTTOM LANE: ShuoTTS v3.0.0 Non-AR 4-Step Flow Matching (finishes in ticks 1..5!) */
     var y2 = 114;
-    out += text(leftM, y2, L("SHUOTTS v3.0.0 (28M) · DURATION LOCK + 4 PARALLEL EULER STEPS", "SHUOTTS v3.0.0（28M）· 先锁死时长，再 4 步并行绘出全句"), "tier-lbl", "start", "fill:" + css("--accent-ink"));
+    out += text(leftM, y2, L("SHUOTTS v3.1.0 (28M) · DURATION LOCK + 4 PARALLEL EULER STEPS", "SHUOTTS v3.1.0（28M）· 先锁死时长，再 4 步并行绘出全句"), "tier-lbl", "start", "fill:" + css("--accent-ink"));
     var fmStep = Math.min(4, Math.max(0, tick - 1)); // tick 1 = duration lock, ticks 2..5 = 4 parallel steps
     var durLocked = tick >= 1;
     var widths = [0.9, 0.9, 0.9, 0.9, 1.85, 0.95, 0.95, 0.65]; // exact syllable duration proportions
@@ -279,7 +279,7 @@
           ? L("Beat 1: Global RoPE locks every syllable's exact frame length up front — loops are impossible.", "第 1 拍：全局 RoPE 一次性钉死每个字的精确帧数——结构上不可能死循环。")
           : (tick <= 5
               ? L("Parallel Euler step " + fmStep + " / 4: all frames sharpen simultaneously!", "第 " + fmStep + " / 4 步并行欧拉积分：整句话所有帧同时变清晰！")
-              : L("✓ Done at step 5! 39.5× on 1 CPU core (0 loops, 0 skipped words) while AR LM is still decoding.", "✓ 第 5 拍就全部画完！单核 CPU 39.5× 实时（零复读、零吞字），此时自回归大模型还没念完。")));
+              : L("✓ Done at step 5! 42.7× on 1 CPU core (0 loops, 0 skipped words) while AR LM is still decoding.", "✓ 第 5 拍就全部画完！单核 CPU 42.7× 实时（零复读、零吞字），此时自回归大模型还没念完。")));
     out += text(leftM, y2 + 66, fmMsg, "axis", "start", "font-weight:600;fill:" + css("--accent-ink"));
 
     var ctrl = '<div class="lab-bar">' +
@@ -428,8 +428,8 @@
       short: "g2pO + EN", size: "4.64 MiB",
       title: ["Stage 1 · Neural Polyphone Reader (g2pO) + EN PG2P", "模块一 · 神经多音字注音（g2pO）+ 英文词表"],
       desc: [
-        "A 4-layer RoPE Conformer reads full sentence context in 0.86 ms to pick standard Mandarin readings, paired with a 168 KB compound table and 2.40 MB English lexicon.",
-        "一颗 4 层 RoPE Conformer 在 0.86 毫秒内读懂整句上下文、选准普通话多音字，并内嵌 168 KB 复合多音词表与 2.40 MB 英文读音表。"
+        "A 4-layer RoPE Conformer reads full sentence context in <1 ms to jointly resolve standard Mandarin polyphones and erhua (0 hardcoded blacklists), paired with a 165.7 KB compound table and 2.40 MB English lexicon.",
+        "一颗 4 层 RoPE Conformer 在不到 1 毫秒内读懂整句上下文、联合定准普通话多音字与儿化音（零硬编码黑名单），并内嵌 165.7 KB 复合多音词表与 2.40 MB 英文读音表。"
       ],
       kv: [
         [["Params", "参数量"], "1.99M INT8"],
@@ -470,15 +470,15 @@
     },
     {
       id: "cli", flex: 165, color: "#64748b",
-      short: "Rust", size: "1.65 MiB",
-      title: ["Pure-Rust Zero-Copy Runtime (CLI / C ABI / 986 KB WASM)", "纯 Rust 零拷贝运行时（CLI / C ABI / 986 KB WASM）"],
+      short: "Rust", size: "1.68 MiB",
+      title: ["Pure-Rust Zero-Copy Runtime (CLI / C ABI / 1.01 MB WASM)", "纯 Rust 零拷贝运行时（CLI / C ABI / 1.01 MB WASM）"],
       desc: [
-        "Maps shuotts_v3.0.bin directly via mmap in 11.6 ms. Same Rust crates power the 1.65 MiB CLI, C ABI, bare-Python ctypes wrapper, and the 986 KB Chrome WebAssembly engine.",
-        "通过 mmap 在 11.6 ms 内零拷贝加载整个模型文件。同一套源码同时产出 1.65 MiB CLI、C 接口、零依赖 Python 封装和 986 KB 浏览器 WASM。"
+        "Maps shuotts_v3.1.bin directly via mmap in 11.8 ms. Same Rust crates power the 1.68 MiB CLI (42.7× 1T), C ABI, bare-Python ctypes wrapper, and the 1.01 MB WebAssembly SIMD128 engine (7.24× RT).",
+        "通过 mmap 在 11.8 ms 内零拷贝加载整个模型文件。同一套源码同时产出 1.68 MiB CLI（单核 42.7×）、C 接口、零依赖 Python 封装和 1.01 MB 浏览器 WASM（7.24× 实时）。"
       ],
       kv: [
-        [["Full stack", "全栈总计"], "31.6 MiB (94.8% model)"],
-        [["Cold load", "冷启耗时"], "11.6 ms mmap"],
+        [["Full stack", "全栈总计"], "31.6 MiB (94.7% model)"],
+        [["Cold load", "冷启耗时"], "11.8 ms mmap"],
         [["1-utt RAM", "单句内存"], "63.8 MB RSS"],
         [["Licence", "开源协议"], "Apache-2.0 / MIT · 0 GPL"]
       ]
@@ -733,7 +733,8 @@
         y += tierH;
       }
       var v = s[state];
-      var isV3 = s.id === "v25_native";
+      var isV3 = s.id === "v31_native";
+      var isV30 = s.id === "v25_native";
       var isOurs = tr === 0;
       var isWinner = (v !== null && v !== undefined && Math.abs(v - best) < 1e-9);
       if (isV3) {
@@ -747,7 +748,7 @@
         out += text(w - 4, y + barH / 2 + 4, t("na"), "bar-val", "end");
       } else {
         var len = Math.max(2, track * (v / max));
-        var fillCol = isV3 ? css("--accent") : (s.id === "v2_native" ? css("--good") :
+        var fillCol = isV3 ? css("--accent") : (isV30 ? "#1f8a70" : (s.id === "v2_native" ? css("--good") :
           (s.id === "ours" ? "#63a386" : (tr === 2 ? css("--accent-2") : css("--muted"))));
         out += rect(labelW, y, len, barH, "", ' fill="' + fillCol + '" opacity="' + (isOurs ? "1" : "0.78") + '"');
         if (isWinner && isV3) {
@@ -789,7 +790,7 @@
     var out = "";
     PD.systems.forEach(function (x, i) {
       var y = i * (barH + gap);
-      var isV3 = x.id === "v25_native";
+      var isV3 = x.id === "v31_native" || x.id === "v25_native";
       var isV2 = x.id === "v2_native";
       var isOurs = tierOf(x.id) === 0;
       var wm = x.weights_mib || 0;
@@ -849,7 +850,7 @@
         var raw = d[g.key] || 0;
         var capped = Math.min(raw, g.max);
         var len = Math.max(2, track * (capped / g.max));
-        var isV3 = d.id === "v25_native";
+        var isV3 = d.id === "v31_native" || d.id === "v25_native";
         var isOurs = tierOf(d.id) === 0;
         var col = isV3 ? css("--accent") : (isOurs ? css("--good") : css(g.color));
         out += text(0, y + 16, d.name, "bar-name" + (isOurs ? " ours" : ""));

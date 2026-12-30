@@ -1,4 +1,4 @@
-// Web Worker running the pure-Rust ShuoTTS v3.0.0 engine (`shuotts_wasm.wasm`) on `shuotts_v3.0.bin`.
+// Web Worker running the pure-Rust ShuoTTS v3.1.0 engine (`shuotts_wasm.wasm`) on `shuotts_v3.1.bin`.
 // Zero ONNX Runtime, zero external dictionaries, zero Python, zero server.
 // Supports long multi-paragraph documents (up to 10,000 chars) via chunk-by-chunk synthesis,
 // live progress events, and clean mid-run cancellation.

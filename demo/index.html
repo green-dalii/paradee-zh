@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShuoTTS v3.0.0 — Live Pure-Rust WebAssembly Bilingual TTS</title>
+<title>ShuoTTS v3.1.0 — Live Pure-Rust WebAssembly Bilingual TTS</title>
 <style>
   :root {
     --ink: #121c24;
@@ -221,9 +221,9 @@
     <div>
       <div class="brand-row">
         <h1>ShuoTTS</h1>
-        <span class="pill" data-i18n="pill">v3.0.0 · 纯 Rust WASM · 29.94 MiB 单文件</span>
+        <span class="pill" data-i18n="pill">v3.1.0 · 纯 Rust WASM · 29.94 MiB 单文件</span>
       </div>
-      <p class="lead" data-i18n="lead">真正的 <b>ShuoTTS v3.0.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 998 KB + <code>shuotts_v3.0.bin</code> 29.94 MiB，内嵌神经多音字注音 <code>g2pO</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字长文边算边播。</b></p>
+      <p class="lead" data-i18n="lead">真正的 <b>ShuoTTS v3.1.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 998 KB + <code>shuotts_v3.1.bin</code> 29.94 MiB，内嵌神经多音字注音 <code>g2pO</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字长文边算边播。</b></p>
     </div>
     <button class="lang-btn" id="lang-toggle" type="button">English</button>
   </div>
@@ -232,7 +232,7 @@
     <div class="kpi"><div class="v">29.9 MiB</div><div class="k" data-i18n="kpi1">单文件全包（零外挂词典）</div></div>
     <div class="kpi"><div class="v">998 KB</div><div class="k" data-i18n="kpi2">纯 Rust WASM 引擎（0 ORT）</div></div>
     <div class="kpi"><div class="v">10,000</div><div class="k" data-i18n="kpi3">单次支持字数（边算边播）</div></div>
-    <div class="kpi"><div class="v">0.99%</div><div class="k" data-i18n="kpi4">Public-400 普通话 CER（第 1/12）</div></div>
+    <div class="kpi"><div class="v">0.79%</div><div class="k" data-i18n="kpi4">Public-400 普通话 CER（第 1/12）</div></div>
   </div>
 
   <div class="card hero">
@@ -241,7 +241,7 @@
       <span class="meta-count" id="char-count">0 / 10,000</span>
     </div>
 
-    <div id="status">正在启动 ShuoTTS v3.0.0 WebAssembly 引擎…</div>
+    <div id="status">正在启动 ShuoTTS v3.1.0 WebAssembly 引擎…</div>
     <div id="prog-wrap"><div id="prog-bar"></div></div>
 
     <textarea id="text" maxlength="10000" spellcheck="false">你得做个称职的母亲，帮我 check 一下 latency！</textarea>
@@ -284,27 +284,27 @@
       </details>
     </div>
 
-    <div class="preset-label" data-i18n="preset_hdr">快捷试句（点击即用 ShuoTTS v3.0.0 在浏览器实时合成，含长段落示例）：</div>
+    <div class="preset-label" data-i18n="preset_hdr">快捷试句（点击即用 ShuoTTS v3.1.0 在浏览器实时合成，含长段落示例）：</div>
     <div class="presets" id="preset-list"></div>
   </div>
 
   <div class="card">
     <div class="card-head">
-      <h2 data-i18n="ab_title">免等待直接试听：ShuoTTS v3.0.0 对比历史 v1.2.1</h2>
+      <h2 data-i18n="ab_title">免等待直接试听：ShuoTTS v3.1.0 对比历史 v1.2.1</h2>
     </div>
-    <p class="hint" data-i18n="ab_hint">模型首次下载期间可直接点击试听。所有样本由本地原生 <code>shuotts</code> CLI 确定性合成（Public-400 普通话 CER <b>0.99%</b>、混读 CER <b>2.71%</b>、M1 Pro 单核 <b>39.5×</b> 实时）。</p>
+    <p class="hint" data-i18n="ab_hint">模型首次下载期间可直接点击试听。所有样本由本地原生 <code>shuotts</code> CLI 确定性合成（Public-400 普通话 CER <b>0.79%</b>、混读 CER <b>2.79%</b>、M1 Pro 单核 <b>42.7×</b> 实时）。</p>
     <div class="tbl-wrap">
       <table class="ab">
         <thead>
           <tr>
             <th data-i18n="th_cat">场景</th>
             <th data-i18n="th_txt">文本</th>
-            <th>ShuoTTS v3.0.0 (29.9 MiB)</th>
+            <th>ShuoTTS v3.1.0 (29.9 MiB)</th>
             <th data-i18n="th_old">历史 v1.2.1 (8.46 MB)</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td class="cat" data-i18n="c1">多音字 + 混读</td><td class="txt">你得做个称职的母亲，帮我 check 一下 latency！</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_polyphone.wav"></audio></td><td class="hint" style="margin:0" data-i18n="c1_note">v3.0 神经 g2pO 专项修复</td></tr>
+          <tr><td class="cat" data-i18n="c1">多音字 + 混读</td><td class="txt">你得做个称职的母亲，帮我 check 一下 latency！</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_polyphone.wav"></audio></td><td class="hint" style="margin:0" data-i18n="c1_note">v3.1 纯神经 NeuralG2P 专项修复</td></tr>
           <tr><td class="cat" data-i18n="c2">日常普通话</td><td class="txt">今天天气很好，我们一起去公园散步吧。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_invite.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_invite.wav"></audio></td></tr>
           <tr><td class="cat" data-i18n="c3">会议时间</td><td class="txt">会议改到明天下午三点，请提前十分钟到。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_meeting.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_meeting.wav"></audio></td></tr>
           <tr><td class="cat" data-i18n="c4">数字金额</td><td class="txt">订单金额是 1,280 元，优惠后 999.5 元。</td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/v3_zh_numbers.wav"></audio></td><td><audio controls crossorigin="anonymous" preload="none" src="./samples/zh_numbers.wav"></audio></td></tr>
@@ -314,7 +314,7 @@
         </tbody>
       </table>
     </div>
-    <p class="hint" style="margin:12px 0 0"><span data-i18n="cli_note">本地原生单核 CLI（39.5× 实时，无字数上限）：</span><code>./native/target/release/shuotts --model shuotts_v3.0.bin --text "你得做个称职的母亲，帮我 check 一下 latency！" --out out.wav</code></p>
+    <p class="hint" style="margin:12px 0 0"><span data-i18n="cli_note">本地原生单核 CLI（42.7× 实时，无字数上限）：</span><code>./native/target/release/shuotts --model shuotts_v3.1.bin --text "你得做个称职的母亲，帮我 check 一下 latency！" --out out.wav</code></p>
   </div>
 
   <footer>
@@ -323,7 +323,7 @@
       <a href="https://huggingface.co/greenerdalii/shuo-tts" data-i18n="lk_card">Hugging Face 模型卡</a> ·
       <a href="https://github.com/green-dalii/shuo-tts" data-i18n="lk_repo">GitHub 源码与文档</a>
     </p>
-    <span data-i18n="foot_note">引擎：纯 Rust <code>shuotts-wasm</code> v3.0.0（SIMD128，零依赖）· 模型：<code>shuotts_v3.0.bin</code>（29.94 MiB，28.0M INT8，Apache-2.0 + MIT Vocos，零 GPL）。</span>
+    <span data-i18n="foot_note">引擎：纯 Rust <code>shuotts-wasm</code> v3.1.0（SIMD128，零依赖）· 模型：<code>shuotts_v3.1.bin</code>（29.94 MiB，28.0M INT8，Apache-2.0 + MIT Vocos，零 GPL）。</span>
   </footer>
 </main>
 

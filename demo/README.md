@@ -3,8 +3,8 @@
 把交付的 int8 模型放进访客浏览器里跑：没有服务器、没有 API、不上传任何东西。
 **这不是本地部署方案，是"免安装、打开即听"的浏览器演示**——它故意只做浏览器该做的那一半，边界见下。
 
-> **本地 / 端侧 / 嵌入式部署（`ShuoTTS v3.0.0` & 历史 `v2.0.0`）**：请使用仓库内的纯 Rust 原生运行时 [`native/`](../native/README.md)（CLI、`libparadee_ffi` C ABI 与零依赖 `scripts/shuotts.py`），**零 Python / 零 ONNX Runtime / 零 GPL**：
-> - **`ShuoTTS v3.0.0` 旗舰单文件 `P8M2`**：单个 **`29.94 MiB`** `shuotts_v3.0.bin`（内嵌神经多音字注音 `g2pO` + `S3-v2 Harmonic-Sharp` 4 步流匹配 + MIT `Vocos-24kHz`，零 `jieba`/零外挂词典），Public-400 `zh CER 0.99%`（核心 `0.98%`）、`en WER 0.78%`、`cs CER 2.71%`（召回 `0.921`）、单核 **`39.5× RT`**、单句峰值 **`63.8 MB` RSS（`31.6 MB` footprint）**。当前线上 HF Space（`demo/index.html` + `demo/v3_app.js` + `demo/v3_worker.js`）直接运行纯 Rust WASM SIMD128（`986 KB`），支持最长 **10,000 字**分段合成。
+> **本地 / 端侧 / 嵌入式部署（`ShuoTTS v3.1.0` & 历史 `v2.0.0`）**：请使用仓库内的纯 Rust 原生运行时 [`native/`](../native/README.md)（CLI、`libparadee_ffi` C ABI 与零依赖 `scripts/shuotts.py`），**零 Python / 零 ONNX Runtime / 零 GPL**：
+> - **`ShuoTTS v3.1.0` 旗舰单文件 `P8M2`**：单个 **`29.94 MiB`** `shuotts_v3.1.bin`（内嵌神经多音字注音 `g2pO` + `S3-v2 Harmonic-Sharp` 4 步流匹配 + MIT `Vocos-24kHz`，零 `jieba`/零外挂词典），Public-400 `zh CER 0.79%`（核心 `0.88%`）、`en WER 0.54%`、`cs CER 2.79%`（召回 `0.926`）、单核 **`42.7× RT`**、单句峰值 **`63.8 MB` RSS（`31.6 MB` footprint）**。当前线上 HF Space（`demo/index.html` + `demo/v3_app.js` + `demo/v3_worker.js`）直接运行纯 Rust WASM SIMD128（`986 KB`），支持最长 **10,000 字**分段合成。
 > - **`v2.0.0` 超轻 8M `P8M1`**：全栈 **16.7 MiB**（8.14 MB `.p8m` + 7.83 MB `paradee_g2p.bin` + 1.49 MB CLI），单句 RSS **55.6 MB**，冷启首包 **37.7 ms**，单核 **76.6×**（Accelerate）/ **50.4×**（纯 Rust）。
 
 ## 两条路径，同一个合成函数

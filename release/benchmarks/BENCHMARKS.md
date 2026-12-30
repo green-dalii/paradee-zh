@@ -1,13 +1,14 @@
 # Horizontal benchmark
 
-generated 2026-12-27T14:00:00 (12 systems: 7 compact/edge arms on Apple M1 Pro CPU + 5 modern 0.35B–1.9B bilingual models on NVIDIA Tesla T4 GPU, all scored by identical local ASR/UTMOS instruments); set = `release/benchmarks/eval_set.jsonl`; ASR = sherpa-onnx Paraformer-zh (zh) + Whisper large-v3 (en, cs); UTMOS = UTMOS22 ONNX.
+generated 2026-12-30T14:00:00 (13 systems: 8 compact/edge arms on Apple M1 Pro CPU + 5 modern 0.35B–1.9B bilingual models on NVIDIA Tesla T4 GPU, all scored by identical local ASR/UTMOS instruments); set = `release/benchmarks/eval_set.jsonl`; ASR = sherpa-onnx Paraformer-zh (zh) + Whisper large-v3 (en, cs); UTMOS = UTMOS22 ONNX.
 
-UTMOS is **relative only** and monotone in silence duration (r=+0.977); it ranks nothing between systems. Compact/edge arms (`v25_native` through `primetts21`) ran on **Apple M1 Pro CPU**; large 0.35B–1.9B arms (`qwen3_17b` through `f5tts`) ran on **NVIDIA Tesla T4 GPU (BS=1)** because CPU synthesis for 400 utterances exceeds 10 hours (`voxcpm15` was also calibrated on Apple M1 Pro CPU at `0.194×` RT / `5,016 MB` RSS).
+UTMOS is **relative only** and monotone in silence duration (r=+0.977); it ranks nothing between systems. Compact/edge arms (`v31_native` through `primetts21`) ran on **Apple M1 Pro CPU**; large 0.35B–1.9B arms (`qwen3_17b` through `f5tts`) ran on **NVIDIA Tesla T4 GPU (BS=1)** because CPU synthesis for 400 utterances exceeds 10 hours (`voxcpm15` was also calibrated on Apple M1 Pro CPU at `0.194×` RT / `5,016 MB` RSS).
 
-Machine load (1-min average) during local CPU renders: v25_native 2.4, v2_native 4.89, ours 4.72, kokoro82m 7.17, piper 5.35, melotts 13.65, primetts21 5.46.
+Machine load (1-min average) during local CPU renders: v31_native 2.4, v25_native 2.4, v2_native 4.89, ours 4.72, kokoro82m 7.17, piper 5.35, melotts 13.65, primetts21 5.46.
 
 | system | artifact | params | weights MiB | runtime MiB | install MiB | zh CER ↓ | en WER ↓ | cs CER ↓ | cs EN-term recall ↑ | UTMOS zh | UTMOS en | load s | RTF ↑ | peak RSS |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| v31_native | ShuoTTS v3.1.0 pure-Rust single-file P8M2 (shuotts_v3.1.bin: NeuralG2P v3.1 + S3-v3 4-step DiT + MIT Vocos-24kHz INT8, 1T Accelerate) | 28.002 M | 29.9 | 31.6 | 31.6 | 0.79 % (200/200) | 0.54 % (100/100) | 2.79 % (100/100) | 0.926 | 3.398 | 4.016 | 0.01 | 42.7× | 147 MB |
 | v25_native | ShuoTTS v3.0.0 pure-Rust single-file P8M2 (shuotts_v3.0.bin: Mainland g2pO + S3-v2 Harmonic-Sharp 4-step DiT + MIT Vocos-24kHz INT8, 1T Accelerate) | 28.002 M | 29.9 | 31.6 | 31.6 | 0.99 % (200/200) | 0.78 % (100/100) | 2.71 % (100/100) | 0.921 | 3.327 | 3.970 | 0.01 | 39.5× | 147 MB |
 | v2_native | Paradee v2.0 pure-Rust int8 .p8m + PG2P mmap (1T Accelerate) | 7.885 M | 7.8 | 16.7 | 16.7 | 1.64 % (200/200) | 0.16 % (100/100) | 3.36 % (100/100) | 0.899 | 3.602 | 4.342 | 0.02 | 76.6× | 98 MB |
 | ours | int8 ONNX, 4 inputs (deterministic noise), v1.2.1 | 7.885 M | 8.1 | 138.8 | 374.7 | 1.36 % (200/200) | 0.16 % (100/100) | 3.70 % (100/100) | 0.877 | 3.594 | 4.327 | 0.26 | 47.0× | 1570 MB |
@@ -25,6 +26,9 @@ Machine load (1-min average) during local CPU renders: v25_native 2.4, v2_native
 
 | system | lang | n | rendered | note |
 |---|---|---|---|---|
+| v31_native | zh | 200 | 200 |  |
+| v31_native | en | 100 | 100 |  |
+| v31_native | cs | 100 | 100 |  |
 | v25_native | zh | 200 | 200 |  |
 | v25_native | en | 100 | 100 |  |
 | v25_native | cs | 100 | 100 |  |
@@ -66,6 +70,7 @@ Machine load (1-min average) during local CPU renders: v25_native 2.4, v2_native
 
 | system | core text CER (n) | number + tolerant CER (n) |
 |---|---|---|
+| v31_native | 0.88 % (156) | 0.45 % (44) |
 | v25_native | 0.98 % (156) | 1.00 % (44) |
 | v2_native | 1.91 % (156) | 0.68 % (44) |
 | ours | 1.58 % (156) | 0.59 % (44) |
@@ -85,6 +90,7 @@ Machine load (1-min average) during local CPU renders: v25_native 2.4, v2_native
 
 | system | checkpoints | licence | deterministic | front end |
 |---|---|---|---|---|
+| v31_native | shuotts_v3.1.bin | Apache-2.0 / MIT (Vocos) | yes | embedded pure-neural NeuralG2P v3.1 (1.95 MB INT8 RoPE Conformer + 165.7 KB compounds, 0 hardcoded rules) + embedded EN PG2P |
 | v25_native | shuotts_v3.0.bin | Apache-2.0 / MIT (Vocos) | yes | embedded Mainland g2pO (1.99M RoPE Conformer + 168 KB compounds) + embedded EN PG2P (0 jieba/pypinyin/spaCy/espeak) |
 | v2_native | paradee_v12.p8m<br>paradee_g2p.bin | Apache-2.0 | yes | pure-Rust paradee-g2p (PG2P v1 mmap, 0 Python/spaCy/espeak) |
 | ours | models/paradee_zh_en_v1.2.1/paradee_int8.onnx | Apache-2.0 | yes | runtime G2P: normalize_text + cn2an + jieba.posseg + pypinyin large table; en = misaki G2P + espeak fallback |
@@ -100,6 +106,7 @@ Machine load (1-min average) during local CPU renders: v25_native 2.4, v2_native
 
 Peak RSS / VRAM, in the words of the harness:
 
+- **v31_native**: single-process bilingual 400 utts: peak RSS 146.6 MB (footprint 107.4 MB); standalone single utterance: 63.8 MB RSS (31.6 MB footprint); pure-Rust matrixmultiply 1T RTF=13.2x; browser WASM simd128 7.24x
 - **v25_native**: single-process bilingual 400 utts: peak RSS 146.6 MB (footprint 107.4 MB); standalone single utterance: 63.8 MB RSS (31.6 MB footprint); pure-Rust matrixmultiply 1T RTF=12.39x
 - **v2_native**: single-process bilingual 400 utts: peak RSS 97.8 MB (footprint 79.1 MB); standalone longest utterance (11.38 s): 55.6 MB RSS (41.0 MB footprint); pure-Rust matrixmultiply 1T RTF=50.37x
 - **ours**: bilingual process: the English front end (spaCy + torch) is built on the first English-containing sentence; a Mandarin-only deployment peaks at 567 MB
@@ -115,27 +122,27 @@ Peak RSS / VRAM, in the words of the harness:
 
 ## By sentence category (CER for zh/cs, WER for en)
 
-| set | category | n | v25_native | v2_native | ours | kokoro82m | piper | melotts | primetts21 | qwen3_17b | qwen3_06b | voxcpm15 | cosyvoice2 | f5tts |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cs | cs1 | 40 | 2.51 % | 3.62 % | 4.21 % | 4.30 % | n/a | 10.85 % | 10.24 % | 4.68 % | 4.30 % | 2.43 % | 10.19 % | 5.14 % |
-| cs | cs2 | 28 | 3.46 % | 3.63 % | 3.99 % | 4.19 % | n/a | 14.08 % | 9.34 % | 3.37 % | 4.68 % | 2.81 % | 11.66 % | 4.24 % |
-| cs | cs3 | 22 | 1.32 % | 2.13 % | 1.89 % | 3.33 % | n/a | 15.50 % | 10.69 % | 2.27 % | 3.50 % | 2.11 % | 13.32 % | 2.40 % |
-| cs | cs_term | 10 | 4.43 % | 4.25 % | 4.86 % | 7.76 % | n/a | 13.60 % | 16.70 % | 8.30 % | 5.52 % | 5.03 % | 13.91 % | 9.77 % |
-| en | decl | 30 | 0.79 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.28 % | 4.75 % | 0.28 % | 0.56 % | 0.00 % | 1.32 % | 0.00 % |
-| en | list | 15 | 0.56 % | 0.00 % | 0.00 % | 0.00 % | 0.56 % | 2.18 % | 1.78 % | 1.03 % | 0.56 % | 0.00 % | 0.00 % | 2.22 % |
-| en | long | 10 | 0.50 % | 0.50 % | 0.50 % | 0.00 % | 0.00 % | 0.50 % | 2.90 % | 0.00 % | 0.00 % | 0.50 % | 0.50 % | 0.00 % |
-| en | number_spelled | 10 | 6.00 % | 1.00 % | 1.00 % | 1.00 % | 1.00 % | 4.00 % | 13.36 % | 1.00 % | 1.00 % | 1.00 % | 1.00 % | 1.00 % |
-| en | question | 20 | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.36 % | 0.00 % | 3.02 % | 0.45 % | 0.45 % | 0.00 % | 0.45 % | 0.00 % |
-| en | quote | 15 | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.48 % | 1.37 % | 0.00 % | 0.00 % | 1.03 % | 0.48 % | 0.00 % |
-| zh | dialogue | 30 | 1.45 % | 2.63 % | 2.15 % | 1.09 % | 9.06 % | 4.19 % | 10.54 % | 3.29 % | 2.46 % | 2.66 % | 3.45 % | 1.82 % |
-| zh | erhua | 11 | 2.69 % | 10.04 % | 9.28 % | 5.89 % | 23.30 % | 5.12 % | 17.04 % | 5.27 % | 7.09 % | 4.54 % | 7.33 % | 7.61 % |
-| zh | long | 21 | 0.46 % | 0.34 % | 0.34 % | 0.46 % | 9.83 % | 2.41 % | 3.90 % | 0.39 % | 0.12 % | 0.24 % | 0.12 % | 0.37 % |
-| zh | news | 40 | 0.34 % | 0.54 % | 0.54 % | 0.44 % | 7.75 % | 2.79 % | 3.70 % | 0.89 % | 0.18 % | 0.37 % | 0.72 % | 0.60 % |
-| zh | number | 32 | 0.50 % | 0.12 % | 0.12 % | 7.45 % | 16.57 % | 15.85 % | 12.77 % | 3.81 % | 2.22 % | 7.65 % | 4.69 % | 55.36 % |
-| zh | polyphone | 21 | 2.23 % | 1.51 % | 1.27 % | 1.27 % | 6.35 % | 1.65 % | 4.20 % | 1.80 % | 0.68 % | 1.51 % | 1.45 % | 1.02 % |
-| zh | proper | 21 | 0.49 % | 1.14 % | 1.14 % | 1.18 % | 5.83 % | 5.06 % | 4.67 % | 1.24 % | 1.46 % | 0.23 % | 1.25 % | 0.72 % |
-| zh | short | 12 | 0.00 % | 2.08 % | 0.00 % | 0.00 % | 1.67 % | 9.72 % | 22.78 % | 0.00 % | 0.00 % | 2.08 % | 2.08 % | 2.78 % |
-| zh | tolerant | 12 | 2.31 % | 2.17 % | 1.83 % | 4.45 % | 18.30 % | 11.58 % | 14.47 % | 2.76 % | 4.01 % | 4.35 % | 4.50 % | 40.84 % |
+| set | category | n | v31_native | v25_native | v2_native | ours | kokoro82m | piper | melotts | primetts21 | qwen3_17b | qwen3_06b | voxcpm15 | cosyvoice2 | f5tts |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| cs | cs1 | 40 | 2.27 % | 2.51 % | 3.62 % | 4.21 % | 4.30 % | n/a | 10.85 % | 10.24 % | 4.68 % | 4.30 % | 2.43 % | 10.19 % | 5.14 % |
+| cs | cs2 | 28 | 3.28 % | 3.46 % | 3.63 % | 3.99 % | 4.19 % | n/a | 14.08 % | 9.34 % | 3.37 % | 4.68 % | 2.81 % | 11.66 % | 4.24 % |
+| cs | cs3 | 22 | 1.43 % | 1.32 % | 2.13 % | 1.89 % | 3.33 % | n/a | 15.50 % | 10.69 % | 2.27 % | 3.50 % | 2.11 % | 13.32 % | 2.40 % |
+| cs | cs_term | 10 | 6.47 % | 4.43 % | 4.25 % | 4.86 % | 7.76 % | n/a | 13.60 % | 16.70 % | 8.30 % | 5.52 % | 5.03 % | 13.91 % | 9.77 % |
+| en | decl | 30 | 0.79 % | 0.79 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.28 % | 4.75 % | 0.28 % | 0.56 % | 0.00 % | 1.32 % | 0.00 % |
+| en | list | 15 | 0.56 % | 0.56 % | 0.00 % | 0.00 % | 0.00 % | 0.56 % | 2.18 % | 1.78 % | 1.03 % | 0.56 % | 0.00 % | 0.00 % | 2.22 % |
+| en | long | 10 | 0.98 % | 0.50 % | 0.50 % | 0.50 % | 0.00 % | 0.00 % | 0.50 % | 2.90 % | 0.00 % | 0.00 % | 0.50 % | 0.50 % | 0.00 % |
+| en | number_spelled | 10 | 1.00 % | 6.00 % | 1.00 % | 1.00 % | 1.00 % | 1.00 % | 4.00 % | 13.36 % | 1.00 % | 1.00 % | 1.00 % | 1.00 % | 1.00 % |
+| en | question | 20 | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.36 % | 0.00 % | 3.02 % | 0.45 % | 0.45 % | 0.00 % | 0.45 % | 0.00 % |
+| en | quote | 15 | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.00 % | 0.48 % | 1.37 % | 0.00 % | 0.00 % | 1.03 % | 0.48 % | 0.00 % |
+| zh | dialogue | 30 | 0.68 % | 1.45 % | 2.63 % | 2.15 % | 1.09 % | 9.06 % | 4.19 % | 10.54 % | 3.29 % | 2.46 % | 2.66 % | 3.45 % | 1.82 % |
+| zh | erhua | 11 | 4.25 % | 2.69 % | 10.04 % | 9.28 % | 5.89 % | 23.30 % | 5.12 % | 17.04 % | 5.27 % | 7.09 % | 4.54 % | 7.33 % | 7.61 % |
+| zh | long | 21 | 0.81 % | 0.46 % | 0.34 % | 0.34 % | 0.46 % | 9.83 % | 2.41 % | 3.90 % | 0.39 % | 0.12 % | 0.24 % | 0.12 % | 0.37 % |
+| zh | news | 40 | 0.43 % | 0.34 % | 0.54 % | 0.54 % | 0.44 % | 7.75 % | 2.79 % | 3.70 % | 0.89 % | 0.18 % | 0.37 % | 0.72 % | 0.60 % |
+| zh | number | 32 | 0.49 % | 0.50 % | 0.12 % | 0.12 % | 7.45 % | 16.57 % | 15.85 % | 12.77 % | 3.81 % | 2.22 % | 7.65 % | 4.69 % | 55.36 % |
+| zh | polyphone | 21 | 1.21 % | 2.23 % | 1.51 % | 1.27 % | 1.27 % | 6.35 % | 1.65 % | 4.20 % | 1.80 % | 0.68 % | 1.51 % | 1.45 % | 1.02 % |
+| zh | proper | 21 | 0.49 % | 0.49 % | 1.14 % | 1.14 % | 1.18 % | 5.83 % | 5.06 % | 4.67 % | 1.24 % | 1.46 % | 0.23 % | 1.25 % | 0.72 % |
+| zh | short | 12 | 0.00 % | 0.00 % | 2.08 % | 0.00 % | 0.00 % | 1.67 % | 9.72 % | 22.78 % | 0.00 % | 0.00 % | 2.08 % | 2.08 % | 2.78 % |
+| zh | tolerant | 12 | 0.35 % | 2.31 % | 2.17 % | 1.83 % | 4.45 % | 18.30 % | 11.58 % | 14.47 % | 2.76 % | 4.01 % | 4.35 % | 4.50 % | 40.84 % |
 
 ## Partial renders (subset averages, not bucket averages)
 
