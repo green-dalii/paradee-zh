@@ -42,6 +42,20 @@ SYNC_FIGURES = [
     "fig_heldout_vs_teacher.png",
 ]
 
+# Brand identity assets synced deterministically from release/brand/ (VI v1.0)
+# so GitHub Pages stays 100% offline and visually unified with README & Model Card.
+SYNC_BRAND = [
+    "favicon.svg",
+    "logo-mark.svg",
+    "logo-lockup-light.svg",
+    "logo-lockup-dark.svg",
+    "hero-light.jpg",
+    "hero-dark.jpg",
+    "ip-spec.jpg",
+    "vi-guidelines.jpg",
+    "mascot.png",
+]
+
 import site_lib  # noqa: E402
 from site_lib import FACTS, LANGS, LANG_DIR, Z, build_data, render, set_lang, write  # noqa: E402
 import pages_story  # noqa: E402
@@ -71,8 +85,8 @@ PAGES = [
      pages_story.page_training),
     ("benchmarks", "benchmarks.html",
      Z("Benchmarks - how it compares", "评测 - 和其他引擎比怎么样"),
-     Z("400 fixed sentences, twelve system arms (ShuoTTS v3.1, legacy v2.0/v1.2.1, compact edge baselines, and modern 0.35B-1.9B models Qwen3-TTS, VoxCPM1.5, CosyVoice2, F5-TTS). Model quality separated from front-end quality.",
-       "400 句固定测试集、十二组系统（ShuoTTS v3.1、历史 v2.0/v1.2.1、端侧轻模型及现代 0.35B–1.9B 大模型 Qwen3-TTS / VoxCPM1.5 / CosyVoice2 / F5-TTS）。把模型质量和前端质量分开看。"),
+     Z("400 fixed sentences, thirteen system arms (ShuoTTS v3.1 & v3.0, legacy v2.0/v1.2.1, compact edge baselines, and modern 0.35B-1.9B models Qwen3-TTS, VoxCPM1.5, CosyVoice2, F5-TTS). Model quality separated from front-end quality.",
+       "400 句固定测试集、十三组系统（ShuoTTS v3.1 与 v3.0 并列、历史 v2.0/v1.2.1、端侧轻模型及现代 0.35B–1.9B 大模型 Qwen3-TTS / VoxCPM1.5 / CosyVoice2 / F5-TTS）。把模型质量和前端质量分开看。"),
      pages_evidence.page_benchmarks),
     ("journey", "journey.html",
      Z("Versions - what changed, and what did not", "版本 - 改了什么，没改什么"),
@@ -126,12 +140,17 @@ def main(argv):
             dst = os.path.join(SITE, "assets", "figures", fname)
             if not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read():
                 stale.append("assets/figures/" + fname)
+        for fname in SYNC_BRAND:
+            src = os.path.join(REPO, "release", "brand", fname)
+            dst = os.path.join(SITE, "assets", "brand", fname)
+            if not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read():
+                stale.append("assets/brand/" + fname)
         if stale:
             print("STALE: " + ", ".join(stale))
             print("run: python3 docs/presentations/tools/build_site.py")
             return 1
         print("OK: " + str(len(files)) + " generated files + " + str(len(SYNC_FIGURES))
-              + " synced figures match their sources")
+              + " synced figures + " + str(len(SYNC_BRAND)) + " brand assets match their sources")
         return 0
     fig_dir = os.path.join(SITE, "assets", "figures")
     os.makedirs(fig_dir, exist_ok=True)
@@ -139,7 +158,14 @@ def main(argv):
         src = os.path.join(REPO, "release", "figures", fname)
         dst = os.path.join(fig_dir, fname)
         shutil.copyfile(src, dst)
-    print("done:", len(files), "files +", len(SYNC_FIGURES), "figures, version " + FACTS["version"])
+    brand_dir = os.path.join(SITE, "assets", "brand")
+    os.makedirs(brand_dir, exist_ok=True)
+    for fname in SYNC_BRAND:
+        src = os.path.join(REPO, "release", "brand", fname)
+        dst = os.path.join(brand_dir, fname)
+        shutil.copyfile(src, dst)
+    print("done:", len(files), "files +", len(SYNC_FIGURES), "figures +",
+          len(SYNC_BRAND), "brand assets, version " + FACTS["version"])
     return 0
 
 

@@ -749,7 +749,7 @@
       } else {
         var len = Math.max(2, track * (v / max));
         var fillCol = isV3 ? css("--accent") : (isV30 ? "#1f8a70" : (s.id === "v2_native" ? css("--good") :
-          (s.id === "ours" ? "#63a386" : (tr === 2 ? css("--accent-2") : css("--muted"))));
+          (s.id === "ours" ? "#63a386" : (tr === 2 ? css("--accent-2") : css("--muted")))));
         out += rect(labelW, y, len, barH, "", ' fill="' + fillCol + '" opacity="' + (isOurs ? "1" : "0.78") + '"');
         if (isWinner && isV3) {
           out += rect(w - valW + 2, y + 3, 24, 16, "rank-badge");

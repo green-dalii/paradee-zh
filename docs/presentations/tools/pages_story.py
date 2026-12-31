@@ -9,7 +9,8 @@ First-principles visual guide to ShuoTTS v3.0.0:
 """
 from site_lib import (FACTS, table, keynums, fig, reset_figs, plain, note, warn,
                       esc, fmt_int, page_layout, L, loc, stepper, check, t,
-                      bit_tiles, pub_img, load_s1_log, pull, compare_duo, lab_card)
+                      bit_tiles, pub_img, brand_img, brand_picture, flow_dots, up,
+                      load_s1_log, pull, compare_duo, lab_card)
 
 HERO_SENT = "你得做个称职的母亲，帮我 check 一下 latency！"
 MIXED = "这个 PR 我下午再 review 一下，CI 通过就 merge。"
@@ -213,9 +214,20 @@ def page_index():
     hero = (
         '<div class="hero"><div class="hero-in">'
         '<div class="eyebrow">'
-        + L("ShuoTTS v3.1.0 · Single-File Pure-Rust Bilingual TTS · Apache-2.0 / 0 GPL",
-            "ShuoTTS v3.1.0 · 单文件纯 Rust 中英双语语音合成 · Apache-2.0 / 零 GPL")
+        + flow_dots() + ' '
+        + L("ShuoTTS · 说 v3.1.0 · Single-File Pure-Rust Bilingual TTS · Apache-2.0 / 0 GPL",
+            "ShuoTTS · 说 v3.1.0 · 单文件纯 Rust 中英双语语音合成 · Apache-2.0 / 零 GPL")
         + '</div>'
+        '<div class="hero-plate">'
+        + brand_picture("hero-light.jpg", "hero-dark.jpg",
+                        L("ShuoTTS · 说 — 29.9 MiB 1:1 Single-File Module vs 1000x Mainframe Server",
+                          "ShuoTTS · 说 — 29.9 MiB 单文件模块（1:1）对比千倍体积机房主机"))
+        + '<div class="hero-plate-bar">'
+        '<span>' + esc(L("SPEC 01 · 29.9 MiB MODULE (1:1) VS 1000x MAINFRAME SERVER",
+                         "图版 01 · 29.9 MiB 单文件模块（1:1）对比千倍机房主机")) + '</span>'
+        '<span>' + flow_dots() + ' &nbsp; ' + esc(L("4-STEP FLOW MATCHING · PURE RUST",
+                                                    "4 步流匹配 · 纯 RUST 引擎")) + '</span>'
+        '</div></div>'
         '<h1 class="display">'
         + L("Natural bilingual speech in <em>one 29.9 MiB file</em>.",
             "把自然清晰的中英双语语音，装进<em>一个 29.9 MiB 文件</em>。")
@@ -232,7 +244,7 @@ def page_index():
         + keynums([
             ("29.9", L("MiB single-file model", "MiB 单文件全包"),
              L("31.6 MiB full stack (94.7% model, 0 dicts)", "全栈 31.6 MiB（94.7% 纯模型，零词典）"), "MiB"),
-            ("0.79%", L("Mandarin CER (#1 of 12)", "普通话 CER（12 系统第 1）"),
+            ("0.79%", L("Mandarin CER (#1 of 13)", "普通话 CER（13 系统第 1）"),
              L("0.88% core · 0.54% EN · 92.6% CS recall", "纯正文 0.88% · 英文 0.54% · 混读 92.6% 召回"), ""),
             ("42.7&times;", L("Speed on 1 CPU core", "单核 CPU 速度"),
              L("7.24× WASM SIMD128 · 23–129× faster than T4 GPU", "浏览器 WASM 7.24× · 比 T4 GPU 大模型快 23–129×"), ""),
@@ -312,14 +324,16 @@ def page_index():
             L("11.8 ms cold load · 63.8 MB RAM · 94.7% pure model weights · blind A/B 12–0–12 vs v3.0 · runs on CPU or browser.",
               "11.8 毫秒打开即用 · 单句内存 63.8 MB · 94.7% 纯模型本体 · 盲听 12–0–12 胜 v3.0 · 既跑本地 CPU 也跑在浏览器里。")
         )
-        + fig(L("Three generations in one glance: v1.2.1 → v2.0.0 → ShuoTTS v3.1.0",
-                "三代演进一眼看清：v1.2.1 → v2.0.0 → ShuoTTS v3.1.0"),
+        + fig(L("Four milestones in one glance: v1.2.1 → v2.0.0 → ShuoTTS v3.0.0 → v3.1.0",
+                "四代里程碑一眼看清：v1.2.1 → v2.0.0 → ShuoTTS v3.0.0 → v3.1.0"),
               pub_img("fig_v3_overview.png",
-                      L("ShuoTTS v3.1.0 overview comparing full-stack disk, RSS, Mandarin CER, and 1-thread speed",
-                        "ShuoTTS v3.1.0 全栈磁盘、峰值内存、普通话 CER 与单核速度总览")),
-              L("v2.0.0 removed Python and ONNX bloat; v3.1.0 pairs pure-neural NeuralG2P v3.1 and prosody-refined "
-                "Flow Matching inside one 29.94 MiB file, pushing Mandarin CER to 0.79% (#1 of 12 systems).",
-                "v2.0.0 甩掉了 Python 和 ONNX 依赖；v3.1.0 在单个 29.94 MiB 文件里集齐纯神经前端与韵律精调流匹配，把普通话 CER 进一步压到 0.79%（12 系统第 1）。"))
+                      L("ShuoTTS v3.1.0 and v3.0.0 side-by-side overview comparing full-stack disk, RSS, Mandarin CER, and 1-thread speed",
+                        "ShuoTTS v3.1.0 与 v3.0.0 并列总览：全栈磁盘、峰值内存、普通话 CER 与单核速度")),
+              L("v2.0.0 removed Python and ONNX bloat; v3.0.0 introduced the single-file Flow-Matching stack; "
+                "v3.1.0 pairs pure-neural NeuralG2P v3.1 and prosody-refined acoustics in the exact same 29.94 MiB file, "
+                "pushing Mandarin CER to 0.79% (#1 of 13 systems).",
+                "v2.0.0 甩掉了 Python 和 ONNX 依赖；v3.0.0 建立单文件流匹配新栈；v3.1.0 在完全相同的 29.94 MiB 体积里"
+                "升级纯神经前端与韵律精调，把普通话 CER 进一步压到 0.79%（13 系统第 1）。"))
         + '</section>'
 
         '<section class="chapter">'
@@ -364,22 +378,22 @@ def page_index():
             "回环筛选的 Qwen3-TTS 语料、g2pO 读音清洗、消回声训练、8→4 步蒸馏，以及四张实验失败记录卡。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="benchmarks.html"><span class="num">04</span><span><span class="t">'
-        + L("Benchmarks: 12 systems (Edge CPU vs 0.35B–1.9B GPU)", "第四章 · 12 系统横评（端侧 CPU 对决大模型 GPU）")
+        + L("Benchmarks: 13 systems (Edge CPU vs 0.35B–1.9B GPU)", "第四章 · 13 系统横评（端侧 CPU 对决大模型 GPU）")
         + '</span><span class="d">'
-        + L("Executive heatmap matrix, interactive 12-system explorer, Pareto frontier, core vs formatting split, and honest trade-offs.",
-            "核心亮点热力图、交互式 12 系统浏览器、帕累托前沿、正文 vs 数字诊断拆分，以及客观取舍。")
+        + L("Executive heatmap matrix, interactive 13-system explorer (v3.1 & v3.0 side by side), Memory–Accuracy Pareto frontier, and honest trade-offs.",
+            "核心亮点热力图、交互式 13 系统浏览器（v3.1 与 v3.0 并列）、内存–准确率帕累托前沿，以及客观取舍。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="journey.html"><span class="num">05</span><span><span class="t">'
-        + L("Evolution: Paradee-zh v1.0 → ShuoTTS v3.0", "第五章 · 历史沿革：从 Paradee-zh 到 ShuoTTS")
+        + L("Evolution &amp; Brand Identity: Paradee-zh v1.0 → ShuoTTS v3.1", "第五章 · 历史沿革与品牌视觉：Paradee-zh → ShuoTTS v3.1")
         + '</span><span class="d">'
-        + L("Seven deliveries across three generations, why the project earned a new name, and the third-tone detective story.",
-            "三代七次交付记录、为什么更名为 ShuoTTS，以及用物理声学曲线修好三声的经典案例。")
+        + L("Eight deliveries across three generations, why the project earned a new name, its VI v1.0 visual identity, and the third-tone detective story.",
+            "三代八次交付记录、为什么更名为 ShuoTTS、VI v1.0 品牌视觉规范，以及用物理声学曲线修好三声的经典案例。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="limits.html"><span class="num">06</span><span><span class="t">'
-        + L("Honest Limits, v3.1 Backlog &amp; Plain Glossary", "第六章 · 诚实边界、v3.1 清单与通俗术语表")
+        + L("Honest Limits, v3.2 Roadmap &amp; Plain Glossary", "第六章 · 诚实边界、v3.2 路线图与通俗术语表")
         + '</span><span class="d">'
-        + L("Where 1B+ models still win, the UTMOS silence trap (r=+0.977), practical FAQ, and jargon-free definitions.",
-            "大模型仍占优的地方、会奖励静音的 UTMOS 陷阱、实用排错，以及不绕弯子的术语表。")
+        + L("Where 1B+ models still win, Issues #5–#8 for v3.2, the UTMOS silence trap (r=+0.977), practical FAQ, and jargon-free definitions.",
+            "大模型仍占优的地方、v3.2 路线图（Issues #5–#8）、会奖励静音的 UTMOS 陷阱、实用排错与通俗术语表。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '</div></section>'
 
@@ -424,7 +438,7 @@ def page_background():
     reset_figs()
     blob = (
         '<div class="page-head">'
-        '<div class="eyebrow">' + L("Chapter 01 · First Principles", "第一章 · 第一性原理") + '</div>'
+        '<div class="eyebrow">' + flow_dots() + ' ' + L("Chapter 01 · First Principles", "第一章 · 第一性原理") + '</div>'
         '<h1>' + L("Why bilingual edge TTS is actually four puzzles", "做好端侧双语语音，得先解开四道题") + '</h1>'
         '<p class="lede">'
         + L("Humans read aloud without thinking, so speech synthesis looks simple from the outside. "
@@ -594,7 +608,9 @@ def page_model():
     reset_figs()
     blob = (
         '<div class="page-head">'
-        '<div class="eyebrow">' + L("Chapter 02 · Inside the Engine", "第二章 · 拆开引擎") + '</div>'
+        '<div class="eyebrow">' + flow_dots() + ' ' + L("Chapter 02 · Inside the Engine", "第二章 · 拆开引擎") + '</div>'
+        '<div class="page-head-split">'
+        '<div>'
         '<h1>' + L("Open up the 29.9 MiB file", "逐字节拆开 29.9 MiB 单文件") + '</h1>'
         '<p class="lede">'
         + L("There is no magic black box inside <code>shuotts_v3.1.bin</code> — just three focused neural "
@@ -603,6 +619,14 @@ def page_model():
             "<code>shuotts_v3.1.bin</code> 里没有神秘黑盒，只有三个各司其职的小模型，按 64 字节对齐排成平坦二进制，"
             "系统 11.8 毫秒就能零拷贝挂进内存。点击下面的字节浏览器，再亲手拖动流匹配滑块，看清每个零件的作用。")
         + '</p></div>'
+        '<div class="mascot-card">'
+        '<img src="' + up() + 'assets/brand/mascot.png" alt="'
+        + esc(L("ShuoTTS · 说 29.9 MiB winking acoustic module mascot with 4-step Flow Matching indicator dots",
+                "ShuoTTS · 说 29.9 MiB 单文件声学模块吉祥物，带 4 步流匹配指示点")) + '">'
+        '<div class="mascot-cap"><b>29.9 MiB · 1:1</b>'
+        + esc(L("4-step Flow · P8M2", "4 步流匹配 · 单文件")) + '</div>'
+        '</div>'
+        '</div></div>'
     )
 
     body = (
@@ -622,6 +646,15 @@ def page_model():
                 "94.7% of the entire install footprint goes straight into neural weights.",
                 "单文件精确大小为 31,392,412 字节（480 张对齐张量 + 3 份内嵌词表）。整套安装包的 94.7% 都是纯模型权重。"),
               kicker=L("Interactive Lab", "交互实验"))
+        + fig(L("Hardware Behavior Sheet: Idle · Speaking · 4-Step Flow · Single-File Scale",
+                "声学模块行为图版：待机 · 发声 · 4 步流匹配 · 29.9 MiB 单文件"),
+              brand_img("ip-spec.jpg",
+                        L("ShuoTTS · 说 Light IP specification showing Idle, Speaking waveform, 4-Step Flow nodes, and 29.9 MiB single-file scale",
+                          "ShuoTTS · 说 轻 IP 行为规范：待机、发声波形、4 步流匹配节点与 29.9 MiB 单文件比例")),
+              L("Every visual detail of the ShuoTTS cube maps 1-to-1 onto the runtime: zero background daemons at rest, "
+                "direct 24 kHz sine/waveform emission, four discrete Euler ODE steps (01 → 04), and one self-contained 29.9 MiB binary.",
+                "ShuoTTS 方块的每一处视觉语言都对应真实架构：待机零常驻守护、直接输出 24 kHz 波形、四颗翡翠圆点对应 4 步流匹配欧拉迭代（01 → 04），以及 29.9 MiB 单文件自包含。"),
+              kicker=L("Brand Spec", "设计图版"))
         + '</section>'
 
         '<section class="chapter">'
@@ -756,14 +789,17 @@ def page_model():
             "编译成 <b>1.01 MB WASM</b> 在浏览器单核也能跑 <b>7.24&times;</b> 实时。")
         + '</p>'
         '</div>'
-        + fig(L("Deployment Frontier: Speed vs Total Memory &amp; Cold-Start Load Latency",
-                "部署前沿：12 系统单流速度 vs 总内存（RAM+显存）与冷启耗时"),
+        + fig(L("Memory–Accuracy Pareto Frontier &amp; Cold-Start Load Latency (13 Systems)",
+                "内存–准确率帕累托前沿与冷启加载耗时（13 系统）"),
               pub_img("fig_speed_memory_frontier.png",
-                      L("Deployment frontier comparing speed vs total memory and cold-start load time across 12 systems",
-                        "12 系统单流速度 vs 总内存前沿与冷启加载耗时对比")),
-              L("Left: ShuoTTS v3.1.0 (native and WASM) and Legacy v2.0.0 occupy the upper-left Edge Real-Time "
-                "Zone (<300 MB, 7–76x RT). Right: 11.8 ms mmap load vs 2.7–23.3 s for Python/GPU stacks.",
-                "左图：ShuoTTS v3.1.0（原生与 WASM）及历史 v2.0.0 位于左上角端侧实时区（<300 MB、7–76× 实时）。右图：11.8 ms 冷启对比 Python/GPU 的 2.7–23.3 秒。"))
+                      L("Memory vs Mandarin accuracy Pareto frontier (bubble size encodes speed) and cold-start load time across 13 systems",
+                        "13 系统总内存 vs 普通话准确率帕累托前沿（气泡大小代表速度）与冷启加载耗时对比")),
+              L("Left: Total Peak Memory (RAM+VRAM, log x) vs Mandarin Accuracy (100% − CER, log-error y; bubble size ∝ 1-stream speed). "
+                "ShuoTTS v3.1.0 (147 MB, 99.21%, 42.7× RT) sits directly on the upper-left Pareto envelope alongside WASM (~110 MB) and Legacy v2.0 (98 MB). "
+                "Right: 11.8 ms mmap load vs 2.7–23.3 s for Python/GPU stacks.",
+                "左图：总峰值内存（RAM+显存，对数横轴）vs 普通话准确率（100% − CER，对数误差纵轴，气泡大小代表单流速度）。"
+                "ShuoTTS v3.1.0（147 MB、99.21%、42.7× 实时）与浏览器 WASM（~110 MB）及历史 v2.0（98 MB）牢牢占据左上帕累托前沿。"
+                "右图：11.8 ms mmap 冷启对比 Python/GPU 栈的 2.7–23.3 秒。"))
         + table(
             [L("Track", "交付线"), L("Architecture", "架构"), L("Full Stack", "全栈体积"),
              L("1-Utt / Batch RSS", "单句 / 批内存"), L("1T Speed", "单核速度")],
@@ -807,7 +843,7 @@ def page_training():
     s1 = load_s1_log()
     blob = (
         '<div class="page-head">'
-        '<div class="eyebrow">' + L("Chapter 03 · How It Was Made", "第三章 · 训练与证伪") + '</div>'
+        '<div class="eyebrow">' + flow_dots() + ' ' + L("Chapter 03 · How It Was Made", "第三章 · 训练与证伪") + '</div>'
         '<h1>' + L("How ShuoTTS v3.1 was trained — and dead ends we killed",
                    "ShuoTTS v3.1 怎么练成，以及亲手否决的弯路") + '</h1>'
         '<p class="lede">'

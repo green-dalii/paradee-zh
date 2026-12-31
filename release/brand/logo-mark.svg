@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="ShuoTTS Module Mark">
+  <title>ShuoTTS · 说 — 29.9 MiB Single-File Module</title>
+  <!-- Top face -->
+  <path d="M22 36 L60 16 C64 14 68 14 72 16 L104 32 C108 34 110 38 110 42 L72 62 C68 64 64 64 60 62 L22 44 Z" fill="#F4F4F0" stroke="#172126" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Right side face -->
+  <path d="M72 62 L110 42 L110 86 C110 91 108 95 103 97.5 L72 114 Z" fill="#E6EAE8" stroke="#172126" stroke-width="2.6" stroke-linejoin="round"/>
+  <!-- Subtle technical corner ticks on side face -->
+  <path d="M78 65 L84 62 M78 65 L78 72 M104 51 L104 58 M104 89 L98 92" fill="none" stroke="#94A3A8" stroke-width="1.3" stroke-linecap="round"/>
+  <!-- Front Jade Teal anodized bezel -->
+  <path d="M20 44 C20 38 24.5 34.5 30 37 L64 53 C69.5 55.5 74 61 74 67 L74 106 C74 112 69.5 115.5 64 113 L30 97 C24.5 94.5 20 89 20 83 Z" fill="#0B6E61" stroke="#172126" stroke-width="2.8" stroke-linejoin="round"/>
+  <!-- Front porcelain-white faceplate -->
+  <path d="M27 48 C27 44 30 42 33.5 43.8 L60.5 56.5 C64 58.2 67 62 67 66 L67 101 C67 105 64 107 60.5 105.2 L33.5 92.5 C30 90.8 27 87 27 83 Z" fill="#F8FAF9" stroke="#172126" stroke-width="1.8" stroke-linejoin="round"/>
+  <!-- Left dot eye (isometric oval) -->
+  <ellipse cx="38.5" cy="65.5" rx="2.7" ry="4.2" transform="rotate(-12 38.5 65.5)" fill="#172126"/>
+  <!-- Right "<" chevron wink eye (isometric aligned) -->
+  <path d="M58 69.5 L51.5 71.8 L58 78.2" fill="none" stroke="#172126" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 4-step Flow Matching indicator dots along isometric baseline -->
+  <circle cx="35.5" cy="83.5" r="2.3" fill="#197A4B" stroke="#172126" stroke-width="1"/>
+  <circle cx="43.0" cy="87.0" r="2.3" fill="#197A4B" stroke="#172126" stroke-width="1"/>
+  <circle cx="50.5" cy="90.5" r="2.3" fill="#197A4B" stroke="#172126" stroke-width="1"/>
+  <circle cx="58.0" cy="94.0" r="2.3" fill="#197A4B" stroke="#172126" stroke-width="1"/>
+</svg>

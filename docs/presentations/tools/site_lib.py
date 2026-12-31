@@ -94,7 +94,7 @@ def loc(value):
 NAV = [
     ("index.html", Z("Overview", "总览"), Z("The model in one page", "一页看懂这个项目")),
     ("background.html", Z("Background", "背景"), Z("The problem, in plain words", "先用大白话讲清楚问题")),
-    ("model.html", Z("Model", "模型"), Z("Inside ShuoTTS v3.0 P8M2 & legacy 8M", "拆开 ShuoTTS v3.0 单文件与 8M 模型")),
+    ("model.html", Z("Model", "模型"), Z("Inside ShuoTTS v3.1 P8M2 & legacy 8M", "拆开 ShuoTTS v3.1 单文件与 8M 模型")),
     ("training.html", Z("Training", "训练"), Z("How the weights were made", "权重是怎么造出来的")),
     ("benchmarks.html", Z("Benchmarks", "评测"), Z("How it compares to other engines", "和其他引擎比怎么样")),
     ("journey.html", Z("Versions", "版本"), Z("Paradee-zh v1/v2 → ShuoTTS v3", "从 Paradee-zh 到 ShuoTTS 的演进")),
@@ -833,6 +833,26 @@ def pub_img(filename, alt):
             + '" alt="' + esc(alt) + '" loading="lazy"></div>')
 
 
+def brand_img(filename, alt, cls="brand-plate light-board"):
+    """Embed a synced brand identity board from release/brand/ into assets/brand/."""
+    return ('<div class="' + cls + '"><img src="' + up() + 'assets/brand/' + filename
+            + '" alt="' + esc(alt) + '" loading="lazy"></div>')
+
+
+def brand_picture(light_file, dark_file, alt, cls=""):
+    """Responsive light/dark brand visual synced from release/brand/."""
+    u = up() + "assets/brand/"
+    k = (' class="' + cls + '"') if cls else ''
+    return ('<picture><source media="(prefers-color-scheme: dark)" srcset="' + u + dark_file + '">'
+            '<source media="(prefers-color-scheme: light)" srcset="' + u + light_file + '">'
+            '<img' + k + ' src="' + u + light_file + '" alt="' + esc(alt) + '"></picture>')
+
+
+def flow_dots():
+    """The 4-dot Flow Matching visual motif from ShuoTTS VI v1.0."""
+    return '<span class="flow-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'
+
+
 def bit_tiles():
     """One weight, drawn as bits: 32 of them for fp32, 8 for int8 — computed for ShuoTTS v3.1.0 (28.00M)."""
     fp32 = FACTS["v25_params_m"] * 4.0
@@ -985,7 +1005,18 @@ def alternate_links(slug):
 def footer():
     u = up()
     return (
-        '<footer class="foot"><div class="foot-in"><div class="foot-grid">'
+        '<footer class="foot"><div class="foot-in">'
+        '<div class="foot-brand">'
+        '<div class="foot-brand-id">'
+        '<img src="' + u + 'assets/brand/logo-mark.svg" alt="ShuoTTS · 说" width="38" height="38">'
+        '<div><div class="foot-brand-name">ShuoTTS · 说</div>'
+        '<div class="foot-brand-tag">' + esc(L("29.9 MiB Single-File Pure-Rust Bilingual TTS · VI v1.0",
+                                               "29.9 MiB 单文件纯 Rust 中英双语语音合成 · VI v1.0")) + '</div></div>'
+        '</div>'
+        '<div class="foot-brand-tag">' + flow_dots() + ' &nbsp; '
+        + esc(L("4-STEP FLOW MATCHING · 0 PYTHON · 0 GPL", "4 步流匹配 · 零 Python · 零 GPL")) + '</div>'
+        '</div>'
+        '<div class="foot-grid">'
         '<div><h5>' + esc(L("The model", "模型")) + '</h5><ul>'
         '<li><a href="' + u + '../en/quickstart.md">' + esc(L("Quickstart (5 minutes)", "五分钟上手")) + '</a></li>'
         '<li><a href="' + u + '../en/api.md">' + esc(L("API reference", "API 参考")) + '</a></li>'
@@ -997,6 +1028,7 @@ def footer():
         '<li><a href="' + u + '../../release/benchmarks/table.json">'
         + esc(L("Per-sentence scores (JSON)", "逐句得分（JSON）")) + '</a></li>'
         '<li><a href="' + u + '../../release/README.md">' + esc(L("Model card", "模型卡")) + '</a></li>'
+        '<li><a href="' + u + '../../release/brand/README.md">' + esc(L("Brand identity assets (VI v1.0)", "品牌视觉规范（VI v1.0）")) + '</a></li>'
         '<li><a href="' + u + '../../baseline/README.md">'
         + esc(L("Frozen number manifests", "冻结的数字清单")) + '</a></li></ul></div>'
         '<div><h5>' + esc(L("The project", "项目")) + '</h5><ul>'
@@ -1015,7 +1047,7 @@ def footer():
                    "每个数字都能点回它的出处文件。") + '</li>'
         '<li>' + L("No trackers, no CDN, no web fonts: works offline.",
                    "没有统计、没有 CDN、没有网络字体：离线可读。") + '</li></ul></div>'
-        '</div><div class="foot-note"><span>ShuoTTS ' + FACTS["version"] +
+        '</div><div class="foot-note"><span>ShuoTTS · 说 ' + FACTS["version"] +
         ' (formerly Paradee-zh) - ' + esc(L("Apache-2.0 weights and runtime. Built for first-time readers.",
                       "权重与运行时均为 Apache-2.0（Vocos 为 MIT）。写给第一次读这个项目的人。")) + '</span>'
         '<span>' + esc(L("Numbers as of ", "数字截至 ")) + FACTS["bench_date"] + '. '
@@ -1033,7 +1065,7 @@ SHELL = """<!DOCTYPE html>
 <meta name="description" content="__DESC__">
 <meta name="color-scheme" content="light dark">
 __ALTERNATES__
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Ccircle%20cx='16'%20cy='16'%20r='9'%20fill='%230d6a5b'/%3E%3Ccircle%20cx='16'%20cy='16'%20r='15'%20fill='none'%20stroke='%230d6a5b'%20stroke-opacity='.35'%20stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="__UP__assets/brand/favicon.svg">
 <link rel="stylesheet" href="__UP__assets/site.css">
 <script>document.documentElement.className += " js";</script>
 </head>
@@ -1041,7 +1073,7 @@ __ALTERNATES__
 <a class="skip" href="#main">__SKIP__</a>
 <div class="progress" aria-hidden="true"><i></i></div>
 <header class="topbar"><div class="topbar-in">
-<a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>ShuoTTS<span class="brand-sub">__BRAND_SUB__</span></a>
+<a class="brand" href="index.html" aria-label="ShuoTTS · 说">__BRAND_LOCKUP__<span class="brand-sub">__BRAND_SUB__</span></a>
 __NAV__
 __LANG_SWITCH__
 __LISTEN__
@@ -1058,10 +1090,13 @@ __FOOTER__
 def render(slug, title, desc, body, hero=""):
     page = SHELL
     page = page.replace("__HTML_LANG__", LANG_TAG[_state["lang"]])
-    page = page.replace("__TITLE__", esc(loc(title)) + " - ShuoTTS")
+    page = page.replace("__TITLE__", esc(loc(title)) + " - ShuoTTS · 说")
     page = page.replace("__DESC__", esc(loc(desc)))
     page = page.replace("__SLUG__", slug)
-    page = page.replace("__BRAND_SUB__", esc(L("bilingual edge TTS", "端侧中英双语 TTS")))
+    page = page.replace("__BRAND_LOCKUP__",
+                        brand_picture("logo-lockup-light.svg", "logo-lockup-dark.svg",
+                                      "ShuoTTS · 说", cls="brand-lockup"))
+    page = page.replace("__BRAND_SUB__", esc(FACTS["version"]))
     page = page.replace("__SKIP__", esc(t("skip")))
     page = page.replace("__ALTERNATES__", alternate_links(slug))
     page = page.replace("__NAV__", nav_html(slug + ".html"))

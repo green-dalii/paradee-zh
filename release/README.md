@@ -86,7 +86,13 @@ model-index:
 
 <div align="center">
 
-# ShuoTTS v3.1.0
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/hero-dark.jpg">
+  <source media="(prefers-color-scheme: light)" srcset="brand/hero-light.jpg">
+  <img alt="ShuoTTS · 说 — 29.9 MiB Single-File Pure-Rust Bilingual TTS" src="brand/hero-light.jpg" width="100%">
+</picture>
+
+# ShuoTTS · 说 `v3.1.0`
 
 **Single-file `29.94 MiB` pure-Rust bilingual (Mandarin + English + code-switching) edge TTS.**  
 *No Python · No ONNX Runtime · No external dictionaries · No GPL*

@@ -1,6 +1,12 @@
 <div align="center">
 
-# ShuoTTS
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="release/brand/hero-dark.jpg">
+  <source media="(prefers-color-scheme: light)" srcset="release/brand/hero-light.jpg">
+  <img alt="ShuoTTS · 说 — 29.9 MiB Pure-Rust Offline Bilingual TTS" src="release/brand/hero-light.jpg" width="100%">
+</picture>
+
+# ShuoTTS · 说
 
 **Offline Mandarin, English, and code-switching TTS in one `29.9 MiB` pure-Rust file.**  
 *No Python · No ONNX Runtime · No external dictionaries · No GPL*

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="ShuoTTS">
+  <title>ShuoTTS · 说</title>
+  <!-- Outer Jade Teal anodized frame -->
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#0B6E61" stroke="#172126" stroke-width="2.5"/>
+  <!-- Inner porcelain-white faceplate -->
+  <rect x="11" y="11" width="42" height="42" rx="8" fill="#F8FAF9" stroke="#172126" stroke-width="1.6"/>
+  <!-- Left dot eye -->
+  <circle cx="23.5" cy="27" r="3.2" fill="#172126"/>
+  <!-- Right "<" chevron wink eye -->
+  <path d="M43 23.2 L36.8 27 L43 30.8" fill="none" stroke="#172126" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 4-step Flow Matching indicator dots -->
+  <circle cx="20.5" cy="41.5" r="2.4" fill="#197A4B"/>
+  <circle cx="28.17" cy="41.5" r="2.4" fill="#197A4B"/>
+  <circle cx="35.83" cy="41.5" r="2.4" fill="#197A4B"/>
+  <circle cx="43.5" cy="41.5" r="2.4" fill="#197A4B"/>
+</svg>

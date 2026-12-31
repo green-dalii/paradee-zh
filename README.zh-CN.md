@@ -1,6 +1,12 @@
 <div align="center">
 
-# ShuoTTS（说）
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="release/brand/hero-dark.jpg">
+  <source media="(prefers-color-scheme: light)" srcset="release/brand/hero-light.jpg">
+  <img alt="ShuoTTS · 说 — 29.9 MiB 纯 Rust 离线双语语音合成" src="release/brand/hero-light.jpg" width="100%">
+</picture>
+
+# ShuoTTS · 说
 
 **单个 `29.9 MiB` 纯 Rust 文件，离线合成自然清晰的普通话、英文与句内中英混读语音。**  
 *无需 Python · 无需 ONNX Runtime · 无需外挂词典 · 零 GPL*
