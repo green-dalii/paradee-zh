@@ -418,6 +418,31 @@ fn get_parent_tag(tag: Option<&str>) -> Option<&str> {
     }
 }
 
+fn is_ipa_vowel(c: char) -> bool {
+    matches!(
+        c,
+        'a' | 'e' | 'i' | 'o' | 'u' | 'A' | 'I' | 'O' | 'Q' | 'W' | 'Y'
+            | 'ɑ' | 'æ' | 'ɛ' | 'ɜ' | 'ɪ' | 'ɔ' | 'ʊ' | 'ʌ' | 'ə' | 'ᵊ'
+    )
+}
+
+fn separate_acronym_vowel_hiatus(ps: &str) -> String {
+    let chars: Vec<char> = ps.chars().collect();
+    let mut out = String::with_capacity(ps.len() + 4);
+    for (idx, &ch) in chars.iter().enumerate() {
+        if (ch == PRIMARY_STRESS || ch == SECONDARY_STRESS)
+            && idx > 0
+            && is_ipa_vowel(chars[idx - 1])
+            && idx + 1 < chars.len()
+            && is_ipa_vowel(chars[idx + 1])
+        {
+            out.push(' ');
+        }
+        out.push(ch);
+    }
+    out
+}
+
 fn lex_get_nnp(db: &G2pDb, word: &str) -> (Option<String>, Option<i32>) {
     let mut ps = String::new();
     for c in word.chars() {
@@ -426,6 +451,14 @@ fn lex_get_nnp(db: &G2pDb, word: &str) -> (Option<String>, Option<i32>) {
         }
         let up = c.to_ascii_uppercase();
         if let Some(v) = db.en_letters.get(&up) {
+            // Prevent vowel-hiatus merger across spelled acronym letters (e.g. `C`=`sˈi` + `E`=`ˈi` -> `sˌi ˌiˈɑɹ`,
+            // avoiding `sˌiˌiˈɑɹ` where adjacent identical vowels swallow `E` in `CER`/`WER`/`IEEE`).
+            if let Some(prev_ch) = ps.chars().last() {
+                let next_first = v.chars().find(|&ch| ch != PRIMARY_STRESS && ch != SECONDARY_STRESS);
+                if is_ipa_vowel(prev_ch) && next_first.map_or(false, is_ipa_vowel) {
+                    ps.push(' ');
+                }
+            }
             ps.push_str(v);
         } else {
             return (None, None);
@@ -507,7 +540,18 @@ fn lex_lookup(
             return (nnp, r);
         }
     }
-    (ps.map(|p| apply_stress(&p, stress)), Some(rating))
+    let is_all_caps = word_in.len() >= 2 && word_in.chars().all(|c| c.is_ascii_uppercase());
+    (
+        ps.map(|p| {
+            let s = apply_stress(&p, stress);
+            if is_all_caps {
+                separate_acronym_vowel_hiatus(&s)
+            } else {
+                s
+            }
+        }),
+        Some(rating),
+    )
 }
 
 fn lex_get_special_case(
