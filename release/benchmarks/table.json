@@ -1,10 +1,257 @@
 {
- "generated_at": "2026-12-30T20:40:00",
+ "generated_at": "2026-12-31T23:35:00",
  "bench_dir": "out/bench/p13",
  "set": "release/benchmarks/eval_set.jsonl",
  "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
  "asr_python": "conda env 'ai' (sherpa-onnx Paraformer-zh + mlx Whisper large-v3)",
  "systems": {
+  "v32_native": {
+   "n": 400,
+   "n_scored": 400,
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)",
+   "by_lang": {
+    "zh": {
+     "n": 200,
+     "ok": 200,
+     "err": []
+    },
+    "en": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    },
+    "cs": {
+     "n": 100,
+     "ok": 100,
+     "err": []
+    }
+   },
+   "instrument_errors": [],
+   "zh_cer": {
+    "n": 200,
+    "cer_mean": 0.0088,
+    "cer_median": 0.0,
+    "cer_p90": 0.0455,
+    "perfect": 167,
+    "worst": 0.1053
+   },
+   "zh_by_category": {
+    "dialogue": {
+     "n": 30,
+     "mean": 0.0121,
+     "p90": 0.0556
+    },
+    "erhua": {
+     "n": 11,
+     "mean": 0.0365,
+     "p90": 0.0769
+    },
+    "long": {
+     "n": 21,
+     "mean": 0.0035,
+     "p90": 0.0227
+    },
+    "news": {
+     "n": 40,
+     "mean": 0.0053,
+     "p90": 0.0357
+    },
+    "number": {
+     "n": 32,
+     "mean": 0.0064,
+     "p90": 0.0385
+    },
+    "polyphone": {
+     "n": 21,
+     "mean": 0.0121,
+     "p90": 0.0588
+    },
+    "proper": {
+     "n": 21,
+     "mean": 0.0073,
+     "p90": 0.0476
+    },
+    "short": {
+     "n": 12,
+     "mean": 0.0,
+     "p90": 0.0
+    },
+    "tolerant": {
+     "n": 12,
+     "mean": 0.0079,
+     "p90": 0.0417
+    }
+   },
+   "zh_slices": {
+    "core": {
+     "n": 156,
+     "cer_mean": 0.0093
+    },
+    "frontend": {
+     "n": 44,
+     "cer_mean": 0.0068
+    }
+   },
+   "en_by_category": {
+    "decl": {
+     "n": 30,
+     "wer_mean": 0.0134
+    },
+    "list": {
+     "n": 15,
+     "wer_mean": 0.0057
+    },
+    "long": {
+     "n": 10,
+     "wer_mean": 0.0094
+    },
+    "number_spelled": {
+     "n": 10,
+     "wer_mean": 0.0
+    },
+    "question": {
+     "n": 20,
+     "wer_mean": 0.0
+    },
+    "quote": {
+     "n": 15,
+     "wer_mean": 0.0
+    }
+   },
+   "en_wer": {
+    "corpus_wer": 0.006153846153846154,
+    "mean_utterance_wer": 0.00572,
+    "ref_words": 1300,
+    "n": 100
+   },
+   "cs": {
+    "n": 100,
+    "cer_mean": 0.019,
+    "cer_p90": 0.08,
+    "cer_ok": 86,
+    "latin_rows": 99,
+    "latin_recall_mean": 0.9209,
+    "latin_recall_full": 86,
+    "missed_terms": [
+     [
+      "batch"
+     ],
+     [
+      "log"
+     ],
+     [
+      "cer"
+     ],
+     [
+      "cache"
+     ],
+     [
+      "timeout"
+     ],
+     [
+      "cache"
+     ],
+     [
+      "cer"
+     ],
+     [
+      "wav"
+     ],
+     [
+      "inference"
+     ],
+     [
+      "batch"
+     ],
+     [
+      "faster-whisper"
+     ],
+     [
+      "ansible",
+      "yaml"
+     ],
+     [
+      "tensorrt"
+     ]
+    ],
+    "pass": true
+   },
+   "cs_by_category": {
+    "cs1": {
+     "n": 40,
+     "mean": 0.0105,
+     "p90": 0.0476
+    },
+    "cs2": {
+     "n": 28,
+     "mean": 0.0249,
+     "p90": 0.0909
+    },
+    "cs3": {
+     "n": 22,
+     "mean": 0.0143,
+     "p90": 0.069
+    },
+    "cs_term": {
+     "n": 10,
+     "mean": 0.0475,
+     "p90": 0.2083
+    }
+   },
+   "utmos": {
+    "zh": {
+     "n": 200,
+     "mos_mean": 3.3678,
+     "mos_median": 3.3655,
+     "mos_min": 2.5724,
+     "mos_max": 4.188
+    },
+    "en": {
+     "n": 100,
+     "mos_mean": 4.0191,
+     "mos_median": 4.0503,
+     "mos_min": 3.1388,
+     "mos_max": 4.4556
+    },
+    "cs": {
+     "n": 100,
+     "mos_mean": 3.6679,
+     "mos_median": 3.678,
+     "mos_min": 2.6334,
+     "mos_max": 4.3103
+    }
+   },
+   "stats": {
+    "system": "v32_native",
+    "set": "release/benchmarks/eval_set.jsonl",
+    "set_sha256": "fadc4d500c0b6bc81b75fb44418f7b84dc30d0efab7f494e3ca52bfd8785f65f",
+    "n": 400,
+    "n_ok": 400,
+    "n_err": 0,
+    "audio_s": 2183.17,
+    "wall_s": 35.16,
+    "rtf_batch": 62.09,
+    "t_wall_incl_load_s": 35.2,
+    "load_s": 0.012,
+    "threads": 1,
+    "sample_rate": 24000,
+    "peak_rss_mb": 127.3,
+    "peak_footprint_mb": 94.5,
+    "load_avg_1m": 8.26,
+    "params_m": 28.002,
+    "weights_bytes": 31392412,
+    "runtime_bytes": 33152364,
+    "install_bytes": 33152364,
+    "artifact": "ShuoTTS v3.2.0 pure-Rust single-file P8M2 (shuotts_v3.2.bin: FST TN + Shortcut-Free NeuralG2P v3.2 + 2-step Tapered Log-STFT DiT + MIT Vocos-24kHz INT8, 1T Accelerate)",
+    "license": "Apache-2.0 / MIT (Vocos)",
+    "deterministic": true,
+    "checkpoints": [
+     "shuotts_v3.2.bin"
+    ],
+    "frontend": "FST structural TN + embedded Shortcut-Free NeuralG2P v3.2 (Bayesian log-prior + clause-scoped Conformer) + vowel-hiatus EN PG2P (0 hardcoded rules/dicts)",
+    "rss_note": "single-process bilingual 400 utts: peak RSS 127.3 MB (footprint 94.5 MB); standalone single utterance: 72.3 MB RSS (40.1 MB footprint); browser WASM simd128 8.73x RT; blind A/B 3W-2L-19T vs v3.1.0"
+   }
+  },
   "v31_native": {
    "n": 400,
    "n_scored": 400,
@@ -30,7 +277,7 @@
     "n": 200,
     "cer_mean": 0.0079,
     "cer_median": 0.0,
-    "cer_p90": 0.0402,
+    "cer_p90": 0.0417,
     "perfect": 169,
     "worst": 0.1333
    },
@@ -38,7 +285,7 @@
     "dialogue": {
      "n": 30,
      "mean": 0.0068,
-     "p90": 0.046
+     "p90": 0.05
     },
     "erhua": {
      "n": 11,
@@ -53,12 +300,12 @@
     "news": {
      "n": 40,
      "mean": 0.0043,
-     "p90": 0.0036
+     "p90": 0.0357
     },
     "number": {
      "n": 32,
-     "mean": 0.0049,
-     "p90": 0.0347
+     "mean": 0.005,
+     "p90": 0.0385
     },
     "polyphone": {
      "n": 21,
@@ -88,25 +335,25 @@
     },
     "frontend": {
      "n": 44,
-     "cer_mean": 0.0045
+     "cer_mean": 0.0046
     }
    },
    "en_by_category": {
     "decl": {
      "n": 30,
-     "wer_mean": 0.0079
+     "wer_mean": 0.008
     },
     "list": {
      "n": 15,
-     "wer_mean": 0.0056
+     "wer_mean": 0.0057
     },
     "long": {
      "n": 10,
-     "wer_mean": 0.0098
+     "wer_mean": 0.0094
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.01
+     "wer_mean": 0.0
     },
     "question": {
      "n": 20,
@@ -118,19 +365,19 @@
     }
    },
    "en_wer": {
-    "corpus_wer": 0.005439005439005439,
-    "mean_utterance_wer": 0.005181318681318681,
+    "corpus_wer": 0.004615384615384616,
+    "mean_utterance_wer": 0.004181,
     "ci95_corpus_wer": [
      0.0015785008427966407,
      0.010277086677995484
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.0279,
-    "cer_p90": 0.1089,
+    "cer_mean": 0.0212,
+    "cer_p90": 0.08,
     "cer_ok": 86,
     "latin_rows": 99,
     "latin_recall_mean": 0.9259,
@@ -172,23 +419,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.0227,
-     "p90": 0.0506
+     "mean": 0.0161,
+     "p90": 0.05
     },
     "cs2": {
      "n": 28,
-     "mean": 0.0328,
-     "p90": 0.125
+     "mean": 0.0232,
+     "p90": 0.0909
     },
     "cs3": {
      "n": 22,
      "mean": 0.0143,
-     "p90": 0.068
+     "p90": 0.069
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.0647,
-     "p90": 0.1449
+     "mean": 0.0514,
+     "p90": 0.2083
     }
    },
    "utmos": {
@@ -243,7 +490,8 @@
     ],
     "frontend": "embedded pure-neural NeuralG2P v3.1 (1.95 MB INT8 RoPE Conformer + 165.7 KB compounds, zero hardcoded rules) + embedded EN PG2P",
     "rss_note": "single-process bilingual 400 utts: peak RSS 146.6 MB (footprint 107.4 MB); standalone single utterance: 63.8 MB RSS (31.6 MB footprint); pure-Rust matrixmultiply 1T RTF=13.2x; browser WASM simd128 7.24x"
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "v25_native": {
    "n": 400,
@@ -300,7 +548,7 @@
     "n": 200,
     "cer_mean": 0.0099,
     "cer_median": 0.0,
-    "cer_p90": 0.0457,
+    "cer_p90": 0.0476,
     "perfect": 169,
     "worst": 0.2143
    },
@@ -327,8 +575,8 @@
     },
     "number": {
      "n": 32,
-     "mean": 0.005,
-     "p90": 0.0347
+     "mean": 0.0051,
+     "p90": 0.0385
     },
     "polyphone": {
      "n": 21,
@@ -348,7 +596,7 @@
     "tolerant": {
      "n": 12,
      "mean": 0.0231,
-     "p90": 0.0953
+     "p90": 0.1
     }
    },
    "zh_slices": {
@@ -364,19 +612,19 @@
    "en_by_category": {
     "decl": {
      "n": 30,
-     "wer_mean": 0.0079
+     "wer_mean": 0.008
     },
     "list": {
      "n": 15,
-     "wer_mean": 0.0056
+     "wer_mean": 0.0057
     },
     "long": {
      "n": 10,
-     "wer_mean": 0.005
+     "wer_mean": 0.0047
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.06
+     "wer_mean": 0.03
     },
     "question": {
      "n": 20,
@@ -388,20 +636,20 @@
     }
    },
    "en_wer": {
-    "corpus_wer": 0.00777000777000777,
-    "mean_utterance_wer": 0.009705128205128205,
+    "corpus_wer": 0.006153846153846154,
+    "mean_utterance_wer": 0.007038,
     "ci95_corpus_wer": [
      0.00158969914260303,
      0.016330340402029037
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.0271,
-    "cer_p90": 0.1118,
-    "cer_ok": 85,
+    "cer_mean": 0.0181,
+    "cer_p90": 0.069,
+    "cer_ok": 87,
     "latin_rows": 99,
     "latin_recall_mean": 0.9209,
     "latin_recall_full": 85,
@@ -442,23 +690,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.0251,
-     "p90": 0.1059
+     "mean": 0.0127,
+     "p90": 0.05
     },
     "cs2": {
      "n": 28,
-     "mean": 0.0346,
-     "p90": 0.1266
+     "mean": 0.025,
+     "p90": 0.125
     },
     "cs3": {
      "n": 22,
      "mean": 0.0132,
-     "p90": 0.0569
+     "p90": 0.0588
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.0443,
-     "p90": 0.1311
+     "mean": 0.031,
+     "p90": 0.1379
     }
    },
    "utmos": {
@@ -483,7 +731,8 @@
      "mos_min": 2.3354,
      "mos_max": 4.3623
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "v2_native": {
    "n": 400,
@@ -550,7 +799,7 @@
     "n": 200,
     "cer_mean": 0.0164,
     "cer_median": 0.0,
-    "cer_p90": 0.0592,
+    "cer_p90": 0.0625,
     "perfect": 160,
     "worst": 0.25
    },
@@ -558,7 +807,7 @@
     "dialogue": {
      "n": 30,
      "mean": 0.0263,
-     "p90": 0.072
+     "p90": 0.0769
     },
     "erhua": {
      "n": 11,
@@ -573,7 +822,7 @@
     "news": {
      "n": 40,
      "mean": 0.0054,
-     "p90": 0.0335
+     "p90": 0.0357
     },
     "number": {
      "n": 32,
@@ -598,7 +847,7 @@
     "tolerant": {
      "n": 12,
      "mean": 0.0217,
-     "p90": 0.0473
+     "p90": 0.0526
     }
    },
    "zh_slices": {
@@ -622,11 +871,11 @@
     },
     "long": {
      "n": 10,
-     "wer_mean": 0.005
+     "wer_mean": 0.0047
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.01
+     "wer_mean": 0.0
     },
     "question": {
      "n": 20,
@@ -638,20 +887,20 @@
     }
    },
    "en_wer": {
-    "corpus_wer": 0.001554001554001554,
-    "mean_utterance_wer": 0.0015000000000000002,
+    "corpus_wer": 0.0007692307692307692,
+    "mean_utterance_wer": 0.0005,
     "ci95_corpus_wer": [
      0.0,
      0.003937007874015748
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.0336,
-    "cer_p90": 0.1255,
-    "cer_ok": 86,
+    "cer_mean": 0.025,
+    "cer_p90": 0.0714,
+    "cer_ok": 88,
     "latin_rows": 99,
     "latin_recall_mean": 0.899,
     "latin_recall_full": 83,
@@ -694,23 +943,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.0362,
-     "p90": 0.1674
+     "mean": 0.0247,
+     "p90": 0.0556
     },
     "cs2": {
      "n": 28,
-     "mean": 0.0363,
-     "p90": 0.1153
+     "mean": 0.0267,
+     "p90": 0.087
     },
     "cs3": {
      "n": 22,
      "mean": 0.0213,
-     "p90": 0.0683
+     "p90": 0.0714
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.0425,
-     "p90": 0.1255
+     "mean": 0.0292,
+     "p90": 0.1304
     }
    },
    "utmos": {
@@ -735,7 +984,8 @@
      "mos_min": 2.9865,
      "mos_max": 4.3908
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "ours": {
    "n": 400,
@@ -803,7 +1053,7 @@
     "dialogue": {
      "n": 30,
      "mean": 0.0215,
-     "p90": 0.0601
+     "p90": 0.0714
     },
     "erhua": {
      "n": 11,
@@ -818,7 +1068,7 @@
     "news": {
      "n": 40,
      "mean": 0.0054,
-     "p90": 0.0335
+     "p90": 0.0357
     },
     "number": {
      "n": 32,
@@ -843,7 +1093,7 @@
     "tolerant": {
      "n": 12,
      "mean": 0.0183,
-     "p90": 0.0473
+     "p90": 0.0526
     }
    },
    "zh_slices": {
@@ -867,11 +1117,11 @@
     },
     "long": {
      "n": 10,
-     "wer_mean": 0.005
+     "wer_mean": 0.0047
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.01
+     "wer_mean": 0.0
     },
     "question": {
      "n": 20,
@@ -883,20 +1133,20 @@
     }
    },
    "en_wer": {
-    "corpus_wer": 0.001554001554001554,
-    "mean_utterance_wer": 0.0015000000000000002,
+    "corpus_wer": 0.0007692307692307692,
+    "mean_utterance_wer": 0.0005,
     "ci95_corpus_wer": [
      0.0,
      0.003937007874015748
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.037,
-    "cer_p90": 0.1255,
-    "cer_ok": 82,
+    "cer_mean": 0.0284,
+    "cer_p90": 0.0938,
+    "cer_ok": 84,
     "latin_rows": 99,
     "latin_recall_mean": 0.8771,
     "latin_recall_full": 80,
@@ -938,23 +1188,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.0421,
-     "p90": 0.18
+     "mean": 0.0307,
+     "p90": 0.1176
     },
     "cs2": {
      "n": 28,
-     "mean": 0.0399,
-     "p90": 0.1153
+     "mean": 0.0302,
+     "p90": 0.0909
     },
     "cs3": {
      "n": 22,
      "mean": 0.0189,
-     "p90": 0.0683
+     "p90": 0.0714
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.0486,
-     "p90": 0.1255
+     "mean": 0.0352,
+     "p90": 0.1304
     }
    },
    "utmos": {
@@ -979,7 +1229,8 @@
      "mos_min": 3.0528,
      "mos_max": 4.359
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "kokoro82m": {
    "n": 400,
@@ -1036,9 +1287,9 @@
    },
    "zh_cer": {
     "n": 200,
-    "cer_mean": 0.0234,
+    "cer_mean": 0.0219,
     "cer_median": 0.0,
-    "cer_p90": 0.0769,
+    "cer_p90": 0.0714,
     "perfect": 146,
     "worst": 0.3333
    },
@@ -1046,7 +1297,7 @@
     "dialogue": {
      "n": 30,
      "mean": 0.0109,
-     "p90": 0.0559
+     "p90": 0.0588
     },
     "erhua": {
      "n": 11,
@@ -1061,12 +1312,12 @@
     "news": {
      "n": 40,
      "mean": 0.0044,
-     "p90": 0.0306
+     "p90": 0.0333
     },
     "number": {
      "n": 32,
-     "mean": 0.0745,
-     "p90": 0.1916
+     "mean": 0.0671,
+     "p90": 0.1818
     },
     "polyphone": {
      "n": 21,
@@ -1085,8 +1336,8 @@
     },
     "tolerant": {
      "n": 12,
-     "mean": 0.0445,
-     "p90": 0.1205
+     "mean": 0.0394,
+     "p90": 0.08
     }
    },
    "zh_slices": {
@@ -1096,7 +1347,7 @@
     },
     "frontend": {
      "n": 44,
-     "cer_mean": 0.0663
+     "cer_mean": 0.0595
     }
    },
    "en_by_category": {
@@ -1114,7 +1365,7 @@
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.01
+     "wer_mean": 0.0
     },
     "question": {
      "n": 20,
@@ -1126,20 +1377,20 @@
     }
    },
    "en_wer": {
-    "corpus_wer": 0.000777000777000777,
-    "mean_utterance_wer": 0.001,
+    "corpus_wer": 0.0,
+    "mean_utterance_wer": 0.0,
     "ci95_corpus_wer": [
      0.0,
      0.0023962619808306704
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.044,
-    "cer_p90": 0.1491,
-    "cer_ok": 78,
+    "cer_mean": 0.0354,
+    "cer_p90": 0.1429,
+    "cer_ok": 81,
     "latin_rows": 99,
     "latin_recall_mean": 0.8636,
     "latin_recall_full": 79,
@@ -1180,23 +1431,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.043,
-     "p90": 0.1674
+     "mean": 0.0316,
+     "p90": 0.1667
     },
     "cs2": {
      "n": 28,
-     "mean": 0.0419,
-     "p90": 0.1153
+     "mean": 0.0323,
+     "p90": 0.1111
     },
     "cs3": {
      "n": 22,
      "mean": 0.0333,
-     "p90": 0.1146
+     "p90": 0.1154
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.0776,
-     "p90": 0.1634
+     "mean": 0.0643,
+     "p90": 0.3478
     }
    },
    "utmos": {
@@ -1221,7 +1472,8 @@
      "mos_min": 3.4925,
      "mos_max": 4.4262
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "piper": {
    "n": 400,
@@ -1295,9 +1547,9 @@
    },
    "zh_cer": {
     "n": 200,
-    "cer_mean": 0.1035,
-    "cer_median": 0.0741,
-    "cer_p90": 0.2597,
+    "cer_mean": 0.1003,
+    "cer_median": 0.0728,
+    "cer_p90": 0.2414,
     "perfect": 58,
     "worst": 0.7692
    },
@@ -1305,7 +1557,7 @@
     "dialogue": {
      "n": 30,
      "mean": 0.0906,
-     "p90": 0.27
+     "p90": 0.3
     },
     "erhua": {
      "n": 11,
@@ -1320,12 +1572,12 @@
     "news": {
      "n": 40,
      "mean": 0.0775,
-     "p90": 0.2007
+     "p90": 0.2069
     },
     "number": {
      "n": 32,
-     "mean": 0.1657,
-     "p90": 0.2898
+     "mean": 0.1511,
+     "p90": 0.2632
     },
     "polyphone": {
      "n": 21,
@@ -1344,8 +1596,8 @@
     },
     "tolerant": {
      "n": 12,
-     "mean": 0.183,
-     "p90": 0.3285
+     "mean": 0.1679,
+     "p90": 0.3333
     }
    },
    "zh_slices": {
@@ -1355,7 +1607,7 @@
     },
     "frontend": {
      "n": 44,
-     "cer_mean": 0.1704
+     "cer_mean": 0.1557
     }
    },
    "en_by_category": {
@@ -1365,7 +1617,7 @@
     },
     "list": {
      "n": 15,
-     "wer_mean": 0.0056
+     "wer_mean": 0.0057
     },
     "long": {
      "n": 10,
@@ -1373,11 +1625,11 @@
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.01
+     "wer_mean": 0.0
     },
     "question": {
      "n": 20,
-     "wer_mean": 0.0036
+     "wer_mean": 0.0041
     },
     "quote": {
      "n": 15,
@@ -1385,13 +1637,13 @@
     }
    },
    "en_wer": {
-    "corpus_wer": 0.002331002331002331,
-    "mean_utterance_wer": 0.0025476190476190473,
+    "corpus_wer": 0.0015384615384615385,
+    "mean_utterance_wer": 0.001548,
     "ci95_corpus_wer": [
      0.0,
      0.005413766434648105
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "utmos": {
@@ -1409,7 +1661,8 @@
      "mos_min": 3.7193,
      "mos_max": 4.5224
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "melotts": {
    "n": 400,
@@ -1467,9 +1720,9 @@
    },
    "zh_cer": {
     "n": 200,
-    "cer_mean": 0.0624,
+    "cer_mean": 0.0593,
     "cer_median": 0.0318,
-    "cer_p90": 0.1931,
+    "cer_p90": 0.1765,
     "perfect": 92,
     "worst": 0.6667
    },
@@ -1477,7 +1730,7 @@
     "dialogue": {
      "n": 30,
      "mean": 0.0419,
-     "p90": 0.1436
+     "p90": 0.15
     },
     "erhua": {
      "n": 11,
@@ -1492,12 +1745,12 @@
     "news": {
      "n": 40,
      "mean": 0.0279,
-     "p90": 0.0772
+     "p90": 0.08
     },
     "number": {
      "n": 32,
-     "mean": 0.1585,
-     "p90": 0.2477
+     "mean": 0.1446,
+     "p90": 0.2273
     },
     "polyphone": {
      "n": 21,
@@ -1512,12 +1765,12 @@
     "short": {
      "n": 12,
      "mean": 0.0972,
-     "p90": 0.45
+     "p90": 0.5
     },
     "tolerant": {
      "n": 12,
-     "mean": 0.1158,
-     "p90": 0.2319
+     "mean": 0.1014,
+     "p90": 0.2
     }
    },
    "zh_slices": {
@@ -1527,25 +1780,25 @@
     },
     "frontend": {
      "n": 44,
-     "cer_mean": 0.1468
+     "cer_mean": 0.1328
     }
    },
    "en_by_category": {
     "decl": {
      "n": 30,
-     "wer_mean": 0.0028
+     "wer_mean": 0.0027
     },
     "list": {
      "n": 15,
-     "wer_mean": 0.0218
+     "wer_mean": 0.023
     },
     "long": {
      "n": 10,
-     "wer_mean": 0.005
+     "wer_mean": 0.0047
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.04
+     "wer_mean": 0.03
     },
     "question": {
      "n": 20,
@@ -1553,24 +1806,24 @@
     },
     "quote": {
      "n": 15,
-     "wer_mean": 0.0048
+     "wer_mean": 0.0051
     }
    },
    "en_wer": {
-    "corpus_wer": 0.008547008547008548,
-    "mean_utterance_wer": 0.009316849816849817,
+    "corpus_wer": 0.007692307692307693,
+    "mean_utterance_wer": 0.007817,
     "ci95_corpus_wer": [
      0.0023183478245302046,
      0.01707369189076506
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.1305,
-    "cer_p90": 0.3333,
-    "cer_ok": 47,
+    "cer_mean": 0.1243,
+    "cer_p90": 0.3158,
+    "cer_ok": 39,
     "latin_rows": 99,
     "latin_recall_mean": 0.633,
     "latin_recall_full": 47,
@@ -1611,23 +1864,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.1085,
-     "p90": 0.3333
+     "mean": 0.0984,
+     "p90": 0.2632
     },
     "cs2": {
      "n": 28,
-     "mean": 0.1408,
-     "p90": 0.3211
+     "mean": 0.1363,
+     "p90": 0.3333
     },
     "cs3": {
      "n": 22,
      "mean": 0.155,
-     "p90": 0.3033
+     "p90": 0.3043
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.136,
-     "p90": 0.2806
+     "mean": 0.1269,
+     "p90": 0.4167
     }
    },
    "utmos": {
@@ -1652,7 +1905,8 @@
      "mos_min": 2.4761,
      "mos_max": 3.8232
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "primetts21": {
    "n": 400,
@@ -1711,9 +1965,9 @@
    },
    "zh_cer": {
     "n": 200,
-    "cer_mean": 0.0888,
+    "cer_mean": 0.0862,
     "cer_median": 0.0556,
-    "cer_p90": 0.2169,
+    "cer_p90": 0.2143,
     "perfect": 74,
     "worst": 0.6667
    },
@@ -1721,7 +1975,7 @@
     "dialogue": {
      "n": 30,
      "mean": 0.1054,
-     "p90": 0.2109
+     "p90": 0.2143
     },
     "erhua": {
      "n": 11,
@@ -1730,18 +1984,18 @@
     },
     "long": {
      "n": 21,
-     "mean": 0.039,
+     "mean": 0.0389,
      "p90": 0.0769
     },
     "news": {
      "n": 40,
      "mean": 0.037,
-     "p90": 0.0918
+     "p90": 0.1
     },
     "number": {
      "n": 32,
-     "mean": 0.1277,
-     "p90": 0.249
+     "mean": 0.1168,
+     "p90": 0.24
     },
     "polyphone": {
      "n": 21,
@@ -1756,12 +2010,12 @@
     "short": {
      "n": 12,
      "mean": 0.2278,
-     "p90": 0.65
+     "p90": 0.6667
     },
     "tolerant": {
      "n": 12,
-     "mean": 0.1447,
-     "p90": 0.3828
+     "mean": 0.1313,
+     "p90": 0.2917
     }
    },
    "zh_slices": {
@@ -1771,50 +2025,50 @@
     },
     "frontend": {
      "n": 44,
-     "cer_mean": 0.1324
+     "cer_mean": 0.1208
     }
    },
    "en_by_category": {
     "decl": {
      "n": 30,
-     "wer_mean": 0.0475
+     "wer_mean": 0.0481
     },
     "list": {
      "n": 15,
-     "wer_mean": 0.0178
+     "wer_mean": 0.0172
     },
     "long": {
      "n": 10,
-     "wer_mean": 0.029
+     "wer_mean": 0.0282
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.1336
+     "wer_mean": 0.08
     },
     "question": {
      "n": 20,
-     "wer_mean": 0.0302
+     "wer_mean": 0.029
     },
     "quote": {
      "n": 15,
-     "wer_mean": 0.0137
+     "wer_mean": 0.0152
     }
    },
    "en_wer": {
-    "corpus_wer": 0.03807303807303807,
-    "mean_utterance_wer": 0.04126756576756576,
+    "corpus_wer": 0.03461538461538462,
+    "mean_utterance_wer": 0.036752,
     "ci95_corpus_wer": [
      0.024652364584567977,
      0.05305572944825427
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.1073,
-    "cer_p90": 0.2967,
-    "cer_ok": 55,
+    "cer_mean": 0.0999,
+    "cer_p90": 0.2857,
+    "cer_ok": 50,
     "latin_rows": 99,
     "latin_recall_mean": 0.7239,
     "latin_recall_full": 58,
@@ -1855,23 +2109,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.1024,
-     "p90": 0.2412
+     "mean": 0.0909,
+     "p90": 0.2353
     },
     "cs2": {
      "n": 28,
-     "mean": 0.0934,
-     "p90": 0.2379
+     "mean": 0.085,
+     "p90": 0.2857
     },
     "cs3": {
      "n": 22,
      "mean": 0.1069,
-     "p90": 0.332
+     "p90": 0.3333
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.167,
-     "p90": 0.3478
+     "mean": 0.1619,
+     "p90": 0.375
     }
    },
    "utmos": {
@@ -1896,7 +2150,8 @@
      "mos_min": 3.6698,
      "mos_max": 4.4433
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "qwen3_17b": {
    "n": 400,
@@ -1952,17 +2207,17 @@
    },
    "zh_cer": {
     "n": 200,
-    "cer_mean": 0.021,
+    "cer_mean": 0.0181,
     "cer_median": 0.0,
-    "cer_p90": 0.0717,
-    "perfect": 140,
-    "worst": 0.2632
+    "cer_p90": 0.0714,
+    "perfect": 147,
+    "worst": 0.2174
    },
    "zh_by_category": {
     "dialogue": {
      "n": 30,
      "mean": 0.0329,
-     "p90": 0.0918
+     "p90": 0.1
     },
     "erhua": {
      "n": 11,
@@ -1977,12 +2232,12 @@
     "news": {
      "n": 40,
      "mean": 0.0089,
-     "p90": 0.0346
+     "p90": 0.0357
     },
     "number": {
      "n": 32,
-     "mean": 0.0381,
-     "p90": 0.0827
+     "mean": 0.025,
+     "p90": 0.08
     },
     "polyphone": {
      "n": 21,
@@ -2001,8 +2256,8 @@
     },
     "tolerant": {
      "n": 12,
-     "mean": 0.0276,
-     "p90": 0.085
+     "mean": 0.0148,
+     "p90": 0.0526
     }
    },
    "zh_slices": {
@@ -2012,17 +2267,17 @@
     },
     "frontend": {
      "n": 44,
-     "cer_mean": 0.0352
+     "cer_mean": 0.0222
     }
    },
    "en_by_category": {
     "decl": {
      "n": 30,
-     "wer_mean": 0.0028
+     "wer_mean": 0.0027
     },
     "list": {
      "n": 15,
-     "wer_mean": 0.0103
+     "wer_mean": 0.0115
     },
     "long": {
      "n": 10,
@@ -2030,11 +2285,11 @@
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.01
+     "wer_mean": 0.0
     },
     "question": {
      "n": 20,
-     "wer_mean": 0.0045
+     "wer_mean": 0.0041
     },
     "quote": {
      "n": 15,
@@ -2042,20 +2297,20 @@
     }
    },
    "en_wer": {
-    "corpus_wer": 0.003885003885003885,
-    "mean_utterance_wer": 0.00428088578088578,
+    "corpus_wer": 0.003076923076923077,
+    "mean_utterance_wer": 0.003281,
     "ci95_corpus_wer": [
      0.0007479291812985142,
      0.008442706680916954
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.0415,
-    "cer_p90": 0.1747,
-    "cer_ok": 80,
+    "cer_mean": 0.0328,
+    "cer_p90": 0.1379,
+    "cer_ok": 82,
     "latin_rows": 99,
     "latin_recall_mean": 0.8502,
     "latin_recall_full": 77,
@@ -2096,23 +2351,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.0468,
-     "p90": 0.2259
+     "mean": 0.0353,
+     "p90": 0.1818
     },
     "cs2": {
      "n": 28,
-     "mean": 0.0337,
-     "p90": 0.1319
+     "mean": 0.0241,
+     "p90": 0.0909
     },
     "cs3": {
      "n": 22,
-     "mean": 0.0227,
-     "p90": 0.0736
+     "mean": 0.0228,
+     "p90": 0.0769
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.083,
-     "p90": 0.2207
+     "mean": 0.0697,
+     "p90": 0.25
     }
    },
    "utmos": {
@@ -2137,7 +2392,8 @@
      "mos_min": 1.5566,
      "mos_max": 4.3082
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "qwen3_06b": {
    "n": 400,
@@ -2193,10 +2449,10 @@
    },
    "zh_cer": {
     "n": 200,
-    "cer_mean": 0.0163,
+    "cer_mean": 0.0147,
     "cer_median": 0.0,
     "cer_p90": 0.0588,
-    "perfect": 159,
+    "perfect": 162,
     "worst": 0.3333
    },
    "zh_by_category": {
@@ -2222,8 +2478,8 @@
     },
     "number": {
      "n": 32,
-     "mean": 0.0222,
-     "p90": 0.0579
+     "mean": 0.0149,
+     "p90": 0.05
     },
     "polyphone": {
      "n": 21,
@@ -2242,8 +2498,8 @@
     },
     "tolerant": {
      "n": 12,
-     "mean": 0.0401,
-     "p90": 0.1035
+     "mean": 0.0328,
+     "p90": 0.1053
     }
    },
    "zh_slices": {
@@ -2253,17 +2509,17 @@
     },
     "frontend": {
      "n": 44,
-     "cer_mean": 0.0271
+     "cer_mean": 0.0198
     }
    },
    "en_by_category": {
     "decl": {
      "n": 30,
-     "wer_mean": 0.0056
+     "wer_mean": 0.0053
     },
     "list": {
      "n": 15,
-     "wer_mean": 0.0056
+     "wer_mean": 0.0057
     },
     "long": {
      "n": 10,
@@ -2271,11 +2527,11 @@
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.01
+     "wer_mean": 0.0
     },
     "question": {
      "n": 20,
-     "wer_mean": 0.0045
+     "wer_mean": 0.0041
     },
     "quote": {
      "n": 15,
@@ -2283,19 +2539,19 @@
     }
    },
    "en_wer": {
-    "corpus_wer": 0.003885003885003885,
-    "mean_utterance_wer": 0.004409090909090909,
+    "corpus_wer": 0.003076923076923077,
+    "mean_utterance_wer": 0.003409,
     "ci95_corpus_wer": [
      0.0007842830162605371,
      0.007651843964379439
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.0435,
-    "cer_p90": 0.1542,
+    "cer_mean": 0.0349,
+    "cer_p90": 0.1034,
     "cer_ok": 80,
     "latin_rows": 99,
     "latin_recall_mean": 0.862,
@@ -2337,23 +2593,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.043,
-     "p90": 0.1674
+     "mean": 0.0315,
+     "p90": 0.1
     },
     "cs2": {
      "n": 28,
-     "mean": 0.0468,
-     "p90": 0.1527
+     "mean": 0.0371,
+     "p90": 0.2174
     },
     "cs3": {
      "n": 22,
-     "mean": 0.035,
-     "p90": 0.1024
+     "mean": 0.0351,
+     "p90": 0.1034
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.0552,
-     "p90": 0.1255
+     "mean": 0.0419,
+     "p90": 0.1304
     }
    },
    "utmos": {
@@ -2378,7 +2634,8 @@
      "mos_min": 2.4548,
      "mos_max": 4.3758
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "voxcpm15": {
    "n": 400,
@@ -2436,17 +2693,17 @@
    },
    "zh_cer": {
     "n": 200,
-    "cer_mean": 0.0254,
+    "cer_mean": 0.0244,
     "cer_median": 0.0,
-    "cer_p90": 0.08,
-    "perfect": 149,
+    "cer_p90": 0.0769,
+    "perfect": 151,
     "worst": 0.5455
    },
    "zh_by_category": {
     "dialogue": {
      "n": 30,
      "mean": 0.0266,
-     "p90": 0.0918
+     "p90": 0.1
     },
     "erhua": {
      "n": 11,
@@ -2465,8 +2722,8 @@
     },
     "number": {
      "n": 32,
-     "mean": 0.0765,
-     "p90": 0.2246
+     "mean": 0.0746,
+     "p90": 0.2273
     },
     "polyphone": {
      "n": 21,
@@ -2485,8 +2742,8 @@
     },
     "tolerant": {
      "n": 12,
-     "mean": 0.0435,
-     "p90": 0.0863
+     "mean": 0.0312,
+     "p90": 0.08
     }
    },
    "zh_slices": {
@@ -2496,7 +2753,7 @@
     },
     "frontend": {
      "n": 44,
-     "cer_mean": 0.0675
+     "cer_mean": 0.0628
     }
    },
    "en_by_category": {
@@ -2510,11 +2767,11 @@
     },
     "long": {
      "n": 10,
-     "wer_mean": 0.005
+     "wer_mean": 0.0047
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.01
+     "wer_mean": 0.0
     },
     "question": {
      "n": 20,
@@ -2522,24 +2779,24 @@
     },
     "quote": {
      "n": 15,
-     "wer_mean": 0.0103
+     "wer_mean": 0.0101
     }
    },
    "en_wer": {
-    "corpus_wer": 0.003108003108003108,
-    "mean_utterance_wer": 0.003038461538461539,
+    "corpus_wer": 0.002307692307692308,
+    "mean_utterance_wer": 0.002038,
     "ci95_corpus_wer": [
      0.0,
      0.007166177428216761
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.0273,
-    "cer_p90": 0.1183,
-    "cer_ok": 88,
+    "cer_mean": 0.0187,
+    "cer_p90": 0.0556,
+    "cer_ok": 90,
     "latin_rows": 99,
     "latin_recall_mean": 0.8973,
     "latin_recall_full": 85,
@@ -2581,23 +2838,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.0243,
-     "p90": 0.0618
+     "mean": 0.0128,
+     "p90": 0.0455
     },
     "cs2": {
      "n": 28,
-     "mean": 0.0281,
-     "p90": 0.1041
+     "mean": 0.0185,
+     "p90": 0.037
     },
     "cs3": {
      "n": 22,
      "mean": 0.0211,
-     "p90": 0.0657
+     "p90": 0.069
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.0503,
-     "p90": 0.1342
+     "mean": 0.037,
+     "p90": 0.2174
     }
    },
    "utmos": {
@@ -2622,7 +2879,8 @@
      "mos_min": 2.4203,
      "mos_max": 4.4081
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "cosyvoice2": {
    "n": 400,
@@ -2677,17 +2935,17 @@
    },
    "zh_cer": {
     "n": 200,
-    "cer_mean": 0.0251,
+    "cer_mean": 0.0244,
     "cer_median": 0.0,
-    "cer_p90": 0.0719,
-    "perfect": 146,
+    "cer_p90": 0.0714,
+    "perfect": 148,
     "worst": 0.3158
    },
    "zh_by_category": {
     "dialogue": {
      "n": 30,
-     "mean": 0.0345,
-     "p90": 0.1078
+     "mean": 0.0346,
+     "p90": 0.1304
     },
     "erhua": {
      "n": 11,
@@ -2702,12 +2960,12 @@
     "news": {
      "n": 40,
      "mean": 0.0072,
-     "p90": 0.0372
+     "p90": 0.0385
     },
     "number": {
      "n": 32,
-     "mean": 0.0469,
-     "p90": 0.145
+     "mean": 0.0446,
+     "p90": 0.15
     },
     "polyphone": {
      "n": 21,
@@ -2726,24 +2984,24 @@
     },
     "tolerant": {
      "n": 12,
-     "mean": 0.045,
-     "p90": 0.1507
+     "mean": 0.0394,
+     "p90": 0.16
     }
    },
    "zh_slices": {
     "core": {
      "n": 156,
-     "cer_mean": 0.019
+     "cer_mean": 0.0191
     },
     "frontend": {
      "n": 44,
-     "cer_mean": 0.0463
+     "cer_mean": 0.0432
     }
    },
    "en_by_category": {
     "decl": {
      "n": 30,
-     "wer_mean": 0.0132
+     "wer_mean": 0.0134
     },
     "list": {
      "n": 15,
@@ -2751,36 +3009,36 @@
     },
     "long": {
      "n": 10,
-     "wer_mean": 0.005
+     "wer_mean": 0.0047
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.01
+     "wer_mean": 0.0
     },
     "question": {
      "n": 20,
-     "wer_mean": 0.0045
+     "wer_mean": 0.0041
     },
     "quote": {
      "n": 15,
-     "wer_mean": 0.0048
+     "wer_mean": 0.0051
     }
    },
    "en_wer": {
-    "corpus_wer": 0.006993006993006993,
-    "mean_utterance_wer": 0.007097735597735597,
+    "corpus_wer": 0.006153846153846154,
+    "mean_utterance_wer": 0.006098,
     "ci95_corpus_wer": [
      0.002902325438965709,
      0.012059690913656199
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.1166,
-    "cer_p90": 0.3111,
-    "cer_ok": 54,
+    "cer_mean": 0.1086,
+    "cer_p90": 0.3103,
+    "cer_ok": 50,
     "latin_rows": 99,
     "latin_recall_mean": 0.6027,
     "latin_recall_full": 47,
@@ -2821,23 +3079,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.1019,
-     "p90": 0.3197
+     "mean": 0.0919,
+     "p90": 0.3182
     },
     "cs2": {
      "n": 28,
-     "mean": 0.1166,
-     "p90": 0.3094
+     "mean": 0.107,
+     "p90": 0.3214
     },
     "cs3": {
      "n": 22,
      "mean": 0.1332,
-     "p90": 0.2622
+     "p90": 0.2647
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.1391,
-     "p90": 0.3168
+     "mean": 0.1258,
+     "p90": 0.375
     }
    },
    "utmos": {
@@ -2862,7 +3120,8 @@
      "mos_min": 2.6599,
      "mos_max": 4.1838
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   },
   "f5tts": {
    "n": 400,
@@ -2918,9 +3177,9 @@
    },
    "zh_cer": {
     "n": 200,
-    "cer_mean": 0.1251,
+    "cer_mean": 0.1252,
     "cer_median": 0.0,
-    "cer_p90": 0.4735,
+    "cer_p90": 0.48,
     "perfect": 127,
     "worst": 1.08
    },
@@ -2928,7 +3187,7 @@
     "dialogue": {
      "n": 30,
      "mean": 0.0182,
-     "p90": 0.0601
+     "p90": 0.0714
     },
     "erhua": {
      "n": 11,
@@ -2943,12 +3202,12 @@
     "news": {
      "n": 40,
      "mean": 0.006,
-     "p90": 0.0318
+     "p90": 0.037
     },
     "number": {
      "n": 32,
-     "mean": 0.5536,
-     "p90": 0.7673
+     "mean": 0.5498,
+     "p90": 0.8
     },
     "polyphone": {
      "n": 21,
@@ -2967,8 +3226,8 @@
     },
     "tolerant": {
      "n": 12,
-     "mean": 0.4084,
-     "p90": 0.8344
+     "mean": 0.4208,
+     "p90": 0.8438
     }
    },
    "zh_slices": {
@@ -2978,7 +3237,7 @@
     },
     "frontend": {
      "n": 44,
-     "cer_mean": 0.514
+     "cer_mean": 0.5146
     }
    },
    "en_by_category": {
@@ -2988,7 +3247,7 @@
     },
     "list": {
      "n": 15,
-     "wer_mean": 0.0222
+     "wer_mean": 0.023
     },
     "long": {
      "n": 10,
@@ -2996,7 +3255,7 @@
     },
     "number_spelled": {
      "n": 10,
-     "wer_mean": 0.01
+     "wer_mean": 0.0
     },
     "question": {
      "n": 20,
@@ -3008,20 +3267,20 @@
     }
    },
    "en_wer": {
-    "corpus_wer": 0.003885003885003885,
-    "mean_utterance_wer": 0.004333333333333333,
+    "corpus_wer": 0.003076923076923077,
+    "mean_utterance_wer": 0.003333,
     "ci95_corpus_wer": [
      0.0007569879555327017,
      0.008449028497639089
     ],
-    "ref_words": 1287,
+    "ref_words": 1300,
     "n": 100
    },
    "cs": {
     "n": 100,
-    "cer_mean": 0.0475,
+    "cer_mean": 0.0428,
     "cer_p90": 0.1481,
-    "cer_ok": 79,
+    "cer_ok": 78,
     "latin_rows": 99,
     "latin_recall_mean": 0.8333,
     "latin_recall_full": 73,
@@ -3062,23 +3321,23 @@
    "cs_by_category": {
     "cs1": {
      "n": 40,
-     "mean": 0.0514,
-     "p90": 0.2709
+     "mean": 0.0458,
+     "p90": 0.2778
     },
     "cs2": {
      "n": 28,
-     "mean": 0.0424,
-     "p90": 0.1319
+     "mean": 0.0368,
+     "p90": 0.1481
     },
     "cs3": {
      "n": 22,
      "mean": 0.024,
-     "p90": 0.0684
+     "p90": 0.069
     },
     "cs_term": {
      "n": 10,
-     "mean": 0.0977,
-     "p90": 0.1594
+     "mean": 0.0894,
+     "p90": 0.2609
     }
    },
    "utmos": {
@@ -3103,7 +3362,9 @@
      "mos_min": 2.4863,
      "mos_max": 4.2937
     }
-   }
+   },
+   "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization)"
   }
- }
+ },
+ "scoring_protocol": "Fair Benchmark Protocol v2 (scripts/fair_eval.py, symmetric canonicalization across all 14 systems)"
 }

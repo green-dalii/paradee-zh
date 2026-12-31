@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Assemble (and optionally upload) the ShuoTTS v3.1.0 Pure-Rust WebAssembly static Space.
+"""Assemble (and optionally upload) the ShuoTTS v3.2.0 Pure-Rust WebAssembly static Space.
 
-Ships ONLY the pure-Rust SIMD128 WASM engine (`shuotts_wasm.wasm`, ~1.0 MB), the single
-self-contained `shuotts_v3.1.bin` model (`29.94 MiB`, embedded NeuralG2P v3.1 + EN PG2P + 4-step DiT +
-MIT Vocos), the 13 A/B studio WAV samples, and vanilla HTML/JS (zero ONNX Runtime, zero npm,
-zero external dictionaries).
+Ships ONLY the pure-Rust SIMD128 WASM engine (`shuotts_wasm.wasm`, ~1.00 MB), the single
+self-contained `shuotts_v3.2.bin` model (`29.94 MiB`, FST TN + Shortcut-Free NeuralG2P v3.2 +
+2-step Tapered Log-STFT DiT + MIT Vocos), the 13 A/B studio WAV samples, and vanilla HTML/JS.
 
 Usage:
   python3 scripts/build_v3_space.py
@@ -21,8 +20,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MODEL_ID = "greenerdalii/shuo-tts"
 WASM_REL = "native/target/wasm32-unknown-unknown/release/shuotts_wasm.wasm"
-MODEL_REL = "models/shuotts_v3.1/shuotts_v3.1.bin"
-MODEL_OUT = "shuotts_v3.1.bin"
+MODEL_REL = "models/shuotts_v3.2/shuotts_v3.2.bin"
+MODEL_OUT = "shuotts_v3.2.bin"
 SPACE_README = os.path.join(ROOT, "release", "space", "README.md")
 
 
@@ -102,7 +101,7 @@ def main():
     out = build(A.out, rebuild_wasm=A.rebuild_wasm)
     problems, total = check(out)
     n = sum(len(fn) for _dp, _dn, fn in os.walk(out))
-    print(f"ShuoTTS v3.1.0 WASM Space payload: {total/1e6:.2f} MB in {n} files -> {A.out}")
+    print(f"ShuoTTS v3.2.0 WASM Space payload: {total/1e6:.2f} MB in {n} files -> {A.out}")
     if problems:
         for p in problems:
             print("  FAIL " + p)
@@ -127,8 +126,8 @@ def main():
         repo_id=A.repo_id,
         repo_type="space",
         folder_path=out,
-        delete_patterns=["app.js", "core.mjs", "config.json", "sentences.json", "shuotts_v3.0.bin", "ort/**", "g2p/**", "gz/**"],
-        commit_message="design(demo): unify ShuoTTS VI v1.0 brand assets, light/dark lockup & favicon",
+        delete_patterns=["app.js", "core.mjs", "config.json", "sentences.json", "shuotts_v3.0.bin", "shuotts_v3.1.bin", "ort/**", "g2p/**", "gz/**"],
+        commit_message="release(demo): upgrade live Space to ShuoTTS v3.2.0 (2-step 8.73x WASM, FST TN & shortcut-free NeuralG2P)",
     )
     print("Uploaded:", commit.commit_url)
     print(f"https://huggingface.co/spaces/{A.repo_id}")

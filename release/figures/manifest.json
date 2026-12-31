@@ -1,51 +1,52 @@
 {
  "generated_by": "scripts/make_figures.py",
  "inputs": {
-  "release/README.md": "f49c46d8b5ae3856532a16b7a867f3b4666130efeeea134fd3358034a6e6655c",
-  "release/benchmarks/BENCHMARKS.md": "da86c390b94493c4afcc8f0913ab56bb16da5c49e4355a58d1d5f9b157922105",
-  "release/benchmarks/sizes.json": "42f3cd6a0f1a08e6ee5d70d1fef3198294f72c393f351ef17622d85a37eb6cf5",
-  "release/benchmarks/trajectory.json": "38b46ef6f40eb420ceb6c37569af6747ca0ac33eb38dbc49de458b5aa5962791"
+  "release/README.md": "2eed2368be379927f8141b700e8d1675e649ea5a39a000d77f1b0693b84f31d8",
+  "release/benchmarks/BENCHMARKS.md": "aa6ce40ee16cb08a69668cd5ee39eb03d8ebb230ab2fbd706bb1fb992db77f27",
+  "release/benchmarks/sizes.json": "66b6c8d5c9010602e2ddb045399af64ac806440a0910eea03f1b83b4c4c94820",
+  "release/benchmarks/trajectory.json": "22cea883c0fb5e586dd8e7ca8e5e5e79ccbdfdddb419defdf837e93edf81f1a4",
+  "release/benchmarks/fair_v2.json": "5a9feacafeadc424d6c606328bfd1e8a3497616a4319d7f86873906891d19a6c"
  },
  "outputs": {
   "fig_v3_overview.png": {
-   "bytes": 228379,
-   "sha256": "7057dc2cf00e3d9b109b4adb8a043e6d5adf34c045b99fdb5a1f15d10c3c0f75"
+   "bytes": 207168,
+   "sha256": "fa7575c745d256a021c9c5393b0b1c1483ca9fdbe376ca412302f68d2ce2edb0"
   },
   "fig_executive_heatmap.png": {
-   "bytes": 611788,
-   "sha256": "db69526051ee279c2216fd6d4597bb7f5db2aa3955c8c13077c8cafcf12180bf"
+   "bytes": 646015,
+   "sha256": "c1e27d9e6c759fc1749c9a78dcddd5abbec57073c42140a69b7ddc19aecb69c7"
   },
   "fig_architecture_v3.png": {
-   "bytes": 403894,
-   "sha256": "201dfdc5e6bef25095a0c54061dfbf3850e701432f6b3b3547ee6179c937a9e7"
+   "bytes": 412973,
+   "sha256": "0b668691d5c85b5b6fb84fb72bda581ea58678b67fc67a29d304df49157703db"
   },
   "fig_flow_matching_explainer.png": {
-   "bytes": 510950,
-   "sha256": "cc0d84a255ae6064022ef6982401e861dc09a2387e740d264acd51609adf5003"
+   "bytes": 531894,
+   "sha256": "85756fde604be3171139bf5df3d4cffd5d1a0841ea98efcaf799a86888712f20"
   },
   "fig_benchmark_scorecard.png": {
-   "bytes": 620882,
-   "sha256": "9396ffd24b5991fc0b00e4716c70ddc1cd2ea2cb3b1dbc9af4fd1dcdf9b3c943"
+   "bytes": 651512,
+   "sha256": "53e02c95d4864d15962d7ff6dfe4599346ab4c797244033f957cddffb8551881"
   },
   "fig_core_vs_frontend.png": {
-   "bytes": 339020,
-   "sha256": "3662136b7dff5fcad6cd3466e54eaeaf6a74c43889d223229a24a72d6e6facef"
+   "bytes": 370614,
+   "sha256": "0998c773678c2130fc64f77f749ff3f76474413d4f43b1188858c32056b1824c"
   },
   "fig_speed_memory_frontier.png": {
-   "bytes": 481048,
-   "sha256": "f92e646abed1703b0945b11518935008cc892f4ae2b9d0dd252566e8c9a6c636"
+   "bytes": 500073,
+   "sha256": "de1cb1b19ea3dacfdde3c05e8fbe19f55a2182d37a8b256e0a191988a1063710"
   },
   "fig_heldout_vs_teacher.png": {
    "bytes": 187354,
    "sha256": "1691ed511afd656a0d02a62649c3cb794ae86e72f5fe0120757196039dbb5f90"
   },
   "fig_horizontal.png": {
-   "bytes": 458538,
-   "sha256": "680f02e6480696024b9ad949f514148626e5db2ebdced8fc5ecf59b9c8f59b85"
+   "bytes": 463751,
+   "sha256": "4b56acec4df72bedff4124154f01bf2a8f6823545f9281711ddd0f15793509cc"
   },
   "fig_footprint.png": {
-   "bytes": 495002,
-   "sha256": "13f3a0fc6756b433dd58582b9c412b9824a5dd0a694e94b99f99473a8b166fbe"
+   "bytes": 522281,
+   "sha256": "222c6c3f6cdd05dec607f91a36c9f41a1ce689cfa456283339a0dd613af216dc"
   }
  }
 }

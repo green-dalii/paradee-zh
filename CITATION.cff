@@ -1,9 +1,9 @@
 cff-version: 1.2.0
 message: "If you use ShuoTTS, please cite it as below."
-title: "ShuoTTS: single-file pure-Rust bilingual (Mandarin + English) edge TTS (v3.0.0 Neural g2pO + 4-Step Flow-Matching DiT + Vocos)"
+title: "ShuoTTS: single-file pure-Rust bilingual (Mandarin + English) edge TTS (v3.2.0 2-Step Flow-Matching DiT + Shortcut-Free NeuralG2P + Vocos)"
 type: software
-version: 3.0.0
-date-released: 2026-12-27
+version: 3.2.0
+date-released: 2026-12-31
 license: Apache-2.0
 authors:
   - name: "the ShuoTTS authors"
