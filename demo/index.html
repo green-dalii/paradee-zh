@@ -3,24 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ShuoTTS v3.1.0 — Live Pure-Rust WebAssembly Bilingual TTS</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="./brand/favicon.svg">
+<title>ShuoTTS · 说 v3.1.0 — Live Pure-Rust WebAssembly Bilingual TTS</title>
 <style>
   :root {
-    --ink: #121c24;
-    --ink-2: #334155;
-    --sub: #64748b;
-    --line: #e2e8f0;
-    --line-2: #cbd5e1;
-    --bg: #f7faf9;
-    --card: #ffffff;
+    --ink: #172126;
+    --ink-2: #34434a;
+    --sub: #5d6c71;
+    --line: #d8ddd9;
+    --line-2: #bec8c4;
+    --bg: #f4f4f0;
+    --card: #fafaf7;
+    --surface: #ecece6;
+    --input-bg: #ffffff;
     --accent: #0b6e61;
     --accent-2: #197a4b;
-    --accent-soft: #e3f4f1;
-    --accent-border: #b3dfd7;
+    --accent-soft: #dfefec;
+    --accent-border: #a8d5cd;
     --danger: #b42318;
     --danger-soft: #fef3f2;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #eef3f1;
+      --ink-2: #c5d2ce;
+      --sub: #8ea19c;
+      --line: #22312e;
+      --line-2: #314642;
+      --bg: #0e1413;
+      --card: #141d1b;
+      --surface: #172220;
+      --input-bg: #0f1715;
+      --accent: #4db6a4;
+      --accent-2: #4ec489;
+      --accent-soft: #132c27;
+      --accent-border: #255249;
+      --danger: #f97066;
+      --danger-soft: #2c1414;
+    }
+    button.primary { color: #0e1413; }
+    button.primary:hover:not(:disabled) { color: #0e1413; background: #6cc9b9; border-color: #6cc9b9; }
+    code { background: #1a2926; }
   }
   * { box-sizing: border-box; }
   body {
@@ -37,6 +63,11 @@
     gap: 16px; margin-bottom: 18px; flex-wrap: wrap;
   }
   .brand-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand-lockup { display: block; height: 34px; width: auto; margin-right: -10px; }
+  .brand-row picture { display: flex; align-items: center; }
+  .flow-dots { display: inline-flex; gap: 4px; align-items: center; vertical-align: middle; margin-right: 4px; }
+  .flow-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent-2); display: inline-block; }
+  .flow-dots i:nth-child(4) { background: var(--accent); }
   h1 { font-size: 25px; margin: 0; letter-spacing: -.015em; line-height: 1.2; }
   .pill {
     display: inline-flex; align-items: center; gap: 5px;
@@ -88,7 +119,7 @@
   #status.ok { color: var(--accent-2); font-weight: 500; }
   #status.err { color: var(--danger); font-weight: 500; }
   #prog-wrap {
-    width: 100%; height: 6px; background: #e8f0ee; border-radius: 999px;
+    width: 100%; height: 6px; background: var(--surface); border-radius: 999px;
     overflow: hidden; margin: 0 0 12px;
   }
   #prog-bar {
@@ -101,10 +132,10 @@
     width: 100%; min-height: 112px; resize: vertical;
     font: 15px/1.65 var(--sans); color: var(--ink);
     border: 1.5px solid var(--line-2); border-radius: 10px;
-    padding: 12px 14px; background: #fcfefe;
+    padding: 12px 14px; background: var(--input-bg);
     transition: border-color .15s, box-shadow .15s;
   }
-  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: #fff; }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--input-bg); }
 
   /* Controls */
   .controls {
@@ -113,7 +144,7 @@
   }
   button {
     font: inherit; padding: 8px 13px; border: 1px solid var(--line-2);
-    background: #fff; border-radius: 8px; cursor: pointer;
+    background: var(--card); border-radius: 8px; cursor: pointer;
     color: var(--ink); font-size: 13.5px; transition: border-color .12s, background .12s;
   }
   button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
@@ -138,7 +169,7 @@
   .ctrl-group { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
   select {
     font: inherit; font-size: 13px; color: var(--ink);
-    padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff;
+    padding: 6px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--card);
   }
   input[type=range] { accent-color: var(--accent); width: 108px; }
   #speed-val { font-family: var(--mono); font-size: 12.5px; color: var(--ink); min-width: 38px; }
@@ -146,19 +177,19 @@
   /* Output Player + Waveform */
   .out-box {
     margin-top: 14px; padding: 14px; border-radius: 10px;
-    background: #f8fbfa; border: 1px solid var(--line);
+    background: var(--surface); border: 1px solid var(--line);
   }
   .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   #player { flex: 1; min-width: 240px; height: 38px; }
   a.btn {
     display: inline-flex; align-items: center; gap: 5px;
     padding: 7px 13px; border: 1px solid var(--accent); border-radius: 8px;
-    color: var(--accent); background: #fff; text-decoration: none;
+    color: var(--accent); background: var(--card); text-decoration: none;
     font-size: 13px; font-weight: 600;
   }
   a.btn:hover { background: var(--accent-soft); }
   #wave {
-    width: 100%; height: 68px; display: block; background: #fff;
+    width: 100%; height: 68px; display: block; background: var(--input-bg);
     border: 1px solid var(--line); border-radius: 8px; margin-top: 10px;
     cursor: pointer;
   }
@@ -171,7 +202,7 @@
   details.ps-box summary { cursor: pointer; font-weight: 500; }
   details.ps-box summary:hover { color: var(--accent); }
   #s-ps {
-    margin-top: 6px; padding: 8px 10px; border-radius: 6px; background: #fff;
+    margin-top: 6px; padding: 8px 10px; border-radius: 6px; background: var(--input-bg);
     border: 1px solid var(--line); font-family: var(--mono); font-size: 12px;
     color: var(--ink-2); word-break: break-word; max-height: 110px; overflow-y: auto;
   }
@@ -183,7 +214,7 @@
   @media (max-width: 480px) { .presets { grid-template-columns: 1fr; } }
   .presets button {
     text-align: left; padding: 9px 11px; border-radius: 9px;
-    border: 1px solid var(--line); background: #fcfefe;
+    border: 1px solid var(--line); background: var(--input-bg);
   }
   .presets button:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent-border); }
   .presets button .pt { display: block; font-weight: 600; font-size: 13px; color: var(--ink); }
@@ -196,14 +227,14 @@
   table.ab th {
     text-align: left; font-size: 11.5px; color: var(--sub); text-transform: uppercase;
     letter-spacing: .04em; border-bottom: 1.5px solid var(--line); padding: 8px 10px;
-    background: #f9fbfb;
+    background: var(--surface);
   }
   table.ab td { border-bottom: 1px solid var(--line); padding: 9px 10px; vertical-align: middle; }
   table.ab tr:last-child td { border-bottom: 0; }
   table.ab audio { width: 205px; height: 32px; display: block; }
   table.ab td.txt { font-size: 13.5px; color: var(--ink); }
   table.ab td.cat { font-size: 11.5px; color: var(--accent); font-weight: 600; white-space: nowrap; }
-  code { background: #edf3f2; padding: 1px 5px; border-radius: 4px; font-family: var(--mono); font-size: 12px; }
+  code { background: var(--surface); color: var(--ink); padding: 1px 5px; border-radius: 4px; font-family: var(--mono); font-size: 12px; }
 
   footer { color: var(--sub); font-size: 12.5px; margin-top: 22px; line-height: 1.6; }
   footer .links { font-size: 13.5px; margin: 0 0 8px; color: var(--ink); }
@@ -220,19 +251,23 @@
   <div class="top">
     <div>
       <div class="brand-row">
-        <h1>ShuoTTS</h1>
-        <span class="pill" data-i18n="pill">v3.1.0 · 纯 Rust WASM · 29.94 MiB 单文件</span>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="./brand/logo-lockup-dark.svg">
+          <source media="(prefers-color-scheme: light)" srcset="./brand/logo-lockup-light.svg">
+          <img class="brand-lockup" src="./brand/logo-lockup-light.svg" alt="ShuoTTS · 说" height="34">
+        </picture>
+        <span class="pill" data-i18n="pill"><span class="flow-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>v3.1.0 · 纯 Rust WASM · 29.94 MiB 单文件</span>
       </div>
-      <p class="lead" data-i18n="lead">真正的 <b>ShuoTTS v3.1.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 998 KB + <code>shuotts_v3.1.bin</code> 29.94 MiB，内嵌神经多音字注音 <code>g2pO</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字长文边算边播。</b></p>
+      <p class="lead" data-i18n="lead">真正的 <b>ShuoTTS v3.1.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 1.01 MB + <code>shuotts_v3.1.bin</code> 29.94 MiB，内嵌纯神经前端 <code>NeuralG2P v3.1</code> + 4 步流匹配 DiT + MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字长文边算边播。</b></p>
     </div>
     <button class="lang-btn" id="lang-toggle" type="button">English</button>
   </div>
 
   <div class="kpis">
     <div class="kpi"><div class="v">29.9 MiB</div><div class="k" data-i18n="kpi1">单文件全包（零外挂词典）</div></div>
-    <div class="kpi"><div class="v">998 KB</div><div class="k" data-i18n="kpi2">纯 Rust WASM 引擎（0 ORT）</div></div>
+    <div class="kpi"><div class="v">1.01 MB</div><div class="k" data-i18n="kpi2">纯 Rust WASM 引擎（0 ORT）</div></div>
     <div class="kpi"><div class="v">10,000</div><div class="k" data-i18n="kpi3">单次支持字数（边算边播）</div></div>
-    <div class="kpi"><div class="v">0.79%</div><div class="k" data-i18n="kpi4">Public-400 普通话 CER（第 1/12）</div></div>
+    <div class="kpi"><div class="v">0.79%</div><div class="k" data-i18n="kpi4">Public-400 普通话 CER（第 1/13）</div></div>
   </div>
 
   <div class="card hero">
@@ -318,11 +353,14 @@
   </div>
 
   <footer>
-    <p class="links"><b data-i18n="links_lbl">相关入口</b>：
-      <a href="https://green-dalii.github.io/shuo-tts/zh-CN/" data-i18n="lk_guide">中英七章交互式图解导览</a> ·
-      <a href="https://huggingface.co/greenerdalii/shuo-tts" data-i18n="lk_card">Hugging Face 模型卡</a> ·
-      <a href="https://github.com/green-dalii/shuo-tts" data-i18n="lk_repo">GitHub 源码与文档</a>
-    </p>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <img src="./brand/logo-mark.svg" alt="ShuoTTS · 说" width="26" height="26">
+      <p class="links" style="margin:0"><b data-i18n="links_lbl">相关入口</b>：
+        <a href="https://green-dalii.github.io/shuo-tts/zh-CN/" data-i18n="lk_guide">中英七章交互式图解导览</a> ·
+        <a href="https://huggingface.co/greenerdalii/shuo-tts" data-i18n="lk_card">Hugging Face 模型卡</a> ·
+        <a href="https://github.com/green-dalii/shuo-tts" data-i18n="lk_repo">GitHub 源码与文档</a>
+      </p>
+    </div>
     <span data-i18n="foot_note">引擎：纯 Rust <code>shuotts-wasm</code> v3.1.0（SIMD128，零依赖）· 模型：<code>shuotts_v3.1.bin</code>（29.94 MiB，28.0M INT8，Apache-2.0 + MIT Vocos，零 GPL）。</span>
   </footer>
 </main>

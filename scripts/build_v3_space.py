@@ -47,9 +47,12 @@ def build(out_rel, rebuild_wasm=False):
     out = os.path.join(ROOT, out_rel)
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(os.path.join(out, "samples"), exist_ok=True)
+    os.makedirs(os.path.join(out, "brand"), exist_ok=True)
 
     for fn in ("index.html", "v3_app.js", "v3_worker.js"):
         shutil.copy2(os.path.join(ROOT, "demo", fn), os.path.join(out, fn))
+    for fn in ("favicon.svg", "logo-mark.svg", "logo-lockup-light.svg", "logo-lockup-dark.svg"):
+        shutil.copy2(os.path.join(ROOT, "release", "brand", fn), os.path.join(out, "brand", fn))
     shutil.copy2(wasm_src, os.path.join(out, "shuotts_wasm.wasm"))
     shutil.copy2(model_src, os.path.join(out, MODEL_OUT))
     shutil.copy2(SPACE_README, os.path.join(out, "README.md"))
@@ -64,7 +67,8 @@ def build(out_rel, rebuild_wasm=False):
 def check(out):
     problems = []
     for rel in ("index.html", "v3_app.js", "v3_worker.js", "shuotts_wasm.wasm",
-                MODEL_OUT, "README.md", "samples/v3_polyphone.wav"):
+                MODEL_OUT, "README.md", "samples/v3_polyphone.wav",
+                "brand/favicon.svg", "brand/logo-lockup-light.svg", "brand/logo-lockup-dark.svg"):
         if not os.path.exists(os.path.join(out, rel)):
             problems.append(f"missing {rel}")
     html = open(os.path.join(out, "index.html"), encoding="utf-8").read()
@@ -124,7 +128,7 @@ def main():
         repo_type="space",
         folder_path=out,
         delete_patterns=["app.js", "core.mjs", "config.json", "sentences.json", "shuotts_v3.0.bin", "ort/**", "g2p/**", "gz/**"],
-        commit_message="feat(demo): ShuoTTS v3.1.0 pure-Rust WASM SIMD128 (7.24x RT, NeuralG2P v3.1, 0.79% ZH CER)",
+        commit_message="design(demo): unify ShuoTTS VI v1.0 brand assets, light/dark lockup & favicon",
     )
     print("Uploaded:", commit.commit_url)
     print(f"https://huggingface.co/spaces/{A.repo_id}")

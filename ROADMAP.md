@@ -51,7 +51,8 @@
 | **`v3.0.0`** | **`ShuoTTS` 独立品牌 & 强教师范式跃迁（单文件自包含 `P8M2` 纯 Rust 交付）**：正式脱钩 Paradee/Kokoro 并更名 `ShuoTTS`（`shuo-tts`）；锁定 Qwen3-TTS-1.7B `V7c` 统一双语音色 + 12k 黄金双语语料 + `S3-v2 Harmonic-Sharp` 4 步 Flow-Matching DiT（双流字+音素、全局 RoPE 时长、零 `/` 污染）+ 大陆普通话神经前端 `g2pO`（1.99M，彻底去 `jieba`/`pypinyin`）+ 官方 MIT `Vocos-24kHz` INT8 + 纯 Rust 单文件 `P8M2` 运行时（`shuotts` CLI） | 单文件 `≤30 MiB` / 1T `≥35×` / PyTorch↔Rust `SI-SDR ≥ +80 dB` / Public-400 `zh CER < 1%` / 0 GPL | ✅ 2026-12-27（全门通关，`29.94 MiB` 单文件 `shuotts_v3.0.bin`、全栈 `31.6 MiB`、1T `39.5× RT`、单句 `31.6 MB` footprint / `63.8 MB` RSS、`zh CER 0.99%` [核心 `0.98%` / 语料 `0.81%`]、`en WER 0.78%`、`cs CER 2.71%` [语料 `2.23%`]、`cs EN 召回 0.921`）→ [v25-strong-teacher-exploration](reference/research/v25-strong-teacher-exploration.md) |
 | **`v3.0.1`（Step 1）** | **零训练前端/推理/Demo 紧急优化**：① 根治 TN 与混读切分缺陷（`Public-400`/`Kokoro-82M` 负号误读、`39.5×`→倍、`A4`/`M1`、大写缩写、版本号、高频技术词、多音字「长得」）；② Rust/WASM 算子无损提速（RoPE 缓存、`stem` `cond` 预投影、`[T,C]` 零转置 U-Net、8 宽 INT8 反量化）；③ HF Demo 句级 Web Audio 边算边播 | 全套回归单测 PASS、数值 SI-SDR `+84.6..+87.8 dB`、Accelerate `36.48×→38.28×` / 纯 Rust `11.50×→12.53×`、WASM `998 KB` | ✅ 2026-12-30 → [v31-audit-and-plan](reference/research/v31-audit-and-plan.md) |
 | **`v3.1.0`（Step 2）** | **纯神经前端 + 听感与内核全面打磨（`NeuralG2P v3.1` + `S3-v3`，关闭 Issue `#3`）**：① 纯神经联合多音字+儿化前端（`1.95 MB` INT8，`CPP-test 97.84%` / 未见 `ErhuaVal 93.33%`，零硬编码黑名单）+ 词典护栏驼峰切词；② `S3-v3` 韵律连读 + 真实儿化 `'R'` 声学精调；③ 全端无损内核提速（`small_cache` + `fast_exp_neg_f32` + `Scratch` 零分配复用） | 24 句双盲 A/B **`12–0–12`**（$p=0.00024$）、Public-400 **`zh CER 0.79%`**（核心 `0.88%` / 格式 `0.45%`）、**`en WER 0.54%`**、**`cs 召回 0.926`**、`42.65×` 1T / `7.24×` WASM | ✅ 2026-12-30 → [v31-audit-and-plan §5–§6](reference/research/v31-audit-and-plan.md) |
-| **`v3.2+`** | **端侧真流式与架构跃迁（Issues `#5`–`#8`）**：① `#5` 4→2 步 MeanFlow/Shortcut 蒸馏（目标 `~55–65×` CPU / `~10×` WASM）；② `#6` 真·块级流式合成（TTFA `≤80 ms`）；③ `#7` 极简多音色扩展（`+0.1–0.3 MiB`/音色）；④ `#8` 轻量可控副语言/显式停顿标签 | 全栈 `≤32 MiB` / TTFA `≤80 ms` / 1T `≥55×` | ⬜ 战略已定 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
+| **`v3.2+`** | **端侧真流式、架构跃迁与第一性原理泛化（Issues `#5`–`#14`）**：**梯队 0（✅）**：四端 VI v1.0 统一 + **Fair Benchmark Protocol v2**（`scripts/fair_eval.py`，关闭 `#4`，`v3.2+` 强制按新公平尺子评测）；**梯队 1**：`#5` 4→2 步 MeanFlow/Shortcut 蒸馏、`#6` 真·块级流式（`TTFA ≤80 ms`）、`#7` 极简多音色（`+0.1–0.3 MiB`/音色）、`#8` 显式停顿/副语言控制、**`#9` FST 结构词法前端（`.`/`+`/`=`）+ 无捷径多教师蒸馏 `NeuralG2P v3.2`（`零上传`等）+ 物理消电音**；**梯队 2**：`#10` Vocos 域适配瘦身蒸馏（`≤24 MiB`）、`#11` DiT 真整型 SIMD GEMM、`#12` 英语词尾清塞音+神经 EN-G2P、`#13` 感知对齐（0 UTMOS）；**梯队 3**：`#14` 一键安装生态（`pip`/`npm`/`brew`/移动端）+ `shuotts serve` + 跨平台真机实测 | **Fair v2** 门禁 + 盲听签收 / 全栈 `≤32 MiB` / TTFA `≤80 ms` / 1T `≥55×` | ⬜ 战略已定 → [v32-first-principles-roadmap](reference/research/v32-first-principles-roadmap.md) |
+| **`v4.0`** | **长期研究储备（Issue `#15`）**：`6.25–12.5 Hz` 连续 AudioVAE + `CALM-MeanFlow` + 可选 `~3–5 MiB` 本地零样本音色克隆插件 | `≤25–32 MiB` / 纯 CPU 实时 / 0 GPL | ⬜ 研究储备 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
 | **R1'** | 从零复刻论文（对照） | — | ⏭️ 可选，+22 h |
 
 **实验线（不是阶段，判完即止）**：
@@ -102,11 +103,14 @@
 >    - **纯神经 `NeuralG2P v3.1`**：零硬编码汉字黑名单与 `tech_en_override`，`CPP-test 97.84%`、未见 `ErhuaVal 93.33%`，412 句 Py↔Rust `99.27%` 一致（12/12 回归 100%）；
 >    - **盲听签收（24/24 RMS 对齐）**：对比 `v3.0.0` **`12 胜 0 负 12 平`**（$p = 0.000244$），0 退化；
 >    - **Public-400 全量 400 句**：**`zh CER 0.79%`**（核心 `0.88%`、格式 `0.45%`，第 1/12）、**`en WER 0.54%`**（`-31%`）、**`cs CER 2.79%`** / **EN 召回 `0.926`**（第 1/12），**`42.65× RT`** 1T CPU（`11.75 ms` load）、**`13.2×`** 便携纯 Rust（`+14.8%`）、**`7.24×`** WASM SIMD128（`+20.7%`）。
-> 2. **下一步：`v3.2.0` 架构演进（GitHub Issues `#5`–`#8`）**：
->    - `#5` 4→2 步 MeanFlow / Shortcut 蒸馏（目标 `~55–65×` CPU / `~10×` WASM）；
->    - `#6` 真·块级流式合成（TTFA `≤80 ms`）；
->    - `#7` 极简多说话人音色扩展（`+0.1–0.3 MiB`/音色）；
->    - `#8` 轻量可控副语言 / 显式停顿标签。
+> 2. **梯队 0 已收口（2026-12-31，关闭 Issue `#4`，详见 [v32-first-principles-roadmap](reference/research/v32-first-principles-roadmap.md)）**：
+>    - **四端品牌视觉统一（VI v1.0）**：GitHub README、14 页双语图解站（`2354b15`）、HF Model（`greenerdalii/shuo-tts`）与 HF Space Demo（`greenerdalii/shuo-tts-demo`）均已统一至 VI v1.0；
+>    - **Fair Benchmark Protocol v2（`scripts/fair_eval.py`，`tests/test_fair_eval.py`）**：对 `ref` 与 `hyp` 施加完全对称的口语同义归一与 ASR 数字/繁简规范化（反虚高守卫锁死漏负号/量级幻觉/语气词/同音字），作为 **`v3.2.0+` 强制公平评测尺子**（历史 `v1.x–v3.1.0` 数据冻结不重测）。
+> 3. **下一步：`v3.2+` 与 `v4.0` 全景路线（GitHub Issues `#5`–`#15`）**：
+>    - **梯队 1（核心主线）**：`#5` 4→2 步 MeanFlow/Shortcut 蒸馏；`#6` 真·块级流式（TTFA `≤80 ms`）；`#7` 极简多说话人（`+0.1–0.3 MiB`/音色）；`#8` 显式停顿/副语言控制；**`#9` FST 结构词法前端 + 无捷径多教师蒸馏 `NeuralG2P v3.2` + 物理消电音**（零硬编码/黑名单）；
+>    - **梯队 2（深水区高杠杆）**：`#10` Vocos 域适配瘦身蒸馏（`≤24 MiB` + 消电音）；`#11` DiT 真整型点积 SIMD GEMM；`#12` 英语词尾清塞音清晰度 + 统一神经 EN-G2P；`#13` 感知声学对齐（0 UTMOS）；
+>    - **梯队 3（生态分发）**：`#14` `pip`/`npm`/`brew`/移动端 SDK + `shuotts serve`（OpenAI 兼容）+ 跨平台真机基准；
+>    - **梯队 4（`v4.0` 研究储备）**：`#15` `6.25–12.5 Hz` 连续 AudioVAE + `CALM-MeanFlow` + 可选零样本克隆插件。
 > 3. **既有交付线并行保留**：`v3.0.0`、`v2.0.0`（`16.7 MiB` 超轻 8M 纯 Rust）与 `v1.2.1`（`8.46 MB` Python/ONNX）均保持完全向后兼容。
 >
 > **历史里程碑（2026-12-27 `ShuoTTS v3.0.0` 独立品牌升级与发布）**：

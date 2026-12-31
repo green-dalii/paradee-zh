@@ -231,3 +231,14 @@ aggregate means.
   English terms. English-only rows use the English voice.
 - Numbers are comparable **across rows of one table only**. Re-running on another machine or another
   ORT version changes RTF; the CER/WER rows stay comparable because they are instrument-bound.
+
+## Fair Benchmark Protocol v2 (Mandatory for `v3.2.0+`)
+
+Historical tables for `v1.x–v3.1.0` (`table.json`, `BENCHMARKS.md`, `results/*.jsonl`) remain **frozen** for reproducibility. Starting with **`v3.2.0+`**, every benchmark run MUST be scored with **`scripts/fair_eval.py`** (Fair Benchmark Protocol v2, tracked under closed Issue `#4` and guarded in CI by `tests/test_fair_eval.py`):
+
+- **Strict symmetry**: every canonicalization step (`canon_zh`, `canon_cs`, `canon_en_words`) is applied identically to **both** `ref_norm` and `hyp`.
+- **Eliminates reference-format & ASR-script bias**:
+  - Valid Mandarin spoken synonyms are treated equivalently (`14:05` `十四点零五分` ↔ `十四点五分`, `18:40` `十八点四十` ↔ `十八点四十分`, `1200` `一千两百` ↔ `一千二百`, `2.4×1.2` `乘` ↔ `乘以`, `≈30` `约等于` ↔ `约`, `-5℃` `零下五度` ↔ `负五摄氏度`, `8月14日/号`, `1/4` ↔ `四分之一`).
+  - Symmetric Traditional→Simplified (`OpenCC t2s`) and Arabic-numeral ↔ spoken-word normalization removes random Whisper digit drift (`3`/`260`/`8.2`/`9.30`/`10`) across all arms.
+- **Anti-inflation guards**: dropped minus signs, digit-magnitude hallucinations, spurious leading fillers, and Chinese homophone confusions remain **strictly penalized**.
+- **Verify**: `python scripts/fair_eval.py --selftest` and `python scripts/fair_eval.py --bench-dir release/benchmarks`.
