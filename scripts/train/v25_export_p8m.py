@@ -154,6 +154,9 @@ def export_p8m_v2(
     char_vocab_p: Path,
     poly_gz_p: Path,
     out_path: Path,
+    default_steps: int = 4,
+    default_temp: float = 0.40,
+    version: str = "v2.5",
 ) -> dict:
     cfg = json.loads(config_zh.read_text(encoding="utf-8"))
     vocab = dict(cfg["vocab"])
@@ -162,7 +165,13 @@ def export_p8m_v2(
 
     # Load all three FP32 models cleanly
     s3_m = load_s3_ema(s3_ckpt)
-    voc_m, fb = load_vocos24k(vocos_ckpt)
+    v_raw = torch.load(vocos_ckpt, map_location="cpu", weights_only=False)
+    if isinstance(v_raw, dict) and ("ema" in v_raw or "model" in v_raw):
+        voc_m, fb = load_vocos24k(ROOT / ".tmp/vocos24k/pytorch_model.bin")
+        voc_m.load_state_dict(v_raw.get("ema") or v_raw.get("model"), strict=True)
+        voc_m.eval()
+    else:
+        voc_m, fb = load_vocos24k(vocos_ckpt)
     g2p_ck = torch.load(g2p_ckpt, map_location="cpu", weights_only=False)
     g2p_m = ng.NeuralG2P(**g2p_ck["cfg"]).eval()
     g2p_m.load_state_dict(g2p_ck["model"])
@@ -248,15 +257,15 @@ def export_p8m_v2(
 
     header = {
         "format": "P8M2",
-        "version": "v2.5",
+        "version": version,
         "voice": "V7c_SelfBoot_L",
         "sample_rate": 24000,
         "mel_dim": 100,
         "hop_length": 256,
         "n_fft": 1024,
-        "default_steps": 4,
+        "default_steps": int(default_steps),
         "default_cfg": 1.0,
-        "default_temp": 0.40,
+        "default_temp": float(default_temp),
         "sway_coef": -0.5,
         "mel_mean": float(s3_m.mel_mean.item()),
         "mel_std": float(s3_m.mel_std.item()),
@@ -339,6 +348,9 @@ def main() -> None:
     ap.add_argument("--char-vocab", default=str(ROOT / "configs/v25_char_vocab.json"))
     ap.add_argument("--poly-gz", default=str(ROOT / "configs/v25_poly_compounds.json.gz"))
     ap.add_argument("--out", default=str(ROOT / "models/paradee_v25/paradee_v25.p8m"))
+    ap.add_argument("--default-steps", type=int, default=4)
+    ap.add_argument("--default-temp", type=float, default=0.40)
+    ap.add_argument("--version", default="v2.5")
     ap.add_argument("--verify", action="store_true")
     args = ap.parse_args()
 
@@ -346,6 +358,7 @@ def main() -> None:
     info = export_p8m_v2(
         Path(args.s3_ckpt), Path(args.vocos_ckpt), Path(args.g2p_ckpt),
         Path(args.config_zh), Path(args.char_vocab), Path(args.poly_gz), out_p,
+        default_steps=args.default_steps, default_temp=args.default_temp, version=args.version,
     )
     print(json.dumps(info, indent=2, ensure_ascii=False))
     if args.verify:

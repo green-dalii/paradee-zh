@@ -442,9 +442,10 @@ impl ParadeeV25Engine {
         let chars: Vec<char> = text.chars().collect();
         let n = chars.len();
         let mut out: Vec<Option<String>> = vec![None; n];
-        let mut lex_hit = vec![false; n];
+        let mut lex_prior: Vec<Option<String>> = vec![None; n];
 
-        // Step A: Longest-match (len 4..=2) in 168 KB polyphone-only compound table
+        // Step A: Longest-match (len 4..=2) in 168 KB polyphone-only compound table as a Bayesian log-prior
+        // (never blindly overrides confident contextual NeuralG2P -> eliminates cross-word clobbering!)
         let mut i = 0usize;
         while i < n {
             let mut matched = false;
@@ -454,8 +455,7 @@ impl ParadeeV25Engine {
                     if let Some(entries) = self.assets.poly_compounds.get(&sub) {
                         for (off, py) in entries {
                             if i + *off < n {
-                                out[i + *off] = Some(py.clone());
-                                lex_hit[i + *off] = true;
+                                lex_prior[i + *off] = Some(py.clone());
                             }
                         }
                         i += l;
@@ -469,70 +469,128 @@ impl ParadeeV25Engine {
             }
         }
 
-        // Step B: Monophones & inactive polyphones take cands[0]; active polyphones run 4-layer RoPE Conformer
+        // Step B: Monophones & inactive polyphones take lex_prior or cands[0]; active polyphones run
+        // 4-layer RoPE Conformer with Bayesian log-prior fusion (alpha = 4.5).
+        const LEX_LOG_PRIOR: f32 = 4.5;
         let mut poly_pos = Vec::new();
         for (idx, &ch) in chars.iter().enumerate() {
-            if lex_hit[idx] {
-                continue;
-            }
             if let Some(cands) = self.assets.char2cands.get(&ch) {
                 if cands.is_empty() {
+                    if let Some(ref lp) = lex_prior[idx] {
+                        out[idx] = Some(lp.clone());
+                    }
                     continue;
                 }
                 if cands.len() == 1 || !self.assets.active_polyphones.contains(&ch) {
-                    out[idx] = Some(self.assets.labels[cands[0]].clone());
+                    out[idx] = lex_prior[idx]
+                        .clone()
+                        .or_else(|| Some(self.assets.labels[cands[0]].clone()));
                 } else {
                     poly_pos.push(idx);
                 }
+            } else if let Some(ref lp) = lex_prior[idx] {
+                out[idx] = Some(lp.clone());
             }
         }
 
         if !poly_pos.is_empty() {
+            // Clause-scoped NeuralG2P with synthetic post-punctuation space stripping (mirrors Python v25_g2p.py):
+            // 1) `map_punctuation` maps `，` -> `", "` (double `<PUNCT>` [4,4]), skewing CPP book-title priors;
+            //    skipping ASCII spaces right after punctuation restores exact single-token `[4]`.
+            // 2) Scoping each Conformer pass to its clause eliminates cross-clause attention bleeding.
+            let is_clause_end = |c: char| matches!(c, '，' | '。' | '！' | '？' | '；' | ',' | '.' | '!' | '?' | ';');
+            let is_punct_pre = |c: char| matches!(c, '，' | '。' | '！' | '？' | '；' | '：' | '、' | ',' | '.' | '!' | '?' | ';' | ':');
+
+            let mut clauses: Vec<(usize, usize)> = Vec::new();
+            let mut c_start = 0usize;
+            let mut idx_c = 0usize;
+            while idx_c < n {
+                if is_clause_end(chars[idx_c]) {
+                    idx_c += 1;
+                    while idx_c < n && (is_clause_end(chars[idx_c]) || chars[idx_c] == ' ') {
+                        idx_c += 1;
+                    }
+                    clauses.push((c_start, idx_c));
+                    c_start = idx_c;
+                } else {
+                    idx_c += 1;
+                }
+            }
+            if c_start < n {
+                clauses.push((c_start, n));
+            }
+
             let dim = self.p8m.header.g2p_cfg.dim;
             let n_layers = self.p8m.header.g2p_cfg.layers;
-            let mut x = vec![0.0f32; n * dim];
-            for (idx, &ch) in chars.iter().enumerate() {
-                let tid = if let Some(&id) = self.assets.g2p_char_vocab.get(&ch) {
-                    id
-                } else if is_cjk(ch) {
-                    G2P_TOK_UNK
-                } else if ch.is_ascii_digit() {
-                    G2P_TOK_DIGIT
-                } else if ch.is_ascii_alphabetic() {
-                    G2P_TOK_ASCII
-                } else {
-                    G2P_TOK_PUNCT
-                };
-                self.p8m.embed_row("g2p.emb.weight", tid, &mut x[idx * dim..(idx + 1) * dim], false);
-            }
-            let rope_g2p = build_rope_table(n, dim / 4);
-            for li in 0..n_layers {
-                conformer_text_block_cached(&self.p8m, sc, &mut x, n, dim, 4, &rope_g2p, &format!("g2p.blocks.{li}"));
-            }
             let nw = self.p8m.vec_f32("g2p.norm.weight");
             let nb = self.p8m.vec_f32("g2p.norm.bias");
-            layernorm_inplace(&mut x, n, dim, Some(&nw), Some(&nb), 1e-6);
-
-            // Project ONLY the queried polyphone positions!
-            let k = poly_pos.len();
-            let mut q_h = vec![0.0f32; k * dim];
-            for (qi, &pos) in poly_pos.iter().enumerate() {
-                q_h[qi * dim..(qi + 1) * dim].copy_from_slice(&x[pos * dim..(pos + 1) * dim]);
-            }
-            let logits = linear2(&self.p8m, sc, &q_h, k, "g2p.head.weight", Some("g2p.head.bias"));
             let n_labels = self.p8m.header.g2p_cfg.n_labels;
-            for (qi, &pos) in poly_pos.iter().enumerate() {
-                let cands = &self.assets.char2cands[&chars[pos]];
-                let row = &logits[qi * n_labels..(qi + 1) * n_labels];
-                let mut best_c = cands[0];
-                let mut best_v = row[best_c];
-                for &c in &cands[1..] {
-                    if row[c] > best_v {
-                        best_v = row[c];
-                        best_c = c;
+
+            for (cs, ce) in clauses {
+                let c_poly: Vec<usize> = poly_pos.iter().copied().filter(|&p| p >= cs && p < ce).collect();
+                if c_poly.is_empty() {
+                    continue;
+                }
+                let mut compact_chars: Vec<char> = Vec::with_capacity(ce - cs);
+                let mut orig_to_compact: Vec<usize> = vec![usize::MAX; ce - cs];
+                let mut prev_ch = '\0';
+                for orig_i in cs..ce {
+                    let ch_i = chars[orig_i];
+                    if ch_i == ' ' && is_punct_pre(prev_ch) {
+                        continue;
+                    }
+                    orig_to_compact[orig_i - cs] = compact_chars.len();
+                    compact_chars.push(ch_i);
+                    prev_ch = ch_i;
+                }
+                let nc = compact_chars.len();
+                let mut x = vec![0.0f32; nc * dim];
+                for (idx, &ch) in compact_chars.iter().enumerate() {
+                    let tid = if let Some(&id) = self.assets.g2p_char_vocab.get(&ch) {
+                        id
+                    } else if is_cjk(ch) {
+                        G2P_TOK_UNK
+                    } else if ch.is_ascii_digit() {
+                        G2P_TOK_DIGIT
+                    } else if ch.is_ascii_alphabetic() {
+                        G2P_TOK_ASCII
+                    } else {
+                        G2P_TOK_PUNCT
+                    };
+                    self.p8m.embed_row("g2p.emb.weight", tid, &mut x[idx * dim..(idx + 1) * dim], false);
+                }
+                let rope_g2p = build_rope_table(nc, dim / 4);
+                for li in 0..n_layers {
+                    conformer_text_block_cached(&self.p8m, sc, &mut x, nc, dim, 4, &rope_g2p, &format!("g2p.blocks.{li}"));
+                }
+                layernorm_inplace(&mut x, nc, dim, Some(&nw), Some(&nb), 1e-6);
+
+                let k = c_poly.len();
+                let mut q_h = vec![0.0f32; k * dim];
+                for (qi, &pos) in c_poly.iter().enumerate() {
+                    let ci = orig_to_compact[pos - cs];
+                    if ci < nc {
+                        q_h[qi * dim..(qi + 1) * dim].copy_from_slice(&x[ci * dim..(ci + 1) * dim]);
                     }
                 }
-                out[pos] = Some(self.assets.labels[best_c].clone());
+                let logits = linear2(&self.p8m, sc, &q_h, k, "g2p.head.weight", Some("g2p.head.bias"));
+                for (qi, &pos) in c_poly.iter().enumerate() {
+                    let cands = &self.assets.char2cands[&chars[pos]];
+                    let row = &logits[qi * n_labels..(qi + 1) * n_labels];
+                    let lp = lex_prior[pos].as_deref();
+                    let mut best_c = cands[0];
+                    let mut best_v = row[best_c]
+                        + if lp == Some(self.assets.labels[best_c].as_str()) { LEX_LOG_PRIOR } else { 0.0 };
+                    for &c in &cands[1..] {
+                        let v = row[c]
+                            + if lp == Some(self.assets.labels[c].as_str()) { LEX_LOG_PRIOR } else { 0.0 };
+                        if v > best_v {
+                            best_v = v;
+                            best_c = c;
+                        }
+                    }
+                    out[pos] = Some(self.assets.labels[best_c].clone());
+                }
             }
         }
 

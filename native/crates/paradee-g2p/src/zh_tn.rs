@@ -422,6 +422,7 @@ pub fn normalize_text(text: &str, lang: &str) -> String {
     }
     let mut s = normalize_iso_dates(text);
     s = normalize_versions(&s);
+    s = normalize_structural_tokens(&s);
     s = normalize_alnum_hyphens(&s);
     s = normalize_currency(&s);
     s = normalize_thousands(&s);
@@ -435,7 +436,107 @@ pub fn normalize_text(text: &str, lang: &str) -> String {
     s
 }
 
-/// Rewrite 3+ part version tokens like `v3.0.0` / `V1.2.1` -> `v 3点0点0`.
+/// Context-sensitive lexical FST for technical/mathematical symbols (Issue #9A).
+/// Exact mirror of `scripts/paradee_zh.py::_normalize_structural_tokens`.
+fn normalize_structural_tokens(s: &str) -> String {
+    // 1. Compound identifier/filename/domain dot: [A-Za-z0-9_].[A-Za-z]
+    //    (guards dotted single-letter abbreviations like e.g. / i.e. / U.S.)
+    let step1 = if s.contains('.') {
+        let b = s.as_bytes();
+        let n = b.len();
+        let mut out = String::with_capacity(s.len() + 8);
+        let mut i = 0;
+        while i < n {
+            if b[i] == b'.'
+                && i > 0
+                && i + 1 < n
+                && (b[i - 1].is_ascii_alphanumeric() || b[i - 1] == b'_')
+                && b[i + 1].is_ascii_alphabetic()
+            {
+                let mut l_run = 0usize;
+                let mut j = i;
+                while j > 0 && b[j - 1].is_ascii_alphabetic() {
+                    l_run += 1;
+                    j -= 1;
+                }
+                let l_bounded = j == 0 || !(b[j - 1].is_ascii_alphanumeric() || b[j - 1] == b'_');
+                let mut r_run = 0usize;
+                let mut k = i + 1;
+                while k < n && b[k].is_ascii_alphabetic() {
+                    r_run += 1;
+                    k += 1;
+                }
+                let r_followed_by_dot = k < n && b[k] == b'.';
+                if !(l_bounded && l_run == 1 && r_run == 1 && r_followed_by_dot) {
+                    out.push_str(" 点 ");
+                    i += 1;
+                    continue;
+                }
+            }
+            let ch = s[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+        out
+    } else {
+        s.to_string()
+    };
+
+    // 2. Multi-char relational operators (!=, >=, <=)
+    let step2 = if step1.contains("!=") || step1.contains(">=") || step1.contains("<=") {
+        step1
+            .replace("!=", "不等于")
+            .replace(">=", "大于等于")
+            .replace("<=", "小于等于")
+    } else {
+        step1
+    };
+
+    // 3. Single '=' equality (not '==' or '===') + '<' / '>' numeric/expression comparisons + '+'
+    let chars: Vec<char> = step2.chars().collect();
+    let n = chars.len();
+    let mut out = String::with_capacity(step2.len() + 8);
+    let mut i = 0;
+    while i < n {
+        let ch = chars[i];
+        if ch == '=' {
+            let prev_op = i > 0 && matches!(chars[i - 1], '=' | '!' | '<' | '>');
+            let next_eq = i + 1 < n && chars[i + 1] == '=';
+            if !prev_op && !next_eq {
+                out.push_str("等于");
+                i += 1;
+                continue;
+            }
+        } else if ch == '<' || ch == '>' {
+            let mut q = i + 1;
+            while q < n && is_py_space(chars[q]) {
+                q += 1;
+            }
+            let next_is_num = q < n
+                && (chars[q].is_ascii_digit()
+                    || (chars[q] == '-' && q + 1 < n && chars[q + 1].is_ascii_digit()));
+            let prev_space = i > 0 && is_py_space(chars[i - 1]);
+            let next_space_expr = q > i + 1
+                && q < n
+                && (chars[q].is_ascii_alphanumeric()
+                    || ('\u{4e00}'..='\u{9fff}').contains(&chars[q]));
+            if next_is_num || (prev_space && next_space_expr) {
+                out.push_str(if ch == '<' { "小于" } else { "大于" });
+                i += 1;
+                continue;
+            }
+        } else if ch == '+' {
+            out.push('加');
+            i += 1;
+            continue;
+        }
+        out.push(ch);
+        i += 1;
+    }
+    out
+}
+
+/// Rewrite 3+ part version tokens like `v3.0.0` / `V1.2.1` / `v3.1.0.bin` -> `v 3点0点0`.
 fn normalize_versions(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = String::with_capacity(s.len());
@@ -462,7 +563,9 @@ fn normalize_versions(s: &str) -> String {
                     break;
                 }
             }
-            let next_bad = cur < b.len() && (b[cur].is_ascii_digit() || b[cur] == b'.');
+            let next_bad = cur < b.len()
+                && (b[cur].is_ascii_digit()
+                    || (b[cur] == b'.' && cur + 1 < b.len() && b[cur + 1].is_ascii_digit()));
             if ok && parts.len() >= 3 && !next_bad {
                 out.push(b[i] as char);
                 out.push(' ');
@@ -698,6 +801,7 @@ fn normalize_symbols(s: &str) -> String {
             '≈' => out.push('约'),
             '≤' => out.push_str("小于等于"),
             '≥' => out.push_str("大于等于"),
+            '≠' => out.push_str("不等于"),
             '±' => out.push_str("正负"),
             '→' | '～' | '~' => out.push('到'),
             _ => out.push(ch),
@@ -1033,5 +1137,36 @@ mod tests {
         assert_eq!(normalize_text("提速 4×，更快", "zh"), "提速 4倍，更快");
         assert_eq!(normalize_text("尺寸 2.4×1.2×0.9 米", "zh"), "尺寸 2.4乘以1.2乘以0.9 米");
         assert_eq!(normalize_text("ShuoTTS v3.0.0 发布", "zh"), "ShuoTTS v 3点0点0 发布");
+    }
+
+    #[test]
+    fn normalize_v32_structural_fst() {
+        assert_eq!(
+            normalize_text("shuotts_wasm.wasm 998 KB + shuotts_v3.1", "zh"),
+            "shuotts_wasm 点 wasm 998 KB 加 shuotts_v3.1"
+        );
+        assert_eq!(
+            normalize_text("shuotts_v3.1.bin 29.94 MiB", "zh"),
+            "shuotts_v3.1 点 bin 29.94 MiB"
+        );
+        assert_eq!(normalize_text("v3.1.0.bin 已发布", "zh"), "v 3点1点0 点 bin 已发布");
+        assert_eq!(
+            normalize_text("访问 api.github.com 与 demo/index.html", "zh"),
+            "访问 api 点 github 点 com 与 demo/index 点 html"
+        );
+        assert_eq!(
+            normalize_text("a + b = c，3 + 5 = 8", "zh"),
+            "a 加 b 等于 c，3 加 5 等于 8"
+        );
+        assert_eq!(
+            normalize_text("v3.2+ 提速，延迟 < 1 ms，准确率 >= 99%", "zh"),
+            "v3.2加 提速，延迟 小于 1 ms，准确率 大于等于 99%"
+        );
+        assert_eq!(normalize_text("C++ 与 CAM++", "zh"), "C加加 与 CAM加加");
+        // Guards
+        assert_eq!(normalize_text("例如 e.g. 和 U.S. 保持原样", "zh"), "例如 e.g. 和 U.S. 保持原样");
+        assert_eq!(normalize_text("停顿标签 <pause:300ms> 不被破坏", "zh"), "停顿标签 <pause:300ms> 不被破坏");
+        assert_eq!(normalize_text("分割线 === 不读等于", "zh"), "分割线 === 不读等于");
+        assert_eq!(normalize_text("shuotts_wasm.wasm + v3.1", "en"), "shuotts_wasm.wasm + v3.1");
     }
 }

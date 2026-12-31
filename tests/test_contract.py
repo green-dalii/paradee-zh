@@ -133,3 +133,24 @@ def test_normalize_text_v301_regressions():
     assert n("2026-08-14 发布", "zh") == "2026年8月14日发布"
     assert n("需要 3-5 天", "zh") == "需要 3到5 天"
     assert n("Public-400 -5", "en") == "Public-400 -5"
+
+
+def test_normalize_text_v32_structural_fst():
+    """Issue #9A: generalizable context-sensitive structural FST (dot, +, =, <, >)."""
+    import sys
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import paradee_zh
+
+    n = paradee_zh.normalize_text
+    assert n("shuotts_wasm.wasm 998 KB + shuotts_v3.1", "zh") == "shuotts_wasm 点 wasm 998 KB 加 shuotts_v3.1"
+    assert n("shuotts_v3.1.bin 29.94 MiB", "zh") == "shuotts_v3.1 点 bin 29.94 MiB"
+    assert n("v3.1.0.bin 已发布", "zh") == "v 3点1点0 点 bin 已发布"
+    assert n("访问 api.github.com 与 demo/index.html", "zh") == "访问 api 点 github 点 com 与 demo/index 点 html"
+    assert n("a + b = c，3 + 5 = 8", "zh") == "a 加 b 等于 c，3 加 5 等于 8"
+    assert n("v3.2+ 提速，延迟 < 1 ms，准确率 >= 99%", "zh") == "v3.2加 提速，延迟 小于 1 ms，准确率 大于等于 99%"
+    assert n("C++ 与 CAM++", "zh") == "C加加 与 CAM加加"
+    # Guards: abbreviations, sentence periods, markup tags, divider lines, English passthrough
+    assert n("例如 e.g. 和 U.S. 保持原样", "zh") == "例如 e.g. 和 U.S. 保持原样"
+    assert n("停顿标签 <pause:300ms> 不被破坏", "zh") == "停顿标签 <pause:300ms> 不被破坏"
+    assert n("分割线 === 不读等于", "zh") == "分割线 === 不读等于"
+    assert n("shuotts_wasm.wasm + v3.1", "en") == "shuotts_wasm.wasm + v3.1"
