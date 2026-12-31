@@ -322,7 +322,7 @@ def paired_bootstrap_ci(a: list[float], b: list[float], n_boot: int = 5000, seed
     return mean_d, lo, hi
 
 
-def eval_bench_dir(bench_dir: Path, bootstrap_ref: str = "v31_native"):
+def eval_bench_dir(bench_dir: Path, bootstrap_ref: str = "v32_native"):
     """Score all committed results/*.jsonl under Fair v2 vs Raw (read-only audit)."""
     import paradee_zh
 
@@ -370,9 +370,9 @@ def eval_bench_dir(bench_dir: Path, bootstrap_ref: str = "v31_native"):
                 cs_fair.append(rate)
                 cs_by_id[r["id"]] = rate
 
-        raw_zh = (table["systems"][s].get("zh_cer") or {}).get("cer_mean")
+        raw_zh = (sum(zh_raw) / len(zh_raw)) if zh_raw else (table["systems"][s].get("zh_cer") or {}).get("cer_mean")
         raw_en = (table["systems"][s].get("en_wer") or {}).get("corpus_wer")
-        raw_cs = (table["systems"][s].get("cs") or {}).get("cer_mean")
+        raw_cs = (sum(cs_raw) / len(cs_raw)) if cs_raw else (table["systems"][s].get("cs") or {}).get("cer_mean")
         per_sys[s] = {
             "raw_zh": raw_zh,
             "fair_zh": sum(zh_fair) / len(zh_fair) if zh_fair else None,
@@ -395,7 +395,7 @@ def eval_bench_dir(bench_dir: Path, bootstrap_ref: str = "v31_native"):
             return "   n/a "
         return f"{100*(f-r):+6.2f}"
 
-    print("\n=== Fair Benchmark Protocol v2 vs Raw (Read-Only Diagnostic Audit, 13 Systems) ===")
+    print(f"\n=== Fair Benchmark Protocol v2 vs Raw (Read-Only Diagnostic Audit, {len(order)} Systems) ===")
     print(f"{'System':12s} | {'ZH Raw':>6s} {'ZH Fair':>7s} {'Δpp':>6s} (Core /  FE ) | "
           f"{'EN Raw':>6s} {'EN Fair':>7s} {'Δpp':>6s} | {'CS Raw':>6s} {'CS Fair':>7s} {'Δpp':>6s}")
     print("-" * 112)
@@ -406,11 +406,13 @@ def eval_bench_dir(bench_dir: Path, bootstrap_ref: str = "v31_native"):
               f"{fmt(d['raw_en'])} {fmt(d['fair_en']):>7s} {fdelta(d['fair_en'], d['raw_en'])} | "
               f"{fmt(d['raw_cs'])} {fmt(d['fair_cs']):>7s} {fdelta(d['fair_cs'], d['raw_cs'])}")
 
+    if bootstrap_ref not in per_sys and "v31_native" in per_sys:
+        bootstrap_ref = "v31_native"
     if bootstrap_ref in per_sys:
         print(f"\n=== Paired Bootstrap 95% CI on Fair v2 ({bootstrap_ref} − rival, n=5000) ===")
         ref_d = per_sys[bootstrap_ref]
-        for rival in ("qwen3_17b", "qwen3_06b", "voxcpm15", "cosyvoice2", "kokoro82m", "v25_native"):
-            if rival not in per_sys:
+        for rival in ("qwen3_17b", "qwen3_06b", "voxcpm15", "cosyvoice2", "kokoro82m", "v31_native", "v25_native"):
+            if rival not in per_sys or rival == bootstrap_ref:
                 continue
             riv = per_sys[rival]
             ids = sorted(ref_d["zh_by_id"])

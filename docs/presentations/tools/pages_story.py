@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Chapters 0-3 of docs/presentations: Overview, Background, Model, Training.
 
-First-principles visual guide to ShuoTTS v3.0.0:
+First-principles visual guide to ShuoTTS v3.2.0:
 - Plain, concrete human prose (short paragraphs, everyday examples before jargon)
 - Varied editorial layouts (splits, side-by-side comparisons, pull quotes, lab cards)
 - Interactive 3Blue1Brown labs (polyphone attention, AR-vs-Flow race, tone pitch,
@@ -47,9 +47,9 @@ def _svg_step_tn():
              ("你得做个称职的母亲，", "帮我 check 一下 latency！",
               L("(+ ¥1,280 / dates / ranges)", "（或 ¥1,280 / 日期 / 区间）"))),
         _right(216, 244, 58),
-        _box(248, 12, 168, 92, L("Pure-Rust Rules", "纯 Rust 文本整理"),
-             (L("numbers → spoken words", "数字金额 → 口语读法"),
-              L("split ZH / EN spans", "按中英文边界切开"),
+        _box(248, 12, 168, 92, L("Pure-Rust FST Rules", "纯 Rust FST 文本整理"),
+             (L("numbers/symbols → spoken", "数字/路径/加号 → 口语"),
+              L("split ZH / EN + acronyms", "切分中英 + 缩略词隔离"),
               L("0 Python · 0 OOV", "零 Python · 零漏词")), hi=True),
         _right(418, 446, 58),
         _box(450, 12, 186, 42, L("Chinese Span", "中文片段"),
@@ -69,10 +69,10 @@ def _svg_step_g2po():
         _box(4, 12, 194, 100, L("Ambiguous Characters", "容易读错的多音字"),
              ("「你得」→ dé / děi / de ?", "「称职」→ chēng / chèn ?", "「和」→ hé / hàn ?")),
         _right(200, 228, 62),
-        _box(232, 12, 200, 100, L("NeuralG2P v3.1", "纯神经前端 NeuralG2P"),
-             (L("1.99M INT8 Conformer", "1.99M INT8 小模型"),
-              L("polyphones + erhua (0 rules)", "多音字+儿化联合判定"),
-              L("< 1 ms / sentence", "每句 < 1 ms"),
+        _box(232, 12, 200, 100, L("NeuralG2P v3.2", "去捷径前端 NeuralG2P v3.2"),
+             (L("1.99M clause-scoped Conformer", "1.99M 分句独立 Conformer"),
+              L("polyphones + erhua (0 lists)", "多音字+儿化联合（零黑名单）"),
+              L("unseen Erhua 97.3% · <1 ms", "未见儿化 97.3% · < 1 ms"),
               L("0 jieba · 0 pypinyin", "不再依赖外挂词典")), hi=True),
         _right(434, 462, 62),
         _box(466, 12, 170, 100, L("Exact Sounds", "准确双语音素"),
@@ -84,23 +84,23 @@ def _svg_step_g2po():
 def _svg_step_flow():
     return "".join([
         '<div class="chart"><svg viewBox="0 0 640 130" width="100%" role="img" aria-label="',
-        esc(L("Duration predictor locks timing and 4-step Flow Matching paints the spectrogram",
-              "时长预测先锁定节奏，4 步流匹配并行画出声谱图")),
+        esc(L("Duration predictor locks timing and 2-step Flow Matching paints the spectrogram",
+              "时长预测先锁定节奏，2 步流匹配并行画出声谱图")),
         '">',
         _box(4, 12, 176, 100, L("Text + Sounds", "汉字 + 音素双输入"),
              (L("Hanzi meaning cues", "汉字提供语意线索"),
               L("+ exact phonemes", "+ 音素保证读准"),
               L("→ lock exact frame count", "→ 先定死每个字占几帧"))),
         _right(182, 208, 62),
-        _box(212, 12, 224, 100, L("4-Step Flow Matching", "4 步流匹配声学模型"),
+        _box(212, 12, 224, 100, L("2-Step Tapered Flow DiT", "2 步频带渐变流匹配模型"),
              (L("12.48M INT8 (12.19 MiB)", "12.48M INT8（12.19 MiB）"),
-              L("4 straight parallel sweeps", "4 次直线并行去噪"),
-              L("CFG 1.7 distilled", "已蒸馏省去双路计算"),
-              L("0 loops / 0 stutters", "不会复读或吞字")), hi=True),
+              L("just 2 straight parallel sweeps", "仅 2 次直线并行去噪"),
+              L("CFG tapered >3 kHz (0 buzz)", "3 kHz+ 柔和收敛（无电音）"),
+              L("0 loops · 62.1× on 1 core", "零复读 · 单核 62.1× 实时")), hi=True),
         _right(438, 464, 62),
         _box(468, 12, 168, 100, L("100-Band Spectrogram", "100 维声谱图"),
              (L("93.75 frames / sec", "每秒 93.75 帧"),
-              L("clear vocal harmonics", "人声谐波干净分明"),
+              L("aligned Log-STFT clarity", "对齐 Log-STFT 洁净谐波"),
               L("deterministic seed", "同输入结果完全一致"))),
         '</svg></div>',
     ])
@@ -215,8 +215,8 @@ def page_index():
         '<div class="hero"><div class="hero-in">'
         '<div class="eyebrow">'
         + flow_dots() + ' '
-        + L("ShuoTTS · 说 v3.1.0 · Single-File Pure-Rust Bilingual TTS · Apache-2.0 / 0 GPL",
-            "ShuoTTS · 说 v3.1.0 · 单文件纯 Rust 中英双语语音合成 · Apache-2.0 / 零 GPL")
+        + L("ShuoTTS · 说 v3.2.0 · Single-File 2-Step Pure-Rust Bilingual TTS · Apache-2.0 / 0 GPL",
+            "ShuoTTS · 说 v3.2.0 · 单文件 2 步纯 Rust 中英双语语音合成 · Apache-2.0 / 零 GPL")
         + '</div>'
         '<div class="hero-plate">'
         + brand_picture("hero-light.jpg", "hero-dark.jpg",
@@ -225,69 +225,74 @@ def page_index():
         + '<div class="hero-plate-bar">'
         '<span>' + esc(L("SPEC 01 · 29.9 MiB MODULE (1:1) VS 1000x MAINFRAME SERVER",
                          "图版 01 · 29.9 MiB 单文件模块（1:1）对比千倍机房主机")) + '</span>'
-        '<span>' + flow_dots() + ' &nbsp; ' + esc(L("4-STEP FLOW MATCHING · PURE RUST",
-                                                    "4 步流匹配 · 纯 RUST 引擎")) + '</span>'
+        '<span>' + flow_dots() + ' &nbsp; ' + esc(L("2-STEP FLOW MATCHING · 62.1× 1T CPU",
+                                                    "2 步流匹配 · 单核 62.1× 实时")) + '</span>'
         '</div></div>'
         '<h1 class="display">'
-        + L("Natural bilingual speech in <em>one 29.9 MiB file</em>.",
-            "把自然清晰的中英双语语音，装进<em>一个 29.9 MiB 文件</em>。")
+        + L("Natural bilingual speech in <em>one 29.9 MiB file</em> — now at <em>62.1&times;</em>.",
+            "把自然清晰的中英双语语音，装进<em>一个 29.9 MiB 文件</em>——单核快至 <em>62.1&times;</em>。")
         + '</h1>'
         '<p class="lede">'
         + L("Mandarin, English, and sentences that mix them — <strong>offline, zero Python, zero ONNX Runtime, "
             "zero external dictionaries</strong>. This visual guide walks from everyday intuition to live interactive "
-            "diagrams, showing how 28M parameters beat 0.6B–1.9B speech LMs on Mandarin accuracy (0.79% CER) and "
-            "code-switch English recall (92.6%) at 42.7&times; real time on one CPU core.",
+            "labs, showing how 28M parameters in just <b>2 Flow-Matching steps</b> beat 0.6B–1.9B speech LMs on "
+            "Mandarin accuracy (<b>0.88% Fair v2 CER</b>; micro 0.79%) at <b>62.1&times;</b> on one CPU core and "
+            "<b>8.73&times;</b> right inside a browser.",
             "普通话、英文和句内中英混读，全部放进一个文件里离线运行——<strong>不要 Python、不要 ONNX Runtime、也不要外挂词典</strong>。"
-            "这份七章图解导览从直觉和例子出发，带你一步步看懂：为什么 28M 参数能在普通话准确率（0.79% CER）与混读英文词召回（92.6%）上"
-            "超过 0.6B–1.9B 语音大模型，同时在单核 CPU 跑到 42.7&times;、在浏览器里跑到 7.24&times; 实时。")
+            "这份七章图解导览从直觉和例子出发，带你一步步看懂：为什么仅 28M 参数、<b>2 步流匹配</b>就能在公平标尺下"
+            "以 <b>0.88% 普通话 CER</b>（微平均 0.79%）超过 0.6B–1.9B 语音大模型，同时在单核 CPU 跑到 <b>62.1&times;</b>、在浏览器跑到 <b>8.73&times;</b> 实时。")
         + '</p>'
         + keynums([
+            ("62.1&times;", L("Speed on 1 CPU core", "单核 CPU 速度"),
+             L("+45% vs v3.1 · 8.73× WASM · 34–188× faster than T4", "比 v3.1 快 45% · 浏览器 8.73× · 快过 T4 GPU 34–188×"), ""),
+            ("0.88%", L("Fair v2 Mandarin CER", "Fair v2 普通话 CER"),
+             L("0.93% core · 1.90% CS · 92.1% EN recall (14-sys Fair v2)", "核心 0.93% · 混读 1.90% · 英文召回 92.1%（14 系统公平尺）"), ""),
             ("29.9", L("MiB single-file model", "MiB 单文件全包"),
-             L("31.6 MiB full stack (94.7% model, 0 dicts)", "全栈 31.6 MiB（94.7% 纯模型，零词典）"), "MiB"),
-            ("0.79%", L("Mandarin CER (#1 of 13)", "普通话 CER（13 系统第 1）"),
-             L("0.88% core · 0.54% EN · 92.6% CS recall", "纯正文 0.88% · 英文 0.54% · 混读 92.6% 召回"), ""),
-            ("42.7&times;", L("Speed on 1 CPU core", "单核 CPU 速度"),
-             L("7.24× WASM SIMD128 · 23–129× faster than T4 GPU", "浏览器 WASM 7.24× · 比 T4 GPU 大模型快 23–129×"), ""),
-            ("11.8", L("ms cold load (mmap)", "ms 冷启加载"),
-             L("63.8 MB 1-utt RAM · blind A/B 12–0–12 vs v3.0", "单句 63.8 MB 内存 · 盲听 12–0–12 胜 v3.0"), "ms"),
+             L("31.6 MiB full stack (94.7% model, 0 dicts, 0 GPL)", "全栈 31.6 MiB（94.7% 纯模型，零词典，零 GPL）"), "MiB"),
+            ("127", L("MB batch peak RAM", "MB 批量峰值内存"),
+             L("−13% vs v3.1 · 72.3 MB 1-utt · 11.9 ms cold load", "比 v3.1 降 13% · 单句 72.3 MB · 11.9 ms 冷启"), "MB"),
         ])
         + '</div></div>'
     )
 
     steps = [
-        (L("Step 0 · Clean up numbers and split languages", "第 0 步 · 先理清数字和中英边界"),
+        (L("Step 0 · Clean up numbers, symbols, and language boundaries", "第 0 步 · 先理清数字、技术符号与中英边界"),
          '<p>'
          + L("No neural network can guess whether <span class=\"mono\">¥1,280</span> means 'one two eight zero' "
-             "or 'one thousand two hundred eighty yuan'. Pure-Rust rules rewrite currency, dates, and symbols "
-             "into spoken words first, then mark where Chinese ends and English begins.",
-             "看到 <span class=\"mono\">¥1,280</span> 或 <span class=\"mono\">2026-08-14</span>，得先知道按中文口语怎么念。"
-             "纯 Rust 规则先确定性地把金额、日期和符号转成口语词，再划清中文和英文片段的边界，确保没有漏字。")
+             "or 'one thousand two hundred eighty yuan', or whether <span class=\"mono\">shuotts_wasm.wasm + shuotts_v3.2</span> "
+             "needs spoken 'dot' and 'plus'. A pure-Rust finite-state transducer rewrites currency, dates, filenames, "
+             "and acronyms cleanly, then marks exact Chinese/English spans.",
+             "看到 <span class=\"mono\">¥1,280</span> 或 <span class=\"mono\">shuotts_wasm.wasm + shuotts_v3.2</span>，"
+             "得先知道按自然口语怎么念。纯 Rust 有限状态转换器（FST）先泛化地把金额、日期、文件名点号、加号与缩略词整理清楚，"
+             "再划清中英文边界，确保零漏词。")
          + '</p>' + _svg_step_tn()),
-        (L("Step 1 · Pick the right reading for polyphones", "第 1 步 · 看懂整句话，定准多音字"),
+        (L("Step 1 · Pick the right reading for polyphones &amp; erhua", "第 1 步 · 按分句看懂上下文，定准多音字与儿化"),
          '<p>'
          + L("In Chinese, the same character changes pronunciation with meaning: <b>你得</b> is <i>děi</i>, "
-             "while <b>跑得快</b> is <i>de</i>. Instead of shipping hundreds of megabytes of dictionary tools or brittle "
-             "character blacklists, ShuoTTS embeds a pure-neural <b>1.99M reader (<code>NeuralG2P v3.1</code>)</b> "
-             "that resolves both polyphones and erhua in <b>&lt;1 ms</b>.",
-             "「<b>你得</b>」读 <i>děi</i>，「<b>跑得快</b>」读 <i>de</i>；「<b>花儿</b>」要卷舌儿化，「<b>女儿</b>」不儿化。"
-             "与其带几百兆 <code>jieba</code>/<code>pypinyin</code> 或写死硬编码黑名单，ShuoTTS 直接把一颗 <b>1.99M 纯神经前端（<code>NeuralG2P v3.1</code>）</b>"
-             "装进文件里，不到 1 毫秒读完上下文就能同时定准多音字与儿化音。")
+             "<b>跑得快</b> is <i>de</i>, and <b>零上传</b> is <i>chuán</i> (not <i>zhuàn</i>). Instead of external "
+             "dictionaries or character blacklists, ShuoTTS embeds a <b>1.99M clause-scoped neural reader "
+             "(<code>NeuralG2P v3.2</code>)</b> that resolves polyphones and erhua (<b>97.3%</b> unseen erhua) in <b>&lt;1 ms</b>.",
+             "「<b>你得</b>」读 <i>děi</i>，「<b>跑得快</b>」读 <i>de</i>，「<b>零上传</b>」读 <i>chuán</i> 而非 <i>zhuàn</i>；"
+             "「<b>花儿</b>」卷舌儿化，「<b>女儿</b>」不儿化。ShuoTTS 把一颗 <b>1.99M 分句独立纯神经前端（<code>NeuralG2P v3.2</code>）</b>"
+             "装进文件里，零硬编码黑名单，不到 1 毫秒就能同时定准多音字与儿化（未见儿化 <b>97.3%</b>）。")
          + '</p>' + _svg_step_g2po()),
-        (L("Step 2 · Lock rhythm first, then paint the spectrogram in 4 steps", "第 2 步 · 先定节奏，再 4 步并行画声谱"),
+        (L("Step 2 · Lock rhythm first, then paint the spectrogram in just 2 steps", "第 2 步 · 先定节奏，再仅用 2 步并行画声谱"),
          '<p>'
-         + L("Before making any sound, a global duration predictor decides exactly how long every syllable "
-             "should last. Then a <b>12.48M Flow-Matching model</b> refines the whole spectrogram in parallel "
-             "across just <b>4 straight steps</b> — so it can never get stuck repeating a word.",
-             "发声前，时长预测器先通览全句，定死每个音节占几帧——这样就不可能像自回归大模型那样卡住复读。"
-             "接着 <b>12.48M 流匹配模型</b>从固定噪声出发，4 步并行画出清晰的 100 维声谱图。")
+         + L("Before making any sound, a global duration predictor locks exactly how many frames every syllable "
+             "occupies. Then our <b>12.48M frequency-tapered Flow-Matching DiT</b> refines the entire spectrogram "
+             "in parallel across just <b>2 straight passes</b> (tapering CFG above 3 kHz to eliminate high-frequency "
+             "buzz) — so it never stutters and runs 45% faster than 4-step v3.1.",
+             "发声前，时长预测器先通览全句，定死每个音节占几帧——结构上杜绝自回归卡顿复读。"
+             "接着 <b>12.48M 频带渐变流匹配模型</b>仅用 <b>2 次直线并行前向</b>画出洁净的 100 维声谱图（3 kHz 以上柔和收敛，消除高频电音），"
+             "速度较 4 步 v3.1 暴涨 45%。")
          + '</p>' + _svg_step_flow()),
         (L("Step 3 · Turn the spectrogram into 24 kHz audio", "第 3 步 · 用逆傅里叶变换还原 24 kHz 波形"),
          '<p>'
-         + L("Finally, <b>Vocos-24kHz</b> (MIT license, 13.53M INT8) predicts the strength and phase of each "
-             "frequency and hands off to pure-Rust inverse FFT — outputting crisp 24,000 samples/sec at "
-             "<b>42.7&times;</b> on one CPU core or <b>7.24&times;</b> in WebAssembly SIMD128.",
-             "最后，原版 MIT <b>Vocos-24kHz</b>（13.53M INT8）预测每个频率的强弱与相位，交给纯 Rust 逆傅里叶变换还原成每秒 "
-             "24,000 点的清晰波形——单核 CPU 跑 <b>42.7&times;</b>，浏览器里跑 <b>7.24&times;</b> 实时。")
+         + L("Finally, untouched <b>Vocos-24kHz</b> (MIT license, 13.53M INT8) predicts frequency magnitude and phase "
+             "and hands off to pure-Rust inverse FFT — outputting crisp 24,000 samples/sec at "
+             "<b>62.1&times;</b> on one CPU core or <b>8.73&times;</b> in WebAssembly SIMD128.",
+             "最后，永久锁定的原版 MIT <b>Vocos-24kHz</b>（13.53M INT8）预测每个频率的强弱与相位，交给纯 Rust 逆傅里叶变换还原成每秒 "
+             "24,000 点的干净波形——单核 CPU 跑 <b>62.1&times;</b>，浏览器 WASM 跑 <b>8.73&times;</b> 实时。")
          + '</p>' + _svg_step_vocos()),
     ]
 
@@ -318,22 +323,22 @@ def page_index():
                         "逐 token 生成在 T4 显卡上也只有 0.33–0.90×，遇到复杂金额还可能复读幻觉。") + '</p>',
         )
         + pull(
-            L("ShuoTTS v3.1.0 takes a clean middle path: distill a 1.9B teacher's clarity into three focused "
-              "INT8 modules and pack all three into one 29.9 MiB pure-Rust file.",
-              "ShuoTTS v3.1.0 走了第三条路：把 1.9B 强教师的清晰听感蒸馏进三个小巧的 INT8 模块，全部装进一个 29.9 MiB 纯 Rust 文件。"),
-            L("11.8 ms cold load · 63.8 MB RAM · 94.7% pure model weights · blind A/B 12–0–12 vs v3.0 · runs on CPU or browser.",
-              "11.8 毫秒打开即用 · 单句内存 63.8 MB · 94.7% 纯模型本体 · 盲听 12–0–12 胜 v3.0 · 既跑本地 CPU 也跑在浏览器里。")
+            L("ShuoTTS v3.2.0 takes a clean middle path: distill a 1.9B teacher's clarity into three focused "
+              "INT8 modules — now running in just 2 Flow-Matching steps inside one 29.9 MiB pure-Rust file.",
+              "ShuoTTS v3.2.0 走了第三条路：把 1.9B 强教师的清晰听感蒸馏进三个小巧的 INT8 模块，如今仅需 2 步流匹配，全部装进一个 29.9 MiB 纯 Rust 文件。"),
+            L("62.1× 1T CPU · 8.73× browser WASM · 11.9 ms cold load · 127 MB batch RAM · blind A/B 3–2–19 vs 4-step v3.1.",
+              "单核 62.1× · 浏览器 8.73× · 11.9 ms 冷启 · 批量 127 MB 内存 · 与 4 步 v3.1 盲听 3–2–19 无损提速。")
         )
-        + fig(L("Four milestones in one glance: v1.2.1 → v2.0.0 → ShuoTTS v3.0.0 → v3.1.0",
-                "四代里程碑一眼看清：v1.2.1 → v2.0.0 → ShuoTTS v3.0.0 → v3.1.0"),
+        + fig(L("Five milestones in one glance: v1.2.1 → v2.0.0 → ShuoTTS v3.0.0 → v3.1.0 → v3.2.0",
+                "五代里程碑一眼看清：v1.2.1 → v2.0.0 → ShuoTTS v3.0.0 → v3.1.0 → v3.2.0"),
               pub_img("fig_v3_overview.png",
-                      L("ShuoTTS v3.1.0 and v3.0.0 side-by-side overview comparing full-stack disk, RSS, Mandarin CER, and 1-thread speed",
-                        "ShuoTTS v3.1.0 与 v3.0.0 并列总览：全栈磁盘、峰值内存、普通话 CER 与单核速度")),
-              L("v2.0.0 removed Python and ONNX bloat; v3.0.0 introduced the single-file Flow-Matching stack; "
-                "v3.1.0 pairs pure-neural NeuralG2P v3.1 and prosody-refined acoustics in the exact same 29.94 MiB file, "
-                "pushing Mandarin CER to 0.79% (#1 of 13 systems).",
-                "v2.0.0 甩掉了 Python 和 ONNX 依赖；v3.0.0 建立单文件流匹配新栈；v3.1.0 在完全相同的 29.94 MiB 体积里"
-                "升级纯神经前端与韵律精调，把普通话 CER 进一步压到 0.79%（13 系统第 1）。"))
+                      L("ShuoTTS v3.2.0, v3.1.0 and v3.0.0 side-by-side overview comparing full-stack disk, RSS, Fair v2 Mandarin CER, and 1-thread speed",
+                        "ShuoTTS v3.2.0、v3.1.0 与 v3.0.0 并列总览：全栈磁盘、峰值内存、Fair v2 普通话 CER 与单核速度")),
+              L("Every release stays side by side on the same Fair Benchmark Protocol v2 ruler: v3.2.0 keeps the exact "
+                "29.94 MiB file and sub-1% Mandarin CER (0.88%) while cutting batch RAM 147→127 MB and jumping 1T speed "
+                "from 42.7× to 62.1× (+45%).",
+                "全部迭代版本在同一把 Fair Benchmark Protocol v2 公平尺子下并列呈现：v3.2.0 保持完全相同的 29.94 MiB 体积与"
+                "不到 1% 的普通话 CER（0.88%），同时把批内存从 147 MB 压到 127 MB、单核速度从 42.7× 跃升至 62.1×（+45%）。"))
         + '</section>'
 
         '<section class="chapter">'
@@ -345,16 +350,16 @@ def page_index():
             "点开下面四步——第 1、2、3 步对应的三个小模型，全部住在同一个 29.94 MiB 文件里。")
         + '</p>'
         + stepper(steps, caption=L(
-            "One 64-byte-aligned binary powers both the native CLI (42.7x on 1 core) and the live browser WASM demo (7.24x).",
-            "同一份 64 字节对齐的单文件，同时驱动本地原生 CLI（单核 42.7×）与浏览器 WASM 演示（7.24×）。"))
-        + fig(L("Inside shuotts_v3.1.bin: One Binary, Four Zero-Dependency Targets",
-                "shuotts_v3.1.bin 全景图：一个单文件，跑通四大零依赖平台"),
+            "One 64-byte-aligned binary powers both the native CLI (62.1x on 1 core) and the live browser WASM demo (8.73x).",
+            "同一份 64 字节对齐的单文件，同时驱动本地原生 CLI（单核 62.1×）与浏览器 WASM 演示（8.73×）。"))
+        + fig(L("Inside shuotts_v3.2.bin: One Binary, Four Zero-Dependency Targets",
+                "shuotts_v3.2.bin 全景图：一个单文件，跑通四大零依赖平台"),
               pub_img("fig_architecture_v3.png",
-                      L("ShuoTTS v3.1.0 single-file architecture and four deployment targets",
-                        "ShuoTTS v3.1.0 单文件架构与四大零依赖部署目标")),
+                      L("ShuoTTS v3.2.0 single-file architecture and four deployment targets",
+                        "ShuoTTS v3.2.0 单文件架构与四大零依赖部署目标")),
               L("Exact numbers: 29.94 MiB model file + 1.68 MiB CLI = 31.6 MiB total (94.7% model). "
-                "Compiled to wasm32 SIMD128, the browser engine is 1.01 MB and runs at 7.24x RT.",
-                "全部为实测值：29.94 MiB 模型文件 + 1.68 MiB CLI = 全栈 31.6 MiB（94.7% 纯模型）；编译成浏览器 WASM 仅 1.01 MB，跑出 7.24× 实时。"))
+                "Compiled to wasm32 SIMD128, the browser engine is 1.00 MB and runs at 8.73x RT.",
+                "全部为实测值：29.94 MiB 模型文件 + 1.68 MiB CLI = 全栈 31.6 MiB（94.7% 纯模型）；编译成浏览器 WASM 仅 1.00 MB，跑出 8.73× 实时。"))
         + '</section>'
 
         '<section class="chapter">'
@@ -372,28 +377,28 @@ def page_index():
             "交互式字节浏览器、可拖动时间轴的流匹配与谐波剖面实验室、Vocos 逆傅里叶原理与 INT8 量化。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="training.html"><span class="num">03</span><span><span class="t">'
-        + L("How It Was Made — and four dead ends we killed", "第三章 · 训练配方与四条诚实淘汰的弯路")
+        + L("How It Was Made — and six dead ends we killed", "第三章 · 训练配方与六条诚实淘汰的弯路")
         + '</span><span class="d">'
-        + L("ASR-gated Qwen3-TTS data, g2pO cleanup, Harmonic-Sharp echo fix, 8→4 distillation, and real failure logs.",
-            "回环筛选的 Qwen3-TTS 语料、g2pO 读音清洗、消回声训练、8→4 步蒸馏，以及四张实验失败记录卡。")
+        + L("ASR-gated Qwen3-TTS data, shortcut-free NeuralG2P v3.2, 8→4→2 tapered distillation, and real failure logs (incl. CleanVocos 0:23).",
+            "回环筛选语料、去捷径 NeuralG2P v3.2、8→4→2 步频带渐变蒸馏，以及六张真实失败记录卡（含 CleanVocos 0:23）。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="benchmarks.html"><span class="num">04</span><span><span class="t">'
-        + L("Benchmarks: 13 systems (Edge CPU vs 0.35B–1.9B GPU)", "第四章 · 13 系统横评（端侧 CPU 对决大模型 GPU）")
+        + L("Benchmarks: 14 systems under Fair Protocol v2 (CPU vs GPU)", "第四章 · 14 系统公平横评（Fair v2 · CPU 对决 GPU）")
         + '</span><span class="d">'
-        + L("Executive heatmap matrix, interactive 13-system explorer (v3.1 & v3.0 side by side), Memory–Accuracy Pareto frontier, and honest trade-offs.",
-            "核心亮点热力图、交互式 13 系统浏览器（v3.1 与 v3.0 并列）、内存–准确率帕累托前沿，以及客观取舍。")
+        + L("Symmetric Fair v2 heatmap, 14-system explorer (v3.2, v3.1 & v3.0 side by side), paired bootstrap CIs, and Pareto frontier.",
+            "对称 Fair v2 热力图、14 系统交互浏览器（v3.2/v3.1/v3.0 并列）、配对自举置信区间与内存–准确率帕累托前沿。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="journey.html"><span class="num">05</span><span><span class="t">'
-        + L("Evolution &amp; Brand Identity: Paradee-zh v1.0 → ShuoTTS v3.1", "第五章 · 历史沿革与品牌视觉：Paradee-zh → ShuoTTS v3.1")
+        + L("Evolution &amp; Brand Identity: Paradee-zh v1.0 → ShuoTTS v3.2", "第五章 · 历史沿革与品牌视觉：Paradee-zh → ShuoTTS v3.2")
         + '</span><span class="d">'
-        + L("Eight deliveries across three generations, why the project earned a new name, its VI v1.0 visual identity, and the third-tone detective story.",
-            "三代八次交付记录、为什么更名为 ShuoTTS、VI v1.0 品牌视觉规范，以及用物理声学曲线修好三声的经典案例。")
+        + L("Nine deliveries across three generations, why the project earned a new name, its VI v1.0 visual identity, and the third-tone detective story.",
+            "三代九次交付记录、为什么更名为 ShuoTTS、VI v1.0 品牌视觉规范，以及用物理声学曲线修好三声的经典案例。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '<a href="limits.html"><span class="num">06</span><span><span class="t">'
-        + L("Honest Limits, v3.2 Roadmap &amp; Plain Glossary", "第六章 · 诚实边界、v3.2 路线图与通俗术语表")
+        + L("Honest Limits, v3.3+ Roadmap &amp; Plain Glossary", "第六章 · 诚实边界、v3.3+ 路线图与通俗术语表")
         + '</span><span class="d">'
-        + L("Where 1B+ models still win, Issues #5–#8 for v3.2, the UTMOS silence trap (r=+0.977), practical FAQ, and jargon-free definitions.",
-            "大模型仍占优的地方、v3.2 路线图（Issues #5–#8）、会奖励静音的 UTMOS 陷阱、实用排错与通俗术语表。")
+        + L("Where 1B+ models still win, Issues #6–#15 for v3.3+, the UTMOS silence trap (r=+0.977), practical FAQ, and jargon-free definitions.",
+            "大模型仍占优的地方、v3.3+ 路线图（Issues #6–#15）、会奖励静音的 UTMOS 陷阱、实用排错与通俗术语表。")
         + '</span></span><span class="arrow">&rarr;</span></a>'
         '</div></section>'
 
@@ -412,17 +417,18 @@ def page_index():
             "因为 Python、ONNX Runtime 和词典占掉了 97.8% 的体积。")
         + '</p>'
         '<p>'
-        + L("<b>ShuoTTS v3.1.0 reverses that ratio:</b> out of <b>31.6 MiB</b> total, <b>94.7%</b> is pure "
-            "neural model (29.94 MiB file + 1.68 MiB Rust binary) and a single utterance peaks at <b>63.8 MB RAM</b>.",
-            "<b>ShuoTTS v3.1.0 把这个比例彻底翻过来：</b>全栈 <b>31.6 MiB</b> 里 <b>94.7% 都是纯模型</b>"
-            "（29.94 MiB 模型 + 1.68 MiB 可执行文件），单句峰值内存只有 <b>63.8 MB</b>。")
+        + L("<b>ShuoTTS v3.2.0 reverses that ratio:</b> out of <b>31.6 MiB</b> total, <b>94.7%</b> is pure "
+            "neural model (29.94 MiB file + 1.68 MiB Rust binary), batch RAM peaks at <b>127 MB</b> (<b>72.3 MB</b> single utterance), "
+            "and 1 CPU core hits <b>62.1&times;</b> real time.",
+            "<b>ShuoTTS v3.2.0 把这个比例彻底翻过来：</b>全栈 <b>31.6 MiB</b> 里 <b>94.7% 都是纯模型</b>"
+            "（29.94 MiB 模型 + 1.68 MiB 可执行文件），批量峰值内存仅 <b>127 MB</b>（单句 <b>72.3 MB</b>），单核 CPU 跑到 <b>62.1&times;</b> 实时。")
         + '</p>'
         '</div>'
         '<div class="split-panel">'
         + keynums([
             ("94.7%", L("Pure model share", "纯模型占比"), L("vs 2.2% in v1.2.1", "旧版 v1.2.1 仅 2.2%"), ""),
             ("45–206&times;", L("Smaller disk", "磁盘缩减倍数"), L("vs PyTorch & 0.35–1.9B", "对比 PyTorch 与大模型"), ""),
-            ("55–97&times;", L("Less RAM+VRAM", "内存+显存降幅"), L("63.8–147 MB vs 8–14 GB", "对比大模型 8–14 GB"), ""),
+            ("63–112&times;", L("Less RAM+VRAM", "内存+显存降幅"), L("127 MB vs 8–14 GB", "对比大模型 8–14 GB"), ""),
             ("16.7", L("MiB Legacy v2.0", "MiB 历史 v2.0"), L("kept for <20 MiB flash", "保留给 <20 MiB 闪存"), "MiB"),
         ])
         + '</div></div></section>'
@@ -471,19 +477,19 @@ def page_background():
             "连 350M 参数的神经模型（<code>F5-TTS</code>）在数字格式句上的错误率也会从 <b>1.54%</b> 飙升到 <b>51.40%</b>。")
         + '</p>'
         '<p>'
-        + L("ShuoTTS v3.1 replaces dictionary guesswork and hardcoded character lists with a compact <b>1.99M pure-neural reader (<code>NeuralG2P v3.1</code>)</b> "
-            "trained jointly on standard Mandarin polyphones and erhua. Click the four sentences below to watch how its attention links "
-            "neighboring context words to pick the exact reading in <b>&lt;1 ms</b>:",
-            "ShuoTTS v3.1 用一颗仅 <b>1.99M 的纯神经注音模型（<code>NeuralG2P v3.1</code>）</b>替代了外挂词典与硬编码规则。"
-            "点击下面四个真实句子，看看它怎样把周围词的注意力连到多音字上，不到 1 毫秒选准读音：")
+        + L("ShuoTTS v3.2 replaces dictionary guesswork and hardcoded character lists with a compact <b>1.99M clause-scoped neural reader (<code>NeuralG2P v3.2</code>)</b> "
+            "trained with IRM shortcut removal and Bayesian log-prior fusion. Click the five sentences below — including the real v3.2 "
+            "「<b>数据零上传，</b>」 bug we caught and fixed — to watch how context attention picks the exact reading in <b>&lt;1 ms</b>:",
+            "ShuoTTS v3.2 用一颗仅 <b>1.99M 的分句独立神经前端（<code>NeuralG2P v3.2</code>）</b>替代外挂词典与黑名单，"
+            "通过 IRM 去捷径与贝叶斯先验融合消除跨分句干扰。点击下面五个真实句子（含 v3.2 修复的「<b>数据零上传，</b>」），看它不到 1 毫秒选准读音：")
         + '</p>'
         '</div>'
-        + fig(L("Interactive Lab: How Context Attention Disambiguates Polyphones",
-                "交互实验：看看上下文注意力怎样在 0.86 ms 内定准多音字"),
+        + fig(L("Interactive Lab: How Context Attention Disambiguates Polyphones (5 Real Cases)",
+                "交互实验：看看上下文注意力怎样在 <1 ms 内定准多音字（5 组真样本）"),
               '<div class="chart" data-chart="polyphone"></div>',
-              L("Notice case 4 (五班和阿齐): many open-source polyphone models inherit Taiwanese priors (和 = hàn). "
-                "Cleaning those priors during training locks in standard Mandarin readings without external dictionaries.",
-                "留意第 4 句「五班和阿齐」：不少开源多音字模型带台湾口音先验（把「和」读成 hàn）。我们在蒸馏前清洗了这类读音，无需任何外挂词典。"),
+              L("Case 4 shows Taiwanese prior cleanup (和 = hé, not hàn). Case 5 shows why v3.2 switched to clause-scoped "
+                "inference + IRM regularization: removing the double-&lt;PUNCT&gt; shortcut fixed 「数据零上传，」 without any phrase whitelist.",
+                "第 4 句展示台湾口音先验清洗（和=hé 而非 hàn）；第 5 句展示 v3.2 为什么改按分句独立前向+IRM 去捷径：零白名单修好「数据零上传，」。"),
               kicker=L("Interactive Lab", "交互实验"))
         + '</section>'
 
@@ -550,11 +556,13 @@ def page_background():
         '<div class="prose">'
         '<p>'
         + L("Big autoregressive speech LMs (<code>Qwen3-TTS</code>, <code>VoxCPM1.5</code>, <code>CosyVoice2</code>) "
-            "sound wonderfully expressive and can clone voices. Yet on Public-400, <b>28M ShuoTTS v3.1.0 beat all five "
-            "0.35B–1.9B models on Mandarin CER (0.79%) and code-switch English recall (92.6%)</b>.",
+            "sound wonderfully expressive and can clone voices. Yet even under our stricter symmetric <b>Fair Benchmark Protocol v2</b> "
+            "ruler on Public-400, <b>28M 2-step ShuoTTS v3.2.0 beat all five 0.35B–1.9B models on Mandarin CER (0.88% vs 1.47–12.52%) "
+            "with statistical significance (p &lt; 0.05) and led code-switch English recall (92.1%)</b>.",
             "1B–2B 级自回归语音大模型（<code>Qwen3-TTS</code>、<code>VoxCPM1.5</code>、<code>CosyVoice2</code>）"
-            "表现力丰富、还能克隆音色。但在 Public-400 上，<b>仅 28M 的 ShuoTTS v3.1.0 在普通话 CER（0.79%）和混读英文词召回（92.6%）"
-            "上全都超过了这五个大模型</b>。")
+            "表现力丰富、还能克隆音色。但在更严格对称的 <b>Fair Benchmark Protocol v2</b> 公平尺子下，"
+            "<b>仅 28M、2 步推理的 ShuoTTS v3.2.0 在普通话 CER（0.88% vs 1.47–12.52%，配对检验全部显著）与混读英文词召回（92.1%）"
+            "上依然稳稳超过全部五个大模型</b>。")
         + '</p>'
         '<p>'
         + L("The reason is architectural. An autoregressive LM emits audio one tiny token at a time while guessing "
@@ -565,22 +573,22 @@ def page_background():
             "（比如把「245 万元」读成「两千四百五十元分分」）。点一下 <b>▶ 播放对比动画</b>，直接看两种架构跑完同一句话的区别：")
         + '</p>'
         '</div>'
-        + fig(L("Interactive Lab: Autoregressive Token-by-Token vs Non-AR 4-Step Flow Matching",
-                "交互实验：自回归逐词串行 vs 非自回归 4 步并行流匹配"),
+        + fig(L("Interactive Lab: Autoregressive Token-by-Token vs Non-AR 2-Step Flow Matching",
+                "交互实验：自回归逐词串行 vs 非自回归 2 步并行流匹配"),
               '<div class="chart" data-chart="arvsflow"></div>',
-              L("Because ShuoTTS locks every syllable's exact length in Beat 1 and refines all frames together in "
-                "4 parallel steps, loops and skipped words are structurally impossible — and 1 CPU core hits 42.7x real time.",
-                "ShuoTTS 第 1 拍就锁定所有音节帧数，随后 4 步并行把整句话同时画清楚——结构上不会死循环，单核 CPU 直接跑出 42.7× 实时。"),
+              L("Because ShuoTTS v3.2.0 locks every syllable's exact length in Beat 1 and refines all frames together in "
+                "just 2 parallel passes, loops and skipped words are structurally impossible — and 1 CPU core hits 62.1x real time.",
+                "ShuoTTS v3.2.0 第 1 拍就锁定所有音节帧数，随后仅用 2 步并行把整句话同时画清楚——结构上不会死循环，单核 CPU 直接跑出 62.1× 实时。"),
               kicker=L("Interactive Lab", "交互实验"))
-        + fig(L("The Bigger Picture: Straight Optimal-Transport Flow vs Curved Diffusion &amp; Speech LMs",
-                "原理总图：直线流匹配 vs 弯曲扩散，以及非自回归对比自回归大模型"),
+        + fig(L("The Bigger Picture: Straight 2-Step Optimal-Transport Flow vs Curved Diffusion &amp; Speech LMs",
+                "原理总图：2 步直线流匹配 vs 弯曲扩散，以及非自回归对比自回归大模型"),
               pub_img("fig_flow_matching_explainer.png",
-                      L("Visual explanation of 4-step Flow Matching, Harmonic-Sharp echo fix, and Non-AR vs Autoregressive LMs",
-                        "4 步流匹配、谐波锐化消回声与非自回归对比自回归大模型原理图")),
-              L("The trade-off is equally clear: 0.6B–1.9B models still lead on voice cloning, emotional variety, "
-                "and pure English WER (0.31–0.39% vs 0.54%). ShuoTTS trades cloning for rock-solid offline reliability.",
-                "取舍同样清楚：0.6B–1.9B 大模型在音色克隆、情感表现和纯英文 WER（0.31–0.39% vs 0.54%）上领先；"
-                "ShuoTTS 舍弃克隆，换取离线稳定性、29.9 MiB 体积与快 23–129 倍的速度。"))
+                      L("Visual explanation of 2-step Frequency-Tapered Flow Matching, Harmonic-Sharp echo fix, and Non-AR vs Autoregressive LMs",
+                        "2 步频带渐变流匹配、谐波锐化消回声与非自回归对比自回归大模型原理图")),
+              L("The trade-off is equally clear under Fair v2: 0.6B–1.9B models still lead on voice cloning, emotional variety, "
+                "and pure English WER (0.23–0.31% vs 0.62%). ShuoTTS trades cloning for rock-solid offline reliability and 34–188× speed.",
+                "在公平尺子下取舍同样透明：0.6B–1.9B 大模型在音色克隆、情感表现和纯英文 WER（0.23–0.31% vs 0.62%）上领先；"
+                "ShuoTTS 舍弃克隆，换取离线稳定性、29.9 MiB 体积与快 34–188 倍的速度。"))
         + '</section>'
     )
 
@@ -588,9 +596,9 @@ def page_background():
         (L("Why can a 28M non-AR model beat a 1.9B autoregressive speech LM on Mandarin CER?",
            "为什么 28M 非自回归模型能在普通话准确率上赢过 19 亿参数的自回归大模型？"),
          L("Autoregressive LMs decode sequentially without a hard duration lock, so long numbers can trigger "
-           "attention slips and repetitions. ShuoTTS combines deterministic number rules, neural g2pO, explicit "
-           "duration locking, and 4 parallel Flow-Matching steps.",
-           "自回归大模型逐 token 解码且没有硬时长锁定，遇到数字金额容易漂移复读；ShuoTTS 用确定性数字规则 + 神经注音 g2pO + 显式锁定时长 + 4 步并行流匹配，从结构上消除了复读。")),
+           "attention slips and repetitions. ShuoTTS v3.2 combines deterministic FST rules, shortcut-free NeuralG2P v3.2, explicit "
+           "duration locking, and just 2 parallel Flow-Matching passes.",
+           "自回归大模型逐 token 解码且没有硬时长锁定，遇到数字金额容易漂移复读；ShuoTTS v3.2 用确定性 FST 规则 + 去捷径 NeuralG2P v3.2 + 显式锁定时长 + 2 步并行流匹配，从结构上消除了复读。")),
         (L("Why doesn't ASR CER catch Mandarin tone mistakes reliably?",
            "为什么语音识别的 CER 分数常常看不出普通话声调错了？"),
          L("ASR uses strong language context to guess the intended character even when the pitch curve is wrong "
@@ -613,25 +621,25 @@ def page_model():
         '<div>'
         '<h1>' + L("Open up the 29.9 MiB file", "逐字节拆开 29.9 MiB 单文件") + '</h1>'
         '<p class="lede">'
-        + L("There is no magic black box inside <code>shuotts_v3.1.bin</code> — just three focused neural "
-            "modules laid out on 64-byte boundaries so the OS maps them straight into memory in 11.8 ms. "
-            "Click through the byte explorer and drag the Flow-Matching slider below to see every piece work.",
-            "<code>shuotts_v3.1.bin</code> 里没有神秘黑盒，只有三个各司其职的小模型，按 64 字节对齐排成平坦二进制，"
-            "系统 11.8 毫秒就能零拷贝挂进内存。点击下面的字节浏览器，再亲手拖动流匹配滑块，看清每个零件的作用。")
+        + L("There is no magic black box inside <code>shuotts_v3.2.bin</code> — just three focused neural "
+            "modules laid out on 64-byte boundaries so the OS maps them straight into memory in 11.9 ms. "
+            "Click through the byte explorer and drag the 2-step Flow-Matching slider below to see every piece work.",
+            "<code>shuotts_v3.2.bin</code> 里没有神秘黑盒，只有三个各司其职的小模型，按 64 字节对齐排成平坦二进制，"
+            "系统 11.9 毫秒就能零拷贝挂进内存。点击下面的字节浏览器，再亲手拖动 2 步流匹配滑块，看清每个零件的作用。")
         + '</p></div>'
         '<div class="mascot-card">'
         '<img src="' + up() + 'assets/brand/mascot.png" alt="'
-        + esc(L("ShuoTTS · 说 29.9 MiB winking acoustic module mascot with 4-step Flow Matching indicator dots",
-                "ShuoTTS · 说 29.9 MiB 单文件声学模块吉祥物，带 4 步流匹配指示点")) + '">'
+        + esc(L("ShuoTTS · 说 29.9 MiB winking acoustic module mascot with Flow Matching indicator dots",
+                "ShuoTTS · 说 29.9 MiB 单文件声学模块吉祥物，带流匹配指示点")) + '">'
         '<div class="mascot-cap"><b>29.9 MiB · 1:1</b>'
-        + esc(L("4-step Flow · P8M2", "4 步流匹配 · 单文件")) + '</div>'
+        + esc(L("2-step Flow · 62.1×", "2 步流匹配 · 62.1×")) + '</div>'
         '</div>'
         '</div></div>'
     )
 
     body = (
         '<section class="chapter">'
-        '<h2 id="anatomy">' + L("1. Click inside shuotts_v3.1.bin", "1. 点开 shuotts_v3.1.bin 的每一块") + '</h2>'
+        '<h2 id="anatomy">' + L("1. Click inside shuotts_v3.2.bin", "1. 点开 shuotts_v3.2.bin 的每一块") + '</h2>'
         '<div class="prose">'
         '<p>'
         + L("Click any colored block below to inspect its exact parameter count, byte share, latency, "
@@ -658,65 +666,65 @@ def page_model():
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="g2po">' + L("2. Module 1: Pure-neural polyphones &amp; erhua without dictionaries (NeuralG2P v3.1)",
-                            "2. 模块一：抛掉词典与硬编码黑名单，1.99M 纯神经前端看懂上下文") + '</h2>'
+        '<h2 id="g2po">' + L("2. Module 1: Shortcut-free polyphones &amp; erhua (NeuralG2P v3.2)",
+                            "2. 模块一：去捷径纯神经前端（NeuralG2P v3.2）") + '</h2>'
         '<div class="split">'
         '<div class="prose">'
         '<p>'
         + L("Rule-and-dictionary front ends are endless whack-a-mole: fix one phrase and another breaks. "
-            "Worse, legacy <code>jieba</code> word segmentation injected 61,784 hard break markers across "
-            "our old corpus, causing awkward mid-noun pauses (like breaking <i>加拿大｜魁北克省</i> in two).",
-            "靠词典和硬编码规则修多音字与儿化就像打地鼠：补了一条，换个语境又错。更麻烦的是，旧版沿袭的 <code>jieba /</code> "
-            "分词符号在语料里塞进了 61,784 个硬切分点，常把完整专名念断（例如把「加拿大｜魁北克省」生生隔开）。")
+            "Even a neural reader can learn sneaky dataset shortcuts — in v3.1, a double-<code>&lt;PUNCT&gt;</code> "
+            "offset made <i>数据零上传，</i> accidentally trip the classic-biography prior (<i>zhuàn</i>).",
+            "靠词典和黑名单修多音字与儿化就像打地鼠：补了一条，换个语境又错。即便换成了神经网络，如果语料分布有偏，"
+            "它也会偷学捷径——比如 v3.1 时一个重复 <code>&lt;PUNCT&gt;</code> 偏移就让「数据零上传，」误触《人物自传》先验（读成 zhuàn）。")
         + '</p>'
         '<p>'
-        + L("ShuoTTS v3.1 replaces them with a <b>1.99M 4-layer Conformer (<code>NeuralG2P v3.1</code>)</b> plus a "
-            "<b>165.7 KB</b> compound table and <b>2.40 MB</b> English lexicon, all inside the main file. "
-            "It scores <b>97.84%</b> on CPP-test, <b>89.38%</b> on B1-gold, and <b>93.33%</b> on unseen held-out erhua "
-            "with zero hardcoded character blacklists.",
-            "ShuoTTS v3.1 把它们换成一颗 <b>1.99M 4 层 Conformer（<code>NeuralG2P v3.1</code>）</b>，配合 <b>165.7 KB</b> 复合词表和 "
-            "<b>2.40 MB</b> 英文词表，全装进主文件。它达到 <b>CPP-test 97.84%</b>、<b>B1-gold 89.38%</b> 与未见儿化测试集 <b>93.33%</b>，"
-            "且彻底清零全部硬编码汉字黑名单。")
+        + L("ShuoTTS v3.2 solves this at the root without adding a single phrase blacklist: a <b>1.99M clause-scoped "
+            "4-layer Conformer (<code>NeuralG2P v3.2</code>)</b> trained with IRM shortcut removal and Bayesian log-prior "
+            "fusion, paired with a generalized FST symbol normalizer and acronym vowel-hiatus (<code>CER</code>/<code>API</code>). "
+            "It reaches <b>97.60%</b> CPP-test, <b>92.30%</b> B1-gold, <b>97.33%</b> unseen erhua, and <b>100%</b> Py↔Rust parity.",
+            "ShuoTTS v3.2 从根上解决而非打补丁：采用按分句独立前向的 <b>1.99M 4 层 Conformer（<code>NeuralG2P v3.2</code>）</b>，"
+            "加入 IRM 去捷径与贝叶斯对数先验融合，配合泛化 FST 符号规则与英文缩略词元音连缀隔离（<code>CER</code>/<code>API</code>）。"
+            "实测达到 <b>CPP-test 97.60%</b>、<b>B1-gold 92.30%</b>、未见儿化 <b>97.33%</b>，以及 <b>100%</b> 双端一致。")
         + '</p>'
         '</div>'
         '<div class="split-panel">'
         + plain(L("<b>Why standard Mandarin matters:</b> Public polyphone datasets mix Mainland and Taiwanese "
-                  "readings (like <code>和=hàn</code>). Cleaning those priors once during training means every "
-                  "user gets clean standard Mandarin out of the box — zero config flags.",
-                  "<b>为什么要清洗读音先验：</b>开源多音字数据常混入台湾读音（比如把「和」读成 hàn）。"
-                  "在训练前统一洗成普通话标准读音后，用户开箱即用，不用自己维护补丁表。"))
+                  "readings (like <code>和=hàn</code>). Cleaning those priors once during training — and running "
+                  "inference per clause — gives clean standard Mandarin out of the box with zero phrase lists.",
+                  "<b>为什么坚持去捷径：</b>开源多音字数据混有台湾先验和标点分布偏置。"
+                  "从数据与结构根除捷径、按分句独立预测后，用户开箱即得标准普通话，绝不用维护脆弱的词表补丁。"))
         + '</div></div>'
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="flowlab">' + L("3. Module 2: Drag through 4-step Flow Matching",
-                               "3. 模块二：亲手拖动时间轴，看懂 4 步流匹配") + '</h2>'
+        '<h2 id="flowlab">' + L("3. Module 2: Drag through 2-step Frequency-Tapered Flow Matching",
+                               "3. 模块二：亲手拖动时间轴，看懂 2 步频带渐变流匹配") + '</h2>'
         '<div class="prose">'
         '<p>'
         + L("Imagine turning pure snowy static <code>x₀</code> into a crisp spectrogram <code>x₁</code>. "
             "Classic diffusion models meander along a curved path, needing 32–50 tiny steps. "
-            "<b>Rectified Flow Matching</b> straightens that road so every jump points directly at the clean "
-            "spectrogram — finishing in just <b>4 steps</b>.",
-            "把一团雪花噪声 <code>x₀</code> 修成清晰的声音频谱图 <code>x₁</code>，传统扩散模型走的是弯路，得小心翼翼走 "
-            "32 到 50 步。<b>整流流匹配（Flow Matching）</b>把路线拉直，每一步都笔直指向目标声谱，<b>4 步</b>就能画完。")
+            "<b>Rectified Flow Matching</b> straightens that road — v3.0/v3.1 ran in 4 steps, and <b>v3.2.0 "
+            "compresses the trajectory all the way to just 2 straight passes</b> (<code>t = 0 → 0.5 → 1.0</code>).",
+            "把一团雪花噪声 <code>x₀</code> 修成清晰的声音频谱图 <code>x₁</code>，传统扩散模型走弯路，得走 32 到 50 步。"
+            "<b>整流流匹配（Flow Matching）</b>把路线拉直——v3.0/v3.1 只需 4 步，而 <b>v3.2.0 进一步压缩到仅 2 次直线大步</b>"
+            "（<code>t = 0 → 0.5 → 1.0</code>），单核直接提速 45%。")
         + '</p>'
         '<p>'
-        + L("One subtle catch: plain L2 MSE training slightly averages neighboring frequencies, creating a "
-            "faint hollow-room echo. Adding frequency- and time-gradient sharpening (<code>Harmonic-Sharp</code>) "
-            "restores crisp horizontal harmonic bands. <b>Drag the slider or press Play below</b>, then toggle "
-            "<b>Plain MSE</b> on the right to see the harmonic peaks flatten in real time:",
-            "这里还有一个细节：如果只用普通 MSE 误差训练，模型会把相邻频率轻微抹平，听起来像在空房间里说话。"
-            "加上频域和时域梯度锐化（<code>Harmonic-Sharp</code>）后，水平谐波立刻分明。"
-            "<b>拖动下面滑块或点击播放</b>，再切换右侧的 <b>普通 MSE</b>，看最右边「谐波剖面」曲线的尖峰变化：")
+        + L("One subtle catch: aggressive classifier-free guidance (<code>CFG=1.7</code>) at high frequencies "
+            "can add faint metallic buzz, while plain L2 MSE creates a hollow echo. In v3.2.0 we taper CFG smoothly "
+            "from <code>1.7 → 1.0</code> above 3 kHz and train with aligned Log-STFT + Harmonic-Sharp losses. "
+            "<b>Drag the slider or press Play below</b>, then toggle <b>Plain MSE</b> on the right to see the harmonic peaks flatten:",
+            "这里藏着一对物理取舍：普通 MSE 会把谐波抹平（产生空房间回声），而高频过强的引导（<code>CFG=1.7</code>）又会引入轻微电流毛刺。"
+            "v3.2.0 在 3 kHz 以上将 CFG 从 <code>1.7</code> 平滑渐变回 <code>1.0</code>，并叠加精确对齐 Log-STFT 与谐波锐化。"
+            "<b>拖动下面滑块或点击播放</b>，再切换右侧的 <b>普通 MSE</b>，看最右边「谐波剖面」的尖峰变化：")
         + '</p>'
         '</div>'
-        + fig(L("Interactive Lab: Continuous 4-Step Flow Matching + Live Harmonic Cross-Section",
-                "交互实验室：连续拖动 4 步流匹配轨迹与右侧谐波剖面"),
+        + fig(L("Interactive Lab: Continuous 2-Step Flow Matching + Live Harmonic Cross-Section",
+                "交互实验室：连续拖动 2 步流匹配轨迹与右侧谐波剖面"),
               '<div class="chart" data-chart="flowmatch"></div>',
-              L("Left: straight Optimal-Transport rail vs curved 32-step diffusion. Center: 100-bin spectrogram "
-                "with the middle word pause locked from t=0.00. Right: vertical frequency cross-section showing sharp "
-                "Harmonic-Sharp peaks vs blurred Plain MSE hills.",
-                "左图：直线流匹配 vs 灰色弯曲扩散路径；中图：100 维声谱图，中间词间停顿从 t=0.00 起就已锁定；右图：频率剖面直观对比锐利谐波尖峰与普通 MSE 的糊化。"),
+              L("Left: straight Optimal-Transport rail (highlighted 2-step stops at 0.00 / 0.50 / 1.00) vs curved 32-step diffusion. "
+                "Center: 100-bin spectrogram with the middle pause locked from t=0.00. Right: vertical frequency cross-section showing sharp harmonic peaks vs blurred Plain MSE.",
+                "左图：直线流匹配（高亮 0.00 / 0.50 / 1.00 两步节点）对比灰色弯曲扩散路径；中图：100 维声谱图，中间词间停顿从 t=0.00 起锁定；右图：频率剖面直观对比锐利谐波尖峰与普通 MSE 的糊化。"),
               kicker=L("Interactive Lab", "交互实验"))
         + '</section>'
 
@@ -780,33 +788,36 @@ def page_model():
                                "6. 同一份文件，跑通原生 CPU、C 接口、零依赖 Python 与浏览器") + '</h2>'
         '<div class="prose">'
         '<p>'
-        + L("Because the runtime has zero Python or C++ dependencies, one <code>shuotts_v3.1.bin</code> "
-            "powers every target: <b>42.7&times;</b> on 1 M1 Pro core (<b>11.8 ms</b> load, <b>63.8 MB</b> "
-            "single-utterance RSS), <b>13.2&times;</b> on portable ARM64 Rust, and <b>7.24&times;</b> directly inside "
-            "browser WebAssembly SIMD128 (<b>1.01 MB</b> <code>.wasm</code>).",
-            "因为整个推理引擎是零依赖纯 Rust，同一份 <code>shuotts_v3.1.bin</code> 走到哪都能直接用："
-            "M1 Pro 单核跑 <b>42.7&times;</b>（<b>11.8 ms</b> 冷启、单句 <b>63.8 MB</b> 内存），跨平台纯 Rust 跑 <b>13.2&times;</b>，"
-            "编译成 <b>1.01 MB WASM</b> 在浏览器单核也能跑 <b>7.24&times;</b> 实时。")
+        + L("Because the runtime has zero Python or C++ dependencies, one <code>shuotts_v3.2.bin</code> "
+            "powers every target: <b>62.1&times;</b> on 1 M1 Pro core (<b>11.9 ms</b> load, <b>127 MB</b> "
+            "batch RSS / <b>72.3 MB</b> 1-utt RSS), <b>13.2&times;+</b> on portable ARM64 Rust, and <b>8.73&times;</b> "
+            "directly inside browser WebAssembly SIMD128 (<b>1.00 MB</b> <code>.wasm</code>).",
+            "因为整个推理引擎是零依赖纯 Rust，同一份 <code>shuotts_v3.2.bin</code> 走到哪都能直接用："
+            "M1 Pro 单核跑 <b>62.1&times;</b>（<b>11.9 ms</b> 冷启、批量 <b>127 MB</b> / 单句 <b>72.3 MB</b> 内存），"
+            "编译成 <b>1.00 MB WASM</b> 在浏览器单核也能跑 <b>8.73&times;</b> 实时。")
         + '</p>'
         '</div>'
-        + fig(L("Memory–Accuracy Pareto Frontier &amp; Cold-Start Load Latency (13 Systems)",
-                "内存–准确率帕累托前沿与冷启加载耗时（13 系统）"),
+        + fig(L("Memory–Accuracy Pareto Frontier &amp; Cold-Start Load Latency (14 Systems · Fair v2)",
+                "内存–准确率帕累托前沿与冷启加载耗时（14 系统 · Fair v2）"),
               pub_img("fig_speed_memory_frontier.png",
-                      L("Memory vs Mandarin accuracy Pareto frontier (bubble size encodes speed) and cold-start load time across 13 systems",
-                        "13 系统总内存 vs 普通话准确率帕累托前沿（气泡大小代表速度）与冷启加载耗时对比")),
-              L("Left: Total Peak Memory (RAM+VRAM, log x) vs Mandarin Accuracy (100% − CER, log-error y; bubble size ∝ 1-stream speed). "
-                "ShuoTTS v3.1.0 (147 MB, 99.21%, 42.7× RT) sits directly on the upper-left Pareto envelope alongside WASM (~110 MB) and Legacy v2.0 (98 MB). "
-                "Right: 11.8 ms mmap load vs 2.7–23.3 s for Python/GPU stacks.",
-                "左图：总峰值内存（RAM+显存，对数横轴）vs 普通话准确率（100% − CER，对数误差纵轴，气泡大小代表单流速度）。"
-                "ShuoTTS v3.1.0（147 MB、99.21%、42.7× 实时）与浏览器 WASM（~110 MB）及历史 v2.0（98 MB）牢牢占据左上帕累托前沿。"
-                "右图：11.8 ms mmap 冷启对比 Python/GPU 栈的 2.7–23.3 秒。"))
+                      L("Memory vs Fair v2 Mandarin accuracy Pareto frontier (bubble size encodes speed) and cold-start load time across 14 systems",
+                        "14 系统总内存 vs Fair v2 普通话准确率帕累托前沿（气泡大小代表速度）与冷启加载耗时对比")),
+              L("Left: Total Peak Memory (RAM+VRAM, log x) vs Fair v2 Mandarin Accuracy (100% − CER, log-error y; bubble size ∝ 1-stream speed). "
+                "ShuoTTS v3.2.0 (127 MB, 99.12%, 62.1× RT), v3.1.0 (147 MB, 99.21%, 42.7× RT), browser WASM (~110 MB), and Legacy v2.0 (98 MB) "
+                "sit side by side on the upper-left Pareto envelope. Right: 11.9 ms mmap load vs 2.7–23.3 s for Python/GPU stacks.",
+                "左图：总峰值内存（RAM+显存，对数横轴）vs Fair v2 普通话准确率（100% − CER，对数误差纵轴，气泡大小代表单流速度）。"
+                "ShuoTTS v3.2.0（127 MB、99.12%、62.1× 实时）、v3.1.0（147 MB、99.21%、42.7×）、浏览器 WASM（~110 MB）与历史 v2.0（98 MB）并列占据左上帕累托前沿。"
+                "右图：11.9 ms mmap 冷启对比 Python/GPU 栈的 2.7–23.3 秒。"))
         + table(
             [L("Track", "交付线"), L("Architecture", "架构"), L("Full Stack", "全栈体积"),
              L("1-Utt / Batch RSS", "单句 / 批内存"), L("1T Speed", "单核速度")],
             [
-                (["<b>★ ShuoTTS v3.1.0</b>",
+                (["<b>★ ShuoTTS v3.2.0</b>",
+                  L("FST + NeuralG2P v3.2 + 2-step Tapered DiT + MIT Vocos (1 file)", "泛化 FST + 去捷径前端 + 2 步流匹配 + 原版 Vocos（单文件）"),
+                  "<b>31.6 MiB</b>", "<b>72.3 / 127 MB</b>", "<b>62.1&times;</b> CPU · <b>8.73&times;</b> WASM"], "ours"),
+                ([L("ShuoTTS v3.1.0 (4-step)", "上代 v3.1.0（4 步）"),
                   L("NeuralG2P v3.1 + S3-v3 4-step DiT + MIT Vocos (1 file)", "纯神经前端 + S3-v3 4 步 DiT + MIT Vocos（单文件）"),
-                  "<b>31.6 MiB</b>", "<b>63.8 / 147 MB</b>", "<b>42.7&times;</b> CPU · 7.24&times; WASM"], "ours"),
+                  "31.6 MiB", "63.8 / 147 MB", "42.7&times; CPU · 7.24&times; WASM"], ""),
                 ([L("Legacy v2.0.0 (Rust 8M)", "历史 v2.0.0（纯 Rust 8M）"),
                   L("Kokoro-distilled 8M P8M1 + external PG2P dict", "Kokoro 蒸馏 8M + 外置 PG2P 词库"),
                   "<b>16.7 MiB</b>", "<b>55.6 / 98 MB</b>", "<b>76.6&times;</b> (Acc) · 50.4&times; (Rust)"], ""),
@@ -844,14 +855,14 @@ def page_training():
     blob = (
         '<div class="page-head">'
         '<div class="eyebrow">' + flow_dots() + ' ' + L("Chapter 03 · How It Was Made", "第三章 · 训练与证伪") + '</div>'
-        '<h1>' + L("How ShuoTTS v3.1 was trained — and dead ends we killed",
-                   "ShuoTTS v3.1 怎么练成，以及亲手否决的弯路") + '</h1>'
+        '<h1>' + L("How ShuoTTS v3.2 was trained — and six dead ends we killed",
+                   "ShuoTTS v3.2 怎么练成，以及亲手否决的六条弯路") + '</h1>'
         '<p class="lede">'
-        + L("The entire v3.1 acoustic backbone converged in 34,100 steps — not "
-            "because of secret tricks, but because clean ASR-gated data, pure-neural erhua/polyphone training, "
-            "targeted spectral losses, and willingness to kill tempting shortcuts did the real work.",
-            "整颗 v3.1 声学主干合计只跑了 34,100 步就收敛。靠的不是玄学调参，而是干净的回环语料、"
-            "纯神经前端训练、对准物理病灶的损失函数，以及耳朵听出不对劲时果断止损。")
+        + L("The entire v3.2 acoustic &amp; frontend pipeline converged in 35,100 steps — not "
+            "because of secret tricks, but because clean ASR-gated data, shortcut-free neural frontend training, "
+            "frequency-tapered 2-step distillation, and willingness to kill tempting shortcuts did the real work.",
+            "整套 v3.2 声学与前端链路合计只跑了 35,100 步就收敛。靠的不是玄学调参，而是干净的回环语料、"
+            "去捷径神经前端、2 步频带渐变蒸馏，以及耳朵听出不对劲时果断止损。")
         + '</p></div>'
     )
 
@@ -907,32 +918,33 @@ def page_training():
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="g2potrain">' + L("2. Training the 1.99M pure-neural reader (NeuralG2P v3.1)",
-                                 "2. 炼成 1.99M 纯神经多音字+儿化前端（NeuralG2P v3.1）") + '</h2>'
+        '<h2 id="g2potrain">' + L("2. Training the 1.99M shortcut-free reader (NeuralG2P v3.2)",
+                                 "2. 炼成 1.99M 去捷径神经前端（NeuralG2P v3.2）") + '</h2>'
         '<div class="prose">'
         '<p>'
         + L("We distilled Apache-2.0 <code>g2pW</code> and 99,264 CPP polyphone sentences into a <b>1.99M "
-            "4-layer RoPE Conformer</b>, cleaned Taiwanese reading priors (like <code>和=han4</code>), and in "
-            "<b>v3.1.0</b> fine-tuned it jointly on 1,606 real erhua examples plus code-switched <code>&lt;ASCII&gt;</code> "
-            "slot augmentation — deleting every hardcoded Chinese character blacklist.",
+            "4-layer RoPE Conformer</b>, cleaned Taiwanese reading priors (like <code>和=han4</code>), added real erhua "
+            "supervision, and in <b>v3.2.0</b> eliminated dataset shortcuts via <b>clause-scoped inference</b>, "
+            "<b>IRM regularization</b>, and <b>Bayesian log-prior fusion</b> — zero hardcoded phrase blacklists.",
             "我们先将 Apache-2.0 的 <code>g2pW</code> 与 99,264 句 CPP 语料蒸馏进 <b>1.99M 4 层 RoPE Conformer</b> 并洗去台湾读音先验，"
-            "随后在 <b>v3.1.0</b> 注入 1,606 条零泄露真实儿化样本与 <code>&lt;ASCII&gt;</code> 混读句法增强联合微调——彻底删掉所有硬编码汉字黑名单。")
+            "随后在 <b>v3.2.0</b> 通过<b>分句独立推理</b>、<b>IRM 不变风险正则</b>与<b>贝叶斯对数先验融合</b>根除标点与分布捷径——全程零黑名单。")
         + '</p>'
         '<p>'
-        + L("INT8 accuracy reached <b>97.84%</b> on CPP-test (0.00 pp quant drop), <b>89.38%</b> on B1-gold, and "
-            "<b>93.33% (140/150)</b> on unseen held-out erhua (vs 70.00% baseline).",
-            "INT8 零掉点达成 <b>CPP-test 97.84%</b>、<b>B1-gold 89.38%</b>，未见儿化测试集从 70.00% 跃升至 <b>93.33%（140/150）</b>。")
+        + L("INT8 accuracy reached <b>97.60%</b> on CPP-test, <b>92.30%</b> on B1-gold (+2.92 pp vs v3.1), "
+            "<b>97.33% (146/150)</b> on unseen held-out erhua (+4.00 pp vs v3.1), and <b>100% (227/227)</b> Py↔Rust parity.",
+            "INT8 达成 <b>CPP-test 97.60%</b>、<b>B1-gold 92.30%</b>（较 v3.1 升 +2.92 pp）、未见儿化测试集 <b>97.33%（146/150）</b>"
+            "（较 v3.1 再升 +4.00 pp），以及 <b>227/227（100%）</b> Py↔Rust 双端一致。")
         + '</p>'
         '</div>'
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="s3stages">' + L("3. Three-stage acoustic recipe (20k → 4k → 2k steps)",
-                                "3. 声学主干三步练成（20k → 4k → 2k 步）") + '</h2>'
+        '<h2 id="s3stages">' + L("3. Four-stage acoustic recipe (20k → 4k → 2.6k → 1k steps)",
+                                "3. 声学主干四步练成（20k → 4k → 2.6k → 1k 步）") + '</h2>'
         '<div class="prose">'
         '<p>'
-        + L("Each stage fixed one concrete issue caught by ears and spectrograms — total budget ~12 Colab T4 compute units:",
-            "三个阶段各解一个由耳朵和频谱图抓出来的具体问题，合计约 12 CU（单张 Colab T4）：")
+        + L("Each stage fixed one concrete issue caught by ears and spectrograms — total budget ~14 Colab T4 compute units:",
+            "四个阶段各解一个由耳朵和频谱图抓出来的具体问题，合计约 14 CU（单张 Colab T4）：")
         + '</p>'
         '</div>'
         + stepper([
@@ -944,39 +956,46 @@ def page_training():
                        "(96.7% EN recall).",
                        "从纯音素升级成<b>汉字 + 洁净音素双流</b>（清掉 61,784 个旧 <code>jieba /</code> 假停顿），"
                        "配上 2 层全局 RoPE 时长预测。验证集 Mel L1 降了 <b>10.5%</b>，混读 CER 从 <b>2.10% 跌到 0.27%</b>（英文召回 96.7%）。") + '</p>'),
-            (L("Phase B · Harmonic-Sharp Echo Removal (4,000 steps)",
-               "阶段 B · Harmonic-Sharp 消除空洞回声（4,000 步）"),
-             '<p>' + L("Blind listening caught a slight hollow echo in plain MSE output. Spectral inspection "
-                       "showed L2 MSE smoothed frequency gradients by −12% and time transients by −22.7%. "
-                       "Fine-tuning the DiT for 4,000 steps with <code>t²</code>-weighted frequency/time gradient "
-                       "L1 lifted harmonic clarity <b>CPP to 0.1864</b> and <b>CAM++ to 0.8616</b> — killing the echo.",
-                       "盲听发现普通 MSE 输出带一丝空洞感。查频谱发现 L2 MSE 把频域梯度磨平了 12%、时域瞬态磨平了 22.7%。"
-                       "对 DiT 微调 4,000 步加上 <code>t²</code> 加权频/时梯度 L1 后，谐波清晰度 <b>CPP 升至 0.1864</b>、"
-                       "<b>CAM++ 升至 0.8616</b>，回声彻底消失。") + '</p>'),
-            (L("Phase C · Exact On-Trajectory 8→4 Step Distillation (2,000 steps)",
-               "阶段 C · 在轨 8→4 步自蒸馏（2,000 步）"),
+            (L("Phase B · Harmonic-Sharp &amp; S3-v3 Rhythm/Erhua (4,000 + 1,500 steps)",
+               "阶段 B · 谐波锐化消回声 + S3-v3 韵律儿化（4,000 + 1,500 步）"),
+             '<p>' + L("Blind listening caught a slight hollow echo in plain MSE output. Adding <code>t²</code>-weighted "
+                       "frequency/time gradient L1 restored harmonic clarity (<b>CPP 0.1864</b>, <b>CAM++ 0.8616</b>). "
+                       "S3-v3 added anti-collapse rhythm and real erhua <code>R</code> alignment (blind A/B <b>12–0–12</b> vs v3.0).",
+                       "盲听抓出普通 MSE 的空洞感后，叠加 <code>t²</code> 频/时梯度 L1 让谐波清晰度 <b>CPP 升至 0.1864</b>；"
+                       "随后 S3-v3 精调连读韵律与真实儿化 <code>R</code> 对齐，双盲 <b>12–0–12</b> 完胜 v3.0。") + '</p>'),
+            (L("Phase C · Exact On-Trajectory 8→4 Step Distillation (2,000 + 600 steps)",
+               "阶段 C · 在轨 8→4 步自蒸馏（2,000 + 600 步）"),
              '<p>' + L("Running 8 guided steps (<code>CFG=1.7</code>) cost <b>16 forward passes</b>. "
                        "Because <code>sway_grid(8)[::2] == sway_grid(4)</code>, we matched two guided teacher "
                        "steps with one unguided student step on the exact same trajectory — cutting 16 passes "
-                       "down to <b>4 single passes</b> (Mel L1 −76.4%). Blind ears matched 8-step FP32.",
+                       "down to <b>4 single passes</b> (Mel L1 −76.4%).",
                        "8 步带引导（<code>CFG=1.7</code>）要算 <b>16 次前向</b>。利用 <code>sway_grid(8)[::2] == sway_grid(4)</code> "
-                       "的网格对齐，在教师真实轨迹上把两步引导压成学生一步单路前向——直接降到 <b>4 次前向</b>（Mel L1 降 76.4%），盲听与 8 步 FP32 持平。") + '</p>'),
-        ], caption=L("Three targeted phases, zero blind hyperparameter sweeps.",
-                     "三步各有明确病灶，没有盲目堆步数。"))
-        + fig(L("Training step budget by stage (34,100 steps total)", "各阶段训练步数（合计 34,100 步）"),
+                       "的网格对齐，在教师真实轨迹上把两步引导压成一步单路前向，降到 <b>4 次前向</b>（Mel L1 降 76.4%）。") + '</p>'),
+            (L("Phase D · 4→2 Step Frequency-Tapered Log-STFT Distillation (1,000 steps · v3.2)",
+               "阶段 D · 4→2 步频带渐变 + 对齐 Log-STFT 蒸馏（1,000 步 · v3.2）"),
+             '<p>' + L("In v3.2.0, we halved ODE passes again from 4 → <b>2</b> while tapering guidance <code>CFG 1.7 → 1.0</code> "
+                       "above 3 kHz and matching frozen-Vocos Log-STFT on exact frame alignment — boosting speed <b>+45%</b> "
+                       "(42.7× → <b>62.1×</b> CPU, 7.24× → <b>8.73×</b> WASM) while blind ears preferred 2-step <b>6–3–15</b> "
+                       "over 4-step and signed off <b>3W–2L–19T</b> vs v3.1.0.",
+                       "v3.2.0 把步数从 4 步再砍半到 <b>2 步</b>，同时在 3 kHz 以上将 CFG 从 <code>1.7</code> 渐变收敛回 <code>1.0</code>、"
+                       "对齐原版冻结 Vocos 计算多尺度 Log-STFT——单核提速 <b>+45%</b>（42.7× → <b>62.1×</b>、WASM 7.24× → <b>8.73×</b>），"
+                       "盲听反而以 <b>6–3–15</b> 略胜 4 步候选，并以 <b>3 胜 2 负 19 平</b>通过 v3.1 对照签收。") + '</p>'),
+        ], caption=L("Four targeted phases, zero blind hyperparameter sweeps.",
+                     "四步各有明确病灶，没有盲目堆步数。"))
+        + fig(L("Training step budget by stage (35,100 steps total)", "各阶段训练步数（合计 35,100 步）"),
               '<div class="chart" data-chart="stages"></div>',
-              L("Only 34,100 gradient steps across the whole v3.1 neural pipeline (including S3-v3 prosody/erhua refinement).",
-                "整套 v3.1 神经链路（含 S3-v3 韵律儿化精调）合计仅 34,100 步。"))
+              L("Only 35,100 gradient steps across the whole v3.2 neural pipeline (including NeuralG2P v3.2 & 4→2 tapered distillation).",
+                "整套 v3.2 神经链路（含 NeuralG2P v3.2 与 4→2 步频带渐变蒸馏）合计仅 35,100 步。"))
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="rejected">' + L("4. Lab notebook: four tempting ideas we rejected",
-                                "4. 实验记录本：四条亲手否决的弯路") + '</h2>'
+        '<h2 id="rejected">' + L("4. Lab notebook: six tempting ideas we rejected",
+                                "4. 实验记录本：六条亲手否决的弯路") + '</h2>'
         '<div class="prose">'
         '<p>'
-        + L("Knowing what failed — and why — saves more time than polished success charts. Here are four "
-            "branches we built, measured, listened to, and shut down:",
-            "知道一条看似诱人的捷径「为什么行不通」，往往比成功曲线更有用。以下是四条跑完实验后被数据与人耳共同否决的分支：")
+        + L("Knowing what failed — and why — saves more time than polished success charts. Here are six "
+            "branches we built, measured, listened to, and shut down (including two in v3.2.0):",
+            "知道一条看似诱人的捷径「为什么行不通」，往往比成功曲线更有用。以下是六条跑完实验后被数据与人耳共同否决的分支（含 v3.2.0 新增的两条）：")
         + '</p>'
         '</div>'
         '<div class="lab-grid">'
@@ -1008,28 +1027,42 @@ def page_training():
             L("Tiny F0 timing jitter smeared fine harmonics: <b>CPP 0.1785 → 0.1494</b>, <b>CAM++ 0.8544 → 0.8359</b>.",
               "微小基频抖动反把谐波糊掉了：<b>CPP 从 0.1785 跌到 0.1494</b>，<b>CAM++ 也跟着掉</b>。"),
             L("Killed — lock untouched MIT Vocos and sharpen Mel instead.", "淘汰——永久冻结原版 MIT Vocos，只在 Mel 域做锐化。"))
+        + lab_card(
+            L("5. CleanVocos single-speaker fine-tune (v3.2)", "5. 单说话人 CleanVocos 微调（v3.2）"),
+            L("Fine-tuned MIT Vocos on 18.76 h single-speaker Qwen3 WAVs + Multi-Resolution STFT + Hinge GAN (Issue #10).",
+              "在 18.76 小时单说话人 Qwen3 语料上对原版 Vocos 做多尺度 STFT + Hinge GAN 微调，试图进一步提纯音色（Issue #10）。"),
+            L("Blind human A/B failed overwhelmingly: <b>0W–23L–1T</b>. Small single-speaker data degraded the 100h multi-speaker phase prior and introduced buzz.",
+              "24 句双盲听测惨败 <b>0 胜 23 负 1 平</b>：小数据单说话人破坏了原版 100 小时多说话人的相位先验，反而带入高频电音。"),
+            L("Killed permanently — fix timbre upstream in Mel space.", "永久淘汰——音色提纯回归上游 Mel 域（渐变 CFG + 对齐 Log-STFT）。"))
+        + lab_card(
+            L("6. Double-compensated rare polyphone boost (v3.2)", "6. 罕见多音字「重采样 + 重加权」双重放大（v3.2）"),
+            L("Oversampled rare polyphone readings AND applied inverse-frequency class weights simultaneously in NeuralG2P.",
+              "在 NeuralG2P 训练中同时对罕见读音做过采样与反频率类加权，期望提升长尾覆盖。"),
+            L("Double compensation inverted common priors (turning <i>数清楚</i> into <i>shù</i> and <i>第十二行</i> into <i>xíng</i>).",
+              "双重补偿造成梯度平方级反噬，把高频常读音翻错（如把「数清楚」读成 shù、「第十二行」读成 xíng）。"),
+            L("Killed — replaced with clean natural-prior Bayesian fusion.", "淘汰——改用自然先验 + 贝叶斯对数先验融合，立刻根治。"))
         + '</div>'
         + _build_s1_fig()
         + '</section>'
 
         '<section class="chapter">'
-        '<h2 id="gates">' + L("5. Five release gates before v3.1.0 shipped", "5. 发版前的五道硬验收（v3.1.0）") + '</h2>'
-        + table([L("Gate", "验收项"), L("Verified v3.1.0 Result", "v3.1.0 实测结果")], [
+        '<h2 id="gates">' + L("5. Five release gates before v3.2.0 shipped", "5. 发版前的五道硬验收（v3.2.0）") + '</h2>'
+        + table([L("Gate", "验收项"), L("Verified v3.2.0 Result", "v3.2.0 实测结果")], [
             ([L("1. Single-file budget &amp; 0 GPL", "1. 单文件体积与零 GPL"),
-              L("<code>shuotts_v3.1.bin</code> = <b>29.94 MiB</b>; full stack = <b>31.6 MiB</b>; 0 dicts, 0 GPL",
-                "<code>shuotts_v3.1.bin</code> = <b>29.94 MiB</b>；全栈 = <b>31.6 MiB</b>；零词典、零 GPL")], "ours"),
-            ([L("2. Kernel speedup &amp; numerical parity", "2. 无损内核提速与数值对齐"),
-              L("<b>+83.91 dB SI-SDR</b> vs reference; <b>42.7&times;</b> 1T Accelerate, <b>13.2&times;</b> portable Rust (+14.8%)",
-                "与参考波形 <b>+83.91 dB SI-SDR</b>；单核 Accelerate <b>42.7&times;</b>、跨平台纯 Rust <b>13.2&times;</b>（+14.8%）")], "ours"),
-            ([L("3. Pure-neural G2P &amp; parity (412 utts)", "3. 纯神经前端与双端一致性（412 句）"),
-              L("CPP-test <b>97.84%</b>, unseen Erhua <b>93.33%</b>, Py↔Rust <b>99.27%</b> (12/12 key regressions 100%)",
-                "CPP-test <b>97.84%</b>、未见儿化 <b>93.33%</b>、双端一致 <b>99.27%</b>（12/12 关键回归 100%）")], "ours"),
-            ([L("4. Public-400 full 400-utt bench", "4. Public-400 全量 400 句实测"),
-              L("zh <b>0.79%</b> (core <b>0.88%</b>, #1/12), en <b>0.54%</b> (−31%), cs <b>2.79%</b> (<b>92.6%</b> recall #1/12)",
-                "普通话 <b>0.79%</b>（核心 <b>0.88%</b>，第 1/12）、英文 <b>0.54%</b>（降 31%）、混读 <b>2.79%</b>（召回 <b>92.6%</b> 第 1）")], "ours"),
-            ([L("5. Blind A/B &amp; browser WASM", "5. 24 句双盲签收 + 浏览器 WASM"),
-              L("Blind A/B vs v3.0.0: <b>12W–0L–12T</b> (p=0.00024); WASM SIMD128 <b>7.24&times; RT</b> (+20.7%)",
-                "对比 v3.0.0 双盲 <b>12 胜 0 负 12 平</b>（p=0.00024）；WASM SIMD128 实测 <b>7.24&times; 实时</b>（+20.7%）")], "ours"),
+              L("<code>shuotts_v3.2.bin</code> = <b>29.94 MiB</b>; full stack = <b>31.6 MiB</b>; 0 dicts, 0 GPL",
+                "<code>shuotts_v3.2.bin</code> = <b>29.94 MiB</b>；全栈 = <b>31.6 MiB</b>；零词典、零 GPL")], "ours"),
+            ([L("2. 2-step speedup &amp; RSS reduction", "2. 2 步提速与内存再降"),
+              L("<b>62.1&times;</b> 1T CPU (<b>+45.4%</b> vs v3.1), <b>8.73&times;</b> WASM (<b>+20.6%</b>), <b>127 MB</b> batch RSS (<b>−13%</b>)",
+                "单核 CPU <b>62.1&times;</b>（<b>+45.4%</b>）、浏览器 WASM <b>8.73&times;</b>（<b>+20.6%</b>）、批内存 <b>127 MB</b>（<b>−13%</b>）")], "ours"),
+            ([L("3. Shortcut-free G2P &amp; parity (227 utts)", "3. 去捷径纯神经前端与双端一致"),
+              L("CPP-test <b>97.60%</b>, B1-gold <b>92.30%</b>, unseen Erhua <b>97.33%</b>, Py↔Rust <b>100% (227/227)</b>",
+                "CPP-test <b>97.60%</b>、B1-gold <b>92.30%</b>、未见儿化 <b>97.33%</b>、双端一致 <b>100%（227/227）</b>")], "ours"),
+            ([L("4. Fair Benchmark Protocol v2 (14 systems)", "4. Fair Benchmark Protocol v2（全 14 系统对称尺）"),
+              L("zh <b>0.88%</b> (core <b>0.93%</b>, micro <b>0.79%</b>), en <b>0.62%</b>, cs <b>1.90%</b> (<b>92.1%</b> recall); beats all 5 large models (p&lt;0.05)",
+                "普通话 <b>0.88%</b>（核心 <b>0.93%</b>，微平均 <b>0.79%</b>）、英文 <b>0.62%</b>、混读 <b>1.90%</b>（召回 <b>92.1%</b>）；显著胜过全部 5 个大模型")], "ours"),
+            ([L("5. Blind A/B sign-off &amp; CleanVocos kill", "5. 24 句双盲签收 + 诚实止损"),
+              L("2-step vs 4-step: <b>6W–3L–15T</b>; final v3.2 vs v3.1: <b>3W–2L–19T</b> (lossless +45% speed); CleanVocos killed at 0–23–1",
+                "2 步对比 4 步盲听 <b>6 胜 3 负 15 平</b>；终版对比 v3.1 <b>3 胜 2 负 19 平</b>（无损提速 45%）；CleanVocos 0–23–1 果断淘汰")], "ours"),
         ])
         + '</section>'
     )

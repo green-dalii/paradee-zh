@@ -87,6 +87,19 @@
       "rtf": 42.65,
       "stack": "ShuoTTS v3.1.0 pure-Rust single-file P8M2 (NeuralG2P v3.1 + S3-v3 prosody + SIMD GELU/Softmax, 42.65x 1T / 7.24x WASM)",
       "provenance": "release/benchmarks/table.json (v25_native) & sizes.json; blind A/B 12-0-12 vs v3.0.0 (p=0.00024)"
+    },
+    {
+      "version": "v3.2.0",
+      "short": "v3.2.0",
+      "milestone": "2-step DiT + Shortcut-Free G2P (62.1x RT)",
+      "install_bytes": 33152364,
+      "install_mib": 31.6,
+      "zh_cer_pct": 0.88,
+      "zh_cer_micro_pct": 0.79,
+      "perfect_of_200": 167,
+      "rtf": 62.09,
+      "stack": "ShuoTTS v3.2.0 pure-Rust single-file P8M2 (FST TN + Shortcut-Free NeuralG2P v3.2 + 2-step Tapered Log-STFT DiT + MIT Vocos, 62.1x 1T / 8.73x WASM)",
+      "provenance": "release/benchmarks/table.json (v32_native, Fair Benchmark Protocol v2) & sizes.json; blind A/B 3-2-19 vs v3.1.0"
     }
   ]
 }

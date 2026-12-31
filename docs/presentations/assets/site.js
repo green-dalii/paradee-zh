@@ -1,5 +1,5 @@
 /* ============================================================================
-   ShuoTTS v3.0.0 presentations - interactive 3Blue1Brown visualisations & labs
+   ShuoTTS v3.2.0 presentations - interactive 3Blue1Brown visualisations & labs
    Vanilla JS, zero external dependencies. Every benchmark figure is drawn from
    window.PD (generated from release/benchmarks/*.json + site_lib.py).
    ========================================================================== */
@@ -70,7 +70,7 @@
   }
 
   function tierOf(id) {
-    if (id === "v31_native" || id === "v25_native" || id === "v2_native" || id === "ours") { return 0; }
+    if (id === "v32_native" || id === "v31_native" || id === "v25_native" || id === "v2_native" || id === "ours") { return 0; }
     if (id === "kokoro82m" || id === "piper" || id === "melotts" || id === "primetts21") { return 1; }
     return 2;
   }
@@ -125,6 +125,18 @@
       why: [
         "Conjunction between two noun phrases (「五班」 & 「阿齐」). Cleaning Taiwanese reading priors ensures standard Mandarin hé.",
         "夹在两个名词「五班」和「阿齐」中间作连词。清洗掉台湾口音先验后，稳定输出标准普通话 hé。"
+      ]
+    },
+    {
+      label: ["数据零上传， (传 · v3.2)", "数据零上传，（传 · v3.2）"],
+      chars: ["数", "据", "零", "上", "传", "，"],
+      target: 4,
+      cues: [[0, 0.84], [1, 0.90], [3, 0.95]],
+      probs: [["chuán", 98.7, true], ["zhuàn", 1.3, false]],
+      naive: ["v3.1 bug: double <PUNCT> triggered zhuàn!", "旧版盲点：逗号重复 <PUNCT> 诱发《自传》先验！"],
+      why: [
+        "In v3.2.0, clause-scoped Conformer + IRM regularization + fixing the double-<PUNCT> bug keep 「上传」 locked on chuán — while 「自传」 in a later clause still switches cleanly to zhuàn.",
+        "v3.2.0 修复了双 <PUNCT> 偏移并改按分句独立前向+贝叶斯融合：「数据零上传，」稳稳读 chuán，同一句话后面的「人物自传」仍自然切回 zhuàn——全程零黑名单。"
       ]
     }
   ];
@@ -254,19 +266,19 @@
           : L("Finished slowly (~0.33–0.90× on T4 GPU); numbers still carry hallucination risk.", "耗时结束（T4 GPU 仅 0.33–0.90×），遇到长数字与金额仍有随机幻觉风险。"));
     out += text(leftM, 82, arMsg, "axis", "start", arStutter ? "font-weight:700;fill:" + css("--ink") : "");
 
-    /* BOTTOM LANE: ShuoTTS v3.0.0 Non-AR 4-Step Flow Matching (finishes in ticks 1..5!) */
+    /* BOTTOM LANE: ShuoTTS v3.2.0 Non-AR 2-Step Flow Matching (finishes in ticks 1..3!) */
     var y2 = 114;
-    out += text(leftM, y2, L("SHUOTTS v3.1.0 (28M) · DURATION LOCK + 4 PARALLEL EULER STEPS", "SHUOTTS v3.1.0（28M）· 先锁死时长，再 4 步并行绘出全句"), "tier-lbl", "start", "fill:" + css("--accent-ink"));
-    var fmStep = Math.min(4, Math.max(0, tick - 1)); // tick 1 = duration lock, ticks 2..5 = 4 parallel steps
+    out += text(leftM, y2, L("SHUOTTS v3.2.0 (28M) · DURATION LOCK + JUST 2 PARALLEL EULER PASSES", "SHUOTTS v3.2.0（28M）· 先锁死时长，再仅 2 步并行绘出全句"), "tier-lbl", "start", "fill:" + css("--accent-ink"));
+    var fmStep = Math.min(2, Math.max(0, tick - 1)); // tick 1 = duration lock, ticks 2..3 = 2 parallel passes!
     var durLocked = tick >= 1;
     var widths = [0.9, 0.9, 0.9, 0.9, 1.85, 0.95, 0.95, 0.65]; // exact syllable duration proportions
     var wSum = widths.reduce(function (a, b) { return a + b; }, 0);
     var cx = leftM;
     for (var j = 0; j < nTok; j++) {
       var segW = (laneW * (widths[j] / wSum)) - 4;
-      var clarity = fmStep / 4.0;
+      var clarity = fmStep / 2.0;
       var segFill = !durLocked ? css("--paper-2") : css("--accent");
-      var segOp = !durLocked ? 1 : (0.18 + 0.82 * clarity);
+      var segOp = !durLocked ? 1 : (0.20 + 0.80 * clarity);
       out += rect(cx + 2, y2 + 10, segW, 38, "", ' fill="' + segFill + '" opacity="' + segOp.toFixed(2) +
         '" stroke="' + (durLocked ? css("--accent") : css("--rule")) + '" stroke-width="1.2"');
       out += text(cx + 2 + segW / 2, y2 + 34, tokens[j], "bar-name", "middle",
@@ -277,9 +289,9 @@
       ? L("Ready: press Play to compare both architectures side by side.", "就绪：点击「▶ 播放对比动画」，同时看两种架构跑完同一句话。")
       : (tick === 1
           ? L("Beat 1: Global RoPE locks every syllable's exact frame length up front — loops are impossible.", "第 1 拍：全局 RoPE 一次性钉死每个字的精确帧数——结构上不可能死循环。")
-          : (tick <= 5
-              ? L("Parallel Euler step " + fmStep + " / 4: all frames sharpen simultaneously!", "第 " + fmStep + " / 4 步并行欧拉积分：整句话所有帧同时变清晰！")
-              : L("✓ Done at step 5! 42.7× on 1 CPU core (0 loops, 0 skipped words) while AR LM is still decoding.", "✓ 第 5 拍就全部画完！单核 CPU 42.7× 实时（零复读、零吞字），此时自回归大模型还没念完。")));
+          : (tick <= 3
+              ? L("Parallel Euler pass " + fmStep + " / 2: all frames sharpen together (tapered CFG >3 kHz)!", "第 " + fmStep + " / 2 步并行欧拉前向：整句话所有帧同时变清晰（3 kHz 以上柔和收敛）！")
+              : L("✓ Done at beat 3! 62.1× on 1 CPU core (8.73× WASM, 0 loops) while AR LM barely started.", "✓ 第 3 拍就全部画完！单核 CPU 62.1×（浏览器 8.73×，零复读），此时大模型才刚起跑。")));
     out += text(leftM, y2 + 66, fmMsg, "axis", "start", "font-weight:600;fill:" + css("--accent-ink"));
 
     var ctrl = '<div class="lab-bar">' +
@@ -425,41 +437,41 @@
   var BYTE_PARTS = [
     {
       id: "g2po", flex: 464, color: "#2d8a61",
-      short: "g2pO + EN", size: "4.64 MiB",
-      title: ["Stage 1 · Neural Polyphone Reader (g2pO) + EN PG2P", "模块一 · 神经多音字注音（g2pO）+ 英文词表"],
+      short: "NeuralG2P", size: "4.64 MiB",
+      title: ["Stage 1 · Shortcut-Free NeuralG2P v3.2 + Vowel-Hiatus EN PG2P", "模块一 · 去捷径纯神经前端 NeuralG2P v3.2 + 英文词表"],
       desc: [
-        "A 4-layer RoPE Conformer reads full sentence context in <1 ms to jointly resolve standard Mandarin polyphones and erhua (0 hardcoded blacklists), paired with a 165.7 KB compound table and 2.40 MB English lexicon.",
-        "一颗 4 层 RoPE Conformer 在不到 1 毫秒内读懂整句上下文、联合定准普通话多音字与儿化音（零硬编码黑名单），并内嵌 165.7 KB 复合多音词表与 2.40 MB 英文读音表。"
+        "A 4-layer clause-scoped RoPE Conformer with Bayesian log-prior fusion resolves Mandarin polyphones & erhua in <1 ms (B1-gold 92.3%, unseen Erhua 97.3%, zero blacklists), paired with FST symbol rules and acronym vowel-hiatus (CER/API/IEEE).",
+        "一颗按分句独立运行的 4 层 RoPE Conformer 配合贝叶斯对数先验，不到 1 毫秒同时定准多音字与儿化（B1 92.3%、未见儿化 97.3%，零黑名单），并结合泛化 FST 符号规则与缩略词元音连缀隔离（CER/API/IEEE）。"
       ],
       kv: [
         [["Params", "参数量"], "1.99M INT8"],
         [["Size in file", "文件占比"], "4.64 MiB (15.5%)"],
-        [["Latency", "单句耗时"], "0.86 ms"],
+        [["Py↔Rust", "双端一致"], "227/227 (100% ZH)"],
         [["Replaces", "替代了什么"], "jieba + pypinyin + spaCy + espeak"]
       ]
     },
     {
       id: "dit", flex: 1219, color: "#0b6e61",
-      short: "4-Step Flow DiT", size: "12.19 MiB",
-      title: ["Stage 2 · 4-Step Flow-Matching DiT (S3-v2 Harmonic-Sharp)", "模块二 · 4 步流匹配声学模型（S3-v2 Harmonic-Sharp）"],
+      short: "2-Step Flow DiT", size: "12.19 MiB",
+      title: ["Stage 2 · 2-Step Frequency-Tapered Flow-Matching DiT", "模块二 · 2 步频带渐变流匹配声学模型"],
       desc: [
-        "Reads both Hanzi characters and phonemes, locks every syllable duration with global RoPE attention, then paints 100-bin Mel spectrograms in 4 straight parallel Euler steps.",
-        "同时看汉字与音素，先由全局 RoPE 定好每个音节的精确时长，再用 4 步直线欧拉积分并行画出清晰的 100 维 Mel 声谱图。"
+        "Reads both Hanzi characters and phonemes, locks every syllable duration with global RoPE attention, then paints clean 100-bin Mel spectrograms in just 2 straight parallel passes (CFG tapered 1.7→1.0 above 3 kHz + aligned Log-STFT).",
+        "同时看汉字与音素，先由全局 RoPE 钉死每个音节时长，再仅用 2 步直线欧拉前向并行画出洁净的 100 维 Mel 声谱（3 kHz 以上柔和收敛 CFG + 精确对齐 Log-STFT 损失）。"
       ],
       kv: [
         [["Params", "参数量"], "12.48M INT8"],
         [["Size in file", "文件占比"], "12.19 MiB (40.7%)"],
-        [["ODE steps", "推理步数"], "4 single passes (CFG distilled)"],
-        [["Teacher", "蒸馏来源"], "Qwen3-TTS-1.7B (V7c)"]
+        [["ODE passes", "推理步数"], "2 single passes (+45% speed)"],
+        [["Blind A/B", "盲听签收"], "3W–2L–19T vs 4-step v3.1"]
       ]
     },
     {
       id: "vocos", flex: 1304, color: "#334155",
       short: "MIT Vocos-24kHz", size: "13.04 MiB",
-      title: ["Stage 3 · Official MIT Vocos-24kHz ConvNeXt-iSTFT", "模块三 · 原版 MIT Vocos-24kHz 声码器"],
+      title: ["Stage 3 · Locked Official MIT Vocos-24kHz ConvNeXt-iSTFT", "模块三 · 原版锁定 MIT Vocos-24kHz 声码器"],
       desc: [
-        "Untouched Vocos-24kHz quantized per-channel to INT8. Predicts magnitude + phase at 93.75 Hz and hands off to exact pure-Rust realfft iSTFT — crisp 24 kHz audio with zero sine buzz.",
-        "保留原版收敛的 Vocos-24kHz 做按通道 INT8 量化。直接在 93.75 Hz 预测幅度与相位，再交给精确的逆傅里叶变换还原 24 kHz 波形，没有机械蜂鸣。"
+        "Untouched 100h multi-speaker Vocos-24kHz quantized per-channel to INT8. Blind A/B (0–23–1) proved small single-speaker Vocos fine-tuning adds buzz, so we lock the clean MIT weights permanently.",
+        "永久锁定 100 小时多说话人原版 MIT Vocos-24kHz 并做按通道 INT8 量化。盲听（0–23–1）证伪了小数据单人 Vocos 微调，原版洁净相位不可替代。"
       ],
       kv: [
         [["Params", "参数量"], "13.53M INT8"],
@@ -471,15 +483,15 @@
     {
       id: "cli", flex: 165, color: "#64748b",
       short: "Rust", size: "1.68 MiB",
-      title: ["Pure-Rust Zero-Copy Runtime (CLI / C ABI / 1.01 MB WASM)", "纯 Rust 零拷贝运行时（CLI / C ABI / 1.01 MB WASM）"],
+      title: ["Pure-Rust Zero-Copy Runtime (CLI / C ABI / 1.00 MB WASM)", "纯 Rust 零拷贝运行时（CLI / C ABI / 1.00 MB WASM）"],
       desc: [
-        "Maps shuotts_v3.1.bin directly via mmap in 11.8 ms. Same Rust crates power the 1.68 MiB CLI (42.7× 1T), C ABI, bare-Python ctypes wrapper, and the 1.01 MB WebAssembly SIMD128 engine (7.24× RT).",
-        "通过 mmap 在 11.8 ms 内零拷贝加载整个模型文件。同一套源码同时产出 1.68 MiB CLI（单核 42.7×）、C 接口、零依赖 Python 封装和 1.01 MB 浏览器 WASM（7.24× 实时）。"
+        "Maps shuotts_v3.2.bin directly via mmap in 11.9 ms. Same Rust crates power the 1.68 MiB CLI (62.1× 1T, 127 MB batch RSS), C ABI, bare-Python ctypes wrapper, and 1.00 MB WebAssembly SIMD128 engine (8.73× RT).",
+        "通过 mmap 在 11.9 ms 内零拷贝加载单文件。同一套源码同时产出 1.68 MiB CLI（单核 62.1×、批内存 127 MB）、C 接口、零依赖 Python 封装和 1.00 MB 浏览器 WASM（8.73× 实时）。"
       ],
       kv: [
         [["Full stack", "全栈总计"], "31.6 MiB (94.7% model)"],
-        [["Cold load", "冷启耗时"], "11.8 ms mmap"],
-        [["1-utt RAM", "单句内存"], "63.8 MB RSS"],
+        [["Cold load", "冷启耗时"], "11.9 ms mmap"],
+        [["1-utt RAM", "单句内存"], "72.3 MB RSS (127 MB batch)"],
         [["Licence", "开源协议"], "Apache-2.0 / MIT · 0 GPL"]
       ]
     }
@@ -564,13 +576,14 @@
       '" x2="' + sx(curT).toFixed(1) + '" y2="' + sy(0.16 + 0.68 * curT).toFixed(1) +
       '" stroke="' + css("--accent") + '" stroke-width="3.2" stroke-linecap="round"/>';
 
-    // 4 Euler checkpoints
+    // 2-step primary checkpoints (0.00 / 0.50 / 1.00) + intermediate guides (0.25 / 0.75)
     for (var p = 0; p <= 4; p++) {
       var px = sx(ts[p]), py = sy(0.16 + 0.68 * ts[p]);
       var reached = curT + 1e-4 >= ts[p];
-      left += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="3.8" fill="' +
-        (reached ? css("--accent") : css("--paper")) + '" stroke="' + css("--accent") + '" stroke-width="1.5"/>';
-      left += text(px, ly1 + 18, ts[p].toFixed(2), "axis", "middle");
+      var isMajor = (p === 0 || p === 2 || p === 4);
+      left += '<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + (isMajor ? "4.6" : "2.8") + '" fill="' +
+        (reached ? css("--accent") : css("--paper")) + '" stroke="' + css("--accent") + '" stroke-width="' + (isMajor ? "1.8" : "1.1") + '"/>';
+      left += text(px, ly1 + 18, ts[p].toFixed(2), "axis", "middle", isMajor ? "font-weight:700" : "opacity:0.65");
     }
     // Live moving state orb at curT
     var ox = sx(curT), oy = sy(0.16 + 0.68 * curT);

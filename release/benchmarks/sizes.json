@@ -2,6 +2,17 @@
  "measured_at": "2026-12-30T20:40:00",
  "method": "params = count or model card; weights = model files; runtime = weights + required front-end data + inference engine library; install = fresh venv + models (for v25_native: single self-contained P8M2 + CLI, zero external dicts/Python/ORT; for v2_native: standalone CLI + .p8m + paradee_g2p.bin, zero Python/ORT). Strict: a missing required path aborts instead of reporting 0.",
  "systems": {
+  "v32_native": {
+   "params_m": 28.002,
+   "params_source": "exact sum(p.numel()) across embedded Shortcut-Free NeuralG2P v3.2 (1.993M) + 2-step Tapered Log-STFT DiT (12.482M) + MIT Vocos-24kHz (13.527M) inside shuotts_v3.2.bin",
+   "weights_bytes": 31392412,
+   "frontend_bytes": 0,
+   "runtime_bytes": 33152364,
+   "install_bytes": 33152364,
+   "engine_bytes": 1759952,
+   "frontend_missing_optional": [],
+   "note": "ShuoTTS v3.2.0 pure-Rust single-file P8M2 (shuotts_v3.2.bin 29.94 MiB = 31,392,412 B, default_steps=2) + shuotts CLI (1.68 MiB); 0 external dicts, 0 Python, 0 ONNX Runtime, 0 GPL"
+  },
   "v31_native": {
    "params_m": 28.002,
    "params_source": "sum(p.numel()) across P8M2 tensors: g2pO 1.987M + S3-v2 12.484M + Vocos 13.532M",

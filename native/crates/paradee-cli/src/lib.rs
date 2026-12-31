@@ -280,7 +280,7 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
         });
         fs::write(&req.out_json, serde_json::to_vec(&out_obj).unwrap())
             .map_err(|e| format!("write {}: {e}", req.out_json))?;
-        eprintln!("[paradee-cli v2.5] parity dump -> {}", req.out_json);
+        eprintln!("[shuotts v{}] parity dump -> {}", env!("CARGO_PKG_VERSION"), req.out_json);
         return Ok(());
     }
 
@@ -310,7 +310,8 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
         writer.flush().map_err(|e| e.to_string())?;
         let dt_ms = t_run.elapsed().as_secs_f64() * 1000.0;
         eprintln!(
-            "[paradee-cli v2.5] load={model_load_ms:.2}ms | phonemized {count} sentences in {dt_ms:.1}ms ({:.3} ms/sent)",
+            "[shuotts v{}] load={model_load_ms:.2}ms | phonemized {count} sentences in {dt_ms:.1}ms ({:.3} ms/sent)",
+            env!("CARGO_PKG_VERSION"),
             dt_ms / (count.max(1) as f64)
         );
         return Ok(());
@@ -379,7 +380,8 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
         let wall_s = t_batch.elapsed().as_secs_f64();
         let rtf = if wall_s > 0.0 { total_audio_s / wall_s } else { 0.0 };
         eprintln!(
-            "[paradee-cli v2.5] batch {count} utts | load={model_load_ms:.2}ms | audio={total_audio_s:.2}s wall={wall_s:.3}s ({rtf:.2}x RT)"
+            "[shuotts v{}] batch {count} utts | load={model_load_ms:.2}ms | audio={total_audio_s:.2}s wall={wall_s:.3}s ({rtf:.2}x RT)",
+            env!("CARGO_PKG_VERSION")
         );
         return Ok(());
     }
@@ -428,7 +430,8 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
         let synth_ms = t_syn.elapsed().as_secs_f64() * 1000.0;
         let dur_s = total_samples as f64 / SR as f64;
         eprintln!(
-            "[paradee-cli v2.5] stream-pcm voice={voice} dur={dur_s:.2}s | ttfa={:.1}ms synth={synth_ms:.1}ms ({:.1}x RT)",
+            "[shuotts v{}] stream-pcm voice={voice} dur={dur_s:.2}s | ttfa={:.1}ms synth={synth_ms:.1}ms ({:.1}x RT)",
+            env!("CARGO_PKG_VERSION"),
             first_audio_ms.unwrap_or(0.0),
             if synth_ms > 0.0 { dur_s * 1000.0 / synth_ms } else { 0.0 }
         );
@@ -459,7 +462,8 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
     }
     let dur_s = wav.len() as f64 / SR as f64;
     eprintln!(
-        "[shuotts v3.0] voice={voice} dur={dur_s:.2}s | load={model_load_ms:.2}ms synth={synth_ms:.1}ms ({:.1}x RT) cold_total={total_cold_ms:.1}ms -> {out_wav}",
+        "[shuotts v{}] voice={voice} dur={dur_s:.2}s | load={model_load_ms:.2}ms synth={synth_ms:.1}ms ({:.1}x RT) cold_total={total_cold_ms:.1}ms -> {out_wav}",
+        env!("CARGO_PKG_VERSION"),
         if synth_ms > 0.0 { dur_s * 1000.0 / synth_ms } else { 0.0 }
     );
     Ok(())
