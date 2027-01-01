@@ -281,7 +281,7 @@ All **14 systems** (`v3.2.0`, `v3.1.0`, `v3.0.0`, `v2.0.0`, `v1.2.1`, 4 compact 
   title   = {ShuoTTS: Single-File Pure-Rust Bilingual (Mandarin + English) Edge TTS},
   author  = {the ShuoTTS authors},
   year    = {2026},
-  version = {3.2.0},
+  version = {3.2.1},
   url     = {https://github.com/green-dalii/shuo-tts}
 }
 ```

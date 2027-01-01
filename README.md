@@ -236,7 +236,7 @@ Bug reports, benchmarks on x86/ARM/mobile, C/Swift/Kotlin bindings, and `v3.3+` 
   title   = {ShuoTTS: Single-File Pure-Rust Bilingual (Mandarin + English) Edge TTS},
   author  = {the ShuoTTS authors},
   year    = {2026},
-  version = {3.2.0},
+  version = {3.2.1},
   url     = {https://github.com/green-dalii/shuo-tts}
 }
 ```
