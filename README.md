@@ -137,24 +137,24 @@ Why Fair v2 matters: earlier single-engine reference scoring penalized rival sys
 <details>
 <summary><b>View full 14-system Public-400 Fair Benchmark Protocol v2 table (all columns for verification & citation)</b></summary>
 
-| System | Params | Model | Full-Stack Disk | Peak Memory | Load | Speed | zh CER ↓ (core) | en WER ↓ | cs CER ↓ | cs EN Recall ↑ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **★ ShuoTTS `v3.2.0` (2-step `P8M2`)** | **28.0M** | **29.9 MiB** | **31.6 MiB** | **127 MB** (72.3 1-utt) | 11.9 ms | **62.1×** (1T CPU) | **0.88%** (0.93%) | 0.62% | **1.90%** | 0.921 |
-| ShuoTTS `v3.1.0` (4-step `P8M2`) | 28.0M | 29.9 MiB | 31.6 MiB | 147 MB (63.8 1-utt) | 11.8 ms | 42.7× (1T CPU) | **0.79%** (**0.88%**) | 0.46% | 2.12% | **0.926** |
-| ShuoTTS `v3.0.0` (4-step `P8M2`) | 28.0M | 29.9 MiB | 31.6 MiB | 147 MB (63.8 1-utt) | **11.6 ms** | 39.5× (1T CPU) | 0.99% (0.98%) | 0.62% | **1.81%** | 0.921 |
-| Legacy `v2.0.0` (Rust 8M `P8M1`) | 7.9M | 7.8 MiB | **16.7 MiB** | **98 MB** (55.6 1-utt) | 15.4 ms | **76.6×** (1T CPU) | 1.64% (1.91%) | 0.08% | 2.50% | 0.899 |
-| Legacy `v1.2.1` (Python + ONNX) | 7.9M | 8.1 MiB | 374.7 MiB | 1,570 MB (567 zh) | 260 ms | 47.0× (2T CPU) | 1.36% (1.58%) | 0.08% | 2.84% | 0.877 |
-| Kokoro-82M (fp32 PyTorch) | 82.0M | 624.1 MiB | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× (CPU) | 2.19% (1.13%) | **0.00%** | 3.54% | 0.864 |
-| Piper (VITS fp32, no CS) | 15.7M | 120.5 MiB | 268.9 MiB | 768 MB | 0.39 s | 39.0× (CPU) | 10.03% (8.46%) | 0.15% | n/a | n/a |
-| PrimeTTS v2.1 (ONNX + BERT, 16k) | 37.9M | 111.5 MiB | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× (CPU) | 8.62% (7.65%) | 3.46% | 9.99% | 0.724 |
-| MeloTTS (PyTorch + 2×BERT) | 51.9M | 396.1 MiB | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× (CPU) | 5.93% (3.86%) | 0.77% | 12.43% | 0.633 |
-| Qwen3-TTS-1.7B (`v3` teacher) | 1,916.7M | 4,310.8 MiB | 5,537.9 MiB\* | 6.0 GB + 8.3 GB VRAM | 19.47 s | 0.33× (T4 GPU) | 1.81% (1.69%) | 0.31% | 3.28% | 0.850 |
-| Qwen3-TTS-0.6B | 905.8M | 2,382.6 MiB | 3,609.8 MiB\* | 4.4 GB + 6.5 GB VRAM | 2.68 s | 0.33× (T4 GPU) | 1.47% (1.32%) | 0.31% | 3.49% | 0.862 |
-| VoxCPM1.5 (44.1 kHz) | 888.2M | 1,862.9 MiB | 3,089.2 MiB\* | 8.2 GB + 2.8 GB VRAM | 17.28 s | 0.83× T4 (0.19× CPU) | 2.44% (1.35%) | 0.23% | 1.87% | 0.897 |
-| CosyVoice2-0.5B (Flow + HiFT) | 639.2M | 4,631.5 MiB | 6,525.0 MiB\* | 5.8 GB + 2.8 GB VRAM | 23.34 s | 0.90× (T4 GPU) | 2.44% (1.91%) | 0.62% | 10.86% | 0.603 |
-| F5-TTS Base (32-step DiT, no ZH TN) | 350.6M | 1,337.8 MiB | 2,564.1 MiB\* | 6.0 GB + 2.0 GB VRAM | 14.60 s | 1.83× (T4 GPU) | 12.52% (1.54%) | 0.31% | 4.28% | 0.833 |
+| System | Params | Model | Full-Stack Disk | Peak Memory | Load | Speed | zh Core ↓ (All / FE) | en WER ↓* | cs CER ↓ | cs EN Recall ↑ | UTMOS22 EN ↑ | UTMOS22 ZH† |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **★ ShuoTTS `v3.2.0` (2-step `P8M2`)** | **28.0M** | **29.9 MiB** | **31.6 MiB** | **127 MB** (72.3 1-utt) | 11.9 ms | **62.1×** (1T CPU) | **0.93%** (0.88% / 0.68%) | 0.62% | **1.90%** | 0.921 | 4.02 | 3.37 |
+| ShuoTTS `v3.1.0` (4-step `P8M2`) | 28.0M | 29.9 MiB | 31.6 MiB | 147 MB (63.8 1-utt) | 11.8 ms | 42.7× (1T CPU) | **0.88%** (0.79% / 0.46%) | 0.46% | 2.12% | **0.926** | 4.02 | 3.40 |
+| ShuoTTS `v3.0.0` (4-step `P8M2`) | 28.0M | 29.9 MiB | 31.6 MiB | 147 MB (63.8 1-utt) | **11.6 ms** | 39.5× (1T CPU) | 0.98% (0.99% / 1.00%) | 0.62% | **1.81%** | 0.921 | 3.97 | 3.33 |
+| Legacy `v2.0.0` (Rust 8M `P8M1`) | 7.9M | 7.8 MiB | **16.7 MiB** | **98 MB** (55.6 1-utt) | 15.4 ms | **76.6×** (1T CPU) | 1.91% (1.64% / 0.68%) | 0.08% | 2.50% | 0.899 | 4.34 | 3.60 |
+| Legacy `v1.2.1` (Python + ONNX) | 7.9M | 8.1 MiB | 374.7 MiB | 1,570 MB (567 zh) | 260 ms | 47.0× (2T CPU) | 1.58% (1.36% / 0.59%) | 0.08% | 2.84% | 0.877 | 4.33 | 3.59 |
+| Kokoro-82M (fp32 PyTorch) | 82.0M | 624.1 MiB | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× (CPU) | 1.13% (2.19% / 5.95%) | **0.00%** | 3.54% | 0.864 | **4.51** | 4.01 |
+| Piper (VITS fp32, no CS) | 15.7M | 120.5 MiB | 268.9 MiB | 768 MB | 0.39 s | 39.0× (CPU) | 8.46% (10.03% / 15.57%) | 0.15% | n/a | n/a | 4.34 | 3.74 |
+| PrimeTTS v2.1 (ONNX + BERT, 16k) | 37.9M | 111.5 MiB | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× (CPU) | 7.65% (8.62% / 12.08%) | 3.46% | 9.99% | 0.724 | 4.38 | 4.15 |
+| MeloTTS (PyTorch + 2×BERT) | 51.9M | 396.1 MiB | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× (CPU) | 3.86% (5.93% / 13.28%) | 0.77% | 12.43% | 0.633 | 3.91 | 2.86 |
+| Qwen3-TTS-1.7B (`v3` teacher) | 1,916.7M | 4,310.8 MiB | 5,537.9 MiB\* | 6.0 GB + 8.3 GB VRAM | 19.47 s | 0.33× (T4 GPU) | 1.69% (1.81% / 2.22%) | 0.31% | 3.28% | 0.850 | 4.28 | 3.35 |
+| Qwen3-TTS-0.6B | 905.8M | 2,382.6 MiB | 3,609.8 MiB\* | 4.4 GB + 6.5 GB VRAM | 2.68 s | 0.33× (T4 GPU) | 1.32% (1.47% / 1.98%) | 0.31% | 3.49% | 0.862 | 4.40 | 3.34 |
+| VoxCPM1.5 (44.1 kHz) | 888.2M | 1,862.9 MiB | 3,089.2 MiB\* | 8.2 GB + 2.8 GB VRAM | 17.28 s | 0.83× T4 (0.19× CPU) | 1.35% (2.44% / 6.28%) | 0.23% | 1.87% | 0.897 | 4.21 | 3.19 |
+| CosyVoice2-0.5B (Flow + HiFT) | 639.2M | 4,631.5 MiB | 6,525.0 MiB\* | 5.8 GB + 2.8 GB VRAM | 23.34 s | 0.90× (T4 GPU) | 1.91% (2.44% / 4.32%) | 0.62% | 10.86% | 0.603 | 4.42 | 3.44 |
+| F5-TTS Base (32-step DiT, no ZH TN) | 350.6M | 1,337.8 MiB | 2,564.1 MiB\* | 6.0 GB + 2.0 GB VRAM | 14.60 s | 1.83× (T4 GPU) | 1.54% (12.52% / 51.46%) | 0.31% | 4.28% | 0.833 | 4.01 | 3.27 |
 
-*\*Conservative lower bound for large models: weights + core Python packages, excluding `~2–3 GiB` of `nvidia-cuda-*` wheels. Paired bootstrap 95% CI on Fair v2 Mandarin CER (`v3.2.0 − rival`, n=5000): vs `Qwen3-1.7B` `−0.93 pp [−1.43, −0.47]` (SIGNIF), vs `Qwen3-0.6B` `−0.59 pp [−1.16, −0.10]` (SIGNIF), vs `VoxCPM1.5` `−1.56 pp [−2.50, −0.77]` (SIGNIF), vs `Kokoro-82M` `−1.31 pp [−2.01, −0.68]` (SIGNIF), vs 4-step `v3.1.0` `+0.09 pp [−0.07, +0.25]` (ns).*
+*\*EN WER ceiling: Public-400 EN (100 short textbook sentences, 1,300 words, 0 digits/proper nouns) saturates near 0% (1 word = 0.08%; Kokoro 0.00%). †UTMOS22 (VoiceMOS-22, 16 kHz VITS-era) is non-ranking across architectures: controlled perturbation proves +0.35 MOS from 500 ms silence padding alone, and it ranks 10%-CER Piper (3.74) / 8.6%-CER PrimeTTS (4.15) above 1.9B Qwen3 (3.35) & VoxCPM1.5 (3.19). Large-model disk excludes `~2–3 GiB` of `nvidia-cuda-*` wheels.*
 
 </details>
 
@@ -180,12 +180,16 @@ Raw checkpoint sizes hide `55–98%` runtime overhead in Python/PyTorch stacks. 
 
 ![Memory-Accuracy Pareto Frontier and Cold-Start Load Latency](release/figures/fig_speed_memory_frontier.png)
 
-### 5. Honest Trade-Offs, Negative Results & Next Roadmap (`v3.3+`)
+### 5. Honest Trade-Offs, Evaluation Caveats & Next Roadmap (`v3.3+`)
 
-- **Where `0.35B–1.9B` models lead**: Pure English WER under Fair v2 (`Kokoro 0.00%`, `VoxCPM1.5 0.23%`, `Qwen3 0.31%` vs `v3.2.0 0.62%` / `v3.1.0 0.46%`), `VoxCPM1.5` ties CS CER (`1.87%` vs `1.90%`), plus zero-shot voice cloning, multi-speaker voices, and expressive emotion control. `ShuoTTS v3.2.0` ships one fixed studio voice (`V7c`) focused on fast, reliable offline speech.
+- **Where `0.35B–1.9B` & `Kokoro` models lead**: Pure English naturalness & WER (`Kokoro 4.51 UTMOS / 0.00%*`, `CosyVoice2 4.42`, `Qwen3-0.6B 4.40 / 0.31%`, `Qwen3-1.7B 4.28 / 0.31%`, `VoxCPM1.5 4.21 / 0.23%` vs `ShuoTTS v3.2.0 4.02 / 0.62%`), `VoxCPM1.5` ties CS CER (`1.87%` vs `1.90%`), plus zero-shot voice cloning, multi-speaker voices, and expressive emotion control.
+- **How to read `Public-400` honestly (Issues `#19` & `#20`)**:
+  1. *English saturation*: `Public-400` EN has only 100 short textbook sentences (1,300 words, 0 digits/proper nouns), so `1 word = 0.08%` and Whisper large-v3 saturates near `0%` (explaining Kokoro's `0.00%` — not evidence that Kokoro beats closed-source SOTA).
+  2. *Mandarin Core vs FE & single-ASR bias*: `Public-400` is self-authored with `22%` (44/200) number/symbol rows, penalizing models without an external Chinese TN (`VoxCPM1.5` drops to `1.35%` core / `0.31%` substantive once erhua & ASR homophones are excluded). Furthermore, CER measures literal ASR intelligibility — not naturalness — and single-ASR scoring (`Paraformer-zh`) can invert on natural erhua/colloquial particles.
+  3. *Benchmark v3 (`Issue #20`)*: We are adding external **`Seed-TTS-Eval` (`test_zh` & `test_en`)**, **Dual-ASR + Pinyin/Tone PER**, and **`NISQA` (`NOI/DIS/COL`)** alongside UTMOS22 and blind human A/B so `v3.3+` is judged on independent third-party standards.
 - **Honest negative results logged in `v3.2.0`**: Small-data single-speaker Vocos GAN fine-tuning lost **`0–23–1`** in human blind A/B (destroying phase cleanliness — so untouched MIT Vocos is permanently locked), and aggressive double-compensated rare-polyphone oversampling regressed overall accuracy — both documented openly in [`v32-release-report.md`](reference/research/v32-release-report.md).
-- **No fabricated human MOS**: Listening verification uses RMS-matched (`-23 dBFS`) blind human A/B (**96 pairs** in `v3.2.0`; final `v3.2.0` vs `v3.1.0`: **`3 wins, 2 losses, 19 ties`**); UTMOS22 is strictly relative (`r = +0.977` monotone in silence).
-- **Next roadmap (`v3.3+`, tracked on GitHub Issues `#6`–`#8`, `#10`–`#15`)**: True intra-sentence chunked streaming (`TTFA ≤ 80 ms`, `#6`), ultra-light multi-voice expansion (`#7`), explicit pause/style tags (`#8`), integer dot-product SIMD GEMM (`#11`), English final plosive clarity (`#12`), and one-line `pip`/`npm`/Homebrew distribution (`#14`).
+- **No fabricated human MOS**: Listening verification uses RMS-matched (`-23 dBFS`) blind human A/B (**96 pairs** in `v3.2.0`; final `v3.2.0` vs `v3.1.0`: **`3 wins, 2 losses, 19 ties`**). UTMOS22 is reported transparently as an unranked reference only — controlled testing confirms it favors 2022-era 16 kHz VITS/silence padding (`+0.35 MOS` from 500 ms silence alone, ranking 10%-CER Piper above 1.9B Qwen3 & VoxCPM1.5).
+- **Next roadmap (`v3.3+`, tracked on GitHub Issues `#6`–`#8`, `#10`–`#15`, `#20`)**: Benchmark v3 (`Seed-TTS-Eval` + `NISQA`, `#20`), true intra-sentence chunked streaming (`TTFA ≤ 80 ms`, `#6`), ultra-light multi-voice expansion (`#7`), explicit pause/style tags (`#8`), integer dot-product SIMD GEMM (`#11`), English timbre/plosive clarity (`#12`), and one-line `pip`/`npm`/Homebrew distribution (`#14`).
 
 ---
 

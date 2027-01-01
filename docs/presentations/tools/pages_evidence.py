@@ -180,16 +180,28 @@ def page_benchmarks():
             "显著胜过全部大模型——胜 <code>Qwen3-0.6B</code> <b>−0.59 pp [−1.16, −0.10]</b>、胜 <code>Qwen3-1.7B</code> <b>−0.93 pp [−1.43, −0.47]</b>、"
             "胜 <code>VoxCPM1.5</code> <b>−1.56 pp [−2.50, −0.77]</b>；而与 4 步 <code>v3.1.0</code> 仅差 <b>+0.09 pp [−0.07, +0.25]</b>（统计无显著差异），却快了 <b>+45%</b>！") + '</p>'
         '</div>'
-        + fig(L("Executive Highlights Heatmap Matrix (Fair v2 · Edge CPU vs 0.35B–1.9B GPU)",
-                "核心亮点热力图矩阵（Fair v2 · 端侧 CPU 对决 0.35B–1.9B GPU）"),
+        + fig(L("Executive Highlights Heatmap Matrix (Fair v2 + Unranked UTMOS22 Ref)",
+                "核心亮点热力图矩阵（Fair v2 对称同尺 + UTMOS22 无排名参考列）"),
               pub_img("fig_executive_heatmap.png",
-                      L("Color-coded emerald heatmap matrix comparing ShuoTTS v3.2.0, v3.1.0, v3.0.0 against compact and large models under Fair v2",
-                        "翡翠绿色系热力图矩阵，在 Fair v2 下对比 ShuoTTS v3.2.0/v3.1.0/v3.0.0 与端侧及大模型")),
-              L("Read each column by color: deeper emerald means smaller, faster, or more accurate. All 10 headline systems "
-                "use the exact same Fair v2 ruler. Notice ShuoTTS v3.2.0's 62.1× speed & 127 MB RAM alongside v3.1/v3.0 — "
-                "and where Kokoro-82M (0.00% EN), large models (0.23–0.31% EN), and v2.0 (16.7 MiB / 76.6×) honestly lead.",
-                "每一列按颜色深浅一眼辨高低：越深的翡翠绿越优，全部系统均用同一把 Fair v2 公平尺重算。"
-                "ShuoTTS v3.2.0 以 62.1× 单核速度与 127 MB 内存领跑，同时也如实标出 Kokoro-82M（0.00% 英文）、大模型（0.23–0.31% 英文）与 v2.0（16.7 MiB / 76.6×）的领先项。"))
+                      L("Color-coded emerald heatmap matrix comparing ShuoTTS v3.2.0, v3.1.0, v3.0.0 against compact and large models under Fair v2 with unranked UTMOS22 reference columns",
+                        "翡翠绿色系热力图矩阵，在 Fair v2 下对比 ShuoTTS v3.2.0/v3.1.0/v3.0.0 与端侧及大模型，右侧附无排名 UTMOS22 参考列")),
+              L("Read each colored column by shade: deeper emerald means smaller, faster, or lower error. Mandarin prioritizes "
+                "<b>ZH Core (156 ordinary sentences)</b> with aggregate &amp; FE sublines. The rightmost two <b>UTMOS22</b> columns are "
+                "intentionally neutral and unranked — controlled testing shows VoiceMOS-22 favors 16 kHz VITS models &amp; silence padding "
+                "(+0.35 MOS on identical audio), scoring 10%-CER Piper above 1.9B Qwen3 &amp; VoxCPM1.5.",
+                "带色列深浅一目了然：越深的翡翠绿越优，普通话主列直显<b>156 句纯正文核心 CER</b>（下方附全量与前端分项）。"
+                "最右侧两列 <b>UTMOS22</b> 刻意保持中性灰、不标优胜绿也不发 #1 奖杯——受控实验证实 VoiceMOS-22 强烈偏好 16 kHz 老派 VITS 与静音留白"
+                "（同一音频加 500 ms 静音即可虚高 +0.35 分），甚至把 10% CER 的 Piper 排在 1.9B Qwen3 与 VoxCPM1.5 前面。"))
+        + warn(L("<b>Honest Benchmark Reading Guide (Issues #19 &amp; #20):</b> "
+                 "(1) <b>EN WER ceiling</b>: Public-400 EN has only 100 short textbook sentences (1,300 words, 0 digits/proper nouns; 1 word = 0.08%), "
+                 "so Whisper large-v3 saturates near 0% (explaining Kokoro's 0.00% — not evidence it beats closed-source SOTA). "
+                 "(2) <b>ZH FE weight &amp; single-ASR noise</b>: 22% (44/200) of ZH tests number/symbol formatting (penalizing models without an external Chinese TN — "
+                 "VoxCPM1.5 drops to 1.35% core / 0.31% substantive once erhua &amp; ASR homophones are excluded). "
+                 "(3) <b>Next step (Benchmark v3, #20)</b>: external <code>Seed-TTS-Eval</code> (ZH/EN) + Dual-ASR + Pinyin/Tone PER + <code>NISQA</code>.",
+                 "<b>诚实读榜须知（Issues #19 &amp; #20）：</b>"
+                 "（1）<b>英文触顶饱和</b>：Public-400 英文集仅 100 句教科书级短句（1,300 词、零数字与专有名词，1 词 = 0.08%），各模型在 Whisper 下普遍饱和（因此 Kokoro 出现 0.00%，绝非超越闭源大模型）。"
+                 "（2）<b>前端权重与单 ASR 偏置</b>：中文 22%（44/200）为数字/符号前端题，会拉低无外挂 TN 的大模型总分（例如 VoxCPM1.5 剥离数字、儿化与同音字噪声后实质误率仅 0.31%，与 v3.2 几乎齐平），且单一 Paraformer-zh 会误罚自然儿化。"
+                 "（3）<b>下一代基准（Benchmark v3，#20）</b>：正在接入独立第三方 <code>Seed-TTS-Eval</code>（中/英）+ 双 ASR + 拼音声调误率 + <code>NISQA</code> 多维音质尺。"))
         + fig(L("Full 14-System Visual Scorecard (v3.2 + v3.1 + v3.0 Side by Side · Fair v2)", "全 14 系统可视化成绩单（v3.2 / v3.1 / v3.0 并列 · Fair v2）"),
               pub_img("fig_benchmark_scorecard.png",
                       L("Visual benchmark scorecard across 14 TTS systems on Public-400 under Fair v2",
@@ -685,21 +697,23 @@ def page_limits():
             "or acting, pick Qwen3-TTS or VoxCPM1.5.",
             "不支持零样本克隆、多角色对话、唱歌或情绪指令。需要音色克隆或强情感表演，请选 Qwen3-TTS 或 VoxCPM1.5。") + '</p></div>'
         '<div class="card"><span class="tag">2</span><h4>'
-        + L("Pure English WER trails 1B+ models &amp; Kokoro", "纯英文 WER 略逊于大模型与 Kokoro") + '</h4><p>'
+        + L("Pure English WER &amp; Public-400 ceiling", "纯英文短板与 Public-400 饱和局限") + '</h4><p>'
         + L("Under Fair v2, unified single-voice v3.2.0 scores <b>0.62%</b> EN WER (v3.1.0: 0.46%), trailing "
-            "<b>0.23–0.31%</b> for large models and <b>0.00%</b> for Kokoro-82M (which uses a dedicated English voice).",
-            "在 Fair v2 公平尺子下，统一单音色 v3.2.0 英文 WER 为 <b>0.62%</b>（v3.1.0 为 0.46%），仍逊于大模型的 <b>0.23–0.31%</b> "
-            "与专用英文音色 Kokoro-82M（<b>0.00%</b>）。") + '</p></div>'
+            "<b>0.23–0.31%</b> for large models and <b>0.00%</b> for Kokoro-82M — though note Public-400 EN (1,300 simple words) "
+            "saturates near 0%, so external <code>Seed-TTS-Eval</code> is being added in Issue #20.",
+            "在 Fair v2 公平尺子下，统一单音色 v3.2.0 英文 WER 为 <b>0.62%</b>（v3.1.0 为 0.46%），逊于大模型的 <b>0.23–0.31%</b> "
+            "与专用英文音色 Kokoro-82M（<b>0.00%</b>）；同时 Public-400 英文集（1,300 简单词）已接近 0% 饱和，外部 <code>Seed-TTS-Eval</code> 正在 Issue #20 中补齐。") + '</p></div>'
         '<div class="card"><span class="tag">3</span><h4>'
         + L("Structured front end, not raw-text end-to-end", "依赖前端规则与注音，非纯端到端") + '</h4><p>'
         + L("Text passes through generalized FST normalization and clause-scoped <code>NeuralG2P v3.2</code>. Numbers, symbols, erhua, "
             "and common polyphones are solid, but rare proper names or dialect slang can still miss.",
             "文本先过泛化 FST 规范化与分句独立 <code>NeuralG2P v3.2</code>。数字、符号、儿化和常见多音字非常稳，但极生僻人名或方言仍可能念偏。") + '</p></div>'
         '<div class="card"><span class="tag">4</span><h4>'
-        + L("No fabricated human MOS", "不虚构真人 MOS 分") + '</h4><p>'
+        + L("No fabricated human MOS (UTMOS22 is unranked)", "不虚构真人 MOS（UTMOS22 不可跨架构排名）") + '</h4><p>'
         + L("All listening checks are blind A/B tests (v3.2.0 vs v3.1.0: <b>3W–2L–19T</b> at +45% speed; CleanVocos killed at <b>0W–23L–1T</b>). "
-            "Automated UTMOS22 numbers are strictly relative proxies.",
-            "人耳检验全部为双盲 A/B 测试（v3.2.0 vs v3.1.0 达成 <b>3 胜 2 负 19 平</b>并提速 45%；CleanVocos 以 <b>0–23–1</b> 淘汰）；自动 UTMOS22 始终仅作相对参考。") + '</p></div>'
+            "UTMOS22 is shown transparently as an unranked reference only: adding 500 ms silence adds +0.35 MOS, and it scores 10%-CER Piper above 1.9B Qwen3/VoxCPM.",
+            "人耳检验全部为双盲 A/B 测试（v3.2.0 vs v3.1.0 达成 <b>3 胜 2 负 19 平</b>并提速 45%；CleanVocos 以 <b>0–23–1</b> 淘汰）；"
+            "UTMOS22 仅作中性参考列——同一音频加 500 ms 静音即可虚高 +0.35 分，甚至把 10% CER 的 Piper 排在 1.9B Qwen3/VoxCPM 前面。") + '</p></div>'
         '<div class="card"><span class="tag">5</span><h4>'
         + L("Long text is automatically sentence-chunked", "长文按句自动切分") + '</h4><p>'
         + L("Single clauses above ~250 phonemes leave the training length window. Both the native CLI and the "

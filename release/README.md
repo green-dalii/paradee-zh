@@ -198,22 +198,24 @@ All **14 systems** (`v3.2.0`, `v3.1.0`, `v3.0.0`, `v2.0.0`, `v1.2.1`, 4 compact 
 <details>
 <summary><b>Full 14-system Fair Benchmark Protocol v2 table (for verification & citation)</b></summary>
 
-| System | Params | Model | Full Stack | Peak Memory | Load | Speed (1-stream) | zh CER ↓ (core) | en WER ↓ | cs CER ↓ | cs EN recall ↑ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **★ ShuoTTS `v3.2.0` (2-step `P8M2`)** | **28.0M** | **29.9 MiB** | **31.6 MiB** | **127 MB** (72.3 1-utt) | 11.9 ms | **62.1×** (1T CPU) | **0.88%** (0.93%) | 0.62% | **1.90%** | 0.921 |
-| ShuoTTS `v3.1.0` (4-step `P8M2`) | 28.0M | 29.9 MiB | 31.6 MiB | 147 MB (63.8 1-utt) | 11.8 ms | 42.7× (1T CPU) | **0.79%** (**0.88%**) | 0.46% | 2.12% | **0.926** |
-| ShuoTTS `v3.0.0` (4-step `P8M2`) | 28.0M | 29.9 MiB | 31.6 MiB | 147 MB (63.8 1-utt) | **11.6 ms** | 39.5× (1T CPU) | 0.99% (0.98%) | 0.62% | **1.81%** | 0.921 |
-| Legacy `v2.0.0` (Rust 8M) | 7.9M | 7.8 MiB | **16.7 MiB** | **98 MB** (55.6 1-utt) | 15.4 ms | **76.6×** (1T CPU) | 1.64% (1.91%) | 0.08% | 2.50% | 0.899 |
-| Legacy `v1.2.1` (ONNX) | 7.9M | 8.1 MiB | 374.7 MiB | 1,570 MB (567 zh) | 260 ms | 47.0× (2T CPU) | 1.36% (1.58%) | 0.08% | 2.84% | 0.877 |
-| Kokoro-82M (fp32) | 82.0M | 624.1 MiB | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× (CPU) | 2.19% (1.13%) | **0.00%** | 3.54% | 0.864 |
-| Piper (VITS fp32, no CS) | 15.7M | 120.5 MiB | 268.9 MiB | 768 MB | 0.39 s | 39.0× (CPU) | 10.03% (8.46%) | 0.15% | n/a | n/a |
-| PrimeTTS v2.1 (16 kHz) | 37.9M | 111.5 MiB | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× (CPU) | 8.62% (7.65%) | 3.46% | 9.99% | 0.724 |
-| MeloTTS (VITS + 2×BERT) | 51.9M | 396.1 MiB | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× (CPU) | 5.93% (3.86%) | 0.77% | 12.43% | 0.633 |
-| Qwen3-TTS-1.7B (`v3` teacher) | 1,916.7M | 4,310.8 MiB | 5,537.9 MiB | 6.0 GB + 8.3 GB VRAM | 19.47 s | 0.33× (T4 GPU) | 1.81% (1.69%) | 0.31% | 3.28% | 0.850 |
-| Qwen3-TTS-0.6B | 905.8M | 2,382.6 MiB | 3,609.8 MiB | 4.4 GB + 6.5 GB VRAM | 2.68 s | 0.33× (T4 GPU) | 1.47% (1.32%) | 0.31% | 3.49% | 0.862 |
-| VoxCPM1.5 (44.1 kHz) | 888.2M | 1,862.9 MiB | 3,089.2 MiB | 8.2 GB + 2.8 GB VRAM | 17.28 s | 0.83× T4 (0.19× CPU) | 2.44% (1.35%) | 0.23% | 1.87% | 0.897 |
-| CosyVoice2-0.5B | 639.2M | 4,631.5 MiB | 6,525.0 MiB | 5.8 GB + 2.8 GB VRAM | 23.34 s | 0.90× (T4 GPU) | 2.44% (1.91%) | 0.62% | 10.86% | 0.603 |
-| F5-TTS Base (no ZH TN) | 350.6M | 1,337.8 MiB | 2,564.1 MiB | 6.0 GB + 2.0 GB VRAM | 14.60 s | 1.83× (T4 GPU) | 12.52% (1.54%) | 0.31% | 4.28% | 0.833 |
+| System | Params | Model | Full Stack | Peak Memory | Load | Speed (1-stream) | zh Core ↓ (All / FE) | en WER ↓* | cs CER ↓ | cs EN recall ↑ | UTMOS22 EN ↑ | UTMOS22 ZH† |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **★ ShuoTTS `v3.2.0` (2-step `P8M2`)** | **28.0M** | **29.9 MiB** | **31.6 MiB** | **127 MB** (72.3 1-utt) | 11.9 ms | **62.1×** (1T CPU) | **0.93%** (0.88% / 0.68%) | 0.62% | **1.90%** | 0.921 | 4.02 | 3.37 |
+| ShuoTTS `v3.1.0` (4-step `P8M2`) | 28.0M | 29.9 MiB | 31.6 MiB | 147 MB (63.8 1-utt) | 11.8 ms | 42.7× (1T CPU) | **0.88%** (0.79% / 0.46%) | 0.46% | 2.12% | **0.926** | 4.02 | 3.40 |
+| ShuoTTS `v3.0.0` (4-step `P8M2`) | 28.0M | 29.9 MiB | 31.6 MiB | 147 MB (63.8 1-utt) | **11.6 ms** | 39.5× (1T CPU) | 0.98% (0.99% / 1.00%) | 0.62% | **1.81%** | 0.921 | 3.97 | 3.33 |
+| Legacy `v2.0.0` (Rust 8M) | 7.9M | 7.8 MiB | **16.7 MiB** | **98 MB** (55.6 1-utt) | 15.4 ms | **76.6×** (1T CPU) | 1.91% (1.64% / 0.68%) | 0.08% | 2.50% | 0.899 | 4.34 | 3.60 |
+| Legacy `v1.2.1` (ONNX) | 7.9M | 8.1 MiB | 374.7 MiB | 1,570 MB (567 zh) | 260 ms | 47.0× (2T CPU) | 1.58% (1.36% / 0.59%) | 0.08% | 2.84% | 0.877 | 4.33 | 3.59 |
+| Kokoro-82M (fp32) | 82.0M | 624.1 MiB | 1,424.2 MiB | 4,120 MB | 3.18 s | 8.5× (CPU) | 1.13% (2.19% / 5.95%) | **0.00%** | 3.54% | 0.864 | **4.51** | 4.01 |
+| Piper (VITS fp32, no CS) | 15.7M | 120.5 MiB | 268.9 MiB | 768 MB | 0.39 s | 39.0× (CPU) | 8.46% (10.03% / 15.57%) | 0.15% | n/a | n/a | 4.34 | 3.74 |
+| PrimeTTS v2.1 (16 kHz) | 37.9M | 111.5 MiB | 1,595.6 MiB | 1,988 MB | 3.97 s | 17.2× (CPU) | 7.65% (8.62% / 12.08%) | 3.46% | 9.99% | 0.724 | 4.38 | 4.15 |
+| MeloTTS (VITS + 2×BERT) | 51.9M | 396.1 MiB | 3,814.5 MiB | 5,166 MB | 2.99 s | 5.3× (CPU) | 3.86% (5.93% / 13.28%) | 0.77% | 12.43% | 0.633 | 3.91 | 2.86 |
+| Qwen3-TTS-1.7B (`v3` teacher) | 1,916.7M | 4,310.8 MiB | 5,537.9 MiB | 6.0 GB + 8.3 GB VRAM | 19.47 s | 0.33× (T4 GPU) | 1.69% (1.81% / 2.22%) | 0.31% | 3.28% | 0.850 | 4.28 | 3.35 |
+| Qwen3-TTS-0.6B | 905.8M | 2,382.6 MiB | 3,609.8 MiB | 4.4 GB + 6.5 GB VRAM | 2.68 s | 0.33× (T4 GPU) | 1.32% (1.47% / 1.98%) | 0.31% | 3.49% | 0.862 | 4.40 | 3.34 |
+| VoxCPM1.5 (44.1 kHz) | 888.2M | 1,862.9 MiB | 3,089.2 MiB | 8.2 GB + 2.8 GB VRAM | 17.28 s | 0.83× T4 (0.19× CPU) | 1.35% (2.44% / 6.28%) | 0.23% | 1.87% | 0.897 | 4.21 | 3.19 |
+| CosyVoice2-0.5B | 639.2M | 4,631.5 MiB | 6,525.0 MiB | 5.8 GB + 2.8 GB VRAM | 23.34 s | 0.90× (T4 GPU) | 1.91% (2.44% / 4.32%) | 0.62% | 10.86% | 0.603 | 4.42 | 3.44 |
+| F5-TTS Base (no ZH TN) | 350.6M | 1,337.8 MiB | 2,564.1 MiB | 6.0 GB + 2.0 GB VRAM | 14.60 s | 1.83× (T4 GPU) | 1.54% (12.52% / 51.46%) | 0.31% | 4.28% | 0.833 | 4.01 | 3.27 |
+
+*\*EN WER ceiling: Public-400 EN (100 short textbook sentences, 1,300 words, 0 digits/proper nouns) saturates near 0% (1 word = 0.08%; Kokoro 0.00%). †UTMOS22 (VoiceMOS-22, 16 kHz VITS-era) is unranked across architectures: adding 500 ms silence inflates the same clip by +0.35 MOS, and it scores 10%-CER Piper (3.74) & 8.6%-CER PrimeTTS (4.15) above 1.9B Qwen3 (3.35) & VoxCPM1.5 (3.19).*
 
 </details>
 
@@ -258,9 +260,10 @@ All **14 systems** (`v3.2.0`, `v3.1.0`, `v3.0.0`, `v2.0.0`, `v1.2.1`, 4 compact 
 ## Uses, Honest Limits & `v3.3+` Roadmap
 
 - **Ideal for**: Offline desktop, mobile, embedded, server CPU, and browser WASM Mandarin + English + code-switching where **`29.9 MiB` single-file packaging**, **`62.1×` 1T speed**, **`127 MB` batch / `72.3 MB` 1-utt RAM**, determinism, and **0 GPL** matter.
-- **Out of scope**: Voice cloning, multi-speaker dialogue, singing, emotional control, languages beyond Mandarin and English. Under Fair v2, `Kokoro-82M` (`0.00%`), `VoxCPM1.5` (`0.23%`), and `Qwen3` (`0.31%`) lead pure English WER over single-voice `v3.2.0` (`0.62%`).
-- **No fabricated human MOS**: Blind preference tests only (`v3.2.0` vs `v3.1.0`: **`3W–2L–19T`** across 24 scenarios, RMS `-23 dBFS`); UTMOS22 is strictly relative (`r = +0.977` monotone in silence).
-- **`v3.3+` roadmap** (GitHub Issues `#6`–`#8`, `#10`–`#15`): Intra-sentence chunked streaming (`TTFA ≤ 80 ms`, `#6`), ultra-light multi-voice (`#7`), explicit pause/style tags (`#8`), integer dot-product SIMD GEMM (`#11`), English final plosive clarity (`#12`), and `pip`/`npm`/Homebrew distribution (`#14`).
+- **Out of scope**: Voice cloning, multi-speaker dialogue, singing, emotional control, languages beyond Mandarin and English. On English naturalness & WER, `Kokoro-82M` (`4.51 UTMOS / 0.00%*`), `CosyVoice2` (`4.42`), `Qwen3` (`4.28–4.40 / 0.31%`), and `VoxCPM1.5` (`4.21 / 0.23%`) beat single-voice `v3.2.0` (`4.02 / 0.62%`).
+- **Evaluation caveats (Issues `#19` & `#20`)**: `Public-400` EN (100 short textbook sentences, 1,300 words) saturates near 0% (`1 word = 0.08%`); `Public-400` ZH packs 22% (44/200) frontend number/symbol rows, and single-ASR CER measures intelligibility rather than naturalness (and can invert on natural erhua). External `Seed-TTS-Eval` + Dual-ASR + `NISQA` (`NOI/DIS/COL`) is being added as Benchmark v3 (`#20`).
+- **No fabricated human MOS**: Blind preference tests only (`v3.2.0` vs `v3.1.0`: **`3W–2L–19T`** across 24 scenarios, RMS `-23 dBFS`); UTMOS22 is shown as an unranked reference only (16 kHz VITS & silence-padding bias `+0.35 MOS`, ranking 10%-CER Piper above 1.9B Qwen3/VoxCPM).
+- **`v3.3+` roadmap** (GitHub Issues `#6`–`#8`, `#10`–`#15`, `#20`): Benchmark v3 (`Seed-TTS-Eval` + `NISQA`, `#20`), intra-sentence chunked streaming (`TTFA ≤ 80 ms`, `#6`), ultra-light multi-voice (`#7`), explicit pause/style tags (`#8`), integer dot-product SIMD GEMM (`#11`), English timbre/plosive clarity (`#12`), and `pip`/`npm`/Homebrew distribution (`#14`).
 
 <a id="license-and-attribution"></a>
 ## Licence, Attribution & Citation
