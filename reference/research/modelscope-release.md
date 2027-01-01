@@ -45,7 +45,7 @@ python3 scripts/build_modelscope_studio.py --upload   # MS Studio (Static)
 ```
 
 - ModelScope 模型卡：`release/modelscope/README.md`；创空间卡：`release/modelscope/studio/README.md`。
-- 门禁：`check_doc_links`（27 文件 0 问题）、`check_docs_i18n`（20 文档 0 问题）、`check_release_hygiene`、`check_repo_structure` 0 问题；`check_presentations`、`make_figures --check`（仅有 README 输入哈希更新，图形字节未变）、`pytest` 全部通过。
+- 门禁：`check_doc_links`（28 文件 0 问题）、`check_docs_i18n`（20 文档 0 问题）、`check_release_hygiene`、`check_repo_structure` 0 问题；`check_presentations`、`make_figures --check`（仅有 README 输入哈希更新，图形字节未变）、`pytest` 全部通过。
 - 无头 Chrome：本地 HF/MS 载荷就绪；HF 载荷合成 73,472 样本与源一致；线上 MS iframe 应用合成 73,472 样本；页脚中文/英文 6 入口齐全。
 - 发布前 HF 线上 `README.md` / Space `index.html` / `v3_app.js` / `v3_worker.js` 与本地一致；仅做增量替换并核对哈希。
 

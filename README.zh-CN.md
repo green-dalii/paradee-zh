@@ -13,7 +13,7 @@
 
 [English](README.md) · **简体中文** · [中英七章交互式图解导览](https://green-dalii.github.io/shuo-tts/zh-CN/) · [浏览器 WASM 在线试听](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) · [ModelScope 在线试听](https://www.modelscope.cn/studios/greener/shuo-tts-demo)
 
-[![Release: v3.2.0](https://img.shields.io/badge/release-v3.2.0-0b6e61.svg?style=flat-square)](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.0)
+[![Release: v3.2.1](https://img.shields.io/badge/release-v3.2.1-0b6e61.svg?style=flat-square)](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.1)
 [![HF Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-greenerdalii%2Fshuo--tts-0b6e61.svg?style=flat-square)](https://huggingface.co/greenerdalii/shuo-tts)
 [![HF Space](https://img.shields.io/badge/%F0%9F%A4%97%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E5%90%AC-WASM%208.73%C3%97-197a4b.svg?style=flat-square)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
 [![ModelScope 模型](https://img.shields.io/badge/ModelScope-%E6%A8%A1%E5%9E%8B-624aff.svg?style=flat-square)](https://www.modelscope.cn/models/greener/shuo-tts)
@@ -31,6 +31,8 @@
 | 全栈仅 `31.6 MiB`（`94.7%` 纯模型，`0` 词典） | **2 步流匹配提速 +45%** · 浏览器 WASM **`8.73×`** | 全 14 系统公平同尺审计 · 显著胜过 `Qwen3-1.7B`（`1.81%`） | 批内存 **`127 MB`**（单句 `72.3 MB`）· 盲听 **3 胜 2 负 19 平** 胜 v3.1 |
 
 **`ShuoTTS v3.2.0`** 由早期的 `Paradee-zh v1–v2` 彻底换代独立而来，把整条普通话 + 英文语音合成链路装进**单个零拷贝文件（`shuotts_v3.2.bin`，`28.0M` INT8 参数）**：去捷径纯神经注音前端 `NeuralG2P v3.2`、仅需 **2 步**的频带渐变流匹配声学模型（由 `Qwen3-TTS-1.7B` 蒸馏），以及原版未动刀的 MIT `Vocos-24kHz` 声码器。
+
+> **v3.2.1 运行时/Demo PATCH**：`shuotts_v3.2.bin` 权重、字节与全部基准数字均与 v3.2.0 相同。本次只新增浏览器 Demo 的缓存优先与本地持久缓存（首次仍单流下载），并合入图解站移动端导航与 ModelScope 镜像。详见 [CHANGELOG](CHANGELOG.md#v321)。
 
 **升级到 `v3.2.0`，你实际能听到和感受到的变化：**
 - **速度暴涨 45%（单核 `62.1×`、浏览器 `8.73×`），听感反而更干净**：声学生成从 4 步砍半到 **2 步**，并在 3 kHz 以上柔和收敛高频引导强度，批处理内存从 `147 MB` 降至 **`127 MB`**；96 对 RMS 对齐盲听中，2 步版反而以 **`3 胜 2 负 19 平`** 小胜 4 步 `v3.1.0`（22/24 胜或平）。
@@ -234,7 +236,7 @@ C / C++ / Swift / Kotlin / Go 嵌入请链接 `libparadee_ffi` 与 [`native/crat
   title   = {ShuoTTS: Single-File Pure-Rust Bilingual (Mandarin + English) Edge TTS},
   author  = {the ShuoTTS authors},
   year    = {2026},
-  version = {3.2.0},
+  version = {3.2.1},
   url     = {https://github.com/green-dalii/shuo-tts}
 }
 ```

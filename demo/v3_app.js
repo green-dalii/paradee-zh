@@ -331,8 +331,13 @@ worker.onmessage = (ev) => {
       const pct = m.total ? Math.min(96, Math.round((m.loaded / m.total) * 90) + 6) : 50;
       progBar.style.width = `${pct}%`;
       setStatus(uiLang === 'zh'
-        ? `正在下载单文件模型 shuotts_v3.2.bin（${mb} / ${totMb} MiB，浏览器缓存后秒开）…`
-        : `Downloading single-file shuotts_v3.2.bin (${mb} / ${totMb} MiB, cached after first load)…`);
+        ? `正在下载单文件模型 shuotts_v3.2.bin（${mb} / ${totMb} MiB；完成后缓存到本机，下次直接读取）…`
+        : `Downloading single-file shuotts_v3.2.bin (${mb} / ${totMb} MiB; saved locally for instant reuse)…`);
+    } else if (m.phase === 'cache') {
+      progBar.style.width = '95%';
+      setStatus(uiLang === 'zh'
+        ? '正在从本机持久缓存读取模型（无需重新下载）…'
+        : 'Loading the model from the persistent local cache (no re-download)…');
     } else if (m.phase === 'init') {
       progBar.style.width = '98%';
       setStatus(uiLang === 'zh'
@@ -344,12 +349,19 @@ worker.onmessage = (ev) => {
     state.diag.ready = true;
     state.diag.initMs = m.initMs;
     state.diag.totalLoadMs = m.totalLoadMs;
+    state.diag.loadMode = m.loadMode || 'unknown';
+    state.diag.cacheHit = !!m.cacheHit;
+    state.diag.cacheSaved = !!m.cacheSaved;
+    state.diag.cacheWriteMs = m.cacheWriteMs || 0;
     progBar.style.width = '100%';
     setTimeout(() => { progWrap.hidden = true; }, 400);
     setBusy(false);
+    const cacheNote = m.cacheHit
+      ? (uiLang === 'zh' ? '模型来自本机缓存 · ' : 'model from local cache · ')
+      : (m.cacheSaved ? (uiLang === 'zh' ? '模型已缓存到本机 · ' : 'model saved to local cache · ') : '');
     setStatus(uiLang === 'zh'
-      ? `ShuoTTS v3.2.0 已就绪（初始化 ${m.initMs} ms · 本地纯浏览器 2 步 WASM SIMD128）。输入任意中英文或长段落即可合成！`
-      : `ShuoTTS v3.2.0 ready (init ${m.initMs} ms · local 2-step WASM SIMD128). Type or paste up to 10,000 chars!`, 'ok');
+      ? `ShuoTTS v3.2.0 已就绪（${cacheNote}初始化 ${m.initMs} ms · 本地纯浏览器 2 步 WASM SIMD128）。输入任意中英文或长段落即可合成！`
+      : `ShuoTTS v3.2.0 ready (${cacheNote}init ${m.initMs} ms · local 2-step WASM SIMD128). Type or paste up to 10,000 chars!`, 'ok');
   } else if (m.type === 'chunk' || m.type === 'synth_progress') {
     if (m.id !== state.reqId) return;
     progWrap.hidden = false;

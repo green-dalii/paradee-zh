@@ -57,6 +57,7 @@ metrics:
 
 **English** · [中文摘要](#中文摘要) · [GitHub Repo](https://github.com/green-dalii/shuo-tts) · [Interactive 7-Chapter Guide](https://green-dalii.github.io/shuo-tts/) · [ModelScope Studio](https://www.modelscope.cn/studios/greener/shuo-tts-demo)
 
+[![v3.2.1 runtime/demo PATCH](https://img.shields.io/badge/v3.2.1-runtime%2Fdemo%20PATCH-0b6e61.svg?style=flat-square)](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.1)
 [![Live WASM Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-ShuoTTS%20v3.2%20WASM%208.73%C3%97-0b6e61.svg?style=flat-square)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
 [![ModelScope Studio](https://img.shields.io/badge/ModelScope%20Studio-Live%20Demo-197a4b.svg?style=flat-square)](https://www.modelscope.cn/studios/greener/shuo-tts-demo)
 [![GitHub](https://img.shields.io/github/stars/green-dalii/shuo-tts?style=flat-square&label=GitHub&logo=github&color=16202a)](https://github.com/green-dalii/shuo-tts)
@@ -65,6 +66,8 @@ metrics:
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0%20%7C%200%20GPL-52606d.svg?style=flat-square)](https://github.com/green-dalii/shuo-tts/blob/main/LICENSE)
 
 </div>
+
+> **Runtime/demo PATCH `v3.2.1`** — model weights, `shuotts_v3.2.bin` bytes and all metrics on this card are unchanged from `v3.2.0`. The browser demo now uses a persistent local cache (cache-first, single-stream loading). See [CHANGELOG](https://github.com/green-dalii/shuo-tts/blob/main/CHANGELOG.md#v321).
 
 ---
 
@@ -245,7 +248,7 @@ All **14 systems** (`v3.2.0`, `v3.1.0`, `v3.0.0`, `v2.0.0`, `v1.2.1`, 4 compact 
   title   = {ShuoTTS: Single-File Pure-Rust Bilingual (Mandarin + English) Edge TTS},
   author  = {the ShuoTTS authors},
   year    = {2026},
-  version = {3.2.0},
+  version = {3.2.1},
   url     = {https://github.com/green-dalii/shuo-tts}
 }
 ```

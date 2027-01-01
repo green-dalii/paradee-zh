@@ -13,7 +13,7 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Interactive 7-Chapter Guide](https://green-dalii.github.io/shuo-tts/) · [Live Browser WASM Demo](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) · [ModelScope Studio](https://www.modelscope.cn/studios/greener/shuo-tts-demo)
 
-[![Release: v3.2.0](https://img.shields.io/badge/release-v3.2.0-0b6e61.svg?style=flat-square)](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.0)
+[![Release: v3.2.1](https://img.shields.io/badge/release-v3.2.1-0b6e61.svg?style=flat-square)](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.1)
 [![HF Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-greenerdalii%2Fshuo--tts-0b6e61.svg?style=flat-square)](https://huggingface.co/greenerdalii/shuo-tts)
 [![HF Space](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-WASM%208.73%C3%97-197a4b.svg?style=flat-square)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
 [![ModelScope Model](https://img.shields.io/badge/ModelScope-Model-624aff.svg?style=flat-square)](https://www.modelscope.cn/models/greener/shuo-tts)
@@ -31,6 +31,8 @@
 | `31.6 MiB` full stack (`94.7%` model, `0` dicts) | **`+45%`** faster (2-step DiT) · **`8.73×`** WASM SIMD128 | Symmetric 14-system audit · beats `Qwen3-1.7B` (`1.81%`) | **`127 MB`** batch RSS (`72.3 MB` 1-utt) · **3W–2L–19T** blind A/B vs v3.1 |
 
 **`ShuoTTS v3.2.0`** (evolved from `Paradee-zh v1–v2` into an independent clean-slate engine) packs the entire Mandarin + English speech pipeline into one zero-copy file (`shuotts_v3.2.bin`, `28.0M` INT8 parameters): a shortcut-free neural reader (`NeuralG2P v3.2`), a **2-step** frequency-tapered Flow-Matching acoustic model distilled from `Qwen3-TTS-1.7B`, and the untouched MIT `Vocos-24kHz` vocoder.
+
+> **v3.2.1 runtime/demo PATCH** — model weights, `shuotts_v3.2.bin` bytes and all benchmark numbers are unchanged from v3.2.0. This patch adds a persistent local cache to the browser demo (cache-first single-stream loading), a mobile-friendly guide menu, and ModelScope mirrors. See [CHANGELOG](CHANGELOG.md#v321).
 
 **What you actually hear and feel in `v3.2.0`:**
 - **45% faster on CPU (`62.1×` 1T) and `8.73×` in Chrome WASM — with cleaner highs**: Halving generation from 4 steps to **2 steps** while softening guidance above 3 kHz cuts memory (`147 → 127 MB`) and wins **`3–2–19`** over 4-step `v3.1.0` in blind human A/B (`22/24` win or tie).
@@ -234,7 +236,7 @@ Bug reports, benchmarks on x86/ARM/mobile, C/Swift/Kotlin bindings, and `v3.3+` 
   title   = {ShuoTTS: Single-File Pure-Rust Bilingual (Mandarin + English) Edge TTS},
   author  = {the ShuoTTS authors},
   year    = {2026},
-  version = {3.2.0},
+  version = {3.2.1},
   url     = {https://github.com/green-dalii/shuo-tts}
 }
 ```
