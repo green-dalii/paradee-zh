@@ -34,6 +34,11 @@
 - **可复用发布工具**：`scripts/build_modelscope_release.py`（仅 v3.2.0、校验卡片 SHA 与 README 链接）与 `scripts/build_modelscope_studio.py`（复用 HF 静态载荷、校验创空间 YAML、git-lfs 推送）；`scripts/README.md` 记录三端发版命令。
 - **验证**：ModelScope 远端 61 个文件 SHA-256 与本地逐项一致，`modelscope download --model greener/shuo-tts shuotts_v3.2.bin` 得到 `d82f3ffc…`；HF 模型卡与 Space 三文件与本地同哈希；无头 Chrome 验证本地 HF/MS 载荷页脚双语入口与零横向溢出，HF 合成正常；线上创空间（iframe）重跑合成成功；`check_doc_links`（27 文件）、`check_docs_i18n`（20 文档）、`check_release_hygiene`、`check_repo_structure` 均 0 问题，`check_presentations` / `make_figures --check` / `pytest` PASS。
 
+### fix（**Presentation 移动端导航响应式修复**，2027-01-01）
+- 窄屏 **≤820px** 顶栏改为「品牌 + 语言 + 菜单」：七个章节导航与 Hugging Face / ModelScope 两个在线试听入口收进原生 `<details>` 折叠菜单（无 JS 也可展开），桌面端单行布局保持不变。修复了 320–430px 时 `.nav` 被压到 0 宽、页面横向溢出、ModelScope 按钮被截断的问题。
+- 同步让长行内路径/公式（`benchmarks` 图注与字符对齐公式）在窄屏换行，消除 320px 下的残余横向溢出。
+- **验证**：无头 Chrome 覆盖 14 页 × 13 个宽度（320–1280px），菜单开合、Esc / 外部点击 / 断点关闭、无 JS 回退与各级断点均通过，零横向溢出；`check_presentations`、`build_site --check`、`check_doc_links`、`check_docs_i18n`、`check_release_hygiene` 与 `pytest` 全部通过。
+
 <a id="v320"></a>
 ## [3.2.0] — 2026-12-31（2 步频带渐变洁净流匹配 · 泛化 FST 与去捷径前端 · Fair v2 公平基准）
 
