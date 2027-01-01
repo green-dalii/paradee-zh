@@ -25,6 +25,15 @@
 
 ---
 
+<a id="unreleased"></a>
+## [Unreleased]
+
+### feat（**双平台发布落地：ModelScope 模型库 + Static 创空间 + 三平台互链**，2027-01-01）
+- **ModelScope 上线**：模型库 [`greener/shuo-tts`](https://www.modelscope.cn/models/greener/shuo-tts) 公开，只含 `v3.2.0` 当前交付（**61 文件 / 42.32 MB**）；创空间 [`greener/shuo-tts-demo`](https://www.modelscope.cn/studios/greener/shuo-tts-demo) 经平台接口从 Gradio 改为 **Static SDK** 并上线，线上独立页以 iframe 加载成功（合成 73,472 样本，页脚 6 个入口）。**未发布** v3.0 / v3.1 / v2.0 / v1.2.1 权重与 ONNX 文件。
+- **三平台互链（只增不删原有 GitHub / HF 入口）**：GitHub 中英 README（新增 ModelScope 模型/创空间徽章与下载/演示链接）、HF 模型卡与 Space 卡、ModelScope 模型卡与创空间卡、HF/MS 共用的演示页页脚、GitHub Pages 图解站头部/页脚均新增双向入口；`release/modelscope/README.md`、`release/modelscope/studio/README.md` 为平台专属卡片源。
+- **可复用发布工具**：`scripts/build_modelscope_release.py`（仅 v3.2.0、校验卡片 SHA 与 README 链接）与 `scripts/build_modelscope_studio.py`（复用 HF 静态载荷、校验创空间 YAML、git-lfs 推送）；`scripts/README.md` 记录三端发版命令。
+- **验证**：ModelScope 远端 61 个文件 SHA-256 与本地逐项一致，`modelscope download --model greener/shuo-tts shuotts_v3.2.bin` 得到 `d82f3ffc…`；HF 模型卡与 Space 三文件与本地同哈希；无头 Chrome 验证本地 HF/MS 载荷页脚双语入口与零横向溢出，HF 合成正常；线上创空间（iframe）重跑合成成功；`check_doc_links`（27 文件）、`check_docs_i18n`（20 文档）、`check_release_hygiene`、`check_repo_structure` 均 0 问题，`check_presentations` / `make_figures --check` / `pytest` PASS。
+
 <a id="v320"></a>
 ## [3.2.0] — 2026-12-31（2 步频带渐变洁净流匹配 · 泛化 FST 与去捷径前端 · Fair v2 公平基准）
 

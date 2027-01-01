@@ -63,12 +63,14 @@ def up():
 # Outbound destinations. The site itself stays offline: no CDN, no font, no image on
 # the network (check_presentations.py still forbids every external *resource*). But a
 # reader who wants to HEAR the model should not have to go back to GitHub for the link,
-# so exactly these two are allowed as navigation. Keep the list short and declare it:
+# so exactly these four are allowed as navigation. Keep the list short and declare it:
 # the gate fails on any external <a href> that is not in EXTERNAL_LINKS.
 # --------------------------------------------------------------------------
 SPACE_URL = "https://huggingface.co/spaces/greenerdalii/shuo-tts-demo"
 CARD_URL = "https://huggingface.co/greenerdalii/shuo-tts"
-EXTERNAL_LINKS = (SPACE_URL, CARD_URL)
+MS_SPACE_URL = "https://www.modelscope.cn/studios/greener/shuo-tts-demo"
+MS_CARD_URL = "https://www.modelscope.cn/models/greener/shuo-tts"
+EXTERNAL_LINKS = (SPACE_URL, CARD_URL, MS_SPACE_URL, MS_CARD_URL)
 
 
 def L(english, chinese):
@@ -985,7 +987,9 @@ def listen_nav():
     """
     return ('<nav class="listen" aria-label="' + esc(L("Hosted demo", "在线试听")) + '">'
             '<a href="' + SPACE_URL + '" rel="noopener">'
-            + esc(L("▶ Listen", "▶ 直接听")) + '</a></nav>')
+            + esc(L("▶ Listen", "▶ 直接听")) + '</a>'
+            '<a href="' + MS_SPACE_URL + '" rel="noopener">'
+            + esc(L("▶ ModelScope", "▶ 魔搭")) + '</a></nav>')
 
 
 def lang_switch(slug):
@@ -1045,6 +1049,10 @@ def footer():
         + esc(L("▶ Hear it in a browser (Space)", "▶ 在浏览器里听（Space）")) + '</a></li>'
         '<li><a href="' + CARD_URL + '" rel="noopener">'
         + esc(L("Model card on Hugging Face", "Hugging Face 模型卡")) + '</a></li>'
+        '<li><a href="' + MS_SPACE_URL + '" rel="noopener">'
+        + esc(L("▶ Hear it in a browser (ModelScope Studio)", "▶ 在浏览器里听（魔搭创空间）")) + '</a></li>'
+        '<li><a href="' + MS_CARD_URL + '" rel="noopener">'
+        + esc(L("Model card on ModelScope", "ModelScope 模型卡")) + '</a></li>'
         '<li><a href="' + u + '../../README.md">README</a></li>'
         '<li><a href="' + u + '../../ROADMAP.md">' + esc(L("Roadmap and acceptance gates", "路线图与验收门")) + '</a></li>'
         '<li><a href="' + u + '../../CHANGELOG.md">' + esc(L("Change log", "变更记录")) + '</a></li>'

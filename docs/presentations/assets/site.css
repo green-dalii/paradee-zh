@@ -745,9 +745,10 @@ html.js .reveal.in .draw { stroke-dasharray: none; stroke-dashoffset: 0; animati
 @media (max-width: 560px) { .lang a { padding: 7px 10px; font-size: 12px; } }
 
 /* --- hosted demo call to action -----------------------------------------
-   The one external destination in the shell (the Hugging Face Space, where the
-   model runs in the browser). Filled so it reads as the action, not a chapter. */
-.listen { display: flex; align-items: center; flex: none; }
+   The two external destinations in the shell: the Hugging Face Space and the
+   ModelScope Studio mirror, where the model runs in the browser. Filled so they
+   read as the action, not a chapter. */
+.listen { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: none; flex-wrap: wrap; }
 .listen a {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: 12.5px; font-weight: 600; line-height: 1; letter-spacing: .01em;
