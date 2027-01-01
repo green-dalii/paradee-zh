@@ -980,27 +980,28 @@ def fig_benchmark_scorecard(path):
         ("ROW", "f5tts",      "F5-TTS Base",      "351M · no ZH TN",    "T4 GPU", False, False),
     ]
 
-    fig, ax = plt.subplots(figsize=(14.8, 9.05), dpi=240)
+    fig, ax = plt.subplots(figsize=(16.0, 9.15), dpi=240)
     ax.set_xlim(0, 100)
     ax.set_ylim(1.8, 65.0)
     ax.axis("off")
 
     # Header title
-    ax.text(0.8, 64.2, "Public-400 Bilingual Benchmark Scorecard — 14 Systems (Fair Benchmark Protocol v2, Symmetric Across All Arms)",
+    ax.text(0.8, 64.2, "Public-400 Bilingual Benchmark Scorecard — 14 Systems (Fair v2 + UTMOS22 Naturalness Proxy)",
             fontsize=11.9, fontweight="bold", color=INK, va="top")
     ax.text(0.8, 61.7,
-            "Fixed 400 held-out sentences (200 Mandarin / 100 English / 100 Code-Switch) · Symmetric Fair v2 scoring (scripts/fair_eval.py) across all 14 systems; frozen raw files preserved",
-            fontsize=8.1, color=SUB, va="top")
+            "Fixed 400 held-out sentences (200 ZH / 100 EN / 100 CS) · Symmetric Fair v2 (scripts/fair_eval.py) · Core vs FE split + UTMOS22 (EN reliable, ZH relative only)",
+            fontsize=8.0, color=SUB, va="top")
 
     # Column geometry (x_start, width, title, sub)
     cols = [
-        (0.8,  20.5, "SYSTEM",                 "Params · Device"),
-        (22.0, 14.5, "FULL-STACK DISK ↓",      "Total (Model) · log bar"),
-        (37.2, 13.5, "1-STREAM SPEED ↑",       "Real-Time Factor (RTF)"),
-        (51.4, 14.8, "MANDARIN CER ↓",         "All 200 (Core 156)"),
-        (66.9, 11.8, "CODE-SWITCH CER ↓",      "100 mixed utts"),
-        (79.4, 10.2, "CS EN RECALL ↑",         "English terms kept"),
-        (90.3, 9.0,  "ENGLISH WER ↓",          "100 en utts"),
+        (0.8,  18.8, "SYSTEM",                 "Params · Device"),
+        (20.1, 13.0, "FULL-STACK DISK ↓",      "Total (Model) · log"),
+        (33.6, 12.2, "1-STREAM SPEED ↑",       "Real-Time Factor"),
+        (46.3, 14.5, "MANDARIN CER ↓",         "All (Core / FE)"),
+        (61.3, 10.6, "CODE-SWITCH CER ↓",      "100 mixed utts"),
+        (72.4,  9.3, "CS EN RECALL ↑",         "EN terms kept"),
+        (82.2,  8.2, "ENGLISH WER ↓*",         "100 utts (1.3k w)"),
+        (90.9,  8.6, "UTMOS22 ↑†",             "EN / ZH (proxy)"),
     ]
 
     # Column header band
@@ -1066,133 +1067,145 @@ def fig_benchmark_scorecard(path):
         bar_col = ACCENT_V3 if is_v3 else (ACCENT_V30 if is_v2 else (ACCENT_V2 if sid == "v2_native" else "#9aa5b1"))
 
         # Col 0: System + device pill
-        ax.text(1.4, ymid + 0.46, label, fontsize=8.4 if is_v3 else 8.0,
+        ax.text(1.4, ymid + 0.46, label, fontsize=8.2 if is_v3 else 7.8,
                 fontweight="bold" if (is_v3 or is_v2 or sid == "qwen3_17b") else "normal",
                 color=name_col, va="center", zorder=4)
-        ax.text(1.4, ymid - 0.62, sublbl, fontsize=6.5, color=SUB, va="center", zorder=4)
+        ax.text(1.4, ymid - 0.62, sublbl, fontsize=6.3, color=SUB, va="center", zorder=4)
         dev_bg = ACCENT_V3 if is_v3 else ("#e2e8f0" if "CPU" in dev else "#475569")
         dev_fg = "white" if (is_v3 or "GPU" in dev) else "#334155"
-        draw_pill(19.0, ymid, dev, bg=dev_bg, fg=dev_fg, fs=6.0)
+        draw_pill(17.5, ymid, dev, bg=dev_bg, fg=dev_fg, fs=5.8)
 
         # Col 1: Full-Stack Disk (log micro-bar + exact MiB/GiB)
         cx = cols[1][0]
         frac = max(0.03, min(1.0, (math.log10(max(disk_mib, 10.0)) - min_log_disk) / (max_log_disk - min_log_disk)))
-        bw = 5.4
-        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
-        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw * frac, 0.68, facecolor=bar_col, edgecolor="none", zorder=3))
+        bw = 4.6
+        ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
+        ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw * frac, 0.68, facecolor=bar_col, edgecolor="none", zorder=3))
         if disk_mib >= 1024.0:
             dtxt = "%.1f GiB" % (disk_mib / 1024.0)
             mtxt = "(%.1fG)" % (mod_mib / 1024.0)
         else:
             dtxt = "%.1f MiB" % disk_mib
             mtxt = "(%.1fM)" % mod_mib
-        ax.text(cx + bw + 0.9, ymid + 0.40, dtxt, fontsize=7.9,
+        ax.text(cx + bw + 0.75, ymid + 0.40, dtxt, fontsize=7.6,
                 fontweight="bold" if (is_v3 or is_v2) else "normal", color=name_col, va="center", zorder=4)
-        ax.text(cx + bw + 0.9, ymid - 0.56, mtxt, fontsize=6.4, color=SUB, va="center", zorder=4)
+        ax.text(cx + bw + 0.75, ymid - 0.56, mtxt, fontsize=6.2, color=SUB, va="center", zorder=4)
 
         # Col 2: Speed (1-Stream RTF)
         cx = cols[2][0]
         rtf = r["rtf"]
         frac = max(0.015, min(1.0, rtf / max_rtf))
-        bw = 6.2
-        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
-        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw * frac, 0.68,
+        bw = 5.2
+        ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
+        ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw * frac, 0.68,
                                facecolor=ACCENT_V3 if is_v3 else (ACCENT_V2 if is_v2 else ("#64748b" if rtf < 3 else "#9aa5b1")),
                                edgecolor="none", zorder=3))
         rtxt = ("%.2f×" % rtf) if rtf < 2.0 else ("%.1f×" % rtf)
-        ax.text(cx + bw + 0.9, ymid + (0.36 if sid == "voxcpm15" else 0.0), rtxt, fontsize=8.0,
+        ax.text(cx + bw + 0.75, ymid + (0.36 if sid == "voxcpm15" else 0.0), rtxt, fontsize=7.8,
                 fontweight="bold" if (is_v3 or is_v2) else "normal", color=name_col, va="center", zorder=4)
         if sid == "voxcpm15":
-            ax.text(cx + bw + 0.9, ymid - 0.60, "(0.19× CPU)", fontsize=6.1, color=SUB, va="center", zorder=4)
+            ax.text(cx + bw + 0.75, ymid - 0.60, "(0.19× CPU)", fontsize=5.9, color=SUB, va="center", zorder=4)
 
-        # Col 3: Mandarin CER (All + Core)
+        # Col 3: Mandarin CER (All + Core / FE)
         cx = cols[3][0]
         zh = r["cer_zh"]
+        fe_cer = r.get("fe_zh", tbl[sid]["zh_slices"]["frontend"]["cer_mean"] * 100.0)
         frac = max(0.03, min(1.0, zh / max_zh))
-        bw = 5.0
-        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
-        ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw * frac, 0.68,
+        bw = 3.8
+        ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
+        ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw * frac, 0.68,
                                facecolor=ACCENT_V3 if is_v3 else ("#64748b" if zh > 6.0 else "#9aa5b1"),
                                edgecolor="none", zorder=3))
-        ax.text(cx + bw + 0.85, ymid + 0.40, "%.2f%%" % zh, fontsize=8.1,
+        ax.text(cx + bw + 0.75, ymid + 0.40, "%.2f%%" % zh, fontsize=7.8,
                 fontweight="bold" if is_v3 else "normal", color=name_col, va="center", zorder=4)
-        ax.text(cx + bw + 0.85, ymid - 0.56, "core %.2f%%" % core_cer, fontsize=6.4,
+        ax.text(cx + bw + 0.75, ymid - 0.56, "%.2f / %.1f FE" % (core_cer, fe_cer), fontsize=6.0,
                 fontweight="bold" if is_v3 else "normal",
                 color=ACCENT_V3 if is_v3 else SUB, va="center", zorder=4)
         if sid == "v31_native":
-            draw_pill(cx + 12.9, ymid + 0.38, "#1", bg=ACCENT_V31, fg="white", fs=6.2)
+            draw_pill(cx + 12.2, ymid + 0.40, "#1", bg=ACCENT_V31, fg="white", fs=5.9)
 
         # Col 4: Code-Switch CER
         cx = cols[4][0]
         cs = r["cer_cs"]
         if cs is None:
-            ax.text(cx + 2.2, ymid, "n/a (no CS)", fontsize=7.0, color=MUTED, style="italic", va="center", zorder=4)
+            ax.text(cx + 1.8, ymid, "n/a (no CS)", fontsize=6.8, color=MUTED, style="italic", va="center", zorder=4)
         else:
             frac = max(0.03, min(1.0, cs / max_cs))
-            bw = 4.2
-            ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
-            ax.add_patch(Rectangle((cx + 0.4, ymid - 0.34), bw * frac, 0.68,
+            bw = 3.5
+            ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
+            ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw * frac, 0.68,
                                    facecolor=ACCENT_V3 if is_v3 else ("#64748b" if cs > 8.0 else "#9aa5b1"),
                                    edgecolor="none", zorder=3))
-            ax.text(cx + bw + 0.85, ymid, "%.2f%%" % cs, fontsize=8.0,
+            ax.text(cx + bw + 0.7, ymid, "%.2f%%" % cs, fontsize=7.7,
                     fontweight="bold" if (is_v3 or is_v2 or sid == "voxcpm15") else "normal",
                     color=name_col, va="center", zorder=4)
             if sid == "v25_native":
-                draw_pill(cx + 10.6, ymid, "#1", bg=ACCENT_V30, fg="white", fs=6.2)
+                draw_pill(cx + 9.4, ymid, "#1", bg=ACCENT_V30, fg="white", fs=5.9)
 
         # Col 5: CS EN Recall
         cx = cols[5][0]
         rec = r["recall_cs"]
         if rec is None:
-            ax.text(cx + 1.4, ymid, "n/a", fontsize=7.0, color=MUTED, style="italic", va="center", zorder=4)
+            ax.text(cx + 1.2, ymid, "n/a", fontsize=6.8, color=MUTED, style="italic", va="center", zorder=4)
         else:
-            bw = 3.6
+            bw = 3.0
             ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
             ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw * max(0.05, min(1.0, rec)), 0.68,
                                    facecolor=ACCENT_V3 if is_v3 else (ACCENT_V2 if is_v2 else "#9aa5b1"),
                                    edgecolor="none", zorder=3))
-            ax.text(cx + bw + 0.75, ymid, "%.1f%%" % (rec * 100.0), fontsize=7.9,
+            ax.text(cx + bw + 0.65, ymid, "%.1f%%" % (rec * 100.0), fontsize=7.6,
                     fontweight="bold" if is_v3 else "normal", color=name_col, va="center", zorder=4)
             if sid == "v31_native":
-                draw_pill(cx + 8.8, ymid, "#1", bg=ACCENT_V31, fg="white", fs=6.2)
+                draw_pill(cx + 8.1, ymid, "#1", bg=ACCENT_V31, fg="white", fs=5.9)
 
         # Col 6: English WER (honestly highlighting leaders in neutral dark ink)
         cx = cols[6][0]
         en = r["wer_en"]
         frac = max(0.02, min(1.0, en / max_en))
-        bw = 3.4
+        bw = 2.6
         is_en_lead = en <= 0.39
         ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw, 0.68, facecolor="#edf0f3", edgecolor="none", zorder=2))
         ax.add_patch(Rectangle((cx + 0.3, ymid - 0.34), bw * frac, 0.68,
                                facecolor=ACCENT_V3 if is_v3 else (COMP_MODEL if is_en_lead else "#9aa5b1"),
                                edgecolor="none", zorder=3))
-        ax.text(cx + bw + 0.75, ymid, "%.2f%%" % en, fontsize=7.9,
+        ax.text(cx + bw + 0.65, ymid, "%.2f%%" % en, fontsize=7.6,
                 fontweight="bold" if (is_v3 or is_en_lead) else "normal",
                 color=ACCENT_V3 if is_v3 else (INK if is_en_lead else SUB), va="center", zorder=4)
+
+        # Col 7: UTMOS22 Naturalness Proxy (EN top / ZH bottom)
+        cx = cols[7][0]
+        u_en = r.get("utmos_en")
+        u_zh = r.get("utmos_zh")
+        is_ut_lead = (u_en is not None and u_en >= 4.35)
+        ax.text(cx + 0.5, ymid + 0.40, ("EN %.2f" % u_en) if u_en is not None else "n/a", fontsize=7.5,
+                fontweight="bold" if (is_v3 or is_ut_lead) else "normal",
+                color=ACCENT_V3 if is_v3 else (INK if is_ut_lead else SUB), va="center", zorder=4)
+        ax.text(cx + 0.5, ymid - 0.56, ("ZH %.2f" % u_zh) if u_zh is not None else "n/a", fontsize=6.3,
+                color=SUB, va="center", zorder=4)
 
     # Bottom takeaway callout strip (2 balanced editorial cards)
     ax.add_patch(FancyBboxPatch((0.8, 3.0), 48.0, 6.2, boxstyle="round,pad=0.35,rounding_size=0.8",
                                 facecolor=ACCENT_V3_BG, edgecolor=ACCENT_V3, lw=1.1, zorder=2))
-    ax.text(2.0, 8.2, "WHERE SHUOTTS v3.2 / v3.1 / v3.0 LEAD (SPEED, SIZE & MANDARIN)",
+    ax.text(2.0, 8.2, "WHERE SHUOTTS v3.2 / v3.1 / v3.0 LEAD (SPEED, SIZE & RELIABILITY)",
             fontsize=7.3, fontweight="bold", color=ACCENT_V3, va="top", zorder=3)
     ax.text(2.0, 6.2,
-            "• v3.2.0 cuts ODE steps 4→2: 62.1× 1T CPU (+45%), 8.73× WASM, 127 MB RSS, 1.90% Fair CS.\n"
-            "• All three v3.x releases stay <1% ZH CER in 31.6 MiB (94.7% model); blind A/B 3W–2L–19T vs v3.1.",
-            fontsize=6.8, color=INK, va="top", linespacing=1.48, zorder=3)
+            "• v3.2.0 cuts ODE steps 4→2: 62.1× 1T CPU (+45%), 8.73× WASM, 127 MB RSS, 31.6 MiB full stack.\n"
+            "• Deterministic NAR alignment + FST TN keeps ZH Core <1% & FE 0.68% (zero AR loops/fillers).",
+            fontsize=6.7, color=INK, va="top", linespacing=1.48, zorder=3)
 
     ax.add_patch(FancyBboxPatch((50.8, 3.0), 48.4, 6.2, boxstyle="round,pad=0.35,rounding_size=0.8",
                                 facecolor="#f8fafc", edgecolor=BORDER, lw=1.0, zorder=2))
-    ax.text(52.0, 8.2, "HONEST TRADE-OFFS  (FAIR BENCHMARK PROTOCOL v2 & LARGE MODELS)",
+    ax.text(52.0, 8.2, "HONEST TRADE-OFFS & EVALUATION CAVEATS (ISSUES #19 & #20)",
             fontsize=7.3, fontweight="bold", color=COMP_MODEL, va="top", zorder=3)
     ax.text(52.0, 6.2,
-            "• Pure EN WER (Fair v2): Kokoro (0.00%), VoxCPM (0.23%) & Qwen3 (0.31%) beat v3.2 (0.62%) & v3.1 (0.46%).\n"
-            "• Fair v2 symmetric audit (all 14 arms): Qwen3-1.7B 1.81% ZH / 3.28% CS vs v3.2 0.88% / 1.90%.",
-            fontsize=6.8, color=INK, va="top", linespacing=1.48, zorder=3)
+            "• EN naturalness & WER: Kokoro (4.51 UTMOS / 0.00%*), CosyVoice2 (4.42), Qwen3 (4.28–4.40) beat v3.2 (4.02 / 0.62%).\n"
+            "• *EN ceiling (1.3k simple words) & 22% ZH FE weight favor TN-equipped models; Seed-TTS-Eval + NISQA in #20.",
+            fontsize=6.6, color=INK, va="top", linespacing=1.48, zorder=3)
 
     fig.text(
         0.5, 0.008,
-        "Large-model disk is a conservative lower bound (excludes ~2–3 GiB nvidia-cuda-* wheels). F5-TTS lacks a Chinese TN (1.54% core vs 51.40% numbers). No human MOS panel; UTMOS omitted from ranking.",
-        ha="center", fontsize=7.2, color=SUB, style="italic",
+        "†UTMOS22 (VoiceMOS-22, 16 kHz VITS-era) is non-ranking across architectures: it rewards silence padding (+0.35 MOS) & legacy VITS over 0.9B–1.9B expressive models. Large-model disk excludes ~2–3 GiB CUDA wheels.",
+        ha="center", fontsize=6.9, color=SUB, style="italic",
     )
     fig.tight_layout(rect=[0, 0.022, 1, 1])
     fig.savefig(path, facecolor="white")
@@ -1705,6 +1718,7 @@ def fig_executive_heatmap(path):
     for sid, label, sub, is_v3 in specs:
         r = rows[sid]
         core_cer = r.get("core_zh", tbl[sid]["zh_slices"]["core"]["cer_mean"] * 100.0)
+        fe_cer = r.get("fe_zh", tbl[sid]["zh_slices"]["frontend"]["cer_mean"] * 100.0)
         exact_load_s = cold_override.get(sid, tbl[sid].get("stats", {}).get("load_s", r["load_s"]))
         total_mem_mb = r["rss_mb"] + r["vram_mb"]
         records.append({
@@ -1715,9 +1729,12 @@ def fig_executive_heatmap(path):
             "speed": r["rtf"],
             "zh_cer": r["cer_zh"],
             "zh_core": core_cer,
+            "zh_fe": fe_cer,
             "cs_cer": r["cer_cs"],
             "cs_rec": r["recall_cs"] * 100.0,
             "en_wer": r["wer_en"],
+            "utmos_en": r["utmos_en"],
+            "utmos_zh": r["utmos_zh"],
         })
 
     # Score helper: returns [0, 1] where 1.0 = best in column
@@ -1738,22 +1755,26 @@ def fig_executive_heatmap(path):
         "mem": norm_log([d["mem"] for d in records], higher=False),
         "load": norm_log([d["load"] for d in records], higher=False),
         "speed": norm_log([d["speed"] for d in records], higher=True),
-        "zh_cer": norm_lin([d["zh_cer"] for d in records], higher=False, cap=5.0),
+        "zh_core": norm_lin([d["zh_core"] for d in records], higher=False, cap=3.0),
         "cs_cer": norm_lin([d["cs_cer"] for d in records], higher=False, cap=12.0),
         "cs_rec": norm_lin([d["cs_rec"] for d in records], higher=True),
         "en_wer": norm_lin([d["en_wer"] for d in records], higher=False, cap=1.0),
+        "utmos_en": norm_lin([d["utmos_en"] for d in records], higher=True),
+        "utmos_zh": norm_lin([d["utmos_zh"] for d in records], higher=True),
     }
 
-    # Winner indices (strictly best on that column among the 8 executive systems)
+    # Winner indices (strictly best on that column; NO #1 trophies on UTMOS22 due to 16 kHz VITS & silence bias)
     winners = {
         "disk": {i for i, d in enumerate(records) if d["disk"] == min(x["disk"] for x in records)},
         "mem": {i for i, d in enumerate(records) if d["mem"] == min(x["mem"] for x in records)},
         "load": {i for i, d in enumerate(records) if d["load"] == min(x["load"] for x in records)},
         "speed": {i for i, d in enumerate(records) if d["speed"] == max(x["speed"] for x in records)},
-        "zh_cer": {i for i, d in enumerate(records) if d["zh_cer"] == min(x["zh_cer"] for x in records)},
+        "zh_core": {i for i, d in enumerate(records) if d["zh_core"] == min(x["zh_core"] for x in records)},
         "cs_cer": {i for i, d in enumerate(records) if d["cs_cer"] == min(x["cs_cer"] for x in records)},
         "cs_rec": {i for i, d in enumerate(records) if d["cs_rec"] == max(x["cs_rec"] for x in records)},
         "en_wer": {i for i, d in enumerate(records) if d["en_wer"] == min(x["en_wer"] for x in records)},
+        "utmos_en": set(),
+        "utmos_zh": set(),
     }
 
     def fmt_disk(d):
@@ -1776,8 +1797,8 @@ def fig_executive_heatmap(path):
         sub = "1T CPU" if d["id"] in ("v32_native", "v31_native", "v25_native", "v2_native") else ("T4 GPU" if d["is_gpu"] else "CPU")
         return main, sub
 
-    def fmt_zh(d):
-        return f"{d['zh_cer']:.2f}%", f"core {d['zh_core']:.2f}%"
+    def fmt_zh_core(d):
+        return f"{d['zh_core']:.2f}%", f"all {d['zh_cer']:.2f}·FE {d['zh_fe']:.1f}"
 
     def fmt_cs(d):
         return f"{d['cs_cer']:.2f}%", ""
@@ -1788,31 +1809,39 @@ def fig_executive_heatmap(path):
     def fmt_en(d):
         return f"{d['en_wer']:.2f}%", ""
 
+    def fmt_ut_en(d):
+        return f"{d['utmos_en']:.2f}", "EN ref†"
+
+    def fmt_ut_zh(d):
+        return f"{d['utmos_zh']:.2f}", "ZH ref†"
+
     cols = [
         ("disk", "Full-Stack\nDisk ↓", fmt_disk),
-        ("mem", "Peak Memory\nRAM+VRAM ↓", fmt_mem),
+        ("mem", "Peak Mem\nRAM+VRAM ↓", fmt_mem),
         ("load", "Cold\nLoad ↓", fmt_load),
         ("speed", "1-Stream\nSpeed ↑", fmt_speed),
-        ("zh_cer", "Mandarin\nCER ↓", fmt_zh),
-        ("cs_cer", "Code-Switch\nCER ↓", fmt_cs),
-        ("cs_rec", "CS English\nRecall ↑", fmt_rec),
-        ("en_wer", "English\nWER ↓", fmt_en),
+        ("zh_core", "ZH Core\nCER ↓", fmt_zh_core),
+        ("cs_cer", "CS\nCER ↓", fmt_cs),
+        ("cs_rec", "CS EN\nRecall ↑", fmt_rec),
+        ("en_wer", "EN\nWER ↓*", fmt_en),
+        ("utmos_en", "UTMOS22\nEN †", fmt_ut_en),
+        ("utmos_zh", "UTMOS22\nZH †", fmt_ut_zh),
     ]
 
-    fig, ax = plt.subplots(figsize=(13.6, 7.55), dpi=260)
+    fig, ax = plt.subplots(figsize=(15.4, 7.85), dpi=260)
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 67.2)
+    ax.set_ylim(0, 67.8)
     ax.axis("off")
 
     # Header block
-    ax.text(1.2, 65.8, "Public-400 Executive Highlights — Symmetric Fair v2 Heatmap",
-            fontsize=12.4, fontweight="bold", color=INK, va="top")
-    ax.text(1.2, 62.8,
-            "All 10 arms scored symmetrically via Fair Benchmark Protocol v2 (v3.2 + v3.1 + v3.0 vs 0.35B–1.9B).",
-            fontsize=8.1, color=SUB, va="top")
+    ax.text(1.0, 66.4, "Public-400 Executive Highlights — Symmetric Fair v2 + UTMOS22 Heatmap",
+            fontsize=12.2, fontweight="bold", color=INK, va="top")
+    ax.text(1.0, 63.4,
+            "10 representative arms scored symmetrically (Fair v2), splitting ZH Core from FE numbers & exposing UTMOS22 naturalness.",
+            fontsize=8.0, color=SUB, va="top")
 
     # Top-right compact thermal colorbar legend
-    lx0, ly0, lw, lh = 76.5, 63.4, 22.0, 1.5
+    lx0, ly0, lw, lh = 77.2, 64.0, 21.5, 1.45
     n_seg = 48
     for si in range(n_seg):
         frac = si / (n_seg - 1)
@@ -1821,34 +1850,37 @@ def fig_executive_heatmap(path):
             boxstyle="square,pad=0", facecolor=cmap(frac), edgecolor="none", zorder=2))
     ax.add_patch(FancyBboxPatch((lx0, ly0), lw, lh, boxstyle="round,pad=0.02,rounding_size=0.35",
                                 facecolor="none", edgecolor=BORDER, linewidth=0.7, zorder=3))
-    ax.text(lx0, ly0 - 0.55, "Heavier / Weaker", fontsize=7.0, color=SUB, ha="left", va="top")
-    ax.text(lx0 + lw, ly0 - 0.55, "Faster / Better (#1)", fontsize=7.0, fontweight="bold", color=ACCENT_V3, ha="right", va="top")
+    ax.text(lx0, ly0 - 0.55, "Heavier / Weaker", fontsize=6.9, color=SUB, ha="left", va="top")
+    ax.text(lx0 + lw, ly0 - 0.55, "Faster / Better (#1)", fontsize=6.9, fontweight="bold", color=ACCENT_V3, ha="right", va="top")
 
     # Column geometry
-    x_name = 1.2
-    w_name = 22.8
-    x_grid0 = 24.8
-    col_w = (98.8 - x_grid0) / len(cols)
-    pad_x = 0.42
-    pad_y = 0.42
+    x_name = 1.0
+    w_name = 20.6
+    x_grid0 = 22.3
+    col_w = (99.0 - x_grid0) / len(cols)
+    pad_x = 0.36
+    pad_y = 0.40
 
-    # Column group super-headers
-    ax.plot([x_grid0 + 0.2, x_grid0 + 4 * col_w - 0.4], [59.0, 59.0], color=ACCENT_MID, lw=1.3)
-    ax.text(x_grid0 + 2 * col_w, 59.5, "EDGE EFFICIENCY (SIZE · MEMORY · LATENCY · SPEED)",
-            fontsize=7.2, fontweight="bold", color=ACCENT_V3, ha="center", va="bottom")
-    ax.plot([x_grid0 + 4 * col_w + 0.4, 98.6], [59.0, 59.0], color=COMP_MODEL, lw=1.3)
-    ax.text(x_grid0 + 6 * col_w, 59.5, "PUBLIC-400 ACCURACY (400 FROZEN SENTENCES)",
-            fontsize=7.2, fontweight="bold", color=COMP_MODEL, ha="center", va="bottom")
+    # Column group super-headers (3 distinct semantic groups)
+    ax.plot([x_grid0 + 0.2, x_grid0 + 4 * col_w - 0.35], [59.4, 59.4], color=ACCENT_MID, lw=1.3)
+    ax.text(x_grid0 + 2 * col_w, 59.9, "EDGE EFFICIENCY (DISK · MEM · LOAD · SPEED)",
+            fontsize=6.9, fontweight="bold", color=ACCENT_V3, ha="center", va="bottom")
+    ax.plot([x_grid0 + 4 * col_w + 0.35, x_grid0 + 8 * col_w - 0.35], [59.4, 59.4], color=COMP_MODEL, lw=1.3)
+    ax.text(x_grid0 + 6 * col_w, 59.9, "PUBLIC-400 ASR INTELLIGIBILITY (FAIR v2)",
+            fontsize=6.9, fontweight="bold", color=COMP_MODEL, ha="center", va="bottom")
+    ax.plot([x_grid0 + 8 * col_w + 0.35, 98.8], [59.4, 59.4], color=MUTED, lw=1.1, linestyle="--")
+    ax.text(x_grid0 + 9 * col_w, 59.9, "UTMOS22 (UNRANKED REF†)",
+            fontsize=6.5, fontweight="bold", color=SUB, ha="center", va="bottom")
 
     # Column headers
-    y_hdr = 55.2
-    ax.text(x_name + 0.8, y_hdr + 1.0, "System & Hardware", fontsize=8.3, fontweight="bold", color=SUB, va="center")
+    y_hdr = 55.6
+    ax.text(x_name + 0.8, y_hdr + 1.0, "System & Hardware", fontsize=8.1, fontweight="bold", color=SUB, va="center")
     for ci, (_ck, title, _fn) in enumerate(cols):
         cx = x_grid0 + (ci + 0.5) * col_w
-        ax.text(cx, y_hdr + 1.0, title, fontsize=8.0, fontweight="bold", color=INK, ha="center", va="center", linespacing=1.18)
+        ax.text(cx, y_hdr + 1.0, title, fontsize=7.5, fontweight="bold", color=INK, ha="center", va="center", linespacing=1.15)
 
     # Subtle separator under header
-    ax.plot([1.2, 98.8], [53.4, 53.4], color=BORDER, lw=0.9)
+    ax.plot([1.0, 99.0], [53.7, 53.7], color=BORDER, lw=0.9)
 
     # Rows (with generous tier band between edge CPU [0..4] and T4 GPU large models [5..9])
     row_h = 4.45
@@ -1895,58 +1927,73 @@ def fig_executive_heatmap(path):
         ax.text(x_name + 1.5, y_mid - 0.88, rec["sub"],
                 fontsize=6.85, color=SUB, va="center", zorder=3)
 
-        # Heatmap cells
+        # Heatmap cells (UTMOS22 columns rendered as neutral unranked reference cards to avoid cross-architecture bias)
         for ci, (ck, _title, fmt_fn) in enumerate(cols):
+            is_unranked = ck in ("utmos_en", "utmos_zh")
             sc = scores[ck][ri]
             is_win = ri in winners[ck]
-            bg = cmap(sc)
             cx0 = x_grid0 + ci * col_w + pad_x * 0.5
             cw = col_w - pad_x
             cy0 = y_bot + pad_y * 0.5
             ch = row_h - pad_y
 
-            ec = ACCENT_V3 if (rec["is_v3"] and sc >= 0.72) else ("#08554b" if is_win else "white")
-            lw_cell = 1.3 if (rec["is_v3"] and is_win) else (0.95 if is_win else 0.7)
+            if is_unranked:
+                bg = "#f4f6f8" if not rec["is_v3"] else "#eef6f4"
+                ec = ACCENT_V3 if rec["is_v3"] else "#d9e1e6"
+                lw_cell = 0.85 if rec["is_v3"] else 0.65
+                txt_col = ACCENT_V3 if rec["is_v3"] else INK
+                sub_col = SUB
+            else:
+                bg = cmap(sc)
+                ec = ACCENT_V3 if (rec["is_v3"] and sc >= 0.72) else ("#08554b" if is_win else "white")
+                lw_cell = 1.3 if (rec["is_v3"] and is_win) else (0.95 if is_win else 0.7)
+                txt_col = "white" if sc >= 0.68 else INK
+                sub_col = "#dff6f1" if sc >= 0.68 else SUB
+
             ax.add_patch(FancyBboxPatch(
                 (cx0, cy0), cw, ch,
                 boxstyle="round,pad=0.02,rounding_size=0.55",
                 facecolor=bg, edgecolor=ec, linewidth=lw_cell, zorder=2))
 
             main_txt, sub_txt = fmt_fn(rec)
-            txt_col = "white" if sc >= 0.68 else INK
-            sub_col = "#dff6f1" if sc >= 0.68 else SUB
             x_txt = cx0 + cw * 0.5 - (0.48 if (is_win and len(main_txt) >= 6) else 0.0)
 
             if sub_txt:
-                ax.text(x_txt, y_mid + 0.62, main_txt, fontsize=8.35,
+                ax.text(x_txt, y_mid + 0.62, main_txt, fontsize=7.85,
                         fontweight="bold" if (is_win or rec["is_v3"]) else "normal",
                         color=txt_col, ha="center", va="center", zorder=3)
-                ax.text(cx0 + cw * 0.5, y_mid - 0.94, sub_txt, fontsize=6.55,
+                ax.text(cx0 + cw * 0.5, y_mid - 0.94, sub_txt, fontsize=5.85,
                         color=sub_col, ha="center", va="center", zorder=3)
             else:
-                ax.text(x_txt, y_mid - (0.12 if is_win else 0.0), main_txt, fontsize=8.45,
+                ax.text(x_txt, y_mid - (0.12 if is_win else 0.0), main_txt, fontsize=7.95,
                         fontweight="bold" if (is_win or rec["is_v3"]) else "normal",
                         color=txt_col, ha="center", va="center", zorder=3)
 
             if is_win:
-                pw, ph = 1.85, 1.05
-                px, py = cx0 + cw - pw - 0.22, cy0 + ch - ph - 0.18
+                pw, ph = 1.65, 0.98
+                px, py = cx0 + cw - pw - 0.18, cy0 + ch - ph - 0.16
                 pill_bg = "#ffffff" if sc >= 0.68 else ACCENT_V3
                 pill_fg = ACCENT_V3 if sc >= 0.68 else "#ffffff"
                 ax.add_patch(FancyBboxPatch(
-                    (px, py), pw, ph, boxstyle="round,pad=0.02,rounding_size=0.32",
+                    (px, py), pw, ph, boxstyle="round,pad=0.02,rounding_size=0.30",
                     facecolor=pill_bg, edgecolor="none", zorder=4))
-                ax.text(px + pw * 0.5, py + ph * 0.5, "#1", fontsize=5.6, fontweight="bold",
+                ax.text(px + pw * 0.5, py + ph * 0.5, "#1", fontsize=5.3, fontweight="bold",
                         color=pill_fg, ha="center", va="center", zorder=5)
 
         y_cur = y_bot - 0.15
 
-    # Footer note
+    # Footer note (2 transparent lines covering EN saturation, UTMOS22 caveat, and CUDA lower bound)
     ax.text(
-        1.2, 1.15,
-        "*Large-model disk is a conservative lower bound (weights + core Python packages, excluding ~2–3 GiB of nvidia-cuda-* wheels). "
-        "All systems scored symmetrically with Fair Benchmark Protocol v2 (release/benchmarks/fair_v2.json); historical raw files preserved untouched.",
-        fontsize=6.9, color=SUB, style="italic", va="bottom",
+        1.0, 2.35,
+        "*EN WER ceiling: Public-400 EN (100 short textbook sentences, 1,300 words, 0 digits/proper nouns) saturates near 0% (1 word = 0.08%; Kokoro 0.00%). "
+        "Large-model disk excludes ~2–3 GiB CUDA wheels.",
+        fontsize=6.6, color=SUB, style="italic", va="top",
+    )
+    ax.text(
+        1.0, 0.70,
+        "†UTMOS22 (VoiceMOS-22, 16 kHz VITS-era): intentionally unranked — favors legacy 16 kHz VITS & silence padding (+0.35 MOS on identical speech), "
+        "ranking 10%-CER Piper above 1.9B Qwen3/VoxCPM. External Seed-TTS-Eval + NISQA in Issue #20.",
+        fontsize=6.5, color=SUB, style="italic", va="top",
     )
 
     fig.tight_layout(pad=0.35)
