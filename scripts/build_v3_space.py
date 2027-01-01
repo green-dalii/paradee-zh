@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble (and optionally upload) the ShuoTTS v3.2.0 Pure-Rust WebAssembly static Space.
+"""Assemble (and optionally upload) the ShuoTTS v3.2.1 runtime/demo patch (v3.2.0 model) Pure-Rust WebAssembly static Space.
 
 Ships ONLY the pure-Rust SIMD128 WASM engine (`shuotts_wasm.wasm`, ~1.00 MB), the single
 self-contained `shuotts_v3.2.bin` model (`29.94 MiB`, FST TN + Shortcut-Free NeuralG2P v3.2 +
@@ -10,6 +10,7 @@ Usage:
   python3 scripts/build_v3_space.py --upload --repo-id greenerdalii/shuo-tts-demo
 """
 import argparse
+import hashlib
 import os
 import re
 import shutil
@@ -27,6 +28,27 @@ SPACE_README = os.path.join(ROOT, "release", "space", "README.md")
 
 def size_of(path):
     return sum(os.path.getsize(os.path.join(dp, f)) for dp, _dn, fn in os.walk(path) for f in fn)
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def check_worker_model_identity(out):
+    """The worker's persistent cache name is keyed to this exact model file."""
+    problems = []
+    worker = open(os.path.join(out, "v3_worker.js"), encoding="utf-8").read()
+    model = os.path.join(out, MODEL_OUT)
+    size = os.path.getsize(model)
+    sha = sha256_file(model)
+    if f"const MODEL_BYTES = {size};" not in worker:
+        problems.append(f"v3_worker.js MODEL_BYTES does not match {MODEL_OUT} ({size} B)")
+    if f"const MODEL_SHA256 = '{sha}';" not in worker:
+        problems.append(f"v3_worker.js MODEL_SHA256 does not match {MODEL_OUT} ({sha})")
+    return problems
 
 
 def build(out_rel, rebuild_wasm=False):
@@ -87,6 +109,7 @@ def check(out):
     total = size_of(out)
     if total > 40e6:
         problems.append(f"payload {total/1e6:.1f} MB > 40 MB budget")
+    problems.extend(check_worker_model_identity(out))
     return problems, total
 
 
@@ -101,7 +124,7 @@ def main():
     out = build(A.out, rebuild_wasm=A.rebuild_wasm)
     problems, total = check(out)
     n = sum(len(fn) for _dp, _dn, fn in os.walk(out))
-    print(f"ShuoTTS v3.2.0 WASM Space payload: {total/1e6:.2f} MB in {n} files -> {A.out}")
+    print(f"ShuoTTS v3.2.1 Space payload (v3.2.0 model): {total/1e6:.2f} MB in {n} files -> {A.out}")
     if problems:
         for p in problems:
             print("  FAIL " + p)
@@ -121,13 +144,13 @@ def main():
         api.repo_info(A.repo_id, repo_type="space")
     except Exception:
         api.create_repo(A.repo_id, repo_type="space", space_sdk="static", exist_ok=True)
-    # Clean legacy v1.2.1 ORT-Web/G2P files so Space is 100% pure ShuoTTS v3.0.0 WASM!
+    # Clean legacy v1.2.1 ORT-Web/G2P files so Space is 100% pure ShuoTTS v3.2 WASM.
     commit = api.upload_folder(
         repo_id=A.repo_id,
         repo_type="space",
         folder_path=out,
         delete_patterns=["app.js", "core.mjs", "config.json", "sentences.json", "shuotts_v3.0.bin", "shuotts_v3.1.bin", "ort/**", "g2p/**", "gz/**"],
-        commit_message="release(demo): upgrade live Space to ShuoTTS v3.2.0 (2-step 8.73x WASM, FST TN & shortcut-free NeuralG2P)",
+        commit_message="release(demo): ShuoTTS v3.2.1 runtime patch — cache-first loading + persistent cache",
     )
     print("Uploaded:", commit.commit_url)
     print(f"https://huggingface.co/spaces/{A.repo_id}")

@@ -37,6 +37,9 @@ def validate(out):
     for rel in REQUIRED:
         if not os.path.exists(os.path.join(out, rel)):
             raise SystemExit('missing Studio file: ' + rel)
+    identity = hf_space.check_worker_model_identity(out)
+    if identity:
+        raise SystemExit('worker/model identity mismatch: ' + '; '.join(identity))
     card = open(os.path.join(out, 'README.md'), encoding='utf-8').read()
     if not card.startswith('---\n'):
         raise SystemExit('Studio card has no YAML front matter')
@@ -117,7 +120,7 @@ def main():
     ap.add_argument('--rebuild-wasm', action='store_true')
     ap.add_argument('--upload', action='store_true')
     ap.add_argument('--repo-id', default=DEFAULT_REPO_ID)
-    ap.add_argument('--commit-message', default='release(demo): ShuoTTS v3.2.0 static Studio demo')
+    ap.add_argument('--commit-message', default='release(demo): ShuoTTS v3.2.1 static Studio demo (persistent cache)')
     args = ap.parse_args()
     card = os.path.join(ROOT, STUDIO_CARD_REL)
     if not os.path.exists(card):
