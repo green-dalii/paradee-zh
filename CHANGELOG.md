@@ -52,6 +52,7 @@ _暂无。_
 - 4 路 `Range` 并行曾实现并通过本地/真实 CDN 夹具，多轮实测收益不稳定（总字节不变、HTTP/2 复用、HF 每分片额外 302），因此**默认实现改回单流**；评估与数据见 [demo-loading-cache.md](reference/research/demo-loading-cache.md)。
 - `demo/v3_app.js`：缓存命中/已缓存状态提示与 `loadMode` / `cacheHit` / `cacheSaved` 诊断字段；`loadMode` 取值 `cache` / `stream`。
 - **构建门禁**：`build_v3_space.py` / `build_modelscope_studio.py` 校验 worker 的 `MODEL_BYTES` / `MODEL_SHA256` 与随包模型一致；新增 [demo-loading-cache.md](reference/research/demo-loading-cache.md) 与 `tests/test_demo_loading.py`。
+- **模型卡徽章**：HF 与 ModelScope 模型卡新增 `v3.2.1 runtime/demo PATCH` 徽章，保留 `v3.2.0` 模型徽章；权重与基准不变。
 - **验证**：无头 Chrome 最终载荷（缓存优先 + 单流）验证首次下载与二次缓存命中；缓存回读 SHA-256 一致；二次载入 0 次模型网络请求，本机二次 Worker `totalLoadMs` 约 48 ms，页面 ready 82 ms，合成 309,248 样本。4 路并行评估数据与「为什么收益有限」见 [demo-loading-cache.md](reference/research/demo-loading-cache.md)。
 
 <a id="v320"></a>

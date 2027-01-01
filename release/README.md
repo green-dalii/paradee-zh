@@ -99,6 +99,7 @@ model-index:
 
 **English** · [中文摘要](#中文摘要) · [GitHub Repo](https://github.com/green-dalii/shuo-tts) · [Interactive 7-Chapter Guide](https://green-dalii.github.io/shuo-tts/)
 
+[![v3.2.1 runtime/demo PATCH](https://img.shields.io/badge/v3.2.1-runtime%2Fdemo%20PATCH-0b6e61.svg?style=flat-square)](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.1)
 [![Live WASM Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-ShuoTTS%20v3.2%20WASM%208.73%C3%97-0b6e61.svg?style=flat-square)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
 [![ModelScope Model](https://img.shields.io/badge/ModelScope-Model-624aff.svg?style=flat-square)](https://www.modelscope.cn/models/greener/shuo-tts)
 [![ModelScope Studio](https://img.shields.io/badge/ModelScope%20Studio-Live%20Demo-197a4b.svg?style=flat-square)](https://www.modelscope.cn/studios/greener/shuo-tts-demo)
