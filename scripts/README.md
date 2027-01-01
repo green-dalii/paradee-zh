@@ -15,7 +15,6 @@ canonical configs live in `configs/`.
 | **Legacy Archive (`archive/v1/`)** | `archive/v1/*.py`, `archive/v1/*.sh` | Superseded v1.x Kokoro-distillation training, export, and unattended shell chain scripts kept for historical reproducibility |
 | **Subdirectories** | `browser_g2p/` (JS G2P port + parity data), `native_g2p/` (`PG2P` builder), `corpus_build/` (historical v1.x corpus builders) | self-contained; see their READMEs |
 
-## Rules
 ## Dual-platform release (GitHub + Hugging Face + ModelScope)
 
 Both model repositories carry the same current release. The card is maintained per platform:
@@ -33,6 +32,12 @@ python3 scripts/build_modelscope_studio.py [--upload]     # ModelScope Studio (S
 ModelScope uploads use the saved `modelscope login` session or `MODELSCOPE_API_TOKEN`; the Studio
 script also needs `git-lfs` because the `.bin` / `.wasm` assets are LFS objects. `--upload` is
 opt-in for all three builders; without it they only assemble and validate `out/...`.
+
+The static Space/Studio builders assert the worker's `MODEL_BYTES` / `MODEL_SHA256` against the
+shipped model; bump both constants when replacing `shuotts_v3.2.bin` (the cache name follows the
+hash, so a stale constant fails the build rather than serving the wrong model from Cache Storage).
+The default loader is cache-first with one streaming download; a 4-way Range experiment was
+measured and removed because it produced no reliable speedup.
 
 ## Rules
 

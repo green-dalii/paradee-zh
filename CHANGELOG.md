@@ -1,7 +1,7 @@
 # CHANGELOG
 
 格式：[Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。版本号跟**阶段/产物**走，不跟 commit：
-同一版本里可以有几十条改动，**可交付物是 `1.0.0` / `1.1.0` / `1.1.1` / `1.2.0` / `1.2.1` / `2.0.0` / `3.0.0` / `3.1.0` / `3.2.0`**（**当前旗舰交付 = `ShuoTTS v3.2.0`** 2 步单文件纯 Rust `P8M2`；历史兼容线：4 步 `v3.1.0`/`v3.0.0`、超轻 8M 原生 = `2.0.0`、ONNX/浏览器 = `1.2.1`），其余都是同一条链上的过程版本。
+同一版本里可以有几十条改动，**可交付物是 `1.0.0` / `1.1.0` / `1.1.1` / `1.2.0` / `1.2.1` / `2.0.0` / `3.0.0` / `3.1.0` / `3.2.0` / `3.2.1`**（**当前模型交付 = `ShuoTTS v3.2.0`** 2 步单文件纯 Rust `P8M2`；**`3.2.1` = 运行时/Demo PATCH，权重与 `3.2.0` 逐字节相同**；历史兼容线：4 步 `v3.1.0`/`v3.0.0`、超轻 8M 原生 = `2.0.0`、ONNX/浏览器 = `1.2.1`），其余都是同一条链上的过程版本。
 
 | 版本 | 对应阶段 | 含义 | 落地 |
 |---|---|---|---|
@@ -19,25 +19,40 @@
 | **`3.0.0`** | **ShuoTTS 独立品牌 & 强教师 Flow-Matching 单文件 `P8M2`** | **全面脱钩 Paradee/Kokoro 的全新一代架构（正式独立更名 `ShuoTTS` / `shuo-tts`）**：Qwen3-TTS-1.7B `V7c` 统一双语音色 12k 黄金语料 + **`S3-v2 Harmonic-Sharp`** 4 步 CFG 流匹配 DiT（`12.48M` INT8，双流字+音素、全局 RoPE 时长）+ 大陆普通话神经前端 **`g2pO`**（`1.99M` INT8，零 `jieba`/零 `pypinyin`）+ 官方 MIT **`Vocos-24kHz`**（`13.53M` INT8）；三合一封装为 **单个 `29.94 MiB` `shuotts_v3.0.bin`**（全栈 `31.6 MiB`，含 `shuotts` CLI），纯 Rust 1T **`39.5× RT`**、单句 **`31.6 MB` footprint / `63.8 MB` RSS**、Public-400 同尺横向 **`zh CER 0.99%`（核心 `0.98%`，超越 Kokoro-82M）**、**`en WER 0.78%`**、**`cs CER 2.71%`**、**`cs EN 召回 0.921`**，PyTorch↔Rust **`SI-SDR +81..+95 dB`**，**0 Python / 0 ORT / 0 GPL** | 2026-12-27 |
 | **`3.1.0`** | **纯神经前端 `NeuralG2P v3.1` + `S3-v3` 韵律/儿化 + 无损内核提速** | **全链路打磨正式版（关闭 Issue `#3`）**：① 纯神经联合多音字+儿化前端 `NeuralG2P v3.1`（`1.95 MB` INT8 Conformer，零硬编码黑名单：`CPP-test 97.84%`、未见 `ErhuaVal 93.33%`）+ 词典护栏驼峰切词 + `Public-400`/`Llama-3.1-8B`/`5×` TN 根治；② `S3-v3` 韵律连读与真实儿化 `'R'` 精调（24 句 RMS 对齐双盲 A/B 对比 `v3.0.0` **`12 胜 0 负 12 平`**，$p=0.00024$）；③ 无损引擎内核提速（`SI-SDR +83.91 dB`）：**`42.65×`** 1T Accelerate、**`13.2×`** 便携纯 Rust（`+14.8%`）、**`7.24×`** WASM SIMD128（`+20.7%`）；④ Public-400 全量 400 句：**`zh CER 0.79%`**（核心 `0.88%`、格式 `0.45%`，第 1/12）、**`en WER 0.54%`**（降 31%）、**`cs CER 2.79%`**（**EN 召回 `0.926`** 新高）；单文件 `shuotts_v3.1.bin` **`29.94 MiB`**（`31,392,412 B`） | 2026-12-30 |
 | **`3.2.0`** | **2 步洁净流匹配 + 泛化 FST + 去捷径前端（Fair v2 公平尺子）** | **提速 +45% 同时 96 对盲听稳胜（关闭 Issues `#5`, `#9`）**：① 泛化 FST 结构符号分词（`IDENT.IDENT`, `+`, `=`, `!=`, `<=`, `>=`）+ 10 行通用缩略词元音连缀隔离（`CER`/`WER`/`API`/`IEEE`）+ 去捷径 `NeuralG2P v3.2`（3.2 万 GPU 大陆规范化 `g2pW` + IRM + 贝叶斯对数先验 + 分句/双 `<PUNCT>` 修复：`B1-gold 92.28%`、`ErhuaVal 97.33%`、中文 Py↔Rust `227/227=100%`，零硬编码）；② 8→2 步频带渐变 CFG（`1.7→1.0 >3 kHz`）+ 冻结原版 MIT Vocos 对齐多分辨率 Log-STFT 蒸馏（`4–12 kHz` 过冲 `-10.2%/-11.4%`，单核 CPU **`62.1×`** `+45.4%`、浏览器 WASM **`8.73×`** `+20.6%`、400 句批内存 **`127 MB`** `-13%`，盲听对比 4 步 `v3.1.0` **`3 胜 2 负 19 平`**）；③ 全 14 系统强制切换 **Fair Benchmark Protocol v2** 公平对称尺子（`v3.2.0` ZH `0.88%`/micro `0.79%`、CS `1.90%`、EN `0.62%`）；单文件 `shuotts_v3.2.bin` 保持 **`29.94 MiB`**（`31,392,412 B`，零膨胀） | 2026-12-31 |
-| `Unreleased` | 3.2.0 之后 | `v3.3+` 演进（Issues `#6`–`#8`, `#10`–`#15`：真·块级流式 TTFA ≤80 ms、极简多音色、可控停顿、整数 SIMD GEMM、英文尾爆破音、一键分发） | 2026-12-31 → |
+| **`3.2.1`** | 运行时/Demo PATCH | **权重不变**（`shuotts_v3.2.bin` `31,392,412 B` / `SHA256=d82f3ffc…`，基准数字同 `3.2.0`）：浏览器 Demo **缓存优先 + Cache Storage 持久缓存（单流下载）**；Presentation 移动端导航；ModelScope 镜像与双平台互链 | 2027-01-01 |
+| `Unreleased` | 3.2.1 之后 | `v3.3+` 演进（Issues `#6`–`#8`, `#10`–`#15`：真·块级流式 TTFA ≤80 ms、极简多音色、可控停顿、整数 SIMD GEMM、英文尾爆破音、一键分发） | 2026-12-31 → |
 
-> 读法：旗舰 2 步单文件端侧部署 → 看 [`3.2.0`](#v320)（[`native/README.md`](native/README.md)）；4 步上代对比 → [`3.1.0`](#v310)；超轻 16.7 MiB 8M 原生部署 → [`2.0.0`](#v200)；既有 ONNX 部署 → [`1.2.1`](#v121)；想接续工作 → [ROADMAP §5](ROADMAP.md#now)。
+> 读法：旗舰 2 步单文件端侧部署 → 看 [`3.2.0`](#v320)（[`native/README.md`](native/README.md)）；本运行时/Demo PATCH → [`3.2.1`](#v321)；4 步上代对比 → [`3.1.0`](#v310)；超轻 16.7 MiB 8M 原生部署 → [`2.0.0`](#v200)；既有 ONNX 部署 → [`1.2.1`](#v121)；想接续工作 → [ROADMAP §5](ROADMAP.md#now)。
 
 ---
 
 <a id="unreleased"></a>
 ## [Unreleased]
 
+_暂无。_
+
+<a id="v321"></a>
+## [3.2.1] — 2027-01-01（运行时/Demo PATCH：持久缓存 + 移动端导航；权重同 v3.2.0）
+
+> **PATCH 说明**：`shuotts_v3.2.bin`（`31,392,412 B`，`SHA256=d82f3ffc6a8a39b54bceae60b941079149a5a412147be9c55cd87f4cbf8e2125`）与 `v3.2.0` 逐字节相同；模型结构、音质与全部基准数字不变。本版只改浏览器载入、演示页、导航与发布包装。
+
 ### feat（**双平台发布落地：ModelScope 模型库 + Static 创空间 + 三平台互链**，2027-01-01）
 - **ModelScope 上线**：模型库 [`greener/shuo-tts`](https://www.modelscope.cn/models/greener/shuo-tts) 公开，只含 `v3.2.0` 当前交付（**61 文件 / 42.32 MB**）；创空间 [`greener/shuo-tts-demo`](https://www.modelscope.cn/studios/greener/shuo-tts-demo) 经平台接口从 Gradio 改为 **Static SDK** 并上线，线上独立页以 iframe 加载成功（合成 73,472 样本，页脚 6 个入口）。**未发布** v3.0 / v3.1 / v2.0 / v1.2.1 权重与 ONNX 文件。
 - **三平台互链（只增不删原有 GitHub / HF 入口）**：GitHub 中英 README（新增 ModelScope 模型/创空间徽章与下载/演示链接）、HF 模型卡与 Space 卡、ModelScope 模型卡与创空间卡、HF/MS 共用的演示页页脚、GitHub Pages 图解站头部/页脚均新增双向入口；`release/modelscope/README.md`、`release/modelscope/studio/README.md` 为平台专属卡片源。
 - **可复用发布工具**：`scripts/build_modelscope_release.py`（仅 v3.2.0、校验卡片 SHA 与 README 链接）与 `scripts/build_modelscope_studio.py`（复用 HF 静态载荷、校验创空间 YAML、git-lfs 推送）；`scripts/README.md` 记录三端发版命令。
-- **验证**：ModelScope 远端 61 个文件 SHA-256 与本地逐项一致，`modelscope download --model greener/shuo-tts shuotts_v3.2.bin` 得到 `d82f3ffc…`；HF 模型卡与 Space 三文件与本地同哈希；无头 Chrome 验证本地 HF/MS 载荷页脚双语入口与零横向溢出，HF 合成正常；线上创空间（iframe）重跑合成成功；`check_doc_links`（27 文件）、`check_docs_i18n`（20 文档）、`check_release_hygiene`、`check_repo_structure` 均 0 问题，`check_presentations` / `make_figures --check` / `pytest` PASS。
+- **验证**：ModelScope 远端 61 个文件 SHA-256 与本地逐项一致，`modelscope download --model greener/shuo-tts shuotts_v3.2.bin` 得到 `d82f3ffc…`；HF 模型卡与 Space 三文件与本地同哈希；无头 Chrome 验证本地 HF/MS 载荷页脚双语入口与零横向溢出，HF 合成正常；线上创空间（iframe）重跑合成成功；`check_doc_links`（28 文件）、`check_docs_i18n`（20 文档）、`check_release_hygiene`、`check_repo_structure` 均 0 问题，`check_presentations` / `make_figures --check` / `pytest` PASS。
 
 ### fix（**Presentation 移动端导航响应式修复**，2027-01-01）
 - 窄屏 **≤820px** 顶栏改为「品牌 + 语言 + 菜单」：七个章节导航与 Hugging Face / ModelScope 两个在线试听入口收进原生 `<details>` 折叠菜单（无 JS 也可展开），桌面端单行布局保持不变。修复了 320–430px 时 `.nav` 被压到 0 宽、页面横向溢出、ModelScope 按钮被截断的问题。
 - 同步让长行内路径/公式（`benchmarks` 图注与字符对齐公式）在窄屏换行，消除 320px 下的残余横向溢出。
 - **验证**：无头 Chrome 覆盖 14 页 × 13 个宽度（320–1280px），菜单开合、Esc / 外部点击 / 断点关闭、无 JS 回退与各级断点均通过，零横向溢出；`check_presentations`、`build_site --check`、`check_doc_links`、`check_docs_i18n`、`check_release_hygiene` 与 `pytest` 全部通过。
+
+### feat（**演示页面：缓存优先 + Cache Storage 持久缓存**，2027-01-01）
+- `demo/v3_worker.js`：Cache Storage 显式持久缓存（cache 名由模型 SHA 派生，缓存 `31,392,412 B` 的验证后字节；换模型自动失效并清理旧缓存）→ 缓存未命中时沿用原单流 `fetchWithProgress` 下载并校验总字节数。
+- 4 路 `Range` 并行曾实现并通过本地/真实 CDN 夹具，多轮实测收益不稳定（总字节不变、HTTP/2 复用、HF 每分片额外 302），因此**默认实现改回单流**；评估与数据见 [demo-loading-cache.md](reference/research/demo-loading-cache.md)。
+- `demo/v3_app.js`：缓存命中/已缓存状态提示与 `loadMode` / `cacheHit` / `cacheSaved` 诊断字段；`loadMode` 取值 `cache` / `stream`。
+- **构建门禁**：`build_v3_space.py` / `build_modelscope_studio.py` 校验 worker 的 `MODEL_BYTES` / `MODEL_SHA256` 与随包模型一致；新增 [demo-loading-cache.md](reference/research/demo-loading-cache.md) 与 `tests/test_demo_loading.py`。
+- **验证**：无头 Chrome 最终载荷（缓存优先 + 单流）验证首次下载与二次缓存命中；缓存回读 SHA-256 一致；二次载入 0 次模型网络请求，本机二次 Worker `totalLoadMs` 约 48 ms，页面 ready 82 ms，合成 309,248 样本。4 路并行评估数据与「为什么收益有限」见 [demo-loading-cache.md](reference/research/demo-loading-cache.md)。
 
 <a id="v320"></a>
 ## [3.2.0] — 2026-12-31（2 步频带渐变洁净流匹配 · 泛化 FST 与去捷径前端 · Fair v2 公平基准）

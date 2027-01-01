@@ -109,6 +109,8 @@ model-index:
 
 </div>
 
+> **Runtime/demo PATCH `v3.2.1`** — model weights, `shuotts_v3.2.bin` bytes and all metrics on this card are unchanged from `v3.2.0`. The browser demo now uses a persistent local cache (cache-first, single-stream loading). See [CHANGELOG](https://github.com/green-dalii/shuo-tts/blob/main/CHANGELOG.md#v321).
+
 ---
 
 | **29.94 MiB** (`shuotts_v3.2.bin`) | **62.1×** 1T CPU · **8.73×** WASM | **0.88%** ZH · **1.90%** CS (Fair v2) | **11.9 ms** Cold Load |

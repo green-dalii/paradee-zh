@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Assemble (and optionally upload) the ShuoTTS v3.2.0 ModelScope model release.
+"""Assemble (and optionally upload) the ShuoTTS v3.2.1 ModelScope release (v3.2.0 model).
 
-ModelScope carries only the current v3.2.0 delivery: the single-file model,
+ModelScope carries only the current v3.2.0 model delivery: the single-file model,
 v3.2 samples, benchmarks / figures / brand assets, the pure-Rust runtime
 wrappers, licences and the ModelScope model card. Legacy weights (v3.0 / v3.1,
 v2.0 P8M1, v1.2.1 ONNX) and legacy samples are deliberately not included.
@@ -120,7 +120,7 @@ def build(out, model_path, card_path):
 
     version, released = citation_version()
     version_txt = '\n'.join([
-        'ShuoTTS v%s — ModelScope model repository (v%s only)' % (version, version),
+        'ShuoTTS v%s — ModelScope model repository (v3.2.0 model; runtime/demo patch)' % version,
         'Model: shuotts_v3.2.bin',
         'Model SHA256: ' + actual,
         'Release date: ' + released,
@@ -195,7 +195,7 @@ def main():
     ap.add_argument('--card', default=CARD_REL)
     ap.add_argument('--upload', action='store_true')
     ap.add_argument('--repo-id', default=DEFAULT_REPO_ID)
-    ap.add_argument('--commit-message', default='release: ShuoTTS v3.2.0 (ModelScope, v3.2-only)')
+    ap.add_argument('--commit-message', default='release: ShuoTTS v3.2.1 (ModelScope, v3.2.0 model)')
     args = ap.parse_args()
     out = os.path.join(ROOT, args.out)
     model = os.path.join(ROOT, args.model)

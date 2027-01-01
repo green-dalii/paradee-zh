@@ -66,6 +66,8 @@ metrics:
 
 </div>
 
+> **Runtime/demo PATCH `v3.2.1`** — model weights, `shuotts_v3.2.bin` bytes and all metrics on this card are unchanged from `v3.2.0`. The browser demo now uses a persistent local cache (cache-first, single-stream loading). See [CHANGELOG](https://github.com/green-dalii/shuo-tts/blob/main/CHANGELOG.md#v321).
+
 ---
 
 > **ModelScope 镜像说明**：本仓库只包含 **ShuoTTS v3.2.0 当前交付**（`shuotts_v3.2.bin`、v3.2 样本、基准与图表、许可证与运行时包装）。旧版本 `v3.1.0` / `v3.0.0`、`v2.0.0` 与 `v1.2.1`（ONNX）的权重不在本仓库，仍保留在 [Hugging Face 仓库](https://huggingface.co/greenerdalii/shuo-tts) 与 [GitHub](https://github.com/green-dalii/shuo-tts)。

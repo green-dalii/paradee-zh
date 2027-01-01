@@ -26,6 +26,7 @@ loading the exact same **`29.94 MiB` single-file `shuotts_v3.2.bin`** (`28.0M` I
 - **Real-time in-browser synthesis (up to 10,000 characters, sentence-level streaming playback)**: Generalizable FST structural normaliser (`shuotts_wasm.wasm + shuotts_v3.2.bin`) + shortcut-free `NeuralG2P v3.2` (clause-scoped Conformer + Bayesian log-prior fusion, zero hardcoded blacklists) + vowel-hiatus acronym reader (`CER`/`WER`/`API`) + **2-step** frequency-tapered Flow-Matching DiT (`12.48M`) + untouched MIT `Vocos-24kHz` (`13.53M`). Measured **`8.73×` real time** in WASM SIMD128 (`+20.6%` vs v3.1) and **`62.1×` RT** on 1T native CPU (`+45.4%`) — zero server, zero upload.
 - **Public-400 Fair Benchmark Protocol v2**: Mandarin CER **`0.88%`** (`0.79%` micro, beats all five `0.35B–1.9B` GPU baselines significantly), Code-Switch CER **`1.90%`** (`92.1%` EN-term recall), English WER **`0.62%`**, Blind A/B **`3W–2L–19T`** vs 4-step `v3.1.0`.
 - **Instant zero-wait A/B showcase** below comparing `ShuoTTS v3.2.0` directly against legacy `v1.2.1` (`8.46 MB` ONNX).
+- **Faster loads after the first visit (`v3.2.1` PATCH)**: the browser keeps the verified model bytes in Cache Storage, so repeat visits skip the 30 MB model download (first visit remains a single streaming download).
 
 **ModelScope model card:** <https://www.modelscope.cn/models/greener/shuo-tts> ·
 **Hugging Face model card:** <https://huggingface.co/greenerdalii/shuo-tts> ·
