@@ -199,7 +199,7 @@ function joinWithPauses(parts, pausesMs, sr) {
 
 const yieldTick = () => new Promise((r) => setTimeout(r, 0));
 
-async function synthDocument(id, text, voiceMode, speed) {
+async function synthDocument(id, text, voiceMode, speed, streamEnabled = false) {
   if (!ready || !wasm) throw new Error('Engine not initialized yet');
   activeJobId = id;
   const chunks = splitIntoChunks(text);
@@ -227,22 +227,31 @@ async function synthDocument(id, text, voiceMode, speed) {
     if (phonemes) allPs.push(phonemes);
 
     if (chunks.length > 1) {
-      const streamCopy = pcm.length > 0 ? pcm.slice() : null;
-      const payload = {
-        type: 'chunk',
-        id,
-        done: i + 1,
-        total: chunks.length,
-        pcm: streamCopy,
-        pauseMs: i < chunks.length - 1 ? ch.pauseMs : 0,
-        sampleRate,
-        elapsedMs: performance.now() - t0,
-        durS: totalSamples / sampleRate,
-      };
-      if (streamCopy) {
-        self.postMessage(payload, [streamCopy.buffer]);
+      if (streamEnabled && pcm.length > 0) {
+        const streamCopy = pcm.slice();
+        self.postMessage(
+          {
+            type: 'chunk',
+            id,
+            done: i + 1,
+            total: chunks.length,
+            pcm: streamCopy,
+            pauseMs: i < chunks.length - 1 ? ch.pauseMs : 0,
+            sampleRate,
+            elapsedMs: performance.now() - t0,
+            durS: totalSamples / sampleRate,
+          },
+          [streamCopy.buffer],
+        );
       } else {
-        self.postMessage(payload);
+        self.postMessage({
+          type: 'synth_progress',
+          id,
+          done: i + 1,
+          total: chunks.length,
+          elapsedMs: performance.now() - t0,
+          durS: totalSamples / sampleRate,
+        });
       }
       // Yield to let cancel messages arrive cleanly between sentences
       await yieldTick();
@@ -274,7 +283,7 @@ self.onmessage = async (ev) => {
     } else if (msg.type === 'cancel') {
       cancelledJobId = activeJobId;
     } else if (msg.type === 'synth') {
-      await synthDocument(msg.id, msg.text, msg.voice, msg.speed);
+      await synthDocument(msg.id, msg.text, msg.voice, msg.speed, Boolean(msg.stream));
     }
   } catch (err) {
     self.postMessage({ type: 'error', id: msg.id, message: String(err && err.message ? err.message : err) });

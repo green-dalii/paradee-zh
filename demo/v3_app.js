@@ -14,10 +14,10 @@ const I18N = {
   zh: {
     toggle: 'English',
     pill: '<span class="flow-dots" aria-hidden="true"><i></i><i></i></span>v3.2.0 · 2 步纯 Rust WASM · 29.94 MiB 单文件',
-    lead: '真正的 <b>ShuoTTS v3.2.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 1.00 MB + <code>shuotts_v3.2.bin</code> 29.94 MiB，内嵌泛化 FST + 去捷径 <code>NeuralG2P v3.2</code> + <b>2 步</b>流匹配 DiT + 原版 MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字长文边算边播（8.73× 实时）。</b>',
+    lead: '真正的 <b>ShuoTTS v3.2.0</b> 直接在你的浏览器里离线运行（<code>shuotts_wasm.wasm</code> 1.00 MB + <code>shuotts_v3.2.bin</code> 29.94 MiB，内嵌泛化 FST + 去捷径 <code>NeuralG2P v3.2</code> + <b>2 步</b>流匹配 DiT + 原版 MIT <code>Vocos-24kHz</code>）。<b>零服务器、零上传、支持最长 10,000 字离线合成（8.73× 实时，可选边算边播）。</b>',
     kpi1: '单文件全包（零外挂词典）',
     kpi2: '纯 Rust WASM 单核（2 步提速）',
-    kpi3: '单次支持字数（边算边播）',
+    kpi3: '单次支持字数（原生无损播放）',
     kpi4: 'Fair v2 普通话 CER（62.1× CPU）',
     synth_title: '浏览器实时合成（普通话 / 英文 / 中英混读 / 长文）',
     btn_go: '▶ 立即合成',
@@ -27,6 +27,8 @@ const I18N = {
     opt_zh: '普通话 / 中英混读 (zh)',
     opt_en: '纯英文 (en)',
     lbl_speed: '语速',
+    lbl_stream: '边算边播',
+    stream_tip: '关闭（默认）：全部合成后以原生无损 WAV 播放，手机端音质最稳；开启：每句合成完即以原生音频接力播放',
     btn_clear: '清空',
     shortcut: 'Ctrl/Cmd + Enter',
     btn_dl: '⬇ 下载 24 kHz WAV',
@@ -48,10 +50,10 @@ const I18N = {
   en: {
     toggle: '中文',
     pill: '<span class="flow-dots" aria-hidden="true"><i></i><i></i></span>v3.2.0 · 2-Step Pure-Rust WASM · 29.94 MiB Single File',
-    lead: 'Real <b>ShuoTTS v3.2.0</b> running 100% locally in your browser (<code>shuotts_wasm.wasm</code> 1.00 MB + <code>shuotts_v3.2.bin</code> 29.94 MiB, with FST TN + shortcut-free <code>NeuralG2P v3.2</code> + <b>2-step</b> Flow-Matching DiT + MIT <code>Vocos-24kHz</code>). <b>No server, no uploads, up to 10,000 characters with streaming playback (8.73× RT).</b>',
+    lead: 'Real <b>ShuoTTS v3.2.0</b> running 100% locally in your browser (<code>shuotts_wasm.wasm</code> 1.00 MB + <code>shuotts_v3.2.bin</code> 29.94 MiB, with FST TN + shortcut-free <code>NeuralG2P v3.2</code> + <b>2-step</b> Flow-Matching DiT + MIT <code>Vocos-24kHz</code>). <b>No server, no uploads, up to 10,000 chars offline (8.73× RT, optional streaming).</b>',
     kpi1: 'Single file (0 external dicts)',
     kpi2: 'Pure-Rust WASM 1T (2-step)',
-    kpi3: 'Max chars (stream playback)',
+    kpi3: 'Max chars (lossless native WAV)',
     kpi4: 'Fair v2 ZH CER (62.1× CPU)',
     synth_title: 'Live Browser Synthesis (Mandarin / English / Code-Switch / Long Text)',
     btn_go: '▶ Synthesize',
@@ -61,6 +63,8 @@ const I18N = {
     opt_zh: 'Mandarin / Code-Switch (zh)',
     opt_en: 'Pure English (en)',
     lbl_speed: 'Speed',
+    lbl_stream: 'Stream play',
+    stream_tip: 'Off (default): renders full lossless 24 kHz WAV for the native <audio> player (best on mobile). On: relays each sentence via native <audio> WAV chunks.',
     btn_clear: 'Clear',
     shortcut: 'Ctrl/Cmd + Enter',
     btn_dl: '⬇ Download 24 kHz WAV',
@@ -126,46 +130,89 @@ const state = {
 };
 window.__v3demo = state.diag;
 
-// Sentence-level Web Audio API streaming queue for multi-sentence / long-text synthesis
+// Lossless native <audio> WAV relay queue for optional sentence-level streaming (Issue #18).
+// Avoids Web Audio AudioBufferSourceNode 24 kHz -> 48 kHz linear-interpolation aliasing on iOS/mobile
+// by routing every chunk through the OS native media pipeline (identical quality to the main player).
 const streamAudio = {
-  ctx: null,
-  nextTime: 0,
-  nodes: [],
-  ensureCtx() {
-    if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
+  el: null,
+  queue: [],
+  activeUrl: null,
+  playing: false,
+  gen: 0,
+  silentUrl: null,
+  _ensureEl() {
+    if (!this.el) {
+      this.el = new Audio();
+      this.el.preload = 'auto';
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+    return this.el;
+  },
+  unlock() {
+    const el = this._ensureEl();
+    if (!this.silentUrl) {
+      this.silentUrl = URL.createObjectURL(encodeWavPcm16(new Float32Array(240), 24000));
     }
-    return this.ctx;
+    const gen = this.gen;
+    el.src = this.silentUrl;
+    el.play().then(() => {
+      if (this.gen === gen && !this.playing) el.pause();
+    }).catch(() => {});
   },
   reset() {
-    for (const node of this.nodes) {
-      try { node.stop(); } catch (_) {}
-      try { node.disconnect(); } catch (_) {}
+    this.gen += 1;
+    this.playing = false;
+    if (this.el) {
+      this.el.onended = null;
+      this.el.onerror = null;
+      try { this.el.pause(); } catch (_) {}
+      this.el.removeAttribute('src');
+      try { this.el.load(); } catch (_) {}
     }
-    this.nodes = [];
-    this.nextTime = 0;
+    if (this.activeUrl) {
+      URL.revokeObjectURL(this.activeUrl);
+      this.activeUrl = null;
+    }
+    for (const url of this.queue) URL.revokeObjectURL(url);
+    this.queue = [];
   },
   enqueue(pcm, sr, pauseMs) {
-    const ctx = this.ensureCtx();
-    if (!ctx || !pcm || !pcm.length) return;
-    const buf = ctx.createBuffer(1, pcm.length, sr);
-    buf.copyToChannel(pcm, 0);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.connect(ctx.destination);
-    const now = ctx.currentTime;
-    const startAt = Math.max(now + 0.025, this.nextTime);
-    src.start(startAt);
-    this.nextTime = startAt + buf.duration + (pauseMs || 0) / 1000;
-    this.nodes.push(src);
-    src.onended = () => {
-      const idx = this.nodes.indexOf(src);
-      if (idx >= 0) this.nodes.splice(idx, 1);
+    if (!pcm || !pcm.length) return;
+    const padSamples = pauseMs > 0 ? Math.round((pauseMs / 1000) * sr) : 0;
+    let out = pcm;
+    if (padSamples > 0) {
+      out = new Float32Array(pcm.length + padSamples);
+      out.set(pcm, 0);
+    }
+    const url = URL.createObjectURL(encodeWavPcm16(out, sr));
+    this.queue.push(url);
+    if (!this.playing) this._playNext();
+  },
+  _playNext() {
+    if (!this.queue.length) {
+      this.playing = false;
+      return;
+    }
+    const gen = this.gen;
+    const el = this._ensureEl();
+    if (this.activeUrl) {
+      URL.revokeObjectURL(this.activeUrl);
+      this.activeUrl = null;
+    }
+    const url = this.queue.shift();
+    this.activeUrl = url;
+    this.playing = true;
+    const finish = () => {
+      if (this.gen !== gen) return;
+      if (this.activeUrl === url) {
+        URL.revokeObjectURL(url);
+        this.activeUrl = null;
+      }
+      this._playNext();
     };
+    el.onended = finish;
+    el.onerror = finish;
+    el.src = url;
+    el.play().catch(finish);
   },
 };
 
@@ -197,6 +244,8 @@ function applyLang(lang) {
   });
   renderPresets();
   updateCharCounter();
+  const sw = $('stream-wrap');
+  if (sw && d.stream_tip) sw.title = d.stream_tip;
 }
 
 function encodeWavPcm16(samples, sr) {
@@ -306,7 +355,8 @@ worker.onmessage = (ev) => {
     progWrap.hidden = false;
     const pct = Math.max(6, Math.round((m.done / m.total) * 100));
     progBar.style.width = `${pct}%`;
-    if (m.type === 'chunk' && m.pcm && m.pcm.length > 0) {
+    const isStreamChunk = m.type === 'chunk' && m.pcm && m.pcm.length > 0;
+    if (isStreamChunk) {
       if (state.firstChunkMs === null) state.firstChunkMs = Math.round(m.elapsedMs);
       state.streamedJobId = m.id;
       streamAudio.enqueue(m.pcm, m.sampleRate || 24000, m.pauseMs || 0);
@@ -314,9 +364,15 @@ worker.onmessage = (ev) => {
     const ttfaNote = state.firstChunkMs !== null
       ? (uiLang === 'zh' ? `，首句 ${state.firstChunkMs} ms 已开播` : `, streaming live · TTFA ${state.firstChunkMs} ms`)
       : '';
-    setStatus(uiLang === 'zh'
-      ? `正在边算边播：第 ${m.done} / ${m.total} 句（已生成 ${m.durS.toFixed(1)} s 音频${ttfaNote}）…`
-      : `Streaming chunk ${m.done} / ${m.total} (${m.durS.toFixed(1)} s audio${ttfaNote})…`);
+    if (isStreamChunk || state.streamedJobId === m.id) {
+      setStatus(uiLang === 'zh'
+        ? `正在边算边播：第 ${m.done} / ${m.total} 句（已生成 ${m.durS.toFixed(1)} s 音频${ttfaNote}）…`
+        : `Streaming chunk ${m.done} / ${m.total} (${m.durS.toFixed(1)} s audio${ttfaNote})…`);
+    } else {
+      setStatus(uiLang === 'zh'
+        ? `正在合成：第 ${m.done} / ${m.total} 句（已生成 ${m.durS.toFixed(1)} s 音频）…`
+        : `Synthesizing chunk ${m.done} / ${m.total} (${m.durS.toFixed(1)} s audio)…`);
+    }
   } else if (m.type === 'cancelled') {
     progWrap.hidden = true;
     streamAudio.reset();
@@ -394,8 +450,11 @@ function runSynth(textOverride = null, voiceOverride = null) {
   }
   const voice = voiceOverride || $('voice').value || 'auto';
   const speed = parseFloat($('speed').value) || 1.0;
+  const streamEnabled = Boolean($('stream-toggle') && $('stream-toggle').checked);
   streamAudio.reset();
-  streamAudio.ensureCtx(); // Unlock Web Audio inside click/keyboard gesture
+  if (streamEnabled) {
+    streamAudio.unlock(); // Unlock native <audio> relay inside user click gesture
+  }
   const player = $('player');
   if (player && !player.paused) player.pause();
   state.streamedJobId = 0;
@@ -407,7 +466,7 @@ function runSynth(textOverride = null, voiceOverride = null) {
   setStatus(uiLang === 'zh'
     ? `正在用 ShuoTTS v3.2.0 合成（${text.length} 字，语速 ${speed.toFixed(2)}×）…`
     : `Synthesizing with ShuoTTS v3.2.0 (${text.length} chars, ${speed.toFixed(2)}× speed)…`);
-  worker.postMessage({ type: 'synth', id: state.reqId, text, voice, speed });
+  worker.postMessage({ type: 'synth', id: state.reqId, text, voice, speed, stream: streamEnabled });
 }
 window.__runV3Synth = runSynth;
 
