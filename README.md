@@ -11,11 +11,13 @@
 **Natural offline Mandarin, English, and code-switching speech in one `29.9 MiB` pure-Rust file.**  
 *No Python · No ONNX Runtime · No external dictionaries · No GPL*
 
-**English** · [简体中文](README.zh-CN.md) · [Interactive 7-Chapter Guide](https://green-dalii.github.io/shuo-tts/) · [Live Browser WASM Demo](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
+**English** · [简体中文](README.zh-CN.md) · [Interactive 7-Chapter Guide](https://green-dalii.github.io/shuo-tts/) · [Live Browser WASM Demo](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) · [ModelScope Studio](https://www.modelscope.cn/studios/greener/shuo-tts-demo)
 
 [![Release: v3.2.0](https://img.shields.io/badge/release-v3.2.0-0b6e61.svg?style=flat-square)](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.0)
 [![HF Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-greenerdalii%2Fshuo--tts-0b6e61.svg?style=flat-square)](https://huggingface.co/greenerdalii/shuo-tts)
 [![HF Space](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-WASM%208.73%C3%97-197a4b.svg?style=flat-square)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
+[![ModelScope Model](https://img.shields.io/badge/ModelScope-Model-624aff.svg?style=flat-square)](https://www.modelscope.cn/models/greener/shuo-tts)
+[![ModelScope Studio](https://img.shields.io/badge/ModelScope%20Studio-Live%20Demo-197a4b.svg?style=flat-square)](https://www.modelscope.cn/studios/greener/shuo-tts-demo)
 [![Guide](https://img.shields.io/badge/Guide-7%20Chapters%20(EN%2F%E4%B8%AD%E6%96%87)-2d8a61.svg?style=flat-square)](https://green-dalii.github.io/shuo-tts/)
 [![CI](https://github.com/green-dalii/shuo-tts/actions/workflows/ci.yml/badge.svg)](https://github.com/green-dalii/shuo-tts/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0%20%7C%200%20GPL-52606d.svg?style=flat-square)](LICENSE)
@@ -60,7 +62,7 @@ Autoregressive speech LMs (`Qwen3-TTS`, `VoxCPM1.5`, `CosyVoice2`) generate one 
 
 ## Audio Samples & Live Browser Demo
 
-▶ **[Try ShuoTTS v3.2.0 live in your browser (Pure-Rust WASM SIMD128 · `8.73×` RT · up to 10,000 chars · Zero Server)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** — or listen to pre-rendered 24 kHz samples comparing `ShuoTTS v3.2.0` against legacy `v1.2.1`:
+▶ **[Try ShuoTTS v3.2.0 live in your browser (Pure-Rust WASM SIMD128 · `8.73×` RT · up to 10,000 chars · Zero Server)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** · **[ModelScope Studio](https://www.modelscope.cn/studios/greener/shuo-tts-demo)** — or listen to pre-rendered 24 kHz samples comparing `ShuoTTS v3.2.0` against legacy `v1.2.1`:
 
 | Scenario | Input Text | ShuoTTS `v3.2.0` (24 kHz) | Legacy `v1.2.1` |
 |---|---|---|---|
@@ -78,7 +80,7 @@ Autoregressive speech LMs (`Qwen3-TTS`, `VoxCPM1.5`, `CosyVoice2`) generate one 
 
 ### 1. Single-File Pure-Rust CLI (Recommended — No Python, No Dicts, No GPL)
 
-Download `shuotts_v3.2.bin` (`29.94 MiB`) from [Hugging Face](https://huggingface.co/greenerdalii/shuo-tts) or [GitHub Releases](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.0):
+Download `shuotts_v3.2.bin` (`29.94 MiB`) from [Hugging Face](https://huggingface.co/greenerdalii/shuo-tts), [ModelScope](https://www.modelscope.cn/models/greener/shuo-tts), or [GitHub Releases](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.0):
 
 ```bash
 git clone https://github.com/green-dalii/shuo-tts && cd shuo-tts
@@ -212,10 +214,10 @@ Raw checkpoint sizes hide `55–98%` runtime overhead in Python/PyTorch stacks. 
 | Resource | Audience | What You'll Find |
 |---|---|---|
 | [**Interactive 7-Chapter Illustrated Guide (EN / 中文)**](https://green-dalii.github.io/shuo-tts/) | Everyone | First-principles Feynman & 3Blue1Brown visual guide to `ShuoTTS v3.2.0` with interactive labs (offline static site under [`docs/presentations/`](docs/presentations/README.md)) |
-| [**Live Browser Demo (HF Space)**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) | Everyone | Pure-Rust WebAssembly SIMD128 sandbox (`1.00 MB` `.wasm`, `8.73×` RT, up to 10,000 chars) + A/B showcase |
+| [**Live Browser Demo (HF Space)**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) · [**ModelScope Studio**](https://www.modelscope.cn/studios/greener/shuo-tts-demo) | Everyone | Pure-Rust WebAssembly SIMD128 sandbox (`1.00 MB` `.wasm`, `8.73×` RT, up to 10,000 chars) + A/B showcase |
 | [**Native Rust Runtime (`native/README.md`)**](native/README.md) | App / edge devs | `shuotts` CLI, C ABI `libparadee_ffi`, `shuotts.py`, cross-compilation, streaming PCM |
 | [**Quickstart**](docs/en/quickstart.md) · [**API**](docs/en/api.md) · [**Deployment**](docs/en/deployment.md) ([中文](docs/zh-CN/deployment.md)) · [**FAQ**](docs/en/faq.md) | Developers | Full docs index in [`docs/README.md`](docs/README.md) |
-| [**Hugging Face Model Card**](release/README.md) · [**Public-400 Benchmarks**](release/benchmarks/README.md) | Evaluators | Fair v2 audit, per-utterance JSONL, exact byte ledgers, hashes, and legacy held-out 600 table |
+| [**Hugging Face Model Card**](release/README.md) · [**ModelScope Model Card**](https://www.modelscope.cn/models/greener/shuo-tts) · [**Public-400 Benchmarks**](release/benchmarks/README.md) | Evaluators | Fair v2 audit, per-utterance JSONL, exact byte ledgers, hashes, and legacy held-out 600 table |
 | [**Roadmap**](ROADMAP.md) · [**Changelog**](CHANGELOG.md) · [**Research Notes**](reference/research/README.md) | Contributors | Full S0–S3 & `v3.2.0` engineering reports, blind A/B logs, honest negative results, and `v3.3+` roadmap |
 
 ## Contributing

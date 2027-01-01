@@ -31,8 +31,10 @@ loading the exact same **`29.94 MiB` single-file `shuotts_v3.2.bin`** (`28.0M` I
 - **Instant zero-wait A/B showcase** below comparing `ShuoTTS v3.2.0` directly against legacy `v1.2.1` (`8.46 MB` ONNX).
 
 **Model card:** <https://huggingface.co/greenerdalii/shuo-tts> ·
+**ModelScope model card:** <https://www.modelscope.cn/models/greener/shuo-tts> ·
 **Source & docs:** <https://github.com/green-dalii/shuo-tts> ·
-**Illustrated guide (EN / 中文):** <https://green-dalii.github.io/shuo-tts/>
+**Illustrated guide (EN / 中文):** <https://green-dalii.github.io/shuo-tts/> ·
+**ModelScope Studio (国内镜像):** <https://www.modelscope.cn/studios/greener/shuo-tts-demo>
 
 ### 中文
 
@@ -40,3 +42,5 @@ loading the exact same **`29.94 MiB` single-file `shuotts_v3.2.bin`** (`28.0M` I
 
 - **纯浏览器 2 步极速实测**：单线程 WASM SIMD128 实时倍率跃升至 **`8.73×`**（`+20.6%`，原生单核 **`62.1×`** `+45.4%`），Fair v2 公平基准普通话 CER **`0.88%`**、混读 CER **`1.90%`**（英文召回 `92.1%`），支持自动分句流式播放与随时停止，无服务器、永不休眠、数据零上传；
 - 页面下方同时保留免等待 `ShuoTTS v3.2.0` vs 历史 `v1.2.1` 的 A/B 样本直接试听。
+
+**国内镜像：** [ModelScope 模型卡](https://www.modelscope.cn/models/greener/shuo-tts) · [ModelScope 创空间](https://www.modelscope.cn/studios/greener/shuo-tts-demo) · [Hugging Face Space](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)

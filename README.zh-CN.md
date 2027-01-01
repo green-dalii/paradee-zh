@@ -11,11 +11,13 @@
 **单个 `29.9 MiB` 纯 Rust 文件，离线合成自然清晰的普通话、英文与句内中英混读语音。**  
 *无需 Python · 无需 ONNX Runtime · 无需外挂词典 · 零 GPL*
 
-[English](README.md) · **简体中文** · [中英七章交互式图解导览](https://green-dalii.github.io/shuo-tts/zh-CN/) · [浏览器 WASM 在线试听](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
+[English](README.md) · **简体中文** · [中英七章交互式图解导览](https://green-dalii.github.io/shuo-tts/zh-CN/) · [浏览器 WASM 在线试听](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) · [ModelScope 在线试听](https://www.modelscope.cn/studios/greener/shuo-tts-demo)
 
 [![Release: v3.2.0](https://img.shields.io/badge/release-v3.2.0-0b6e61.svg?style=flat-square)](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.0)
 [![HF Model](https://img.shields.io/badge/%F0%9F%A4%97%20Model-greenerdalii%2Fshuo--tts-0b6e61.svg?style=flat-square)](https://huggingface.co/greenerdalii/shuo-tts)
 [![HF Space](https://img.shields.io/badge/%F0%9F%A4%97%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E5%90%AC-WASM%208.73%C3%97-197a4b.svg?style=flat-square)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
+[![ModelScope 模型](https://img.shields.io/badge/ModelScope-%E6%A8%A1%E5%9E%8B-624aff.svg?style=flat-square)](https://www.modelscope.cn/models/greener/shuo-tts)
+[![ModelScope 创空间](https://img.shields.io/badge/ModelScope-%E5%88%9B%E7%A9%BA%E9%97%B4-197a4b.svg?style=flat-square)](https://www.modelscope.cn/studios/greener/shuo-tts-demo)
 [![图解导览](https://img.shields.io/badge/%E5%9B%BE%E8%A7%A3%E5%AF%BC%E8%A7%88-%E4%B8%AD%E8%8B%B1%E4%B8%83%E7%AB%A0-2d8a61.svg?style=flat-square)](https://green-dalii.github.io/shuo-tts/zh-CN/)
 [![CI](https://github.com/green-dalii/shuo-tts/actions/workflows/ci.yml/badge.svg)](https://github.com/green-dalii/shuo-tts/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0%20%7C%200%20GPL-52606d.svg?style=flat-square)](LICENSE)
@@ -60,7 +62,7 @@
 
 ## 试听样本与浏览器实时体验
 
-▶ **[在浏览器直接实时合成 ShuoTTS v3.2.0（纯 Rust WASM SIMD128 · `8.73×` 实时 · 支持最长 10,000 字 · 零服务器）](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** —— 或点击下方 24 kHz 预合成样本对比 `ShuoTTS v3.2.0` 与历史 `v1.2.1`：
+▶ **[在浏览器直接实时合成 ShuoTTS v3.2.0（纯 Rust WASM SIMD128 · `8.73×` 实时 · 支持最长 10,000 字 · 零服务器）](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** · **[ModelScope 创空间](https://www.modelscope.cn/studios/greener/shuo-tts-demo)** —— 或点击下方 24 kHz 预合成样本对比 `ShuoTTS v3.2.0` 与历史 `v1.2.1`：
 
 | 场景 | 输入文本 | ShuoTTS `v3.2.0`（24 kHz） | 历史 `v1.2.1` |
 |---|---|---|---|
@@ -78,7 +80,7 @@
 
 ### 1. 单文件纯 Rust CLI（首选 —— 零 Python、零词典、零 GPL）
 
-从 [Hugging Face](https://huggingface.co/greenerdalii/shuo-tts) 或 [GitHub Releases](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.0) 下载单个 `shuotts_v3.2.bin`（`29.94 MiB`）：
+从 [Hugging Face](https://huggingface.co/greenerdalii/shuo-tts)、[ModelScope](https://www.modelscope.cn/models/greener/shuo-tts) 或 [GitHub Releases](https://github.com/green-dalii/shuo-tts/releases/tag/v3.2.0) 下载单个 `shuotts_v3.2.bin`（`29.94 MiB`）：
 
 ```bash
 git clone https://github.com/green-dalii/shuo-tts && cd shuo-tts
@@ -212,10 +214,10 @@ C / C++ / Swift / Kotlin / Go 嵌入请链接 `libparadee_ffi` 与 [`native/crat
 | 文档 | 内容 |
 |---|---|
 | [**中英七章交互式图解导览**](https://green-dalii.github.io/shuo-tts/zh-CN/) | 费曼学习法 + 3Blue1Brown 交互动画实验室，深入浅出讲清 `ShuoTTS v3.2.0` 原理、2 步流匹配、训练与 14 系统公平评测（源码 [`docs/presentations/`](docs/presentations/README.md)） |
-| [**在线试听与浏览器 Demo（HF Space）**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) | `ShuoTTS v3.2.0` 纯 Rust WebAssembly SIMD128 浏览器实时合成（`1.00 MB` `.wasm`、`8.73×`、支持 10,000 字长文本）+ A/B 对比 |
+| [**在线试听与浏览器 Demo（HF Space）**](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) · [**ModelScope 创空间**](https://www.modelscope.cn/studios/greener/shuo-tts-demo) | `ShuoTTS v3.2.0` 纯 Rust WebAssembly SIMD128 浏览器实时合成（`1.00 MB` `.wasm`、`8.73×`、支持 10,000 字长文本）+ A/B 对比 |
 | [**纯 Rust 原生运行时（`native/README.md`）**](native/README.md) | `shuotts` CLI、C ABI `libparadee_ffi`、`shuotts.py`、跨平台编译与流式 PCM |
 | [**部署与运行说明**](docs/zh-CN/deployment.md) · [**文档总索引**](docs/README.md) | 英文文档：[Quickstart](docs/en/quickstart.md) / [API](docs/en/api.md) / [Deployment](docs/en/deployment.md) / [FAQ](docs/en/faq.md) |
-| [**Hugging Face 模型卡**](release/README.md) · [**Public-400 评测集**](release/benchmarks/README.md) | Fair v2 公平审计、逐句 JSONL、精确字节账本、哈希与历史 `v1.2 / v2.0` 600 句对照 |
+| [**Hugging Face 模型卡**](release/README.md) · [**ModelScope 模型卡**](https://www.modelscope.cn/models/greener/shuo-tts) · [**Public-400 评测集**](release/benchmarks/README.md) | Fair v2 公平审计、逐句 JSONL、精确字节账本、哈希与历史 `v1.2 / v2.0` 600 句对照 |
 | [**路线图（ROADMAP）**](ROADMAP.md) · [**变更日志（CHANGELOG）**](CHANGELOG.md) · [**研究档案**](reference/research/README.md) | 完整 S0–S3 与 `v3.2.0` 工程报告、96 对盲听记录、诚实负结果留档及 `v3.3+` 路线图 |
 
 ## 参与贡献

@@ -100,6 +100,8 @@ model-index:
 **English** · [中文摘要](#中文摘要) · [GitHub Repo](https://github.com/green-dalii/shuo-tts) · [Interactive 7-Chapter Guide](https://green-dalii.github.io/shuo-tts/)
 
 [![Live WASM Demo](https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-ShuoTTS%20v3.2%20WASM%208.73%C3%97-0b6e61.svg?style=flat-square)](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)
+[![ModelScope Model](https://img.shields.io/badge/ModelScope-Model-624aff.svg?style=flat-square)](https://www.modelscope.cn/models/greener/shuo-tts)
+[![ModelScope Studio](https://img.shields.io/badge/ModelScope%20Studio-Live%20Demo-197a4b.svg?style=flat-square)](https://www.modelscope.cn/studios/greener/shuo-tts-demo)
 [![GitHub](https://img.shields.io/github/stars/green-dalii/shuo-tts?style=flat-square&label=GitHub&logo=github&color=16202a)](https://github.com/green-dalii/shuo-tts)
 [![CI](https://github.com/green-dalii/shuo-tts/actions/workflows/ci.yml/badge.svg)](https://github.com/green-dalii/shuo-tts/actions/workflows/ci.yml)
 [![v3.2.0: 29.9 MiB](https://img.shields.io/badge/v3.2.0-29.9%20MiB%202--step%2062.1%C3%97-0b6e61.svg?style=flat-square)](https://huggingface.co/greenerdalii/shuo-tts)
@@ -113,7 +115,7 @@ model-index:
 | :---: | :---: | :---: | :---: |
 | `31.6 MiB` full stack (`94.7%` pure model, `0` dicts) | **`+45%`** faster (2-step DiT) · `34–188×` faster than T4 GPU | Symmetric 14-system audit · beats `Qwen3-1.7B` (`1.81%`) | **`127 MB`** batch RSS (`72.3 MB` 1-utt) · **3W–2L–19T** blind A/B vs v3.1 |
 
-**▶ [Run ShuoTTS v3.2.0 live in Chrome](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo)** — compiled to a **`1.00 MB` pure-Rust WebAssembly SIMD128 engine** running locally in your browser at **`8.73×`** real time (supports up to 10,000 characters, zero server, zero upload, zero ONNX Runtime).
+**▶ [Run ShuoTTS v3.2.0 live in Chrome](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) · [ModelScope Studio](https://www.modelscope.cn/studios/greener/shuo-tts-demo)** — compiled to a **`1.00 MB` pure-Rust WebAssembly SIMD128 engine** running locally in your browser at **`8.73×`** real time (supports up to 10,000 characters, zero server, zero upload, zero ONNX Runtime).
 
 **Jump to:** [Architecture](#architecture) · [Quickstart](#quickstart) · [Audio Samples](#samples) · [14-System Fair v2 Benchmarks](#evaluation) · [Footprint & Deployment](#footprint) · [Lineage & Legacy](#legacy) · [Limits & v3.3](#limits) · [中文摘要](#中文摘要)
 
@@ -288,4 +290,4 @@ All **14 systems** (`v3.2.0`, `v3.1.0`, `v3.0.0`, `v2.0.0`, `v1.2.1`, 4 compact 
 **ShuoTTS `v3.2.0`**（由 `Paradee-zh` 全面架构换代独立而来）将**泛化 FST 结构符号分词 + 去捷径纯神经前端 `NeuralG2P v3.2`（`1.99M` INT8，分句贝叶斯融合 + 通用缩写元音连缀隔离，零硬编码黑名单）+ 2 步频带渐变流匹配 DiT（`12.48M`，由 `Qwen3-TTS-1.7B V7c` 蒸馏）+ 原版锁定 MIT `Vocos-24kHz`（`13.53M`）**装进**单个 `29.94 MiB` 的 `shuotts_v3.2.bin`**，配合纯 Rust 零拷贝引擎（全栈 **`31.6 MiB`**、**`94.7%` 纯模型本体**，零外挂词典、零 Python、零 ONNX Runtime、零 GPL）。
 
 - **Public-400 全 14 系统 Fair Benchmark Protocol v2 对称公平实测**：普通话 CER **`0.88%`**（micro `0.79%`、核心 `0.93%`，显著胜过 `Qwen3-1.7B 1.81%`、`Qwen3-0.6B 1.47%`、`VoxCPM1.5 2.44%` 与 `Kokoro 2.19%`），混读 CER 压至 **`1.90%`**（优于 `v3.1.0` 的 `2.12%`，英文词召回 `92.1%`），英文 WER `0.62%`；24 场景双盲对比 4 步 `v3.1.0` 达成 **`3 胜 2 负 19 平`**；单核 CPU 飙升至 **`62.1×`**（`+45%`，比 T4 GPU 大模型快 `34–188×`），浏览器 WASM SIMD128 单核 **`8.73×`**（`+20.6%`，支持最长 10,000 字），冷加载 **`11.9 ms`**，400 句批峰值内存降至 **`127 MB`**（单句 `72.3 MB`）。
-- **入口**：[GitHub 中文 README](https://github.com/green-dalii/shuo-tts/blob/main/README.zh-CN.md) · [浏览器 WASM 在线试听](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) · [中英七章交互式图解导览](https://green-dalii.github.io/shuo-tts/zh-CN/)
+- **入口**：[GitHub 中文 README](https://github.com/green-dalii/shuo-tts/blob/main/README.zh-CN.md) · [浏览器 WASM 在线试听](https://huggingface.co/spaces/greenerdalii/shuo-tts-demo) · [ModelScope 模型卡](https://www.modelscope.cn/models/greener/shuo-tts) · [ModelScope 创空间](https://www.modelscope.cn/studios/greener/shuo-tts-demo) · [中英七章交互式图解导览](https://green-dalii.github.io/shuo-tts/zh-CN/)
