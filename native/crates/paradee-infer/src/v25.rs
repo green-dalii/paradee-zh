@@ -386,6 +386,76 @@ fn phonemize_en_clean(en_db: &G2pDb, text: &str) -> (String, Vec<i64>) {
     (ps, cids)
 }
 
+/// Configuration for frame-level windowed streaming (`TTFA <= 80 ms`, zero model retraining).
+///
+/// Full-clause `NeuralG2P + TextEncoder + DurationPredictor` runs once (`2-4 ms`) to preserve
+/// complete sentence-level prosody and Mandarin tone sandhi, then 2-step DiT + MIT Vocos decode
+/// overlapping Mel windows (`left_ctx + chunk + right_ctx`) with raised-cosine OLA crossfading.
+#[derive(Clone, Copy, Debug)]
+pub struct StreamConfig {
+    /// Core Mel frames in the first chunk (default 48 = 0.51s; emits 40 frames = 0.43s immediately).
+    pub first_chunk_frames: usize,
+    /// Core Mel frames in each subsequent chunk (default 64 = 0.68s).
+    pub chunk_frames: usize,
+    /// Left acoustic context frames for DiT + Vocos continuity (default 20 = 213ms).
+    pub left_ctx_frames: usize,
+    /// Right lookahead context frames for DiT + Vocos continuity (default 20 = 213ms).
+    pub right_ctx_frames: usize,
+    /// Raised-cosine crossfade overlap frames across adjacent chunk seams (default 8 = 85.3ms).
+    pub xfade_frames: usize,
+    /// Absorb a final tail shorter than this many frames into the previous chunk (default 24).
+    pub min_tail_frames: usize,
+}
+
+impl Default for StreamConfig {
+    fn default() -> Self {
+        Self {
+            first_chunk_frames: 48,
+            chunk_frames: 64,
+            left_ctx_frames: 20,
+            right_ctx_frames: 20,
+            xfade_frames: 8,
+            min_tail_frames: 24,
+        }
+    }
+}
+
+/// One streamed 24 kHz mono f32 PCM chunk emitted by `ParadeeV25Engine::synth_sentence_stream`.
+#[derive(Clone, Debug)]
+pub struct StreamChunk {
+    pub pcm: Vec<f32>,
+    pub chunk_idx: usize,
+    pub is_last_in_sent: bool,
+    pub frame_start: usize,
+    pub frame_end: usize,
+}
+
+/// Plan contiguous logical Mel frame chunks `[c_start, c_end)` covering `0..t_total`.
+pub(crate) fn plan_stream_chunks(t_total: usize, cfg: StreamConfig) -> Vec<(usize, usize)> {
+    if t_total == 0 {
+        return Vec::new();
+    }
+    let first = cfg.first_chunk_frames.max(16);
+    let step = cfg.chunk_frames.max(16);
+    if t_total <= first + cfg.min_tail_frames {
+        return vec![(0, t_total)];
+    }
+    let mut spans = Vec::new();
+    let mut cur = 0usize;
+    let mut idx = 0usize;
+    while cur < t_total {
+        let sz = if idx == 0 { first } else { step };
+        let mut end = (cur + sz).min(t_total);
+        if t_total > end && (t_total - end) < cfg.min_tail_frames {
+            end = t_total;
+        }
+        spans.push((cur, end));
+        cur = end;
+        idx += 1;
+    }
+    spans
+}
+
 pub struct ParadeeV25Engine {
     pub p8m: P8m2File,
     assets: V25G2pAssets,
@@ -1097,22 +1167,19 @@ impl ParadeeV25Engine {
         self.istft.istft_from_head(&head_out, t_len)
     }
 
-    /// Synthesize Mel + durations + waveform from exact `(token_ids, char_ids)` (supports injected `x0` for parity tests).
-    pub fn synth_ids_full(
+    /// Run Stage 1 (Dual-Stream TextEncoder + Global RoPE DurationPredictor + frame alignment)
+    /// once per sentence (`2-4 ms`) -> returns `(cond [324 * t_total], durs, t_total)`.
+    fn plan_ids_cond(
         &self,
+        sc: &mut Scratch,
         token_ids: &[i64],
         char_ids: &[i64],
-        steps: usize,
         speed: f32,
-        temp: f32,
-        seed: u64,
-        x0_override: Option<&[f32]>,
-    ) -> Result<(Vec<f32>, Vec<f32>, Vec<i64>), String> {
+    ) -> Result<(Vec<f32>, Vec<i64>, usize), String> {
         let l = token_ids.len();
         if l == 0 || char_ids.len() != l {
             return Err("invalid token_ids / char_ids lengths".to_string());
         }
-        let mut sc = self.scratch.borrow_mut();
         let text_dim = 192usize;
         let char_dim = 64usize;
 
@@ -1123,20 +1190,20 @@ impl ParadeeV25Engine {
             self.p8m.embed_row("s3.text_enc.emb.weight", token_ids[i] as usize, &mut x[i * text_dim..(i + 1) * text_dim], false);
             self.p8m.embed_row("s3.text_enc.char_emb.weight", char_ids[i] as usize, &mut c_emb[i * char_dim..(i + 1) * char_dim], false);
         }
-        let ce = linear2(&self.p8m, &mut sc, &c_emb, l, "s3.text_enc.char_proj.weight", None);
+        let ce = linear2(&self.p8m, sc, &c_emb, l, "s3.text_enc.char_proj.weight", None);
         for i in 0..x.len() {
             x[i] += ce[i];
         }
         let rope_l = build_rope_table(l, text_dim / 4);
         for li in 0..6 {
-            conformer_text_block_cached(&self.p8m, &mut sc, &mut x, l, text_dim, 4, &rope_l, &format!("s3.text_enc.blocks.{li}"));
+            conformer_text_block_cached(&self.p8m, sc, &mut x, l, text_dim, 4, &rope_l, &format!("s3.text_enc.blocks.{li}"));
         }
         let now = self.p8m.vec_f32("s3.text_enc.norm_out.weight");
         let nob = self.p8m.vec_f32("s3.text_enc.norm_out.bias");
         layernorm_inplace(&mut x, l, text_dim, Some(&now), Some(&nob), 1e-6);
         let mu_lc = linear2(
             &self.p8m,
-            &mut sc,
+            sc,
             &x,
             l,
             "s3.text_enc.prior_proj.weight",
@@ -1146,17 +1213,17 @@ impl ParadeeV25Engine {
         // 2. Global RoPE DurationPredictor (2x ConformerTextBlock + 1x ConvNeXtBlock1d)
         let mut dx = x.clone();
         for li in 0..2 {
-            conformer_text_block_cached(&self.p8m, &mut sc, &mut dx, l, text_dim, 4, &rope_l, &format!("s3.dur_pred.global_blocks.{li}"));
+            conformer_text_block_cached(&self.p8m, sc, &mut dx, l, text_dim, 4, &rope_l, &format!("s3.dur_pred.global_blocks.{li}"));
         }
         let mut dx_cl = transpose_lc_to_cl(&dx, l, text_dim);
-        convnext_block_1d(&self.p8m, &mut sc, &mut dx_cl, text_dim, l, 5, "s3.dur_pred.blocks.0");
+        convnext_block_1d(&self.p8m, sc, &mut dx_cl, text_dim, l, 5, "s3.dur_pred.blocks.0");
         let mut dx_lc = transpose_cl_to_lc(&dx_cl, text_dim, l);
         let dnw = self.p8m.vec_f32("s3.dur_pred.norm.weight");
         let dnb = self.p8m.vec_f32("s3.dur_pred.norm.bias");
         layernorm_inplace(&mut dx_lc, l, text_dim, Some(&dnw), Some(&dnb), 1e-6);
         let log_dur = linear2(
             &self.p8m,
-            &mut sc,
+            sc,
             &dx_lc,
             l,
             "s3.dur_pred.out.weight",
@@ -1201,7 +1268,7 @@ impl ParadeeV25Engine {
         }
         let (pos_feat, _) = conv1d2(
             &self.p8m,
-            &mut sc,
+            sc,
             &pos3,
             3,
             t_total,
@@ -1215,18 +1282,65 @@ impl ParadeeV25Engine {
         cond.extend_from_slice(&mu_al);
         cond.extend_from_slice(&h_al);
         cond.extend_from_slice(&pos_feat);
+        Ok((cond, durs, t_total))
+    }
 
-        // 4. Sway ODE Euler loop (default 4 steps, cfg=1.0)
-        // Precompute masks, RoPE tables, and constant stem cond-branch projection ONCE for all ODE steps!
+    fn split_stem_weights(&self, sc: &mut Scratch) -> (Vec<f32>, Vec<f32>, Vec<f32>) {
         let mel_dim = 100usize;
         let cond_dim = 324usize;
-        let pad_r = (4 - (t_total % 4)) % 4;
-        let t0 = t_total + pad_r;
+        let (w_full, c_out, ck) = self.p8m.dequant_into("s3.decoder.stem.weight", &mut sc.w);
+        debug_assert_eq!(c_out, 192);
+        debug_assert_eq!(ck, (mel_dim + cond_dim) * 3);
+        let kx = mel_dim * 3;
+        let kc = cond_dim * 3;
+        let mut wx = vec![0.0f32; c_out * kx];
+        let mut wc = vec![0.0f32; c_out * kc];
+        for r in 0..c_out {
+            let row = &w_full[r * ck..(r + 1) * ck];
+            wx[r * kx..(r + 1) * kx].copy_from_slice(&row[..kx]);
+            wc[r * kc..(r + 1) * kc].copy_from_slice(&row[kx..]);
+        }
+        let bias = self.p8m.vec_f32("s3.decoder.stem.bias").to_vec();
+        (wx, wc, bias)
+    }
+
+    fn build_sway_grid(&self, steps: usize) -> Vec<f32> {
+        let sway_coef = self.p8m.header.sway_coef;
+        let mut t_grid = vec![0.0f32; steps + 1];
+        for i in 0..=steps {
+            let u = (i as f32) / (steps as f32);
+            t_grid[i] = if sway_coef != 0.0 {
+                u + sway_coef * ((0.5 * std::f32::consts::PI * u).cos() - 1.0 + u)
+            } else {
+                u
+            };
+        }
+        t_grid[0] = 0.0;
+        t_grid[steps] = 1.0;
+        t_grid
+    }
+
+    /// Run ODE + MIT Vocos on a single Mel window `[w_len]` given `cond_win [324, w_len]` and `x0_win [100, w_len]`.
+    #[allow(clippy::too_many_arguments)]
+    fn decode_window_mel_wav(
+        &self,
+        sc: &mut Scratch,
+        cond_win: &[f32],
+        mut mel: Vec<f32>,
+        w_len: usize,
+        w_stem_x: &[f32],
+        w_stem_c: &[f32],
+        stem_bias: &[f32],
+        t_grid: &[f32],
+    ) -> (Vec<f32>, Vec<f32>) {
+        let cond_dim = 324usize;
+        let pad_r = (4 - (w_len % 4)) % 4;
+        let t0 = w_len + pad_r;
         let t1 = t0 / 2;
         let t2 = t0 / 4;
 
         let mut mask0 = vec![0.0f32; t0];
-        for i in 0..t_total {
+        for i in 0..w_len {
             mask0[i] = 1.0;
         }
         let mut mask1 = vec![0.0f32; t1];
@@ -1242,58 +1356,23 @@ impl ParadeeV25Engine {
         let rope_t1 = build_rope_table(t1, 240 / 4);
         let rope_t2 = build_rope_table(t2, 288 / 6);
 
-        // Split stem weight [192, 424*3] into w_stem_x [192, 100*3] and w_stem_c [192, 324*3]
-        let (w_stem_x, w_stem_c) = {
-            let (w_full, c_out, ck) = self.p8m.dequant_into("s3.decoder.stem.weight", &mut sc.w);
-            debug_assert_eq!(c_out, 192);
-            debug_assert_eq!(ck, (mel_dim + cond_dim) * 3);
-            let kx = mel_dim * 3;
-            let kc = cond_dim * 3;
-            let mut wx = vec![0.0f32; c_out * kx];
-            let mut wc = vec![0.0f32; c_out * kc];
-            for r in 0..c_out {
-                let row = &w_full[r * ck..(r + 1) * ck];
-                wx[r * kx..(r + 1) * kx].copy_from_slice(&row[..kx]);
-                wc[r * kc..(r + 1) * kc].copy_from_slice(&row[kx..]);
-            }
-            (wx, wc)
-        };
         let mut cond_pad = vec![0.0f32; cond_dim * t0];
         for c in 0..cond_dim {
-            cond_pad[c * t0..c * t0 + t_total].copy_from_slice(&cond[c * t_total..(c + 1) * t_total]);
+            cond_pad[c * t0..c * t0 + w_len].copy_from_slice(&cond_win[c * w_len..(c + 1) * w_len]);
         }
-        let stem_bias = self.p8m.vec_f32("s3.decoder.stem.bias");
-        let (stem_cond, _) = conv1d2_raw(&w_stem_c, Some(&stem_bias), &mut sc, &cond_pad, cond_dim, t0, 192, 3, 1, 1);
+        let (stem_cond, _) = conv1d2_raw(w_stem_c, Some(stem_bias), sc, &cond_pad, cond_dim, t0, 192, 3, 1, 1);
 
-        let sway_coef = self.p8m.header.sway_coef;
-        let mut t_grid = vec![0.0f32; steps + 1];
-        for i in 0..=steps {
-            let u = (i as f32) / (steps as f32);
-            t_grid[i] = if sway_coef != 0.0 {
-                u + sway_coef * ((0.5 * std::f32::consts::PI * u).cos() - 1.0 + u)
-            } else {
-                u
-            };
-        }
-        t_grid[0] = 0.0;
-        t_grid[steps] = 1.0;
-
-        let mut mel = if let Some(x0) = x0_override {
-            assert_eq!(x0.len(), 100 * t_total);
-            x0.to_vec()
-        } else {
-            v25_seeded_normal(seed, 100 * t_total, temp)
-        };
+        let steps = t_grid.len() - 1;
         for i in 0..steps {
             let t_cur = t_grid[i];
             let dt = t_grid[i + 1] - t_cur;
             let v = self.run_unet_decoder(
-                &mut sc,
+                sc,
                 &mel,
                 t_cur,
-                t_total,
+                w_len,
                 t0,
-                &w_stem_x,
+                w_stem_x,
                 &stem_cond,
                 &mask0,
                 &mask1,
@@ -1308,14 +1387,158 @@ impl ParadeeV25Engine {
             }
         }
 
-        // Denormalize Mel & decode with MIT Vocos-24kHz
         let mean = self.p8m.header.mel_mean;
         let std = self.p8m.header.mel_std;
         for v in mel.iter_mut() {
             *v = *v * std + mean;
         }
-        let wav = self.vocos_decode_with_scratch(&mut sc, &mel, t_total);
+        let wav = self.vocos_decode_with_scratch(sc, &mel, w_len);
+        (wav, mel)
+    }
+
+    /// Synthesize Mel + durations + waveform from exact `(token_ids, char_ids)` (supports injected `x0` for parity tests).
+    pub fn synth_ids_full(
+        &self,
+        token_ids: &[i64],
+        char_ids: &[i64],
+        steps: usize,
+        speed: f32,
+        temp: f32,
+        seed: u64,
+        x0_override: Option<&[f32]>,
+    ) -> Result<(Vec<f32>, Vec<f32>, Vec<i64>), String> {
+        let mut sc = self.scratch.borrow_mut();
+        let (cond, durs, t_total) = self.plan_ids_cond(&mut sc, token_ids, char_ids, speed)?;
+        let (w_stem_x, w_stem_c, stem_bias) = self.split_stem_weights(&mut sc);
+        let t_grid = self.build_sway_grid(steps);
+        let x0 = if let Some(x) = x0_override {
+            assert_eq!(x.len(), 100 * t_total);
+            x.to_vec()
+        } else {
+            v25_seeded_normal(seed, 100 * t_total, temp)
+        };
+        let (wav, mel) = self.decode_window_mel_wav(
+            &mut sc, &cond, x0, t_total, &w_stem_x, &w_stem_c, &stem_bias, &t_grid,
+        );
         Ok((wav, mel, durs))
+    }
+
+    /// True chunk-level acoustic streaming (`TTFA <= 80 ms`, zero model retraining):
+    /// plans full-sentence prosody once (`2-4 ms`), then streams overlapping Mel windows through
+    /// 2-step DiT + MIT Vocos with phase-locked `x0` and raised-cosine OLA crossfading.
+    #[allow(clippy::too_many_arguments)]
+    pub fn synth_sentence_stream<F>(
+        &self,
+        text: &str,
+        lang_or_voice: &str,
+        speed: f32,
+        steps: Option<usize>,
+        temp: Option<f32>,
+        seed: Option<u64>,
+        cfg: StreamConfig,
+        mut on_chunk: F,
+    ) -> Result<(String, Vec<i64>), String>
+    where
+        F: FnMut(StreamChunk) -> Result<(), String>,
+    {
+        let (ps, tids, cids) = self.phonemize(text, lang_or_voice)?;
+        if ps.is_empty() {
+            return Ok((ps, vec![0, 0]));
+        }
+        let st = steps.unwrap_or(self.p8m.header.default_steps);
+        let tp = temp.unwrap_or(self.p8m.header.default_temp);
+        let sd = seed.unwrap_or_else(|| {
+            let mut h = 20261226u64;
+            for b in ps.as_bytes() {
+                h = h.wrapping_mul(131).wrapping_add(*b as u64);
+            }
+            h
+        });
+
+        let mut sc = self.scratch.borrow_mut();
+        let (cond, durs, t_total) = self.plan_ids_cond(&mut sc, &tids, &cids, speed)?;
+        if t_total <= 1 {
+            return Ok((ps, durs));
+        }
+        let (w_stem_x, w_stem_c, stem_bias) = self.split_stem_weights(&mut sc);
+        let t_grid = self.build_sway_grid(st);
+        let x0_full = v25_seeded_normal(sd, 100 * t_total, tp);
+
+        let spans = plan_stream_chunks(t_total, cfg);
+        let hop = self.p8m.header.hop_length;
+        let xfade_frames = cfg
+            .xfade_frames
+            .min(cfg.left_ctx_frames)
+            .min(cfg.first_chunk_frames / 2);
+        let xfade_samples = xfade_frames * hop;
+
+        let mut prev_tail: Vec<f32> = Vec::new();
+        let n_chunks = spans.len();
+
+        for (ci, &(c_start, c_end)) in spans.iter().enumerate() {
+            let is_last = ci + 1 == n_chunks;
+            let w_start = c_start.saturating_sub(cfg.left_ctx_frames);
+            let w_end = (c_end + cfg.right_ctx_frames).min(t_total);
+            let w_len = w_end - w_start;
+
+            // Slice exact frame-indexed cond [324, w_len] and phase-locked x0 [100, w_len]
+            let mut cond_win = vec![0.0f32; 324 * w_len];
+            for c in 0..324 {
+                cond_win[c * w_len..(c + 1) * w_len]
+                    .copy_from_slice(&cond[c * t_total + w_start..c * t_total + w_end]);
+            }
+            let mut x0_win = vec![0.0f32; 100 * w_len];
+            for c in 0..100 {
+                x0_win[c * w_len..(c + 1) * w_len]
+                    .copy_from_slice(&x0_full[c * t_total + w_start..c * t_total + w_end]);
+            }
+
+            let (wav_win, _mel) = self.decode_window_mel_wav(
+                &mut sc, &cond_win, x0_win, w_len, &w_stem_x, &w_stem_c, &stem_bias, &t_grid,
+            );
+
+            let base_samp = w_start * hop;
+            let g_from = c_start * hop;
+            let g_to = if is_last {
+                (t_total - 1) * hop
+            } else {
+                c_end * hop
+            };
+
+            let mut out_pcm = Vec::with_capacity((g_to - g_from) + prev_tail.len());
+            // 1. Raised-cosine OLA crossfade over [g_from - xfade_samples .. g_from)
+            if !prev_tail.is_empty() {
+                let n_xf = prev_tail.len();
+                let loc_xf = g_from - n_xf - base_samp;
+                let cur_head = &wav_win[loc_xf..loc_xf + n_xf];
+                let inv = std::f32::consts::PI / (n_xf as f32);
+                for i in 0..n_xf {
+                    let alpha = 0.5 * (1.0 - ((i as f32) * inv).cos());
+                    out_pcm.push(prev_tail[i] * (1.0 - alpha) + cur_head[i] * alpha);
+                }
+                prev_tail.clear();
+            }
+
+            // 2. Core body + hold back tail for next chunk's crossfade
+            let loc_from = g_from - base_samp;
+            let loc_to = g_to - base_samp;
+            if is_last || xfade_samples == 0 || loc_to <= loc_from + xfade_samples {
+                out_pcm.extend_from_slice(&wav_win[loc_from..loc_to]);
+            } else {
+                let split = loc_to - xfade_samples;
+                out_pcm.extend_from_slice(&wav_win[loc_from..split]);
+                prev_tail.extend_from_slice(&wav_win[split..loc_to]);
+            }
+
+            on_chunk(StreamChunk {
+                pcm: out_pcm,
+                chunk_idx: ci,
+                is_last_in_sent: is_last,
+                frame_start: c_start,
+                frame_end: c_end,
+            })?;
+        }
+        Ok((ps, durs))
     }
 
     /// High-level single-sentence synthesis returning `SynthPiece` (24 kHz waveform + phoneme durations).
@@ -1377,5 +1600,23 @@ mod tests {
         assert_eq!(split_camel_word("PyTorch"), "Py Torch");
         assert_eq!(split_camel_word("baseline"), "baseline");
         assert_eq!(split_camel_word("QPS"), "QPS");
+    }
+
+    #[test]
+    fn stream_chunk_plan_covers_exact_frame_range_without_stubs() {
+        let cfg = StreamConfig::default();
+        for t in [1usize, 10, 48, 60, 72, 73, 120, 150, 250, 500] {
+            let spans = plan_stream_chunks(t, cfg);
+            assert!(!spans.is_empty());
+            assert_eq!(spans.first().unwrap().0, 0);
+            assert_eq!(spans.last().unwrap().1, t);
+            for w in spans.windows(2) {
+                assert_eq!(w[0].1, w[1].0, "gap/overlap for t={t}: {spans:?}");
+            }
+            if spans.len() > 1 {
+                let last_len = spans.last().unwrap().1 - spans.last().unwrap().0;
+                assert!(last_len >= cfg.min_tail_frames, "stub tail {last_len} for t={t}");
+            }
+        }
     }
 }

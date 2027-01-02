@@ -15,13 +15,17 @@
 //!      shuotts --model shuotts_v3.0.bin --synth-jsonl in.jsonl
 //!      [--reading-rev] [--b1] [--tolerant] [--backend accelerate|matrixmultiply] [--no-prenorm]
 
+pub mod serve;
+
 use paradee_dsp::{
     encode_pcm16_le, join_pieces_with_shifts, write_wav_pcm16, PieceJoiner, SR,
 };
 use paradee_g2p::tolerant::{strip_links, DroppedItem};
 use paradee_g2p::zh_tn::{split_phonemes, split_sentences};
 use paradee_g2p::{BilingualG2p, G2pOpts};
-use paradee_infer::{compute_timestamps, is_p8m2_file, BlasBackend, ParadeeEngine, ParadeeV25Engine};
+use paradee_infer::{
+    compute_timestamps, is_p8m2_file, BlasBackend, ParadeeEngine, ParadeeV25Engine, StreamConfig,
+};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, BufWriter, Write};
@@ -256,6 +260,25 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
     let engine = open_v25_engine(model_path, backend_arg.as_deref())?;
     let model_load_ms = t_m.elapsed().as_secs_f64() * 1000.0;
 
+    let mut stream_cfg = StreamConfig::default();
+    if let Some(v) = arg_val(args, "--first-chunk-frames") {
+        stream_cfg.first_chunk_frames = v.parse().map_err(|e| format!("bad --first-chunk-frames: {e}"))?;
+    }
+    if let Some(v) = arg_val(args, "--chunk-frames") {
+        stream_cfg.chunk_frames = v.parse().map_err(|e| format!("bad --chunk-frames: {e}"))?;
+    }
+
+    // Mode 0: OpenAI-compatible HTTP/1.1 streaming TTS server (`shuotts serve --model ...`)
+    if args.get(1).map(|s| s.as_str()) == Some("serve") {
+        let host = arg_val(args, "--host").unwrap_or_else(|| "127.0.0.1".to_string());
+        let port: u16 = arg_val(args, "--port")
+            .as_deref()
+            .unwrap_or("8080")
+            .parse()
+            .map_err(|e| format!("bad --port: {e}"))?;
+        return serve::run_server(&engine, &host, port, stream_cfg, model_load_ms);
+    }
+
     // Mode 4: exact PyTorch <-> Rust parity test with injected x0
     if let Some(parity_in) = arg_val(args, "--parity-test") {
         let req: ParityReq = serde_json::from_str(
@@ -317,8 +340,9 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
         return Ok(());
     }
 
-    // Mode 3: single-process batch synthesis
+    // Mode 3: single-process batch synthesis (supports `--chunk-stream` for streaming parity benchmarks)
     if let Some(in_jsonl) = arg_val(args, "--synth-jsonl") {
+        let chunk_stream = has_flag(args, "--chunk-stream");
         let report_out = arg_val(args, "--out");
         let reader =
             BufReader::new(File::open(&in_jsonl).map_err(|e| format!("open {in_jsonl}: {e}"))?);
@@ -331,6 +355,7 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
         let t_batch = Instant::now();
         let mut total_audio_s = 0.0f64;
         let mut count = 0usize;
+        let mut ttfa_list: Vec<f64> = Vec::new();
         for line in reader.lines() {
             let line = line.map_err(|e| format!("read line: {e}"))?;
             if line.trim().is_empty() {
@@ -339,17 +364,58 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
             let req: SynthReq =
                 serde_json::from_str(&line).map_err(|e| format!("json line {count}: {e}"))?;
             let t_one = Instant::now();
-            let (wav, _, dropped) = synth_v25_text_full(
-                &engine,
-                &req.text,
-                &req.voice,
-                req.speed,
-                steps,
-                temp,
-                seed.map(|s| s.wrapping_add(count as u64)),
-                tolerant,
-                false,
-            )?;
+            let (wav, dropped) = if chunk_stream {
+                let mut all_dropped = Vec::new();
+                let cleaned = if tolerant {
+                    strip_links(&req.text, &mut all_dropped)
+                } else {
+                    req.text.clone()
+                };
+                let sents = split_sentences(&cleaned);
+                let mut pieces: Vec<(Vec<f32>, bool)> = Vec::new();
+                let mut first_ms: Option<f64> = None;
+                for (si, sent) in sents.iter().enumerate() {
+                    let s_seed = seed.map(|s| s.wrapping_add(count as u64).wrapping_add(si as u64));
+                    let mut sent_wav = Vec::new();
+                    let (ps, _) = engine.synth_sentence_stream(
+                        sent,
+                        &req.voice,
+                        req.speed,
+                        steps,
+                        temp,
+                        s_seed,
+                        stream_cfg,
+                        |chunk| {
+                            if first_ms.is_none() && !chunk.pcm.is_empty() {
+                                first_ms = Some(t_one.elapsed().as_secs_f64() * 1000.0);
+                            }
+                            sent_wav.extend_from_slice(&chunk.pcm);
+                            Ok(())
+                        },
+                    )?;
+                    if !ps.is_empty() && !sent_wav.is_empty() {
+                        pieces.push((sent_wav, true));
+                    }
+                }
+                if let Some(ms) = first_ms {
+                    ttfa_list.push(ms);
+                }
+                let (joined, _) = join_pieces_with_shifts(&pieces);
+                (joined, all_dropped)
+            } else {
+                let (w, _, d) = synth_v25_text_full(
+                    &engine,
+                    &req.text,
+                    &req.voice,
+                    req.speed,
+                    steps,
+                    temp,
+                    seed.map(|s| s.wrapping_add(count as u64)),
+                    tolerant,
+                    false,
+                )?;
+                (w, d)
+            };
             let synth_ms = t_one.elapsed().as_secs_f64() * 1000.0;
             let out_p = Path::new(&req.out);
             if let Some(parent) = out_p.parent() {
@@ -379,10 +445,20 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
         }
         let wall_s = t_batch.elapsed().as_secs_f64();
         let rtf = if wall_s > 0.0 { total_audio_s / wall_s } else { 0.0 };
-        eprintln!(
-            "[shuotts v{}] batch {count} utts | load={model_load_ms:.2}ms | audio={total_audio_s:.2}s wall={wall_s:.3}s ({rtf:.2}x RT)",
-            env!("CARGO_PKG_VERSION")
-        );
+        if !ttfa_list.is_empty() {
+            ttfa_list.sort_by(|a, b| a.total_cmp(b));
+            let p50 = ttfa_list[ttfa_list.len() / 2];
+            let p95 = ttfa_list[(ttfa_list.len() * 95 / 100).min(ttfa_list.len() - 1)];
+            eprintln!(
+                "[shuotts v{}] chunk-stream batch {count} utts | load={model_load_ms:.2}ms | ttfa_p50={p50:.1}ms ttfa_p95={p95:.1}ms | audio={total_audio_s:.2}s wall={wall_s:.3}s ({rtf:.2}x RT)",
+                env!("CARGO_PKG_VERSION")
+            );
+        } else {
+            eprintln!(
+                "[shuotts v{}] batch {count} utts | load={model_load_ms:.2}ms | audio={total_audio_s:.2}s wall={wall_s:.3}s ({rtf:.2}x RT)",
+                env!("CARGO_PKG_VERSION")
+            );
+        }
         return Ok(());
     }
 
@@ -406,51 +482,119 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
             text.clone()
         };
         let sents = split_sentences(&cleaned);
-        let n_tot = sents.len();
-        let mut joiner = PieceJoiner::new();
+        let pause_bytes = vec![0u8; (SR * 120 / 1000) * 2];
         let stdout = std::io::stdout();
         let mut out_lock = stdout.lock();
-        let mut first_audio_ms: Option<f64> = None;
+        let mut first_warm_ms: Option<f64> = None;
+        let mut first_cold_ms: Option<f64> = None;
         let mut total_samples = 0usize;
-        for (idx, sent) in sents.iter().enumerate() {
-            let (piece, ps) = engine.synth_sentence(sent, &voice, speed, steps, temp, seed)?;
-            if ps.is_empty() || piece.waveform.is_empty() {
+        let mut n_chunks = 0usize;
+        let mut emitted_sent = false;
+        for (si, sent) in sents.iter().enumerate() {
+            if sent.trim().is_empty() {
                 continue;
             }
-            let (part, _) = joiner.push(&piece.waveform, idx == 0, idx + 1 == n_tot, true);
-            if first_audio_ms.is_none() {
-                first_audio_ms = Some(t0.elapsed().as_secs_f64() * 1000.0);
+            if emitted_sent {
+                out_lock
+                    .write_all(&pause_bytes)
+                    .map_err(|e| format!("write stdout pause: {e}"))?;
+                total_samples += pause_bytes.len() / 2;
             }
-            out_lock
-                .write_all(&encode_pcm16_le(&part))
-                .map_err(|e| format!("write stdout pcm: {e}"))?;
-            out_lock.flush().map_err(|e| format!("flush stdout: {e}"))?;
-            total_samples += part.len();
+            let s_seed = seed.map(|s| s.wrapping_add(si as u64));
+            let mut had_audio = false;
+            engine.synth_sentence_stream(
+                sent,
+                &voice,
+                speed,
+                steps,
+                temp,
+                s_seed,
+                stream_cfg,
+                |chunk| {
+                    if !chunk.pcm.is_empty() {
+                        if first_warm_ms.is_none() {
+                            first_warm_ms = Some(t_syn.elapsed().as_secs_f64() * 1000.0);
+                            first_cold_ms = Some(t0.elapsed().as_secs_f64() * 1000.0);
+                        }
+                        out_lock
+                            .write_all(&encode_pcm16_le(&chunk.pcm))
+                            .map_err(|e| format!("write stdout pcm: {e}"))?;
+                        out_lock.flush().map_err(|e| format!("flush stdout: {e}"))?;
+                        total_samples += chunk.pcm.len();
+                        n_chunks += 1;
+                        had_audio = true;
+                    }
+                    Ok(())
+                },
+            )?;
+            if had_audio {
+                emitted_sent = true;
+            }
         }
         let synth_ms = t_syn.elapsed().as_secs_f64() * 1000.0;
         let dur_s = total_samples as f64 / SR as f64;
         eprintln!(
-            "[shuotts v{}] stream-pcm voice={voice} dur={dur_s:.2}s | ttfa={:.1}ms synth={synth_ms:.1}ms ({:.1}x RT)",
+            "[shuotts v{}] stream-pcm voice={voice} chunks={n_chunks} dur={dur_s:.2}s | ttfa_warm={:.1}ms ttfa_cold={:.1}ms synth={synth_ms:.1}ms ({:.1}x RT)",
             env!("CARGO_PKG_VERSION"),
-            first_audio_ms.unwrap_or(0.0),
+            first_warm_ms.unwrap_or(0.0),
+            first_cold_ms.unwrap_or(0.0),
             if synth_ms > 0.0 { dur_s * 1000.0 / synth_ms } else { 0.0 }
         );
         return Ok(());
     }
 
     let out_wav = arg_val(args, "--out").unwrap_or_else(|| "out.wav".to_string());
+    let chunk_stream = has_flag(args, "--chunk-stream");
     let t_syn = Instant::now();
-    let (wav, timestamps, _) = synth_v25_text_full(
-        &engine,
-        &text,
-        &voice,
-        speed,
-        steps,
-        temp,
-        seed,
-        tolerant,
-        ts_path.is_some(),
-    )?;
+    let (wav, timestamps, first_warm_ms) = if chunk_stream {
+        let mut all_dropped = Vec::new();
+        let cleaned = if tolerant {
+            strip_links(&text, &mut all_dropped)
+        } else {
+            text.clone()
+        };
+        let sents = split_sentences(&cleaned);
+        let mut pieces: Vec<(Vec<f32>, bool)> = Vec::new();
+        let mut ttfa: Option<f64> = None;
+        for (si, sent) in sents.iter().enumerate() {
+            let s_seed = seed.map(|s| s.wrapping_add(si as u64));
+            let mut sent_wav = Vec::new();
+            let (ps, _) = engine.synth_sentence_stream(
+                sent,
+                &voice,
+                speed,
+                steps,
+                temp,
+                s_seed,
+                stream_cfg,
+                |chunk| {
+                    if ttfa.is_none() && !chunk.pcm.is_empty() {
+                        ttfa = Some(t_syn.elapsed().as_secs_f64() * 1000.0);
+                    }
+                    sent_wav.extend_from_slice(&chunk.pcm);
+                    Ok(())
+                },
+            )?;
+            if !ps.is_empty() && !sent_wav.is_empty() {
+                pieces.push((sent_wav, true));
+            }
+        }
+        let (joined, _) = join_pieces_with_shifts(&pieces);
+        (joined, Vec::new(), ttfa)
+    } else {
+        let (w, ts, _) = synth_v25_text_full(
+            &engine,
+            &text,
+            &voice,
+            speed,
+            steps,
+            temp,
+            seed,
+            tolerant,
+            ts_path.is_some(),
+        )?;
+        (w, ts, None)
+    };
     let synth_ms = t_syn.elapsed().as_secs_f64() * 1000.0;
     let total_cold_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let f = File::create(&out_wav).map_err(|e| format!("create {out_wav}: {e}"))?;
@@ -461,11 +605,19 @@ fn run_v25_cli(args: &[String], model_path: &str, t0: Instant) -> Result<(), Str
             .map_err(|e| format!("write timestamps: {e}"))?;
     }
     let dur_s = wav.len() as f64 / SR as f64;
-    eprintln!(
-        "[shuotts v{}] voice={voice} dur={dur_s:.2}s | load={model_load_ms:.2}ms synth={synth_ms:.1}ms ({:.1}x RT) cold_total={total_cold_ms:.1}ms -> {out_wav}",
-        env!("CARGO_PKG_VERSION"),
-        if synth_ms > 0.0 { dur_s * 1000.0 / synth_ms } else { 0.0 }
-    );
+    if let Some(ttfa) = first_warm_ms {
+        eprintln!(
+            "[shuotts v{}] chunk-stream voice={voice} dur={dur_s:.2}s | load={model_load_ms:.2}ms ttfa={ttfa:.1}ms synth={synth_ms:.1}ms ({:.1}x RT) -> {out_wav}",
+            env!("CARGO_PKG_VERSION"),
+            if synth_ms > 0.0 { dur_s * 1000.0 / synth_ms } else { 0.0 }
+        );
+    } else {
+        eprintln!(
+            "[shuotts v{}] voice={voice} dur={dur_s:.2}s | load={model_load_ms:.2}ms synth={synth_ms:.1}ms ({:.1}x RT) cold_total={total_cold_ms:.1}ms -> {out_wav}",
+            env!("CARGO_PKG_VERSION"),
+            if synth_ms > 0.0 { dur_s * 1000.0 / synth_ms } else { 0.0 }
+        );
+    }
     Ok(())
 }
 
