@@ -52,8 +52,9 @@
 | **`v3.0.1`（Step 1）** | **零训练前端/推理/Demo 紧急优化**：① 根治 TN 与混读切分缺陷（`Public-400`/`Kokoro-82M` 负号误读、`39.5×`→倍、`A4`/`M1`、大写缩写、版本号、高频技术词、多音字「长得」）；② Rust/WASM 算子无损提速（RoPE 缓存、`stem` `cond` 预投影、`[T,C]` 零转置 U-Net、8 宽 INT8 反量化）；③ HF Demo 句级 Web Audio 边算边播 | 全套回归单测 PASS、数值 SI-SDR `+84.6..+87.8 dB`、Accelerate `36.48×→38.28×` / 纯 Rust `11.50×→12.53×`、WASM `998 KB` | ✅ 2026-12-30 → [v31-audit-and-plan](reference/research/v31-audit-and-plan.md) |
 | **`v3.1.0`（Step 2）** | **纯神经前端 + 听感与内核全面打磨（`NeuralG2P v3.1` + `S3-v3`，关闭 Issue `#3`）**：① 纯神经联合多音字+儿化前端（`1.95 MB` INT8，`CPP-test 97.84%` / 未见 `ErhuaVal 93.33%`，零硬编码黑名单）+ 词典护栏驼峰切词；② `S3-v3` 韵律连读 + 真实儿化 `'R'` 声学精调；③ 全端无损内核提速（`small_cache` + `fast_exp_neg_f32` + `Scratch` 零分配复用） | 24 句双盲 A/B **`12–0–12`**（$p=0.00024$）、Public-400 **`zh CER 0.79%`**（核心 `0.88%` / 格式 `0.45%`）、**`en WER 0.54%`**、**`cs 召回 0.926`**、`42.65×` 1T / `7.24×` WASM | ✅ 2026-12-30 → [v31-audit-and-plan §5–§6](reference/research/v31-audit-and-plan.md) |
 | **`v3.2.0`** | **2 步频带渐变洁净流匹配 + 泛化 FST + 去捷径前端（关闭 Issues `#5`, `#9`，强制 Fair v2 公平尺子）**：① 泛化 FST 结构符号分词（`IDENT.IDENT`, `+`, `=`, `!=`, `<=`, `>=`）+ 10 行通用缩略词元音连缀隔离（`CER`/`WER`/`API`/`IEEE`）；② 去捷径 `NeuralG2P v3.2`（3.2 万 GPU 大陆规范化 `g2pW` + IRM + 贝叶斯对数先验 + 分句/双 `<PUNCT>` 修复：`B1-gold 92.28%`, `ErhuaVal 97.33%`, 中文 Py↔Rust `227/227=100%`，零硬编码黑名单）；③ 8→2 步频带渐变 CFG（`1.7→1.0 >3 kHz`）+ 冻结原版 MIT Vocos 对齐多分辨率 Log-STFT 蒸馏（永久锁定原版 MIT Vocos，小数据微调盲听 `0:23:1` 证伪） | 96 对盲听签收（最终 `v3.2` vs `v3.1` **`3W–2L–19T`**）、Fair v2 **`ZH 0.88%`（micro `0.79%`） / `CS 1.90%` / `EN 0.62%`**、**`62.1×` 1T CPU (`+45%`)**、**`8.73×` WASM (`+20.6%`)**、批内存 **`127 MB` (`-13%`)**、单文件 `29.94 MiB` 零膨胀 | ✅ 2026-12-31 → [v32-release-report](reference/research/v32-release-report.md) |
-| **`v3.3+`** | **真流式、多音色、深水区内核与分发（Issues `#6`–`#8`, `#10`–`#14`）**：**梯队 1 延续**：`#6` 真·块级流式（`TTFA ≤80 ms`）、`#7` 极简多音色（`+0.1–0.3 MiB`/音色）、`#8` 显式停顿/副语言控制；**梯队 2**：`#10` Vocos 100h 多说话人域蒸馏瘦身（注意单人小数据已证伪）、`#11` DiT 真整型 SIMD GEMM、`#12` 英语词尾清塞音+神经 EN-G2P、`#13` 感知声学对齐（0 UTMOS）；**梯队 3**：`#14` 一键安装生态（`pip`/`npm`/`brew`/移动端）+ `shuotts serve` + 跨平台真机实测 | **Fair v2** 门禁 + 盲听签收 / 全栈 `≤32 MiB` / TTFA `≤80 ms` | ⬜ 规划就绪 → [v32-first-principles-roadmap](reference/research/v32-first-principles-roadmap.md) |
-| **`v4.0`** | **长期研究储备（Issue `#15`）**：`6.25–12.5 Hz` 连续 AudioVAE + `CALM-MeanFlow` + 可选 `~3–5 MiB` 本地零样本音色克隆插件 | `≤25–32 MiB` / 纯 CPU 实时 / 0 GPL | ⬜ 研究储备 → [strategic-audit-2026-12](reference/research/strategic-audit-2026-12.md) |
+| **`v3.3.0`** | **补齐产品生死短板（Issues `#20`, `#7`, `#6`, `#14`）**：① `#20` **Benchmark v3**（外部 `Seed-TTS-Eval` + 双 ASR + 拼音 PER + `DNSMOS P.835`，Colab 纳入 `mili-tts v0.3.1` 与 0.35B–1.9B 大模型同台）；② `#7` **FiLM 极简多音色**（`+150–300 KiB`/音色、零 Vocos 重训、4–6 个中英双语音色装入单文件 `~31 MiB`）；③ `#6` **真·块级流式**（`TTFA ≤ 80 ms`）+ `#14` **`shuotts serve`（OpenAI `/v1/audio/speech`）与 `pip`/`npm`/Homebrew 一键分发** | Benchmark v3（`Seed-TTS-Eval` + `DNSMOS`）+ 盲听签收 / `≤32 MiB` / `TTFA ≤80 ms` | 🔄 `#20` 本机校准进行中 → [v33-competitive-strategy](reference/research/v33-competitive-strategy-2027-01.md) |
+| **`v3.4.0`** | **体积与 WASM 反超 + 真实英文与可控性（Issues `#10`, `#11`, `#12`, `#8`, `#13`）**：① `#10` 100h 多说话人 `Vocos-Lite` 蒸馏瘦身（`13.04→4–6 MiB`）+ `#11` DiT 混合 Q4/INT8 与真整型 SIMD（目标单文件 `15–20 MiB`、WASM `20×+`）；② `#12` 真实英文攻坚（`Seed-TTS-Eval EN WER 4.52% → <2.0%`）；③ `#8` 可控停顿与内联拼音纠错 `{行长|hang2 zhang3}` | 单文件 `≤20 MiB` / WASM `≥20×` / `Seed-TTS-Eval EN <2.0%` | ⬜ 规划就绪 → [v33-competitive-strategy](reference/research/v33-competitive-strategy-2027-01.md) |
+| **`v4.0`** | **长期研究储备（Issue `#15`）**：`12.5 Hz` 连续 Audio-VAE + 1 步 MeanFlow + 可选 `~3–5 MiB` 本地零样本音色克隆外挂模块 | 核心单文件 `≤20 MiB` / 纯 CPU 实时 / 0 GPL | ⬜ 研究储备 → [v33-competitive-strategy](reference/research/v33-competitive-strategy-2027-01.md) |
 | **R1'** | 从零复刻论文（对照） | — | ⏭️ 可选，+22 h |
 
 **实验线（不是阶段，判完即止）**：
@@ -96,7 +97,7 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2027-01-01 更新）
+## 5. 当前进度（2027-01-02 更新）
 
 > **双平台发布已完成（2027-01-01）**：ModelScope 模型库 `greener/shuo-tts`（只含 v3.2.0 当前交付）+ Static 创空间 `greener/shuo-tts-demo` 已上线；GitHub / HF / MS 的 README、模型卡、Space/创空间、演示页页脚与 GitHub Pages 图解站均补上双向入口；发布脚本 `scripts/build_modelscope_release.py` / `scripts/build_modelscope_studio.py`，详细记录见 [CHANGELOG](CHANGELOG.md#v321)。
 
@@ -108,11 +109,13 @@
 >    - **泛化前端零硬编码**：FST 结构符号分词（`shuotts_wasm.wasm + shuotts_v3.2.bin`）+ 去捷径 `NeuralG2P v3.2`（`B1-gold 92.28%`, `ErhuaVal 97.33%`, `PunctSuite 90.48%`, 中文 Py↔Rust `227/227=100%`）+ 10 行通用缩略词元音连缀隔离（`CER`/`WER`/`API`/`IEEE`）；
 >    - **4→2 步频带渐变 + Log-STFT 蒸馏**：96 对 RMS `-23 dBFS` 盲听签收（最终 `v3.2` vs `v3.1` **`3 胜 2 负 19 平`**；`CleanVocos` 单人微调 `0:23:1` 淘汰，永久锁定原版 MIT `Vocos-24kHz`）；
 >    - **Public-400 全 14 系统 Fair Benchmark Protocol v2 对称实测**：**`ZH Fair 0.88%`**（micro `0.79%`，核心 `0.93%` / 格式 `0.68%`，配对自助法 95% CI 显著胜过全部 5 个 0.35B–1.9B 大模型与 Kokoro-82M）、**`CS Fair 1.90%`**（优于 `v3.1.0` `2.12%`，EN 召回 `92.1%`）、`EN Fair 0.62%`；Apple M1 Pro 1T CPU **`62.1× RT`**（`+45.4%`）、WASM SIMD128 **`8.73× RT`**（`+20.6%`）、400 句批峰值内存 **`127 MB`**（`-13%`，单句 `72.3 MB`）、冷启 **`11.9 ms`**。
-> 2. **下一步：`v3.3+` 与 `v4.0` 路线（GitHub Issues `#6`–`#8`, `#10`–`#15`）**：
->    - **梯队 1 延续**：`#6` 真·块级流式（TTFA `≤80 ms`）；`#7` 极简多说话人（`+0.1–0.3 MiB`/音色）；`#8` 显式停顿/副语言控制；
->    - **梯队 2（深水区高杠杆）**：`#10` Vocos 多说话人域蒸馏（须 ≥100h 多人语料，单人小数据已证伪）；`#11` DiT 真整型点积 SIMD GEMM（以及 `R` 儿化对齐优化）；`#12` 英语词尾清塞音清晰度 + 统一神经 EN-G2P；`#13` 感知声学对齐（0 UTMOS）；
->    - **梯队 3（生态分发）**：`#14` `pip`/`npm`/`brew`/移动端 SDK + `shuotts serve`（OpenAI 兼容）+ 跨平台真机基准；
->    - **梯队 4（`v4.0` 研究储备）**：`#15` `6.25–12.5 Hz` 连续 AudioVAE + `CALM-MeanFlow` + 可选零样本克隆插件。
+> 2. **2027-01-02 已落地热修与战略重排（PR `#21` / `#22`，关闭 Issues `#18` / `#19`，推进 `#20`）**：
+>    - **PR `#21`（关闭 `#18`）**：根治 HF Space Demo 移动端长文 Web Audio `24k→48k` 线性插值混叠噪音，改「边算边播」为默认关闭开关并用原生 `<audio>` WAV 接力队列取代 `AudioContext`，已上线 `greenerdalii/shuo-tts-demo`。
+>    - **PR `#22`（关闭 `#19`）**：热力图/成绩单/README/模型卡/7 章 Presentation 正式显式拆分 ZH Core vs FE、加入中性无排名 `UTMOS22` 参考列（附 `+0.35 MOS` 静音微扰实证），并透明披露 Public-400 英文饱和。
+>    - **下一步 `v3.3.0 → v3.4.0 → v4.0` 精准优先级（详见 [v33-competitive-strategy](reference/research/v33-competitive-strategy-2027-01.md)）**：
+>      · **`v3.3.0`（P0）**：`#20` Benchmark v3（外部 `Seed-TTS-Eval` + 双 ASR + `DNSMOS P.835`，含 Colab `mili-tts` 与大模型对照）→ `#7` FiLM 轻量多音色（`+150–300 KiB`/音色，零 Vocos 重训）→ `#6` 真·块级流式（`TTFA ≤ 80 ms`）+ `#14` `shuotts serve`（OpenAI 兼容）与 `pip`/`npm`/Homebrew 一键分发；
+>      · **`v3.4.0`（P1）**：`#10` 100h 多人 `Vocos-Lite` 瘦身 + `#11` 混合 Q4/真整型 SIMD（目标单文件 `15–20 MiB`、WASM `20×+`）→ `#12` 真实英文攻坚（`Seed-TTS-Eval EN WER 4.52% → <2.0%`）→ `#8` 可控停顿/内联拼音纠错；
+>      · **`v4.0`（P2）**：`#15` `12.5 Hz` 连续 Audio-VAE + 1 步 MeanFlow + 可选 `~3–5 MiB` 零样本克隆外挂模块。
 > 3. **既有交付线并行保留**：`v3.1.0`、`v3.0.0`、`v2.0.0`（`16.7 MiB` 超轻 8M 纯 Rust）与 `v1.2.1`（`8.46 MB` Python/ONNX）均保持完全向后兼容。
 >
 > **历史里程碑（2026-12-30 `ShuoTTS v3.1.0`）**：
