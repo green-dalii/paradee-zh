@@ -26,6 +26,8 @@ DEFAULT = [
     "scripts/browser_g2p/README.md",
     # evidence index + the two docs that carry published numbers
     "reference/research/README.md",
+    "reference/research/modelscope-release.md",
+    "reference/research/demo-loading-cache.md",
     "reference/research/hf-release-readiness.md",
     "reference/research/public-benchmark.md",
     "reference/research/public-benchmark-candidates.md",

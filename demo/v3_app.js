@@ -44,7 +44,7 @@ const I18N = {
     c1: '多音字 + 混读', c1_note: 'v3.2 去捷径 NeuralG2P 专项修复',
     c2: '日常普通话', c3: '会议时间', c4: '数字金额', c5: '研发混读', c6: '指标混读', c7: '纯英文',
     cli_note: '本地原生单核 CLI（62.1× 实时，无字数上限）：',
-    links_lbl: '相关入口', lk_guide: '中英七章交互式图解导览', lk_card: 'Hugging Face 模型卡', lk_repo: 'GitHub 源码与文档',
+    links_lbl: '相关入口', lk_guide: '中英七章交互式图解导览', lk_card: 'Hugging Face 模型卡', lk_card_ms: 'ModelScope 模型卡', lk_space: 'Hugging Face 在线试听', lk_space_ms: 'ModelScope 在线试听', lk_repo: 'GitHub 源码与文档',
     foot_note: '引擎：纯 Rust <code>shuotts-wasm</code> v3.2.0（SIMD128，零依赖）· 模型：<code>shuotts_v3.2.bin</code>（29.94 MiB，28.0M INT8，2 步流匹配，Apache-2.0 + MIT Vocos，零 GPL）。',
   },
   en: {
@@ -80,7 +80,7 @@ const I18N = {
     c1: 'Polyphone + CS', c1_note: 'Fixed by v3.2 shortcut-free NeuralG2P',
     c2: 'Daily Mandarin', c3: 'Meeting / Time', c4: 'Numbers / Currency', c5: 'Dev Code-Switch', c6: 'Metrics CS', c7: 'Pure English',
     cli_note: 'Native single-core CLI (62.1× RT, unlimited length): ',
-    links_lbl: 'Links', lk_guide: '7-Chapter Illustrated Guide', lk_card: 'HF Model Card', lk_repo: 'GitHub Repo & Docs',
+    links_lbl: 'Links', lk_guide: '7-Chapter Illustrated Guide', lk_card: 'HF Model Card', lk_card_ms: 'ModelScope Model Card', lk_space: 'HF Space', lk_space_ms: 'ModelScope Studio', lk_repo: 'GitHub Repo & Docs',
     foot_note: 'Engine: pure-Rust <code>shuotts-wasm</code> v3.2.0 (SIMD128, zero deps) · Model: <code>shuotts_v3.2.bin</code> (29.94 MiB, 28.0M INT8, 2-step DiT, Apache-2.0 + MIT Vocos, 0 GPL).',
   },
 };
@@ -331,8 +331,13 @@ worker.onmessage = (ev) => {
       const pct = m.total ? Math.min(96, Math.round((m.loaded / m.total) * 90) + 6) : 50;
       progBar.style.width = `${pct}%`;
       setStatus(uiLang === 'zh'
-        ? `正在下载单文件模型 shuotts_v3.2.bin（${mb} / ${totMb} MiB，浏览器缓存后秒开）…`
-        : `Downloading single-file shuotts_v3.2.bin (${mb} / ${totMb} MiB, cached after first load)…`);
+        ? `正在下载单文件模型 shuotts_v3.2.bin（${mb} / ${totMb} MiB；完成后缓存到本机，下次直接读取）…`
+        : `Downloading single-file shuotts_v3.2.bin (${mb} / ${totMb} MiB; saved locally for instant reuse)…`);
+    } else if (m.phase === 'cache') {
+      progBar.style.width = '95%';
+      setStatus(uiLang === 'zh'
+        ? '正在从本机持久缓存读取模型（无需重新下载）…'
+        : 'Loading the model from the persistent local cache (no re-download)…');
     } else if (m.phase === 'init') {
       progBar.style.width = '98%';
       setStatus(uiLang === 'zh'
@@ -344,12 +349,19 @@ worker.onmessage = (ev) => {
     state.diag.ready = true;
     state.diag.initMs = m.initMs;
     state.diag.totalLoadMs = m.totalLoadMs;
+    state.diag.loadMode = m.loadMode || 'unknown';
+    state.diag.cacheHit = !!m.cacheHit;
+    state.diag.cacheSaved = !!m.cacheSaved;
+    state.diag.cacheWriteMs = m.cacheWriteMs || 0;
     progBar.style.width = '100%';
     setTimeout(() => { progWrap.hidden = true; }, 400);
     setBusy(false);
+    const cacheNote = m.cacheHit
+      ? (uiLang === 'zh' ? '模型来自本机缓存 · ' : 'model from local cache · ')
+      : (m.cacheSaved ? (uiLang === 'zh' ? '模型已缓存到本机 · ' : 'model saved to local cache · ') : '');
     setStatus(uiLang === 'zh'
-      ? `ShuoTTS v3.2.0 已就绪（初始化 ${m.initMs} ms · 本地纯浏览器 2 步 WASM SIMD128）。输入任意中英文或长段落即可合成！`
-      : `ShuoTTS v3.2.0 ready (init ${m.initMs} ms · local 2-step WASM SIMD128). Type or paste up to 10,000 chars!`, 'ok');
+      ? `ShuoTTS v3.2.0 已就绪（${cacheNote}初始化 ${m.initMs} ms · 本地纯浏览器 2 步 WASM SIMD128）。输入任意中英文或长段落即可合成！`
+      : `ShuoTTS v3.2.0 ready (${cacheNote}init ${m.initMs} ms · local 2-step WASM SIMD128). Type or paste up to 10,000 chars!`, 'ok');
   } else if (m.type === 'chunk' || m.type === 'synth_progress') {
     if (m.id !== state.reqId) return;
     progWrap.hidden = false;

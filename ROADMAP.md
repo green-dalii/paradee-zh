@@ -97,7 +97,11 @@
 > ④ DTW 绝对值只在本仓库这套栈内可比（mel clamp 改一个量级可让 TT 0.308→0.940）→ 同上 §3。
 
 <a id="now"></a>
-## 5. 当前进度（2026-12-31 更新）
+## 5. 当前进度（2027-01-02 更新）
+
+> **双平台发布已完成（2027-01-01）**：ModelScope 模型库 `greener/shuo-tts`（只含 v3.2.0 当前交付）+ Static 创空间 `greener/shuo-tts-demo` 已上线；GitHub / HF / MS 的 README、模型卡、Space/创空间、演示页页脚与 GitHub Pages 图解站均补上双向入口；发布脚本 `scripts/build_modelscope_release.py` / `scripts/build_modelscope_studio.py`，详细记录见 [CHANGELOG](CHANGELOG.md#v321)。
+
+> **v3.2.1 运行时/Demo PATCH（2027-01-01）**：模型权重与 v3.2.0 逐字节相同；浏览器 Demo 缓存优先 + Cache Storage 持久缓存（单流下载），Presentation 移动端导航；评估与实现见 [demo-loading-cache](reference/research/demo-loading-cache.md)、版本说明见 [CHANGELOG](CHANGELOG.md#v321)。
 
 > **接手先读这一段（2026-12-31 `ShuoTTS v3.2.0` 正式发布交接）**
 > 1. **`ShuoTTS v3.2.0` 2 步洁净流匹配 + 泛化前端 + Fair v2 公平尺子（✅ 全部通关并发布，关闭 Issues `#5`, `#9`，详见 [v32-release-report](reference/research/v32-release-report.md)）**：

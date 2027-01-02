@@ -63,12 +63,14 @@ def up():
 # Outbound destinations. The site itself stays offline: no CDN, no font, no image on
 # the network (check_presentations.py still forbids every external *resource*). But a
 # reader who wants to HEAR the model should not have to go back to GitHub for the link,
-# so exactly these two are allowed as navigation. Keep the list short and declare it:
+# so exactly these four are allowed as navigation. Keep the list short and declare it:
 # the gate fails on any external <a href> that is not in EXTERNAL_LINKS.
 # --------------------------------------------------------------------------
 SPACE_URL = "https://huggingface.co/spaces/greenerdalii/shuo-tts-demo"
 CARD_URL = "https://huggingface.co/greenerdalii/shuo-tts"
-EXTERNAL_LINKS = (SPACE_URL, CARD_URL)
+MS_SPACE_URL = "https://www.modelscope.cn/studios/greener/shuo-tts-demo"
+MS_CARD_URL = "https://www.modelscope.cn/models/greener/shuo-tts"
+EXTERNAL_LINKS = (SPACE_URL, CARD_URL, MS_SPACE_URL, MS_CARD_URL)
 
 
 def L(english, chinese):
@@ -958,11 +960,19 @@ def rail(body):
             + '</ol><p class="rail-foot">' + esc(t("rail_foot")) + '</p></aside>')
 
 
-def nav_html(current):
+def nav_items(current):
+    """Chapter links shared by the desktop nav and the narrow-screen menu."""
     out = []
     for href, label, _ in NAV:
         cur = ' aria-current="page"' if href == current else ''
-        out.append('<a href="' + href + '"' + cur + '>' + esc(loc(label)) + '</a>')
+        out.append((href, loc(label), cur))
+    return out
+
+
+def nav_html(current):
+    out = []
+    for href, label, cur in nav_items(current):
+        out.append('<a href="' + href + '"' + cur + '>' + esc(label) + '</a>')
     return '<nav class="nav" aria-label="' + esc(L("Chapters", "章节")) + '">' + "".join(out) + '</nav>'
 
 
@@ -978,14 +988,36 @@ def pager(current):
             + left + right + '</nav>')
 
 
+def listen_items():
+    """The two hosted-demo destinations, shared with the narrow-screen menu."""
+    return [(SPACE_URL, L("▶ Listen", "▶ 直接听")),
+            (MS_SPACE_URL, L("▶ ModelScope", "▶ 魔搭"))]
+
+
 def listen_nav():
     """The header call to action: hear the model in the browser, nothing to install.
 
     Same markup on every page (EN and 中文) so the entry point cannot drift between chapters.
     """
     return ('<nav class="listen" aria-label="' + esc(L("Hosted demo", "在线试听")) + '">'
-            '<a href="' + SPACE_URL + '" rel="noopener">'
-            + esc(L("▶ Listen", "▶ 直接听")) + '</a></nav>')
+            + "".join('<a href="' + url + '" rel="noopener">' + esc(label) + '</a>'
+                      for url, label in listen_items()) + '</nav>')
+
+
+def mobile_menu(current):
+    """Narrow-screen disclosure menu; uses native <details> so it works without JS."""
+    chapters = "".join('<a class="menu-link" href="' + href + '"' + cur + '>' + esc(label) + '</a>'
+                       for href, label, cur in nav_items(current))
+    demos = "".join('<a class="menu-demo" href="' + url + '" rel="noopener">' + esc(label) + '</a>'
+                    for url, label in listen_items())
+    return ('<details class="mobile-menu">'
+            '<summary class="menu-btn">' + esc(L("Menu", "菜单")) + '</summary>'
+            '<nav class="mobile-menu-panel" aria-label="' + esc(L("Site menu", "站点导航")) + '">'
+            '<p class="menu-kicker">' + esc(L("Chapters", "章节")) + '</p>'
+            '<div class="menu-links">' + chapters + '</div>'
+            '<p class="menu-kicker">' + esc(L("Live demo", "在线试听")) + '</p>'
+            '<div class="menu-demos">' + demos + '</div>'
+            '</nav></details>')
 
 
 def lang_switch(slug):
@@ -1045,6 +1077,10 @@ def footer():
         + esc(L("▶ Hear it in a browser (Space)", "▶ 在浏览器里听（Space）")) + '</a></li>'
         '<li><a href="' + CARD_URL + '" rel="noopener">'
         + esc(L("Model card on Hugging Face", "Hugging Face 模型卡")) + '</a></li>'
+        '<li><a href="' + MS_SPACE_URL + '" rel="noopener">'
+        + esc(L("▶ Hear it in a browser (ModelScope Studio)", "▶ 在浏览器里听（魔搭创空间）")) + '</a></li>'
+        '<li><a href="' + MS_CARD_URL + '" rel="noopener">'
+        + esc(L("Model card on ModelScope", "ModelScope 模型卡")) + '</a></li>'
         '<li><a href="' + u + '../../README.md">README</a></li>'
         '<li><a href="' + u + '../../ROADMAP.md">' + esc(L("Roadmap and acceptance gates", "路线图与验收门")) + '</a></li>'
         '<li><a href="' + u + '../../CHANGELOG.md">' + esc(L("Change log", "变更记录")) + '</a></li>'
@@ -1086,6 +1122,7 @@ __ALTERNATES__
 __NAV__
 __LANG_SWITCH__
 __LISTEN__
+__MOBILE_MENU__
 </div></header>
 <main id="main">__BODY__</main>
 __FOOTER__
@@ -1111,6 +1148,7 @@ def render(slug, title, desc, body, hero=""):
     page = page.replace("__NAV__", nav_html(slug + ".html"))
     page = page.replace("__LANG_SWITCH__", lang_switch(slug))
     page = page.replace("__LISTEN__", listen_nav())
+    page = page.replace("__MOBILE_MENU__", mobile_menu(slug + ".html"))
     page = page.replace("__FOOTER__", footer())
     page = page.replace("__UP__", up())
     page = page.replace("__BODY__", hero + body)

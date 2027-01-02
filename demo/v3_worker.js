@@ -9,6 +9,14 @@ let sampleRate = 24000;
 let activeJobId = 0;
 let cancelledJobId = 0;
 
+// Identity of the static model shipped next to this worker. build_v3_space.py
+// asserts that these two constants match the file it assembles, so the cache
+// name below is a true model-revision key.
+const MODEL_BYTES = 31392412;
+const MODEL_SHA256 = 'd82f3ffc6a8a39b54bceae60b941079149a5a412147be9c55cd87f4cbf8e2125';
+const MODEL_CACHE_PREFIX = 'shuotts-model-';
+const MODEL_CACHE = MODEL_CACHE_PREFIX + MODEL_SHA256.slice(0, 16);
+
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8');
 
@@ -51,6 +59,51 @@ async function fetchWithProgress(url, onProgress) {
   return out;
 }
 
+function modelCacheKey(modelUrl) {
+  return new URL(modelUrl, self.location.href).href;
+}
+
+async function readCachedModel(modelUrl) {
+  if (typeof caches === 'undefined') return null;
+  const key = modelCacheKey(modelUrl);
+  try {
+    const cache = await caches.open(MODEL_CACHE);
+    const hit = await cache.match(key);
+    if (!hit) return null;
+    const bytes = new Uint8Array(await hit.arrayBuffer());
+    if (bytes.byteLength !== MODEL_BYTES) {
+      await cache.delete(key);
+      return null;
+    }
+    return bytes;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function writeCachedModel(modelUrl, modelBytes) {
+  if (typeof caches === 'undefined' || modelBytes.byteLength !== MODEL_BYTES) return false;
+  try {
+    const cache = await caches.open(MODEL_CACHE);
+    await cache.put(modelCacheKey(modelUrl), new Response(modelBytes, {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Shuotts-Model-Sha256': MODEL_SHA256,
+      },
+    }));
+  } catch (_) {
+    return false;
+  }
+  try {
+    // A newer model revision uses a new cache name; keep only the current one.
+    const names = await caches.keys();
+    await Promise.all(names
+      .filter((n) => n.startsWith(MODEL_CACHE_PREFIX) && n !== MODEL_CACHE)
+      .map((n) => caches.delete(n)));
+  } catch (_) {}
+  return true;
+}
+
 async function initEngine(wasmUrl, modelUrl) {
   const t0 = performance.now();
   self.postMessage({ type: 'progress', phase: 'wasm', loaded: 0, total: 0 });
@@ -59,9 +112,24 @@ async function initEngine(wasmUrl, modelUrl) {
   wasm = instance.exports;
   sampleRate = wasm.shuotts_sample_rate();
 
-  const modelBytes = await fetchWithProgress(modelUrl, (loaded, total) => {
+  const reportModel = (loaded, total) => {
     self.postMessage({ type: 'progress', phase: 'model', loaded, total });
-  });
+  };
+  let modelBytes = null;
+  let loadMode = 'stream';
+  let cacheHit = false;
+  const cached = await readCachedModel(modelUrl);
+  if (cached) {
+    modelBytes = cached;
+    loadMode = 'cache';
+    cacheHit = true;
+    self.postMessage({ type: 'progress', phase: 'cache', loaded: modelBytes.length, total: MODEL_BYTES });
+  } else {
+    modelBytes = await fetchWithProgress(modelUrl, reportModel);
+  }
+  if (!modelBytes || modelBytes.byteLength !== MODEL_BYTES) {
+    throw new Error('unexpected model size: ' + (modelBytes ? modelBytes.byteLength : 0));
+  }
 
   self.postMessage({ type: 'progress', phase: 'init', loaded: modelBytes.length, total: modelBytes.length });
   const tInit = performance.now();
@@ -72,6 +140,13 @@ async function initEngine(wasmUrl, modelUrl) {
   if (rc !== 0) {
     throw new Error(`shuotts_init failed: ${getLastError()}`);
   }
+  let cacheSaved = false;
+  let cacheWriteMs = 0;
+  if (!cacheHit) {
+    const tWrite = performance.now();
+    cacheSaved = await writeCachedModel(modelUrl, modelBytes);
+    cacheWriteMs = Math.round(performance.now() - tWrite);
+  }
   ready = true;
   self.postMessage({
     type: 'ready',
@@ -79,6 +154,10 @@ async function initEngine(wasmUrl, modelUrl) {
     modelBytes: modelBytes.length,
     initMs: Math.round(performance.now() - tInit),
     totalLoadMs: Math.round(performance.now() - t0),
+    loadMode,
+    cacheHit,
+    cacheSaved,
+    cacheWriteMs,
   });
 }
 

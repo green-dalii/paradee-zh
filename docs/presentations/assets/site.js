@@ -1053,6 +1053,7 @@
   };
 
   function boot() {
+    initMobileMenu();
     document.querySelectorAll("[data-chart]").forEach(function (host) {
       var name = host.getAttribute("data-chart");
       var fn = RENDERERS[name];
@@ -1065,6 +1066,30 @@
   function rerender(host) {
     var name = host.getAttribute("data-chart");
     if (RENDERERS[name]) { RENDERERS[name](host); }
+  }
+
+  /* ---- narrow-screen menu ------------------------------------------------ */
+  function initMobileMenu() {
+    var menu = document.querySelector(".mobile-menu");
+    if (!menu) { return; }
+    var summary = menu.querySelector(".menu-btn");
+    function close() { if (menu.open) { menu.open = false; } }
+    document.addEventListener("click", function (ev) {
+      if (!menu.open || menu.contains(ev.target)) { return; }
+      close();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if ((ev.key === "Escape" || ev.key === "Esc") && menu.open) {
+        close();
+        if (summary) { summary.focus(); }
+      }
+    });
+    if (window.matchMedia) {
+      var mq = window.matchMedia("(max-width: 820px)");
+      var onChange = function () { if (!mq.matches) { close(); } };
+      if (mq.addEventListener) { mq.addEventListener("change", onChange); }
+      else if (mq.addListener) { mq.addListener(onChange); }
+    }
   }
 
   var resizeTimer = null;
