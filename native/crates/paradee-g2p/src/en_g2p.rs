@@ -647,7 +647,7 @@ fn lex_get_special_case(
     (None, None)
 }
 
-fn morph_s(stem: Option<String>) -> Option<String> {
+pub(crate) fn morph_s(stem: Option<String>) -> Option<String> {
     let s = stem?;
     if s.is_empty() {
         return None;
@@ -1573,6 +1573,9 @@ fn fallback(db: &G2pDb, tk: &MToken) -> (Option<String>, Option<i32>) {
         if ps.is_some() {
             return (ps, Some(3));
         }
+    }
+    if let Some(oov_ps) = crate::en_lts::pronounce_oov(db, w) {
+        return (Some(oov_ps), Some(2));
     }
     lex_get_nnp(db, w)
 }

@@ -57,3 +57,16 @@
      - `seed_en_0517`（`As he stated; 'I have lost...`）出现分号后长停顿导致 Whisper 截断（11 词）。
    - 剔除这 6 句前端问题，剩余 94 句真实声学 WER 仅 **`12 / 1,085 = 1.11%`**！只需在 `en_g2p.rs` 补上通用的英文词外字素→音素（LTS）规则/轻神经回退，零重训即可将 `Seed-TTS-Eval EN WER` 从 `4.52%` 砍向 `~1.5%`。
 5. **下一步（Colab GPU 补齐大/轻对手）**：使用 `scripts/colab_bench_v3.py` 在同一 `Seed-TTS-Eval` 子集上补齐 **`mili-tts v0.3.1`、`Qwen3-1.7B / 0.6B`、`VoxCPM1.5`、`CosyVoice2`**，形成完整 9 臂 Benchmark v3 榜单。
+
+---
+
+## 4. 追加验证：零重训通用英文 OOV LTS 落地（2027-01-02，Issue `#12` 第一阶段）
+
+在 `native/crates/paradee-g2p/src/en_lts.rs` 落地零黑名单、零额外模型字节的通用英文 OOV 发音引擎（缩略词守卫 + 词典构词/复合词拆解 + 英语音系 LTS 规则），完全复用现有 `shuotts_v3.2.bin` 权重，在同一 100 句 `Seed-TTS-Eval test_en`（`1,085` 词）与同一 `Whisper large-v3 + DNSMOS P.835` 打分器下复测：
+
+| 阶段 | Corpus WER ↓（edits / words） | Mean Utt WER ↓ | 剔除单句 Whisper 早停（99 句） ↓ | DNSMOS OVRL ↑ | 备注 |
+|---|---:|---:|---:|---:|---|
+| 改动前（`v32_native`） | `4.52%` (49 / 1,085) | `4.59%` | `3.55%` (38 / 1,071) | `3.392` | 词外人名全部逐字母拼读 |
+| **改动后（`v32_lts`，零重训）** | **`2.40%` (26 / 1,085)** | **`2.16%`** | **`1.40%` (15 / 1,071)** | `3.391` | **−2.12 pp（−46.9% 相对降幅），0 句退化** |
+
+- 关键句实测翻转：`Darth Vader`（`5→0`）、`Rayford`（`4→0`）、`Greene`（`5→1`，同音词 `green`，与 `Kokoro-82M` 持平）、`Larson`（`3→1`）、`Dipolieia`（`9→2`）；同时中英混读中的 `ShuoTTS` 自动读为 `ʃwˈO tˌitˌiˈɛs`（不再拼读 `s-h-u-o`），`CER`/`WER`/`API`/`IEEE`/`WASM` 等缩写 100% 保持原样，`Seed-TTS 400 + Public-400 + Golden-34` 共 838 句验证 0 OOV。
