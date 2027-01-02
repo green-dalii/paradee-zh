@@ -3,6 +3,7 @@
 
 pub mod b1;
 pub mod en_g2p;
+pub mod en_lts;
 pub mod pg2p;
 pub mod tolerant;
 pub mod zh_g2p;
